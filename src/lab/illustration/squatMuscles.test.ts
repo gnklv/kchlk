@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { getBarbellSquatPose } from "../../exercises/domain/barbellSquat";
 import { getFigureProportions } from "../../exercises/domain/proportions";
+import { getSquatDynamics } from "../../exercises/domain/squatDynamics";
 import { buildSolids } from "./model";
 import { projectSquatMuscles } from "./squatMuscles";
 import { createIllustrator } from "./surface";
@@ -112,6 +113,53 @@ it.each([false, true])(
       expect(other.deepArea).toMatch(/^M.+Z$/);
       expect(other.layers).toEqual(muscle.layers);
       expect(other.fibres).not.toEqual(muscle.fibres);
+    }
+  },
+);
+
+it.each([false, true])(
+  "deforms both thighs and the pelvis independently of highlights, woman=%s",
+  (woman) => {
+    const proportions = getFigureProportions(woman);
+    for (const progress of [0, 0.5, 1]) {
+      const pose = getBarbellSquatPose(progress, proportions);
+      const figure = {
+        woman,
+        pose,
+        muscle: true,
+        trail: false,
+        closeUp: false,
+        path: [],
+      };
+      const state = getSquatDynamics(pose, false, proportions);
+      const parts = buildSolids(figure, state);
+      const baseline = buildSolids(figure);
+      expect(parts).toEqual(buildSolids({ ...figure, muscle: false }, state));
+      for (const group of ["waist", "thigh1", "thigh-1"]) {
+        expect(parts.find((p) => p.group === group)!.rings).not.toEqual(
+          baseline.find((p) => p.group === group)!.rings,
+        );
+      }
+      for (const azimuthDeg of [0, 70, 90, 135, 180]) {
+        for (const deep of [false, true]) {
+          const layers = projectSquatMuscles(
+            parts,
+            { azimuthDeg, elevationDeg: 0 },
+            deep,
+            state,
+          );
+          expect(layers.length).toBeGreaterThan(0);
+          for (const layer of layers) {
+            const target = layer.key.startsWith("glute")
+              ? state.glutes
+              : state.quadriceps;
+            expect(layer.torque).toBe(target.relativeTorque);
+            expect(JSON.stringify(layer.muscle)).not.toMatch(
+              /NaN|Infinity|null/,
+            );
+          }
+        }
+      }
     }
   },
 );

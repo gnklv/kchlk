@@ -10,13 +10,15 @@ import InspectionPanel from "./InspectionPanel.vue";
 import SkeletonLayer from "./SkeletonLayer.vue";
 import ContourFigure from "./illustration/ContourFigure.vue";
 import ProportionsLab from "./ProportionsLab.vue";
-import BicepsDynamicsPanel from "./BicepsDynamicsPanel.vue";
+import DynamicsPanel from "./DynamicsPanel.vue";
+import { getSquatDynamics } from "../exercises/domain/squatDynamics";
+import { getFigureProportions } from "../exercises/domain/proportions";
 import { getBicepsDynamics } from "../exercises/domain/bicepsDynamics";
 const params = new URLSearchParams(location.search);
 const proportions = params.has("proportions");
 const dynamicsMode = ref(params.has("dynamics"));
-const biceps = params.has("biceps") || dynamicsMode.value;
 const squat = params.has("squat");
+const biceps = !squat && (params.has("biceps") || dynamicsMode.value);
 const comparing = ref(squat || biceps || params.has("compare"));
 const deep = ref(false);
 const demo = useExerciseDemo();
@@ -41,8 +43,11 @@ import { useCameraDrag } from "../exercises/presentation/useCameraDrag";
 const drag = useCameraDrag(180);
 const dynamics = computed(() => {
   const f = figure.value;
-  if (comparing.value && dynamicsMode.value && "arm" in f)
-    return getBicepsDynamics(f.arm, demo.movement.value.returning);
+  if (!comparing.value || !dynamicsMode.value) return;
+  const returning = demo.movement.value.returning;
+  return "pose" in f
+    ? getSquatDynamics(f.pose, returning, getFigureProportions(f.woman))
+    : getBicepsDynamics(f.arm, returning);
 });
 function selectFrame(position: number) {
   pause();
@@ -161,7 +166,6 @@ function reset() {
           Сравнить
         </button>
         <button
-          v-if="'arm' in figure"
           :aria-pressed="!!dynamics"
           @click="
             comparing = true;
@@ -307,13 +311,21 @@ function reset() {
         {{ speed }}×
       </button>
     </div>
-    <BicepsDynamicsPanel
+    <DynamicsPanel
       v-if="dynamics && !inspecting"
       :state="dynamics"
       :cycle
       @seek="selectFrame"
     />
-    <section class="anatomy" v-else-if="comparing && muscle && !inspecting">
+    <section
+      class="anatomy"
+      v-if="
+        comparing &&
+        muscle &&
+        !inspecting &&
+        (!dynamics || ('pose' in figure && angles[selected]! < 110))
+      "
+    >
       <template v-if="'pose' in figure">
         <template v-if="angles[selected]! < 110">
           <div>

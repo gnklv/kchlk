@@ -3,7 +3,7 @@
 export type FibrePattern =
   | { kind: "biceps" }
   | { kind: "glute"; sign: 1 | -1 }
-  | { kind: "quadriceps"; sign: 1 | -1; deep: boolean };
+  | { kind: "quadriceps"; sign: 1 | -1; deep: boolean; stretchRatio: number };
 
 type Ribbon = (
   start: number,
@@ -11,6 +11,7 @@ type Ribbon = (
   width: number,
   first: number,
   last: number,
+  lengthScale?: number,
 ) => string;
 
 export function fibrePattern(pattern: FibrePattern, ribbon: Ribbon) {
@@ -47,8 +48,8 @@ export function fibrePattern(pattern: FibrePattern, ribbon: Ribbon) {
       // Short paired strokes follow the bipennate rectus femoris.
       for (const row of [0, 2, 4]) {
         fibres.push(
-          ribbon(centre, -0.46, 0.067, row, row + 3),
-          ribbon(centre, 0.11, 0.067, row, row + 3),
+          ribbon(centre, -0.46, 0.067, row, row + 3, pattern.stretchRatio),
+          ribbon(centre, 0.11, 0.067, row, row + 3, pattern.stretchRatio),
         );
       }
     }

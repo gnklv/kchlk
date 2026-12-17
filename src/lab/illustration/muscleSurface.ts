@@ -80,20 +80,33 @@ export function projectMuscle(
     );
   }
   const sign = pattern.kind === "biceps" ? 1 : pattern.sign;
-  const detail = fibrePattern(pattern, (from, to, width, first, last) => {
-    const span = sections.slice(first, last + 1);
-    const edge = (side: number) =>
-      span.map((row, i) => {
-        const t = i / (last - first);
-        return row(
-          sign *
+  const detail = fibrePattern(
+    pattern,
+    (from, to, width, first, last, lengthScale = 1) => {
+      const span = sections.slice(first, last + 1);
+      const edge = (side: number) =>
+        span.map((row, i) => {
+          const t = i / (last - first);
+          const across =
+            sign *
             (from +
               (to - from) * t +
-              side * width * 0.5 * Math.sin(Math.PI * t)),
-        );
-      });
-    return shape(edge(-1), edge(1));
-  });
+              side * width * 0.5 * Math.sin(Math.PI * t));
+          if (lengthScale === 1) return row(across);
+          // Rectus femoris also crosses the hip and stretches less than the vasti.
+          const position = Math.max(
+            0,
+            Math.min(8, 4 + (first + i - 4) * lengthScale),
+          );
+          const lower = Math.floor(position);
+          const a = sections[lower]!(across),
+            b = sections[Math.ceil(position)]!(across);
+          const u = position - lower;
+          return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
+        });
+      return shape(edge(-1), edge(1));
+    },
+  );
   return {
     start: sections[0]!(0),
     end: sections.at(-1)!(0),

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { computed } from "vue";
+import type { SquatDynamics } from "../exercises/domain/squatDynamics";
+import { barbellSquatRepetition as squat } from "../exercises/domain/barbellSquat";
 import type { BicepsDynamics } from "../exercises/domain/bicepsDynamics";
 import {
   dumbbellBicepsCurlRepetition as rep,
@@ -6,9 +9,12 @@ import {
 } from "../exercises/domain/dumbbellBicepsCurl";
 import { torqueColour } from "./illustration/torqueColour";
 
-defineProps<{ state: BicepsDynamics; cycle: number }>();
+const props = defineProps<{
+  state: BicepsDynamics | SquatDynamics;
+  cycle: number;
+}>();
 defineEmits<{ seek: [cycle: number] }>();
-const labels = {
+const curlLabels = {
   bottom: "Нижняя точка",
   shortening: "Бицепс укорачивается",
   top: "Верхняя точка",
@@ -26,29 +32,58 @@ function horizontal(returning: boolean) {
   }
   return Math.round((low + high) * 500) / 1000;
 }
-const frames = [
+const curlFrames = [
   { title: "Внизу", cycle: 0 },
   { title: "Пик на подъёме", cycle: horizontal(false) },
   { title: "Вверху", cycle: rep.turnaround },
   { title: "Пик на спуске", cycle: horizontal(true) },
 ];
+const squatLabels = {
+  top: "Верхняя точка",
+  lengthening: "Удлинение при спуске",
+  bottom: "Нижняя точка",
+  shortening: "Укорочение при подъёме",
+};
+// Both squat easing curves pass through 50% depth halfway through each phase.
+const squatFrames = [
+  { title: "Вверху", cycle: 0 },
+  { title: "Середина спуска", cycle: squat.turnaround / 2 },
+  { title: "Внизу", cycle: squat.turnaround },
+  { title: "Середина подъёма", cycle: (1 + squat.turnaround) / 2 },
+];
+const isSquat = computed(() => "glutes" in props.state);
+const meters = computed(() => {
+  const state = props.state;
+  return "glutes" in state
+    ? [
+        { title: "Колено", value: state.quadriceps.relativeTorque },
+        { title: "Тазобедренный сустав", value: state.glutes.relativeTorque },
+      ]
+    : [{ title: "Момент силы гантели", value: state.relativeTorque }];
+});
 const gradient = `linear-gradient(to right,${torqueColour(0)},${torqueColour(0.5)},${torqueColour(1)})`;
 </script>
+
 <template>
-  <section class="dynamics" aria-label="Динамика бицепса">
+  <section
+    class="dynamics"
+    :aria-label="isSquat ? 'Динамика приседа' : 'Динамика бицепса'"
+  >
     <div class="moment">
-      <strong>{{ labels[state.phase] }}</strong>
-      <div class="meter">
-        <span>Момент силы гантели</span>
-        <div class="scale" :style="{ background: gradient }">
-          <span :style="{ left: state.relativeTorque * 100 + '%' }" />
+      <strong>{{ (isSquat ? squatLabels : curlLabels)[state.phase] }}</strong>
+      <div class="meters">
+        <div v-for="{ value, title } in meters" :key="title" class="meter">
+          <span>{{ title }}</span>
+          <div class="scale" :style="{ background: gradient }">
+            <span :style="{ left: value * 100 + '%' }" />
+          </div>
+          <b>{{ Math.round(value * 100) }}%</b>
         </div>
-        <b>{{ Math.round(state.relativeTorque * 100) }}%</b>
       </div>
     </div>
     <div class="pair" role="group" aria-label="Точки повторения">
       <button
-        v-for="f of frames"
+        v-for="f in isSquat ? squatFrames : curlFrames"
         :key="f.title"
         :aria-pressed="
           Math.abs(cycle - f.cycle) < 0.0005 || (cycle === 1 && f.cycle === 0)
@@ -58,12 +93,17 @@ const gradient = `linear-gradient(to right,${torqueColour(0)},${torqueColour(0.5
         {{ f.title }}
       </button>
     </div>
-    <p>
+    <p v-if="!isSquat">
       Цвет справа показывает момент силы гантели относительно локтя. 100% —
       предплечье горизонтально. Активацию мышцы не измеряем.
     </p>
+    <p v-else>
+      Шкалы показывают момент силы тяжести штанги без учёта веса тела. У каждого
+      сустава свой максимум за повторение (100%). Активацию мышц не измеряем.
+    </p>
   </section>
 </template>
+
 <style scoped>
 .dynamics {
   display: grid;
@@ -79,18 +119,21 @@ const gradient = `linear-gradient(to right,${torqueColour(0)},${torqueColour(0.5
   align-items: center;
   justify-content: space-between;
 }
+.meters {
+  display: grid;
+  gap: 6px;
+}
 .meter {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr clamp(90px, 10vw, 156px) 4ch;
   align-items: center;
   gap: 12px;
 }
 .meter b {
-  width: 4ch;
   text-align: right;
 }
 .scale {
   height: 8px;
-  width: clamp(90px, 10vw, 156px);
   position: relative;
   border-radius: 10px;
 }
@@ -133,11 +176,14 @@ p {
     grid-template-columns: 1fr 1fr;
     border-radius: 18px;
   }
-  .meter {
+  .pair button {
+    white-space: normal;
+  }
+  .meters {
     width: 100%;
   }
-  .scale {
-    flex: 1;
+  .meter {
+    grid-template-columns: min(45%, 150px) 1fr 4ch;
   }
 }
 </style>

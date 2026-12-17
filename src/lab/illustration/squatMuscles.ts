@@ -1,3 +1,4 @@
+import type { SquatDynamics } from "../../exercises/domain/squatDynamics";
 import type { Camera } from "../../exercises/presentation/projection";
 import {
   anteriorVisibility,
@@ -11,12 +12,14 @@ export type SquatLayer = {
   groups: string[];
   muscle: ProjectedMuscle;
   opacity: number;
+  torque?: number;
 };
 
 export function projectSquatMuscles(
   parts: readonly Solid[],
   camera: Camera,
   deep = false,
+  dynamics?: SquatDynamics,
 ): SquatLayer[] {
   const result: SquatLayer[] = [];
   for (const { quadriceps } of parts) {
@@ -24,6 +27,10 @@ export function projectSquatMuscles(
     const { belly, bend, sign } = quadriceps;
     // The same anterior and lateral fibres cross the hem. Keep their
     // position tied to the femur throughout the descent and ascent.
+    const stretchRatio =
+      dynamics && !deep
+        ? dynamics.rectus.lengthRatio / dynamics.quadriceps.lengthRatio
+        : 1;
     const muscle = projectMuscle(
       belly,
       0,
@@ -33,7 +40,7 @@ export function projectSquatMuscles(
         axis: sign * (0.23 + 0.12 * bulge - 0.16 * t),
         halfWidth: 0.17 + 1.1 * Math.pow(bulge, 0.56) - 0.08 * t,
       }),
-      { kind: "quadriceps", sign, deep },
+      { kind: "quadriceps", sign, deep, stretchRatio },
     );
     const span = Math.hypot(
       muscle.start.x - muscle.end.x,
@@ -41,6 +48,7 @@ export function projectSquatMuscles(
     );
     result.push({
       key: "quad" + sign,
+      torque: dynamics?.quadriceps.relativeTorque,
       groups: ["thigh" + sign, "shorts" + sign],
       muscle,
       opacity: Math.min(1, span / 26) * anteriorVisibility(camera.azimuthDeg),
@@ -69,7 +77,13 @@ export function projectSquatMuscles(
       camera,
       0.6 + 0.4 * stretch,
       (t, bulge) => ({
-        axis: sign * (2.89 - (1.23 + 0.26 * stretch) * t ** 1.5),
+        axis:
+          sign *
+          (2.89 -
+            (1.23 +
+              0.26 * stretch +
+              (dynamics ? 0.85 * (dynamics.glutes.lengthRatio - 1.08) : 0)) *
+              t ** 1.5),
         halfWidth: Math.min(
           0.14 + (0.7 + 0.1 * stretch) * Math.pow(bulge, 0.65),
           (0.24 + 1.23 * t ** 1.5) / 1.16,
@@ -79,6 +93,7 @@ export function projectSquatMuscles(
     );
     result.push({
       key: "glute" + sign,
+      torque: dynamics?.glutes.relativeTorque,
       groups: ["waist", "shorts" + sign],
       muscle,
       opacity: Math.min(1, reveal),

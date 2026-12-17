@@ -1,3 +1,5 @@
+import { gluteSections } from "./squatShape";
+import type { SquatDynamics } from "../../exercises/domain/squatDynamics";
 import type { BicepsDynamics } from "../../exercises/domain/bicepsDynamics";
 import type { Point3 } from "../../exercises/domain/geometry";
 import {
@@ -36,14 +38,21 @@ function plate(center: Point3, width: number, r: number) {
   ];
 }
 
-export function buildSolids(f: Figure, dynamics?: BicepsDynamics): Solid[] {
+export function buildSolids(
+  f: Figure,
+  dynamics?: BicepsDynamics | SquatDynamics,
+): Solid[] {
   const { woman } = f;
   if ("pose" in f) {
     const { left, right, center, pitch, bar } = f.pose;
+    const motion = dynamics && "glutes" in dynamics ? dynamics : undefined;
+    const trunk = torso(center, pitch, woman);
+    const pelvis = trunk.find((s) => s.group === "waist");
+    if (motion && pelvis) pelvis.rings = gluteSections(pelvis.rings, motion);
     return [
-      ...torso(center, pitch, woman),
-      ...limbs(left, woman, -1, true),
-      ...limbs(right, woman, 1, true),
+      ...trunk,
+      ...limbs(left, woman, -1, true, "grip", motion),
+      ...limbs(right, woman, 1, true, "grip", motion),
       cylinder(bar, 332, 3.5, "#72817b"),
       ...plate(left.plate, 10, 31),
       ...plate(right.plate, 10, 31),
@@ -69,7 +78,7 @@ export function buildSolids(f: Figure, dynamics?: BicepsDynamics): Solid[] {
       1,
       false,
       "grip",
-      dynamics,
+      dynamics && "lengthRatio" in dynamics ? dynamics : undefined,
     ),
     cylinder(f.arm.grip, 38, 4, "#657870"),
     ...plate([x - 19, y, z], 9, 17),

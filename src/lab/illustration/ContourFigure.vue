@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { SquatDynamics } from "../../exercises/domain/squatDynamics";
 import type { BicepsDynamics } from "../../exercises/domain/bicepsDynamics";
 import Ponytail from "../../exercises/presentation/Ponytail.vue";
 import HairDetail from "../../exercises/presentation/HairDetail.vue";
@@ -23,7 +24,7 @@ import { createIllustrator } from "./surface";
 const props = defineProps<{
   camera: Camera;
   deep?: boolean;
-  dynamics?: BicepsDynamics;
+  dynamics?: BicepsDynamics | SquatDynamics;
   figure: Figure | StandingFigure;
 }>();
 const illustrate = createIllustrator();
@@ -54,9 +55,12 @@ const skinLayers = [
 const squatLayers = computed(() => {
   const f = props.figure;
   if (!("pose" in f) || !f.muscle) return [];
-  return projectSquatMuscles(solids.value, props.camera, props.deep).filter(
-    ({ groups }) => groups.some((g) => image.value.masks.has(g)),
-  );
+  return projectSquatMuscles(
+    solids.value,
+    props.camera,
+    props.deep,
+    props.dynamics && "glutes" in props.dynamics ? props.dynamics : undefined,
+  ).filter(({ groups }) => groups.some((g) => image.value.masks.has(g)));
 });
 const strokes = computed(() =>
   bodyDetails(props.figure, props.camera, solids.value).filter((s) =>
@@ -210,7 +214,11 @@ const trail = computed(() => {
         v-if="biceps"
         :opacity="anteriorVisibility(camera.azimuthDeg)"
         :muscle="biceps"
-        :torque="dynamics?.relativeTorque"
+        :torque="
+          dynamics && 'relativeTorque' in dynamics
+            ? dynamics.relativeTorque
+            : undefined
+        "
         :clip-path="`url(#${id}upper-arm1)`"
       />
     </g>
@@ -218,7 +226,7 @@ const trail = computed(() => {
       v-for="layer in squatLayers"
       :key="layer.key"
       :muscle="layer.muscle"
-      through-fabric
+      :torque="layer.torque"
       :opacity="layer.opacity"
       :clip-path="`url(#${id}-surface-${layer.key})`"
     />

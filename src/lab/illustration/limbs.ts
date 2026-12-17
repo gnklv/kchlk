@@ -1,3 +1,5 @@
+import { thighSections } from "./squatShape";
+import type { SquatDynamics } from "../../exercises/domain/squatDynamics";
 import type { BicepsDynamics } from "../../exercises/domain/bicepsDynamics";
 import { flexion } from "../../exercises/domain/body";
 import type { Point3 } from "../../exercises/domain/geometry";
@@ -116,7 +118,7 @@ export function limbs(
   sign: -1 | 1,
   squat: boolean,
   hand: "relaxed" | "grip" = squat || sign === 1 ? "grip" : "relaxed",
-  dynamics?: BicepsDynamics,
+  dynamics?: BicepsDynamics | SquatDynamics,
 ): Solid[] {
   const { armRadius: r, thighRadius } = getFigureProportions(woman);
   const workingArm = !squat && sign === 1 && hand === "grip";
@@ -142,20 +144,21 @@ export function limbs(
   const swell = squat ? 0 : flexion(shoulder, elbow, grip);
   // The dynamic belly shortens along the humerus. Expand predominantly
   // forward so the posterior upper arm and elbow keep their shape.
-  const belly = dynamics
-    ? dynamicSections(r, dynamics).map(upper)
-    : [
-        upper([0.19, 0.94 * r, 0.96 * r]),
-        upper([0.33 - 0.05 * swell, 0.88 * r, r * (0.92 + 0.1 * swell), 1]),
-        upper([
-          0.51 - 0.09 * swell,
-          0.86 * r,
-          r * (0.96 + 0.22 * swell),
-          1 + 2 * swell,
-        ]),
-        upper([0.66 - 0.09 * swell, 0.78 * r, r * (0.88 + 0.11 * swell), 1]),
-        upper([0.84 - 0.08 * swell, 9.7 * size, 10.5 * size]),
-      ];
+  const belly =
+    dynamics && "lengthRatio" in dynamics
+      ? dynamicSections(r, dynamics).map(upper)
+      : [
+          upper([0.19, 0.94 * r, 0.96 * r]),
+          upper([0.33 - 0.05 * swell, 0.88 * r, r * (0.92 + 0.1 * swell), 1]),
+          upper([
+            0.51 - 0.09 * swell,
+            0.86 * r,
+            r * (0.96 + 0.22 * swell),
+            1 + 2 * swell,
+          ]),
+          upper([0.66 - 0.09 * swell, 0.78 * r, r * (0.88 + 0.11 * swell), 1]),
+          upper([0.84 - 0.08 * swell, 9.7 * size, 10.5 * size]),
+        ];
   result.push({
     color: skin,
     group: "upper-arm" + sign,
@@ -215,7 +218,7 @@ export function limbs(
   const bend = flexion(hip, knee, ankle);
   const thigh = segment(hip, knee);
   const shin = segment(knee, ankle);
-  const quad = [
+  const restingQuad = [
     thigh([0.14, thighRadius * 0.89, thighRadius * 0.95]),
     thigh([0.3, thighRadius * 0.86, thighRadius * (0.9 + 0.08 * bend), 1]),
     thigh([
@@ -227,6 +230,10 @@ export function limbs(
     thigh([0.66, thighRadius * 0.69, thighRadius * 0.75, 1.6]),
     thigh([0.84, 15, 16, 1]),
   ];
+  const quad =
+    dynamics && "quadriceps" in dynamics
+      ? thighSections(restingQuad, dynamics)
+      : restingQuad;
   // The hem and exposed leg share their last two sections. Tuck the skin
   // just inside the fabric so no coplanar patches compete in the depth pass.
   const hem = woman ? 1 : 2;
