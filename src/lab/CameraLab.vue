@@ -10,10 +10,15 @@ import InspectionPanel from "./InspectionPanel.vue";
 import SkeletonLayer from "./SkeletonLayer.vue";
 import ContourFigure from "./illustration/ContourFigure.vue";
 import ProportionsLab from "./ProportionsLab.vue";
+import BicepsDynamicsPanel from "./BicepsDynamicsPanel.vue";
+import { getBicepsDynamics } from "../exercises/domain/bicepsDynamics";
 const params = new URLSearchParams(location.search);
 const proportions = params.has("proportions");
-const biceps = params.has("biceps");
-const comparing = ref(biceps || params.has("compare"));
+const dynamicsMode = ref(params.has("dynamics"));
+const biceps = params.has("biceps") || dynamicsMode.value;
+const squat = params.has("squat");
+const comparing = ref(squat || biceps || params.has("compare"));
+const deep = ref(false);
 const demo = useExerciseDemo();
 const { inspecting, current, checks, frame, frameCount, strip, seek } =
   useInspection(demo);
@@ -33,10 +38,27 @@ const {
   phase,
 } = demo;
 import { useCameraDrag } from "../exercises/presentation/useCameraDrag";
-const drag = useCameraDrag();
+const drag = useCameraDrag(180);
+const dynamics = computed(() => {
+  const f = figure.value;
+  if (comparing.value && dynamicsMode.value && "arm" in f)
+    return getBicepsDynamics(f.arm, demo.movement.value.returning);
+});
+function selectFrame(position: number) {
+  pause();
+  cycle.value = position;
+}
+function panelTitle(index: number, angle: number) {
+  if (dynamics.value) return index === 0 ? "Текущий" : "Динамика";
+  if (index === 1) return "2.5D";
+  return angle > 90 ? "Без подсветки" : "Исходный";
+}
+const plainFigure = computed(() => ({ ...figure.value, muscle: false }));
 const presets = [0, 45, 70, 90];
 const angles = ref(
-  comparing.value ? [0, 45, biceps ? 45 : 20, 90] : [...presets],
+  comparing.value
+    ? [0, 45, dynamicsMode.value ? 70 : biceps ? 45 : squat ? 70 : 20, 90]
+    : [...presets],
 );
 const elevation = ref(0);
 const selected = ref(2);
@@ -54,9 +76,9 @@ const panels = computed(() =>
 function openProportions() {
   location.search = woman.value ? "?proportions&woman" : "?proportions";
 }
-if (proportions || biceps) woman.value = params.has("woman");
-if (biceps) {
-  exerciseId.value = "dumbbellBicepsCurl";
+if (proportions || biceps || squat) woman.value = params.has("woman");
+if (biceps || squat) {
+  if (biceps) exerciseId.value = "dumbbellBicepsCurl";
   closeUp.value = true;
   trail.value = false;
 }
@@ -129,8 +151,24 @@ function reset() {
         <button :aria-pressed="!comparing" @click="comparing = false">
           Ракурсы
         </button>
-        <button :aria-pressed="comparing" @click="comparing = true">
+        <button
+          :aria-pressed="comparing && !dynamics"
+          @click="
+            comparing = true;
+            dynamicsMode = false;
+          "
+        >
           Сравнить
+        </button>
+        <button
+          v-if="'arm' in figure"
+          :aria-pressed="!!dynamics"
+          @click="
+            comparing = true;
+            dynamicsMode = true;
+          "
+        >
+          Динамика
         </button>
         <button @click="openProportions">Пропорции</button>
       </div>
@@ -141,7 +179,7 @@ function reset() {
         aria-label="Общий ракурс"
       >
         <button
-          v-for="angle in [0, 20, 45, 70, 90]"
+          v-for="angle in [0, 20, 45, 70, 90, 135, 180]"
           :key="angle"
           :aria-pressed="angles[selected] === angle"
           @click="angles[selected] = angle"
@@ -164,7 +202,7 @@ function reset() {
         :aria-pressed="comparing ? undefined : selected === i"
         :aria-label="
           comparing
-            ? (i ? '2.5D' : 'Исходный SVG') + ', ' + camera.azimuthDeg + '°'
+            ? panelTitle(i, camera.azimuthDeg) + ', ' + camera.azimuthDeg + '°'
             : `Камера ${i + 1}, ${camera.azimuthDeg}°`
         "
         @click="select(i)"
@@ -179,7 +217,7 @@ function reset() {
       >
         <span class="angle"
           ><template v-if="comparing"
-            >{{ i ? "2.5D" : "Исходный" }}
+            >{{ panelTitle(i, camera.azimuthDeg) }}
             <small>· {{ camera.azimuthDeg }}°</small></template
           ><template v-else>{{ camera.azimuthDeg }}°</template></span
         >
@@ -213,9 +251,13 @@ function reset() {
           >Поза недостижима</span
         >
         <ContourFigure
-          v-else-if="comparing && i === 1"
+          v-else-if="
+            dynamics || (comparing && i === 1) || camera.azimuthDeg > 90
+          "
           class="figure"
-          :figure
+          :deep
+          :dynamics="i === 1 ? dynamics : undefined"
+          :figure="!dynamics && comparing && i === 0 ? plainFigure : figure"
           :camera
           ><SkeletonLayer v-if="inspecting && current" :pose="current" :camera
         /></ContourFigure>
@@ -265,6 +307,50 @@ function reset() {
         {{ speed }}×
       </button>
     </div>
+    <BicepsDynamicsPanel
+      v-if="dynamics && !inspecting"
+      :state="dynamics"
+      :cycle
+      @seek="selectFrame"
+    />
+    <section class="anatomy" v-else-if="comparing && muscle && !inspecting">
+      <template v-if="'pose' in figure">
+        <template v-if="angles[selected]! < 110">
+          <div>
+            <strong>Квадрицепс · 4 головки</strong>
+            <p>
+              {{
+                deep
+                  ? "Под прямой мышцей видна промежуточная широкая."
+                  : "В центре прямая мышца, по бокам — медиальная и латеральная широкие."
+              }}
+            </p>
+          </div>
+          <div class="pair" role="group" aria-label="Слой квадрицепса">
+            <button :aria-pressed="!deep" @click="deep = false">
+              Поверхность
+            </button>
+            <button :aria-pressed="deep" @click="deep = true">
+              Глубокий слой
+            </button>
+          </div>
+        </template>
+        <div v-else>
+          <strong>Большая ягодичная мышца</strong>
+          <p>Волокна идут от таза вниз и наружу к бедру.</p>
+        </div>
+      </template>
+      <div v-else>
+        <strong>Бицепс · 2 головки</strong>
+        <p>
+          {{
+            angles[selected]! >= 110
+              ? "Поверните модель к 0°, чтобы увидеть обе головки."
+              : "Длинная головка снаружи, короткая — ближе к корпусу."
+          }}
+        </p>
+      </div>
+    </section>
     <InspectionPanel
       v-if="inspecting"
       :pose="current"
@@ -293,7 +379,7 @@ function reset() {
           aria-label="Азимут"
           type="range"
           min="0"
-          max="90"
+          max="180"
           v-model.number="angles[selected]"
       /></label>
       <label

@@ -11,6 +11,12 @@ export type Ring = readonly [
   depthAxis: Point3,
 ];
 export type Solid = {
+  quadriceps?: {
+    belly: readonly Ring[];
+    bend: number;
+    hipFlexion: number;
+    sign: 1 | -1;
+  };
   biceps?: { belly: readonly Ring[]; swell: number };
   group?: string;
   color: string;

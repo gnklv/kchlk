@@ -613,3 +613,24 @@ p {
     display: none;
   }
 }
+
+.anatomy {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  font-size: 14px;
+}
+.anatomy .pair {
+  flex-shrink: 0;
+}
+@media (max-width: 700px) {
+  .anatomy {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    font-size: 13px;
+    margin: 14px 0;
+  }
+}

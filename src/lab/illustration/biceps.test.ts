@@ -1,3 +1,4 @@
+import { getBicepsDynamics } from "../../exercises/domain/bicepsDynamics";
 import { expect, it } from "vitest";
 import { getDumbbellBicepsCurlArm } from "../../exercises/domain/dumbbellBicepsCurl";
 import { getFigureProportions } from "../../exercises/domain/proportions";
@@ -34,7 +35,9 @@ it.each([false, true])(
           expect(masks.has(arm.group!)).toBe(true);
           expect(masks.has("forearm1")).toBe(true);
           const muscle = projectBiceps(arm, camera)!;
+          expect(muscle.divisions).toHaveLength(1);
           for (const path of [
+            ...muscle.divisions,
             ...muscle.fibres,
             ...muscle.layers.map((layer) => layer.d),
           ]) {
@@ -58,5 +61,45 @@ it.each([false, true])(
       return Math.hypot(start.x - end.x, start.y - end.y);
     }
     expect(length(1)).toBeLessThan(length(0));
+  },
+);
+
+it.each([false, true])(
+  "changes only the working upper arm in the dynamic preview, woman=%s",
+  (woman) => {
+    const { shoulderOffset } = getFigureProportions(woman);
+    const poses = [0, 0.5, 1].map((progress) => {
+      const arm = getDumbbellBicepsCurlArm(progress, shoulderOffset);
+      const figure = {
+        arm,
+        woman,
+        muscle: true,
+        trail: false,
+        closeUp: true,
+        path: [],
+      };
+      const state = getBicepsDynamics(arm, false);
+      const parts = buildSolids(figure, state);
+      expect(parts).toEqual(buildSolids({ ...figure, muscle: false }, state));
+      expect(parts.filter((p) => !p.biceps)).toEqual(
+        buildSolids(figure).filter((p) => !p.biceps),
+      );
+      const working = parts.find((p) => p.biceps)!;
+      expect(working.rings[0]).toEqual(
+        buildSolids(figure).find((p) => p.biceps)!.rings[0],
+      );
+      const { start, end } = projectBiceps(working, {
+        azimuthDeg: 0,
+        elevationDeg: 0,
+      })!;
+      return {
+        width: Math.hypot(...working.biceps!.belly[2]![1]),
+        length: Math.hypot(end.x - start.x, end.y - start.y),
+      };
+    });
+    for (const i of [1, 2]) {
+      expect(poses[i]!.width).toBeGreaterThan(poses[i - 1]!.width);
+      expect(poses[i]!.length).toBeLessThan(poses[i - 1]!.length);
+    }
   },
 );

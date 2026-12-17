@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import type { BicepsDynamics } from "../../exercises/domain/bicepsDynamics";
 import Ponytail from "../../exercises/presentation/Ponytail.vue";
 import HairDetail from "../../exercises/presentation/HairDetail.vue";
 import { shortHair, sweptHair } from "../../exercises/presentation/hair";
+import { anteriorVisibility } from "./muscleSurface";
 import { createTorso } from "../../exercises/domain/body";
-import BicepsLayer from "./BicepsLayer.vue";
+import MuscleLayer from "./MuscleLayer.vue";
+import { projectSquatMuscles } from "./squatMuscles";
 import { projectBiceps } from "./biceps";
 import { bodyDetails } from "./details";
 import { computed, useId } from "vue";
@@ -19,19 +22,26 @@ import { getFigureProportions } from "../../exercises/domain/proportions";
 import { createIllustrator } from "./surface";
 const props = defineProps<{
   camera: Camera;
+  deep?: boolean;
+  dynamics?: BicepsDynamics;
   figure: Figure | StandingFigure;
 }>();
 const illustrate = createIllustrator();
 const solids = computed(() =>
   "physique" in props.figure
     ? standingBody(props.figure)
-    : buildSolids(props.figure),
+    : buildSolids(props.figure, props.dynamics),
 );
 const image = computed(() => illustrate(solids.value, props.camera));
 const id = useId();
 const biceps = computed(() => {
   const f = props.figure;
-  if (!("arm" in f) || !f.muscle) return;
+  if (
+    !("arm" in f) ||
+    !f.muscle ||
+    !anteriorVisibility(props.camera.azimuthDeg)
+  )
+    return;
   const arm = solids.value.find((part) => part.biceps);
   if (arm?.group && image.value.masks.has(arm.group))
     return projectBiceps(arm, props.camera);
@@ -41,15 +51,18 @@ const skinLayers = [
   { width: 2.2, opacity: 0.17 },
   { width: 1.15, opacity: 0.58 },
 ];
-const strokes = computed(() => {
-  const details = bodyDetails(props.figure, props.camera, solids.value).filter(
-    (s) => image.value.masks.has(s.group),
+const squatLayers = computed(() => {
+  const f = props.figure;
+  if (!("pose" in f) || !f.muscle) return [];
+  return projectSquatMuscles(solids.value, props.camera, props.deep).filter(
+    ({ groups }) => groups.some((g) => image.value.masks.has(g)),
   );
-  return {
-    skin: details.filter((s) => !s.group.startsWith("muscle")),
-    highlights: details.filter((s) => s.group.startsWith("muscle")),
-  };
 });
+const strokes = computed(() =>
+  bodyDetails(props.figure, props.camera, solids.value).filter((s) =>
+    image.value.masks.has(s.group),
+  ),
+);
 const skinOutline = computed(
   () => image.value.paths.find((r) => r.color === "#efac80")?.path ?? "",
 );
@@ -138,6 +151,18 @@ const trail = computed(() => {
       />
     </g>
     <defs>
+      <clipPath
+        v-for="layer in squatLayers"
+        :key="layer.key"
+        :id="id + '-surface-' + layer.key"
+      >
+        <path
+          v-for="group in layer.groups"
+          :key="group"
+          :d="image.masks.get(group)"
+          clip-rule="evenodd"
+        />
+      </clipPath>
       <clipPath :id="id + '-skin'">
         <path :d="skinOutline" clip-rule="evenodd" />
       </clipPath>
@@ -173,7 +198,7 @@ const trail = computed(() => {
         stroke-linecap="round"
       >
         <path
-          v-for="(s, i) in strokes.skin"
+          v-for="(s, i) in strokes"
           :key="i"
           :d="s.d"
           :opacity="s.opacity"
@@ -181,22 +206,22 @@ const trail = computed(() => {
           :clip-path="`url(#${id + s.group})`"
         />
       </g>
-      <BicepsLayer
+      <MuscleLayer
         v-if="biceps"
+        :opacity="anteriorVisibility(camera.azimuthDeg)"
         :muscle="biceps"
+        :torque="dynamics?.relativeTorque"
         :clip-path="`url(#${id}upper-arm1)`"
       />
     </g>
-    <g fill="none" stroke-width="1.45" stroke-linecap="round">
-      <path
-        v-for="(s, i) in strokes.highlights"
-        :key="i"
-        :d="s.d"
-        :opacity="s.opacity"
-        :stroke="s.color"
-        :clip-path="`url(#${id + s.group})`"
-      />
-    </g>
+    <MuscleLayer
+      v-for="layer in squatLayers"
+      :key="layer.key"
+      :muscle="layer.muscle"
+      through-fabric
+      :opacity="layer.opacity"
+      :clip-path="`url(#${id}-surface-${layer.key})`"
+    />
     <g fill="#20372e">
       <path :d="head.hair" />
       <path

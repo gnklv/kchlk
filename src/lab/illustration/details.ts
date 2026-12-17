@@ -1,3 +1,4 @@
+import { anteriorVisibility } from "./muscleSurface";
 import { createTorso } from "../../exercises/domain/body";
 import {
   createProjection,
@@ -88,20 +89,23 @@ export function bodyDetails(
       const r = (direction * offset) / length;
       return [a.x + dx * fraction - dy * r, a.y + dy * fraction + dx * r];
     }
-    if (group.startsWith("muscle")) {
-      add(
-        group,
-        `M${pos(0.14, 0)} Q${pos(0.45, -6)} ${pos(0.84, 0)} M${pos(0.25, 1.7)} Q${pos(0.42, 0.3)} ${pos(0.58, 1.4)}`,
-        0.85,
-        "#ffc089",
-      );
-    } else if (group.startsWith("upper-arm") && rings.length > 5) {
+    if (group.startsWith("upper-arm") && rings.length > 5) {
       add(group, `M${pos(0.2, 10)} Q${pos(0.4, 10)} ${pos(0.42, 1)}`);
-      if (!biceps || !("arm" in figure && figure.muscle))
+      if (
+        !biceps ||
+        !(
+          "arm" in figure &&
+          figure.muscle &&
+          anteriorVisibility(camera.azimuthDeg)
+        )
+      )
         add(group, `M${pos(0.48, -8)} Q${pos(0.65, -11)} ${pos(0.83, -4)}`);
     } else if (group.startsWith("forearm")) {
       add(group, `M${pos(0.18, 5)} Q${pos(0.33, 8)} ${pos(0.65, 2)}`, 0.56);
-    } else if (group.startsWith("thigh")) {
+    } else if (
+      group.startsWith("thigh") &&
+      !(squat && figure.muscle && anteriorVisibility(camera.azimuthDeg))
+    ) {
       add(
         group,
         `M${pos(0.23, 11)} Q${pos(0.56, 14)} ${pos(0.76, 4)} M${pos(0.56, -9)} Q${pos(0.73, -9)} ${pos(0.81, -5)}`,

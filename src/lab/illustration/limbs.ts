@@ -1,4 +1,4 @@
-import { pelvisRings } from "./torso";
+import type { BicepsDynamics } from "../../exercises/domain/bicepsDynamics";
 import { flexion } from "../../exercises/domain/body";
 import type { Point3 } from "../../exercises/domain/geometry";
 import { getFigureProportions } from "../../exercises/domain/proportions";
@@ -50,28 +50,6 @@ function segment(start: Point3, end: Point3) {
   ];
 }
 
-function highlight(
-  rings: readonly Ring[],
-  angle: number,
-  widths: readonly number[],
-  sign: -1 | 1,
-): Solid {
-  const c = Math.cos(angle),
-    s = Math.sin(angle);
-  const strip = rings.map(([center, x, z], i): Ring => {
-    const radial = add(scale(z, c), scale(x, s));
-    const normal = unit(radial);
-    const tangent = unit(add(scale(x, c), scale(z, -s)));
-    const width = widths[i]!;
-    return [
-      add(center, add(radial, scale(normal, -Math.min(width * 0.16, 1.5)))),
-      scale(tangent, width),
-      scale(normal, Math.min(3, width * 0.33 + 0.7)),
-    ];
-  });
-  return { color: "#f44e29", group: "muscle" + sign, rings: strip };
-}
-
 function shoe(ankle: Point3, sign: -1 | 1, squat: boolean): Solid[] {
   const yaw = sign * (squat ? 0.33 : 0.27);
   const forward: Point3 = [Math.sin(yaw), 0, Math.cos(yaw)];
@@ -103,13 +81,42 @@ function shoe(ankle: Point3, sign: -1 | 1, squat: boolean): Solid[] {
   ];
 }
 
+function dynamicSections(radius: number, state: BicepsDynamics): Section[] {
+  const shortening = 1 - state.lengthRatio;
+  const gain = radius * (state.thicknessRatio - 1);
+  const start = 0.17 + shortening * 0.13;
+  const length = 0.7 * state.lengthRatio;
+  return [
+    [start, 0.94 * radius, 0.96 * radius],
+    [
+      start + length * 0.23,
+      0.86 * radius + gain * 0.42,
+      0.91 * radius + gain * 0.68,
+      0.8 + gain * 0.66,
+    ],
+    [
+      start + length * 0.48,
+      0.84 * radius + gain * 0.9,
+      0.94 * radius + gain * 1.34,
+      1 + gain * 1.35,
+    ],
+    [
+      start + length * 0.73,
+      0.76 * radius + gain * 0.5,
+      0.85 * radius + gain * 0.84,
+      0.8 + gain * 0.84,
+    ],
+    [start + length, 0.65 * radius, 0.7 * radius],
+  ];
+}
+
 export function limbs(
   side: SidePose,
   woman: boolean,
   sign: -1 | 1,
   squat: boolean,
-  muscle: boolean,
   hand: "relaxed" | "grip" = squat || sign === 1 ? "grip" : "relaxed",
+  dynamics?: BicepsDynamics,
 ): Solid[] {
   const { armRadius: r, thighRadius } = getFigureProportions(woman);
   const workingArm = !squat && sign === 1 && hand === "grip";
@@ -133,18 +140,22 @@ export function limbs(
     ],
   });
   const swell = squat ? 0 : flexion(shoulder, elbow, grip);
-  const belly = [
-    upper([0.19, 0.94 * r, 0.96 * r]),
-    upper([0.33 - 0.05 * swell, 0.88 * r, r * (0.92 + 0.1 * swell), 1]),
-    upper([
-      0.51 - 0.09 * swell,
-      0.86 * r,
-      r * (0.96 + 0.22 * swell),
-      1 + 2 * swell,
-    ]),
-    upper([0.66 - 0.09 * swell, 0.78 * r, r * (0.88 + 0.11 * swell), 1]),
-    upper([0.84 - 0.08 * swell, 9.7 * size, 10.5 * size]),
-  ];
+  // The dynamic belly shortens along the humerus. Expand predominantly
+  // forward so the posterior upper arm and elbow keep their shape.
+  const belly = dynamics
+    ? dynamicSections(r, dynamics).map(upper)
+    : [
+        upper([0.19, 0.94 * r, 0.96 * r]),
+        upper([0.33 - 0.05 * swell, 0.88 * r, r * (0.92 + 0.1 * swell), 1]),
+        upper([
+          0.51 - 0.09 * swell,
+          0.86 * r,
+          r * (0.96 + 0.22 * swell),
+          1 + 2 * swell,
+        ]),
+        upper([0.66 - 0.09 * swell, 0.78 * r, r * (0.88 + 0.11 * swell), 1]),
+        upper([0.84 - 0.08 * swell, 9.7 * size, 10.5 * size]),
+      ];
   result.push({
     color: skin,
     group: "upper-arm" + sign,
@@ -237,6 +248,16 @@ export function limbs(
   result.push({
     color: skin,
     group: "thigh" + sign,
+    ...(squat
+      ? {
+          quadriceps: {
+            belly: quad,
+            bend,
+            sign,
+            hipFlexion: flexion(shoulder, hip, knee),
+          },
+        }
+      : {}),
     rings: [
       ...quad.slice(hem - 1, hem + 1).map(inset),
       ...quad.slice(hem + 1),
@@ -245,21 +266,6 @@ export function limbs(
       thigh([1.14, 3, 3]),
     ],
   });
-  if (squat && muscle) {
-    result.push(
-      highlight(
-        quad,
-        sign * (0.35 + 0.93 * bend * bend),
-        [1, 8, 10, 7, 1],
-        sign,
-      ),
-    );
-    const pitch = Math.atan2(shoulder[2] - hip[2], shoulder[1] - hip[1]);
-    const pelvis = pelvisRings([0, hip[1], hip[2]], pitch, woman);
-    result.push(
-      highlight(pelvis.slice(-6, -1), sign * 2.22, [0.5, 10, 12, 8, 0.5], sign),
-    );
-  }
   result.push({
     color: skin,
     group: "shin" + sign,

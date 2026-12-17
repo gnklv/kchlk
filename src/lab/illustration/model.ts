@@ -1,3 +1,4 @@
+import type { BicepsDynamics } from "../../exercises/domain/bicepsDynamics";
 import type { Point3 } from "../../exercises/domain/geometry";
 import {
   createTorso,
@@ -35,14 +36,14 @@ function plate(center: Point3, width: number, r: number) {
   ];
 }
 
-export function buildSolids(f: Figure): Solid[] {
-  const { woman, muscle } = f;
+export function buildSolids(f: Figure, dynamics?: BicepsDynamics): Solid[] {
+  const { woman } = f;
   if ("pose" in f) {
     const { left, right, center, pitch, bar } = f.pose;
     return [
       ...torso(center, pitch, woman),
-      ...limbs(left, woman, -1, true, muscle),
-      ...limbs(right, woman, 1, true, muscle),
+      ...limbs(left, woman, -1, true),
+      ...limbs(right, woman, 1, true),
       cylinder(bar, 332, 3.5, "#72817b"),
       ...plate(left.plate, 10, 31),
       ...plate(right.plate, 10, 31),
@@ -61,14 +62,14 @@ export function buildSolids(f: Figure): Solid[] {
       woman,
       -1,
       false,
-      muscle,
     ),
     ...limbs(
       { ...standingLeg(1, hipOffset), ...f.arm },
       woman,
       1,
       false,
-      muscle,
+      "grip",
+      dynamics,
     ),
     cylinder(f.arm.grip, 38, 4, "#657870"),
     ...plate([x - 19, y, z], 9, 17),
