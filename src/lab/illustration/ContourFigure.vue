@@ -9,6 +9,7 @@ import { createTorso } from "../../exercises/domain/body";
 import MuscleLayer from "./MuscleLayer.vue";
 import { projectSquatMuscles } from "./squatMuscles";
 import { projectBiceps } from "./biceps";
+import { fabricFolds, fabricStripes } from "./fabric";
 import { bodyDetails } from "./details";
 import { computed, useId } from "vue";
 import {
@@ -62,6 +63,14 @@ const squatLayers = computed(() => {
     props.dynamics && "glutes" in props.dynamics ? props.dynamics : undefined,
   ).filter(({ groups }) => groups.some((g) => image.value.masks.has(g)));
 });
+const fold = computed(() =>
+  props.figure.woman ? fabricFolds(solids.value, props.camera) : undefined,
+);
+const stripes = computed(() =>
+  fabricStripes(solids.value, props.camera).filter((s) =>
+    image.value.masks.has(s.group),
+  ),
+);
 const strokes = computed(() =>
   bodyDetails(props.figure, props.camera, solids.value).filter((s) =>
     image.value.masks.has(s.group),
@@ -178,6 +187,29 @@ const trail = computed(() => {
         <path :d="path" clip-rule="evenodd" />
       </clipPath>
     </defs>
+    <path
+      v-for="stripe in stripes"
+      :key="stripe.group"
+      :d="stripe.d"
+      :fill="stripe.color"
+      :opacity="stripe.group === 'top' ? 0.45 : squatLayers.length ? 0.3 : 0.52"
+      :clip-path="`url(#${id}${stripe.group})`"
+    />
+    <g
+      v-if="fold && image.masks.has(fold.group)"
+      :clip-path="`url(#${id}${fold.group})`"
+      :fill="fold.color"
+      :opacity="fold.opacity"
+    >
+      <path
+        :d="fold.d"
+        :stroke="fold.color"
+        stroke-width="2"
+        stroke-linejoin="round"
+        opacity=".18"
+      />
+      <path :d="fold.d" />
+    </g>
     <g :clip-path="`url(#${id}-skin)`">
       <g
         v-if="!('pose' in figure) && image.masks.has('torso')"
