@@ -1,9 +1,6 @@
 import { anteriorVisibility } from "./muscleSurface";
-import { createTorso } from "../../exercises/domain/body";
-import {
-  createProjection,
-  type Camera,
-} from "../../exercises/presentation/projection";
+import { createTorso } from "../domain/body";
+import { createProjection, type Camera } from "../presentation/projection";
 import type { Solid } from "./surface";
 import type { StandingFigure } from "./physique";
 import type { Figure } from "./model";

@@ -1,5 +1,5 @@
-import type { SquatDynamics } from "../../exercises/domain/squatDynamics";
-import type { Camera } from "../../exercises/presentation/projection";
+import type { SquatDynamics } from "../domain/squatDynamics";
+import type { Camera } from "../presentation/projection";
 import {
   anteriorVisibility,
   projectMuscle,

@@ -1,7 +1,7 @@
-import { getBicepsDynamics } from "../../exercises/domain/bicepsDynamics";
+import { getBicepsDynamics } from "../domain/bicepsDynamics";
 import { expect, it } from "vitest";
-import { getDumbbellBicepsCurlArm } from "../../exercises/domain/dumbbellBicepsCurl";
-import { getFigureProportions } from "../../exercises/domain/proportions";
+import { getDumbbellBicepsCurlArm } from "../domain/dumbbellBicepsCurl";
+import { getFigureProportions } from "../domain/proportions";
 import { projectBiceps } from "./biceps";
 import { buildSolids } from "./model";
 import { createIllustrator } from "./surface";

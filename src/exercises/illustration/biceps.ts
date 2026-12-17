@@ -1,4 +1,4 @@
-import type { Camera } from "../../exercises/presentation/projection";
+import type { Camera } from "../presentation/projection";
 import type { Solid } from "./surface";
 import { projectMuscle } from "./muscleSurface";
 

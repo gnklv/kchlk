@@ -1,5 +1,5 @@
-import type { SquatDynamics } from "../../exercises/domain/squatDynamics";
-import type { Point3 } from "../../exercises/domain/geometry";
+import type { SquatDynamics } from "../domain/squatDynamics";
+import type { Point3 } from "../domain/geometry";
 import type { Ring } from "./surface";
 
 function offset(p: Point3, axis: Point3, ratio: number): Point3 {

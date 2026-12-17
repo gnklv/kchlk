@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { getBarbellSquatPose } from "../../exercises/domain/barbellSquat";
-import { getFigureProportions } from "../../exercises/domain/proportions";
-import { getSquatDynamics } from "../../exercises/domain/squatDynamics";
+import { getBarbellSquatPose } from "../domain/barbellSquat";
+import { getFigureProportions } from "../domain/proportions";
+import { getSquatDynamics } from "../domain/squatDynamics";
 import { buildSolids } from "./model";
 import { projectSquatMuscles } from "./squatMuscles";
 import { createIllustrator } from "./surface";

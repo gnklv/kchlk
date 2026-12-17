@@ -1,29 +1,27 @@
 <script setup lang="ts">
-import type { SquatDynamics } from "../../exercises/domain/squatDynamics";
-import type { BicepsDynamics } from "../../exercises/domain/bicepsDynamics";
-import Ponytail from "../../exercises/presentation/Ponytail.vue";
-import HairDetail from "../../exercises/presentation/HairDetail.vue";
-import { shortHair, sweptHair } from "../../exercises/presentation/hair";
+import type { SquatDynamics } from "../domain/squatDynamics";
+import type { BicepsDynamics } from "../domain/bicepsDynamics";
+import Ponytail from "../presentation/Ponytail.vue";
+import HairDetail from "../presentation/HairDetail.vue";
+import { shortHair, sweptHair } from "../presentation/hair";
 import { anteriorVisibility } from "./muscleSurface";
-import { createTorso } from "../../exercises/domain/body";
+import { createTorso } from "../domain/body";
 import MuscleLayer from "./MuscleLayer.vue";
 import { projectSquatMuscles } from "./squatMuscles";
 import { projectBiceps } from "./biceps";
 import { fabricFolds, fabricStripes } from "./fabric";
 import { bodyDetails } from "./details";
 import { computed, useId } from "vue";
-import {
-  createProjection,
-  type Camera,
-} from "../../exercises/presentation/projection";
-import { squatFrame, curlFrame } from "../../exercises/presentation/framing";
-import MovementTrail from "../../exercises/presentation/MovementTrail.vue";
+import { createProjection, type Camera } from "../presentation/projection";
+import { squatFrame, curlFrame } from "../presentation/framing";
+import MovementTrail from "../presentation/MovementTrail.vue";
 import { buildSolids, type Figure } from "./model";
 import { standingBody, type StandingFigure } from "./physique";
-import { getFigureProportions } from "../../exercises/domain/proportions";
+import { getFigureProportions } from "../domain/proportions";
 import { createIllustrator } from "./surface";
 const props = defineProps<{
   camera: Camera;
+  description?: string;
   deep?: boolean;
   dynamics?: BicepsDynamics | SquatDynamics;
   figure: Figure | StandingFigure;
@@ -135,7 +133,12 @@ const trail = computed(() => {
 });
 </script>
 <template>
-  <svg :viewBox aria-hidden="true">
+  <svg
+    :viewBox
+    :aria-hidden="!description"
+    :aria-label="description"
+    :role="description ? 'img' : undefined"
+  >
     <ellipse
       v-for="(p, i) in shadows"
       :key="i"

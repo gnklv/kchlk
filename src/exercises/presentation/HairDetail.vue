@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useId } from "vue";
-import type { Point } from "./figure";
+import type { Point } from "./projection";
 const props = defineProps<{
   outline: string;
   center: Point;

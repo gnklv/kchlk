@@ -1,4 +1,4 @@
-import type { Point3 } from "../../exercises/domain/geometry";
+import type { Point3 } from "../domain/geometry";
 import type { Solid, Ring } from "./surface";
 import { standingSolids } from "./standing";
 

@@ -1,6 +1,6 @@
-import { createTorso } from "../../exercises/domain/body";
-import type { Point3 } from "../../exercises/domain/geometry";
-import { getFigureProportions } from "../../exercises/domain/proportions";
+import { createTorso } from "../domain/body";
+import type { Point3 } from "../domain/geometry";
+import { getFigureProportions } from "../domain/proportions";
 import type { Solid } from "./surface";
 
 const skin = "#efac80";

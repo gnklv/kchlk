@@ -2,24 +2,19 @@
 import ExerciseTitle from "../exercises/presentation/ExerciseTitle.vue";
 import { computed, ref } from "vue";
 import { useExerciseDemo } from "../exercises/presentation/useExerciseDemo";
-import BarbellSquatFigure from "../exercises/presentation/BarbellSquatFigure.vue";
-import DumbbellBicepsCurlFigure from "../exercises/presentation/DumbbellBicepsCurlFigure.vue";
+import { useCameraDrag } from "../exercises/presentation/useCameraDrag";
 import "./lab.css";
 import { useInspection } from "./useInspection";
 import InspectionPanel from "./InspectionPanel.vue";
 import SkeletonLayer from "./SkeletonLayer.vue";
-import ContourFigure from "./illustration/ContourFigure.vue";
+import ContourFigure from "../exercises/illustration/ContourFigure.vue";
 import ProportionsLab from "./ProportionsLab.vue";
 import DynamicsPanel from "./DynamicsPanel.vue";
-import { getSquatDynamics } from "../exercises/domain/squatDynamics";
-import { getFigureProportions } from "../exercises/domain/proportions";
-import { getBicepsDynamics } from "../exercises/domain/bicepsDynamics";
 const params = new URLSearchParams(location.search);
 const proportions = params.has("proportions");
-const dynamicsMode = ref(params.has("dynamics"));
-const squat = params.has("squat");
-const biceps = !squat && (params.has("biceps") || dynamicsMode.value);
-const comparing = ref(squat || biceps || params.has("compare"));
+const biceps =
+  !params.has("squat") && (params.has("biceps") || params.has("dynamics"));
+const single = ref(biceps || params.has("squat"));
 const deep = ref(false);
 const demo = useExerciseDemo();
 const { inspecting, current, checks, frame, frameCount, strip, seek } =
@@ -37,34 +32,16 @@ const {
   exercise,
   exerciseId,
   figure,
+  dynamics,
   phase,
 } = demo;
-import { useCameraDrag } from "../exercises/presentation/useCameraDrag";
 const drag = useCameraDrag(180);
-const dynamics = computed(() => {
-  const f = figure.value;
-  if (!comparing.value || !dynamicsMode.value) return;
-  const returning = demo.movement.value.returning;
-  return "pose" in f
-    ? getSquatDynamics(f.pose, returning, getFigureProportions(f.woman))
-    : getBicepsDynamics(f.arm, returning);
-});
 function selectFrame(position: number) {
   pause();
   cycle.value = position;
 }
-function panelTitle(index: number, angle: number) {
-  if (dynamics.value) return index === 0 ? "Текущий" : "Динамика";
-  if (index === 1) return "2.5D";
-  return angle > 90 ? "Без подсветки" : "Исходный";
-}
-const plainFigure = computed(() => ({ ...figure.value, muscle: false }));
 const presets = [0, 45, 70, 90];
-const angles = ref(
-  comparing.value
-    ? [0, 45, dynamicsMode.value ? 70 : biceps ? 45 : squat ? 70 : 20, 90]
-    : [...presets],
-);
+const angles = ref([...presets]);
 const elevation = ref(0);
 const selected = ref(2);
 const cameras = computed(() =>
@@ -74,21 +51,19 @@ const cameras = computed(() =>
   })),
 );
 const panels = computed(() =>
-  comparing.value
-    ? [cameras.value[selected.value]!, cameras.value[selected.value]!]
-    : cameras.value,
+  single.value ? [cameras.value[selected.value]!] : cameras.value,
 );
 function openProportions() {
   location.search = woman.value ? "?proportions&woman" : "?proportions";
 }
-if (proportions || biceps || squat) woman.value = params.has("woman");
-if (biceps || squat) {
+woman.value = params.has("woman");
+if (single.value) {
   if (biceps) exerciseId.value = "dumbbellBicepsCurl";
   closeUp.value = true;
   trail.value = false;
 }
 function select(index: number) {
-  if (!comparing.value) selected.value = index;
+  if (!single.value) selected.value = index;
 }
 function reset() {
   angles.value = [...presets];
@@ -153,35 +128,11 @@ function reset() {
     </section>
     <div class="layout-switch">
       <div class="pair" role="group" aria-label="Вид лаборатории">
-        <button :aria-pressed="!comparing" @click="comparing = false">
-          Ракурсы
-        </button>
-        <button
-          :aria-pressed="comparing && !dynamics"
-          @click="
-            comparing = true;
-            dynamicsMode = false;
-          "
-        >
-          Сравнить
-        </button>
-        <button
-          :aria-pressed="!!dynamics"
-          @click="
-            comparing = true;
-            dynamicsMode = true;
-          "
-        >
-          Динамика
-        </button>
+        <button :aria-pressed="!single" @click="single = false">Ракурсы</button>
+        <button :aria-pressed="single" @click="single = true">Динамика</button>
         <button @click="openProportions">Пропорции</button>
       </div>
-      <div
-        v-if="comparing"
-        class="quick-views"
-        role="group"
-        aria-label="Общий ракурс"
-      >
+      <div v-if="single" class="quick-views" role="group" aria-label="Ракурс">
         <button
           v-for="angle in [0, 20, 45, 70, 90, 135, 180]"
           :key="angle"
@@ -194,19 +145,17 @@ function reset() {
     </div>
     <div
       class="stage"
-      :class="{ focused: closeUp, inspecting, comparing }"
+      :class="{ focused: closeUp, inspecting, single }"
       role="group"
-      :aria-label="
-        comparing ? 'Сравнение контуров' : 'Выберите ракурс для настройки'
-      "
+      :aria-label="single ? 'Ракурс' : 'Выберите ракурс для настройки'"
     >
       <button
         v-for="(camera, i) in panels"
         :key="i"
-        :aria-pressed="comparing ? undefined : selected === i"
+        :aria-pressed="single ? undefined : selected === i"
         :aria-label="
-          comparing
-            ? panelTitle(i, camera.azimuthDeg) + ', ' + camera.azimuthDeg + '°'
+          single
+            ? 'Поворот, ' + camera.azimuthDeg + '°'
             : `Камера ${i + 1}, ${camera.azimuthDeg}°`
         "
         @click="select(i)"
@@ -219,12 +168,7 @@ function reset() {
         "
         @lostpointercapture="drag.finish"
       >
-        <span class="angle"
-          ><template v-if="comparing"
-            >{{ panelTitle(i, camera.azimuthDeg) }}
-            <small>· {{ camera.azimuthDeg }}°</small></template
-          ><template v-else>{{ camera.azimuthDeg }}°</template></span
-        >
+        <span class="angle">{{ camera.azimuthDeg }}°</span>
         <svg
           class="compass"
           width="42"
@@ -254,27 +198,9 @@ function reset() {
         <span v-if="inspecting && !current" class="figure"
           >Поза недостижима</span
         >
-        <ContourFigure
-          v-else-if="
-            dynamics || (comparing && i === 1) || camera.azimuthDeg > 90
-          "
-          class="figure"
-          :deep
-          :dynamics="i === 1 ? dynamics : undefined"
-          :figure="!dynamics && comparing && i === 0 ? plainFigure : figure"
-          :camera
-          ><SkeletonLayer v-if="inspecting && current" :pose="current" :camera
-        /></ContourFigure>
-        <BarbellSquatFigure
-          v-else-if="'pose' in figure"
-          v-bind="figure"
-          class="figure"
-          :camera
-          ><SkeletonLayer v-if="inspecting && current" :pose="current" :camera
-        /></BarbellSquatFigure>
-        <DumbbellBicepsCurlFigure v-else v-bind="figure" class="figure" :camera
-          ><SkeletonLayer v-if="inspecting && current" :pose="current" :camera
-        /></DumbbellBicepsCurlFigure>
+        <ContourFigure v-else class="figure" :deep :dynamics :figure :camera>
+          <SkeletonLayer v-if="inspecting && current" :pose="current" :camera />
+        </ContourFigure>
       </button>
     </div>
     <div class="player">
@@ -312,20 +238,12 @@ function reset() {
       </button>
     </div>
     <DynamicsPanel
-      v-if="dynamics && !inspecting"
+      v-if="single && !inspecting"
       :state="dynamics"
       :cycle
       @seek="selectFrame"
     />
-    <section
-      class="anatomy"
-      v-if="
-        comparing &&
-        muscle &&
-        !inspecting &&
-        (!dynamics || ('pose' in figure && angles[selected]! < 110))
-      "
-    >
+    <section class="anatomy" v-if="single && muscle && !inspecting">
       <template v-if="'pose' in figure">
         <template v-if="angles[selected]! < 110">
           <div>
@@ -375,12 +293,12 @@ function reset() {
     />
     <section class="settings">
       <div>
-        <h2 v-if="comparing">Общая камера</h2>
+        <h2 v-if="single">Камера</h2>
         <h2 v-else>Камера {{ selected + 1 }}</h2>
         <p>
           {{
-            comparing
-              ? "Потяните за любую фигуру"
+            single
+              ? "Потяните за фигуру для поворота"
               : "Выберите фигуру для настройки"
           }}
         </p>

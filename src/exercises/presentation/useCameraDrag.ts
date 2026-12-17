@@ -1,4 +1,4 @@
-export function useCameraDrag(maxAngle = 90) {
+export function useCameraDrag(maxAngle: number) {
   let drag:
     | { pointer: number; startX: number; angle: number; width: number }
     | undefined;

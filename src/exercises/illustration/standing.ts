@@ -1,11 +1,6 @@
-import {
-  armToGrip,
-  createTorso,
-  lengths,
-  type Side,
-} from "../../exercises/domain/body";
-import type { Point3 } from "../../exercises/domain/geometry";
-import { getFigureProportions } from "../../exercises/domain/proportions";
+import { armToGrip, createTorso, lengths, type Side } from "../domain/body";
+import type { Point3 } from "../domain/geometry";
+import { getFigureProportions } from "../domain/proportions";
 import { limbs, type SidePose } from "./limbs";
 import type { Solid } from "./surface";
 import { torso } from "./torso";

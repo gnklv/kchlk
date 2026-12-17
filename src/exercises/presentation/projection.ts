@@ -1,5 +1,6 @@
 import type { Point3 } from "../domain/geometry";
 export type { Point3 } from "../domain/geometry";
+export type Point = { x: number; y: number };
 export type Camera = { azimuthDeg: number; elevationDeg: number };
 
 export function createProjection({ azimuthDeg, elevationDeg }: Camera) {

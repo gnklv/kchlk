@@ -1,3 +1,5 @@
+import { getSquatDynamics } from "../domain/squatDynamics";
+import { getBicepsDynamics } from "../domain/bicepsDynamics";
 import { computed, ref, watch } from "vue";
 import {
   barbellSquatRepetition,
@@ -65,6 +67,13 @@ export function useExerciseDemo() {
           ),
         };
   });
+  const dynamics = computed(() => {
+    const f = figure.value;
+    const { returning } = player.movement.value;
+    return "pose" in f
+      ? getSquatDynamics(f.pose, returning, proportions.value)
+      : getBicepsDynamics(f.arm, returning);
+  });
   watch(exerciseId, () => {
     player.pause();
     player.cycle.value = exercise.value.repetition.turnaround * 0.64;
@@ -78,6 +87,7 @@ export function useExerciseDemo() {
     exercise,
     exerciseId,
     figure,
+    dynamics,
     phase,
   };
 }

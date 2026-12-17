@@ -1,9 +1,9 @@
 import { it, expect } from "vitest";
 import { createIllustrator, type Solid } from "./surface";
 import { buildSolids } from "./model";
-import { getBarbellSquatPose } from "../../exercises/domain/barbellSquat";
-import { getDumbbellBicepsCurlArm } from "../../exercises/domain/dumbbellBicepsCurl";
-import { getFigureProportions } from "../../exercises/domain/proportions";
+import { getBarbellSquatPose } from "../domain/barbellSquat";
+import { getDumbbellBicepsCurlArm } from "../domain/dumbbellBicepsCurl";
+import { getFigureProportions } from "../domain/proportions";
 
 it("resolves depth independently of layer order and clears the previous frame", () => {
   const draw = createIllustrator();

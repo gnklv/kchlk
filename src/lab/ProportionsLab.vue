@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useCameraDrag } from "../exercises/presentation/useCameraDrag";
-import ContourFigure from "./illustration/ContourFigure.vue";
+import ContourFigure from "../exercises/illustration/ContourFigure.vue";
 import {
-  baseline,
   athletic,
   type StandingFigure,
-} from "./illustration/physique";
+} from "../exercises/illustration/physique";
 
 const woman = defineModel<boolean>("woman", { required: true });
 const profiles = ref({ male: { ...athletic }, female: { ...athletic } });
@@ -15,14 +14,11 @@ const angle = ref(0);
 const guides = ref(false);
 const drag = useCameraDrag(180);
 const camera = computed(() => ({ azimuthDeg: angle.value, elevationDeg: 0 }));
-const figures = computed<StandingFigure[]>(() =>
-  [baseline, profile.value].map((physique) => ({
-    woman: woman.value,
-    physique,
-    trail: false,
-  })),
-);
-const labels = ["Базовая", "Атлетичная"];
+const figure = computed<StandingFigure>(() => ({
+  woman: woman.value,
+  physique: profile.value,
+  trail: false,
+}));
 const controls = {
   upper: "Плечи и грудь",
   waist: "Сужение талии",
@@ -52,7 +48,7 @@ function reset() {
       </div>
     </section>
     <div class="layout-switch">
-      <a href="?compare">← К упражнениям</a>
+      <a :href="woman ? '/lab?woman' : '/lab'">← К упражнениям</a>
       <div class="quick-views" role="group" aria-label="Ракурс">
         <button
           v-for="a in [0, 20, 45, 70, 90, 135, 180]"
@@ -64,11 +60,9 @@ function reset() {
         </button>
       </div>
     </div>
-    <div class="stage comparing">
+    <div class="stage single">
       <button
-        v-for="(figure, i) in figures"
-        :key="i"
-        :aria-label="labels[i] + ' модель, ' + angle + '°'"
+        :aria-label="'Поворот модели, ' + angle + '°'"
         @pointerdown="drag.start($event, angle)"
         @pointermove="drag.move($event, (a) => (angle = a))"
         @lostpointercapture="drag.finish"
@@ -76,9 +70,7 @@ function reset() {
         @keydown.right.prevent="angle = Math.min(180, angle + 5)"
         @click="activate"
       >
-        <span class="angle"
-          >{{ labels[i] }} <small>· {{ angle }}°</small></span
-        >
+        <span class="angle">{{ angle }}°</span>
         <ContourFigure class="figure" :figure :camera>
           <g
             v-if="guides"

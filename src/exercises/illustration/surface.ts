@@ -2,7 +2,7 @@ import {
   createProjection,
   type Camera,
   type Point3,
-} from "../../exercises/presentation/projection";
+} from "../presentation/projection";
 import { trace } from "./trace";
 
 export type Ring = readonly [

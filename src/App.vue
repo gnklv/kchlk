@@ -3,9 +3,8 @@ import ExerciseTitle from "./exercises/presentation/ExerciseTitle.vue";
 import "./style.css";
 import { useCameraDrag } from "./exercises/presentation/useCameraDrag";
 import { computed, ref } from "vue";
-import DumbbellBicepsCurlFigure from "./exercises/presentation/DumbbellBicepsCurlFigure.vue";
+import ContourFigure from "./exercises/illustration/ContourFigure.vue";
 import { useExerciseDemo } from "./exercises/presentation/useExerciseDemo";
-import BarbellSquatFigure from "./exercises/presentation/BarbellSquatFigure.vue";
 
 const {
   cycle,
@@ -20,6 +19,7 @@ const {
   exercise,
   exerciseId,
   figure,
+  dynamics,
   phase,
 } = useExerciseDemo();
 const development = import.meta.env.DEV;
@@ -27,9 +27,10 @@ const views = [
   { label: "Под углом", azimuthDeg: 70 },
   { label: "Сбоку", azimuthDeg: 90 },
   { label: "Спереди", azimuthDeg: 0 },
+  { label: "Сзади", azimuthDeg: 180 },
 ] as const;
 const azimuth = ref<number>(70);
-const drag = useCameraDrag();
+const drag = useCameraDrag(180);
 const view = computed(() => ({
   azimuthDeg: azimuth.value,
   elevationDeg:
@@ -97,15 +98,9 @@ function rotate(angle: number) {
         @pointermove="drag.move($event, rotate)"
         @lostpointercapture="drag.finish"
       >
-        <BarbellSquatFigure
-          v-if="'pose' in figure"
-          v-bind="figure"
-          :camera="view"
-          :description="`${exercise.name}, ${view.label.toLowerCase()}${closeUp ? ', крупно' : ''}`"
-        />
-        <DumbbellBicepsCurlFigure
-          v-else
-          v-bind="figure"
+        <ContourFigure
+          :figure
+          :dynamics
           :camera="view"
           :description="`${exercise.name}, ${view.label.toLowerCase()}${closeUp ? ', крупно' : ''}`"
         />
@@ -115,7 +110,7 @@ function rotate(angle: number) {
         ><input
           type="range"
           min="0"
-          max="90"
+          max="180"
           aria-label="Поворот"
           v-model.number="azimuth"
         /><span>{{ azimuth }}°</span></label

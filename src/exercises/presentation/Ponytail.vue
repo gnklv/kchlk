@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Point } from "./figure";
+import type { Point } from "./projection";
 defineProps<{ root: Point; side: number; tilt?: number }>();
 </script>
 <template>

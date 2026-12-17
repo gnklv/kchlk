@@ -1,7 +1,4 @@
-import {
-  createProjection,
-  type Camera,
-} from "../../exercises/presentation/projection";
+import { createProjection, type Camera } from "../presentation/projection";
 import type { Solid, Ring } from "./surface";
 
 // Sample the visible half of each garment. The stripe rises towards

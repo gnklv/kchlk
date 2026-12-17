@@ -1,14 +1,10 @@
 import { gluteSections } from "./squatShape";
-import type { SquatDynamics } from "../../exercises/domain/squatDynamics";
-import type { BicepsDynamics } from "../../exercises/domain/bicepsDynamics";
-import type { Point3 } from "../../exercises/domain/geometry";
-import {
-  createTorso,
-  standingLeg,
-  restingLeftArm,
-} from "../../exercises/domain/body";
-import { getFigureProportions } from "../../exercises/domain/proportions";
-import type { useExerciseDemo } from "../../exercises/presentation/useExerciseDemo";
+import type { SquatDynamics } from "../domain/squatDynamics";
+import type { BicepsDynamics } from "../domain/bicepsDynamics";
+import type { Point3 } from "../domain/geometry";
+import { createTorso, standingLeg, restingLeftArm } from "../domain/body";
+import { getFigureProportions } from "../domain/proportions";
+import type { useExerciseDemo } from "../presentation/useExerciseDemo";
 import { torso } from "./torso";
 import { limbs } from "./limbs";
 import type { Solid } from "./surface";

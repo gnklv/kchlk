@@ -1,9 +1,9 @@
 import { thighSections } from "./squatShape";
-import type { SquatDynamics } from "../../exercises/domain/squatDynamics";
-import type { BicepsDynamics } from "../../exercises/domain/bicepsDynamics";
-import { flexion } from "../../exercises/domain/body";
-import type { Point3 } from "../../exercises/domain/geometry";
-import { getFigureProportions } from "../../exercises/domain/proportions";
+import type { SquatDynamics } from "../domain/squatDynamics";
+import type { BicepsDynamics } from "../domain/bicepsDynamics";
+import { flexion } from "../domain/body";
+import type { Point3 } from "../domain/geometry";
+import { getFigureProportions } from "../domain/proportions";
 import type { Solid, Ring } from "./surface";
 
 export type SidePose = {

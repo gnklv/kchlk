@@ -7,7 +7,7 @@ import {
   dumbbellBicepsCurlRepetition as rep,
   getDumbbellBicepsCurlPose,
 } from "../exercises/domain/dumbbellBicepsCurl";
-import { torqueColour } from "./illustration/torqueColour";
+import { torqueColour } from "../exercises/illustration/torqueColour";
 
 const props = defineProps<{
   state: BicepsDynamics | SquatDynamics;
@@ -94,8 +94,8 @@ const gradient = `linear-gradient(to right,${torqueColour(0)},${torqueColour(0.5
       </button>
     </div>
     <p v-if="!isSquat">
-      Цвет справа показывает момент силы гантели относительно локтя. 100% —
-      предплечье горизонтально. Активацию мышцы не измеряем.
+      Цвет показывает момент силы гантели относительно локтя. 100% — предплечье
+      горизонтально. Активацию мышцы не измеряем.
     </p>
     <p v-else>
       Шкалы показывают момент силы тяжести штанги без учёта веса тела. У каждого

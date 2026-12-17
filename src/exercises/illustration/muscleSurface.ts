@@ -3,7 +3,7 @@ import {
   createProjection,
   type Camera,
   type Point3,
-} from "../../exercises/presentation/projection";
+} from "../presentation/projection";
 import { intermediateRing, type Ring } from "./surface";
 
 type Point = { x: number; y: number };
