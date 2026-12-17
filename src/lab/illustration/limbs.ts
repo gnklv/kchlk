@@ -1,0 +1,286 @@
+import { pelvisRings } from "./torso";
+import { flexion } from "../../exercises/domain/body";
+import type { Point3 } from "../../exercises/domain/geometry";
+import { getFigureProportions } from "../../exercises/domain/proportions";
+import type { Solid, Ring } from "./surface";
+
+export type SidePose = {
+  hip: Point3;
+  knee: Point3;
+  ankle: Point3;
+  shoulder: Point3;
+  elbow: Point3;
+  grip: Point3;
+  clavicle: Point3;
+};
+
+type Section = readonly [
+  position: number,
+  width: number,
+  depth: number,
+  shift?: number,
+];
+
+function scale([x, y, z]: Point3, n: number): Point3 {
+  return [x * n, y * n, z * n];
+}
+function add([x, y, z]: Point3, [a, b, c]: Point3): Point3 {
+  return [x + a, y + b, z + c];
+}
+function cross([x, y, z]: Point3, [a, b, c]: Point3): Point3 {
+  return [y * c - z * b, z * a - x * c, x * b - y * a];
+}
+function unit(v: Point3): Point3 {
+  return scale(v, 1 / Math.hypot(...v));
+}
+
+// The anterior surface turns upwards with the knee even when the thigh
+// passes through horizontal. All cross sections follow the bone.
+function segment(start: Point3, end: Point3) {
+  const span = add(end, scale(start, -1));
+  const axis = unit(span);
+  const front = unit(
+    cross(axis, Math.abs(axis[0]) > 0.99 ? [0, 0, 1] : [1, 0, 0]),
+  );
+  const lateral = cross(front, axis);
+  return ([t, w, d, shift = 0]: Section): Ring => [
+    add(add(start, scale(span, t)), scale(front, shift)),
+    scale(lateral, w),
+    scale(front, d),
+  ];
+}
+
+function highlight(
+  rings: readonly Ring[],
+  angle: number,
+  widths: readonly number[],
+  sign: -1 | 1,
+): Solid {
+  const c = Math.cos(angle),
+    s = Math.sin(angle);
+  const strip = rings.map(([center, x, z], i): Ring => {
+    const radial = add(scale(z, c), scale(x, s));
+    const normal = unit(radial);
+    const tangent = unit(add(scale(x, c), scale(z, -s)));
+    const width = widths[i]!;
+    return [
+      add(center, add(radial, scale(normal, -Math.min(width * 0.16, 1.5)))),
+      scale(tangent, width),
+      scale(normal, Math.min(3, width * 0.33 + 0.7)),
+    ];
+  });
+  return { color: "#f44e29", group: "muscle" + sign, rings: strip };
+}
+
+function shoe(ankle: Point3, sign: -1 | 1, squat: boolean): Solid[] {
+  const yaw = sign * (squat ? 0.33 : 0.27);
+  const forward: Point3 = [Math.sin(yaw), 0, Math.cos(yaw)];
+  const across: Point3 = [Math.cos(yaw), 0, -Math.sin(yaw)];
+  const sole = squat ? -210 : -211;
+  function ring(y: number, w: number, d: number, z: number): Ring {
+    const center = add([ankle[0], y, ankle[2]], scale(forward, z));
+    return [center, scale(across, w), scale(forward, d)];
+  }
+  return [
+    {
+      color: sign === 1 ? "#fffef7" : "#faf9ee",
+      rings: [
+        ring(ankle[1] + 5, 8, 10, 1),
+        ring(ankle[1] + 1, 10, 13, 3),
+        ring(sole + 10, 11, 19, 9),
+        ring(sole + 7, 11.6, 25, 14),
+        ring(sole + 3, 11.9, 26, 14),
+      ],
+    },
+    {
+      color: "#244239",
+      rings: [
+        ring(sole + 3.2, 12, 26, 14),
+        ring(sole + 1, 12, 26, 14),
+        ring(sole, 11, 25, 14),
+      ],
+    },
+  ];
+}
+
+export function limbs(
+  side: SidePose,
+  woman: boolean,
+  sign: -1 | 1,
+  squat: boolean,
+  muscle: boolean,
+): Solid[] {
+  const { armRadius: r, thighRadius } = getFigureProportions(woman);
+  const near = sign === 1;
+  const skin = "#efac80";
+  const fabric = "#386655";
+  const result: Solid[] = [];
+  const { clavicle, shoulder, elbow, grip, hip, knee, ankle } = side;
+  const upper = segment(shoulder, elbow);
+  const cap = segment(clavicle, shoulder);
+  const forearm = segment(elbow, grip);
+  const size = r / 15;
+  result.push({
+    color: skin,
+    group: "upper-arm" + sign,
+    rings: [
+      cap([0, 10, 10]),
+      cap([0.48, r * 0.82, r * 0.78]),
+      cap([0.9, r * 0.99, r]),
+      cap([1.18, r * 0.81, r * 0.84]),
+      cap([1.31, 3, 3]),
+    ],
+  });
+  const swell = squat ? 0 : flexion(shoulder, elbow, grip);
+  const belly = [
+    upper([0.19, 0.94 * r, 0.96 * r]),
+    upper([0.33 - 0.05 * swell, 0.88 * r, r * (0.92 + 0.1 * swell), 1]),
+    upper([
+      0.51 - 0.09 * swell,
+      0.86 * r,
+      r * (0.96 + 0.22 * swell),
+      1 + 2 * swell,
+    ]),
+    upper([0.66 - 0.09 * swell, 0.78 * r, r * (0.88 + 0.11 * swell), 1]),
+    upper([0.84 - 0.08 * swell, 9.7 * size, 10.5 * size]),
+  ];
+  result.push({
+    color: skin,
+    group: "upper-arm" + sign,
+    rings: [
+      upper([-0.21, 3, 3]),
+      upper([-0.13, 0.81 * r, 0.81 * r]),
+      upper([0.02, r, r]),
+      ...belly,
+      upper([1, 9.5 * size, 9 * size]),
+      upper([1.12, 4, 4]),
+    ],
+  });
+  if (muscle && !squat && near)
+    result.push(
+      highlight(
+        belly,
+        0.82,
+        [0.7, 5 * size, 7.5 * size, 5.5 * size, 0.6],
+        sign,
+      ),
+    );
+  result.push({
+    color: skin,
+    group: "forearm" + sign,
+    rings: [
+      forearm([-0.11, 4, 4]),
+      forearm([0, 9.6 * size, 9.6 * size]),
+      forearm([0.18, 11 * size, 11.3 * size, 0.6]),
+      forearm([0.39, 9.4 * size, 9.6 * size]),
+      forearm([0.68, 7.2 * size, 6.7 * size]),
+      forearm([0.85, 6.6 * size, 5.8 * size]),
+      forearm([1, 5, 5]),
+    ],
+  });
+  if (!squat && !near) {
+    result.push({
+      color: skin,
+      group: "hand" + sign,
+      rings: [
+        forearm([0.86, 6, 6]),
+        forearm([1, 6.6, 9]),
+        forearm([1.13, 5.2, 8]),
+        forearm([1.24, 2, 5]),
+      ],
+    });
+  } else {
+    // The fist wraps the bar, whose axis is world X.
+    const fist = (x: number, thickness: number): Ring => [
+      add(grip, [x * size, 0, 0]),
+      [0, thickness * size, 0],
+      [0, 0, thickness * 0.94 * size],
+    ];
+    result.push({
+      color: skin,
+      group: "hand" + sign,
+      rings: [
+        fist(-11, 5),
+        fist(-8, 9),
+        fist(0, 10.5),
+        fist(8, 9),
+        fist(11, 5),
+      ],
+    });
+  }
+  const bend = flexion(hip, knee, ankle);
+  const thigh = segment(hip, knee);
+  const shin = segment(knee, ankle);
+  const quad = [
+    thigh([0.14, thighRadius * 0.89, thighRadius * 0.95]),
+    thigh([0.3, thighRadius * 0.86, thighRadius * (0.9 + 0.08 * bend), 1]),
+    thigh([
+      0.48,
+      thighRadius * 0.77,
+      thighRadius * (0.84 + 0.1 * bend),
+      1 + 2 * bend,
+    ]),
+    thigh([0.66, thighRadius * 0.69, thighRadius * 0.75, 1.6]),
+    thigh([0.84, 15, 16, 1]),
+  ];
+  // The hem and exposed leg share their last two sections. Tuck the skin
+  // just inside the fabric so no coplanar patches compete in the depth pass.
+  const hem = woman ? 1 : 2;
+  const inset = ([center, x, z]: Ring): Ring => [
+    center,
+    scale(x, 0.97),
+    scale(z, 0.97),
+  ];
+  result.push({
+    color: fabric,
+    group: "shorts" + sign,
+    rings: [
+      thigh([-0.18, 8, 10]),
+      thigh([-0.09, 0.74 * thighRadius, 0.77 * thighRadius]),
+      thigh([0.02, thighRadius * 0.91, thighRadius]),
+      ...quad.slice(0, hem + 1),
+    ],
+  });
+  result.push({
+    color: skin,
+    group: "thigh" + sign,
+    rings: [
+      ...quad.slice(hem - 1, hem + 1).map(inset),
+      ...quad.slice(hem + 1),
+      thigh([0.99, 14.3, 14.6]),
+      thigh([1.1, 9, 9]),
+      thigh([1.14, 3, 3]),
+    ],
+  });
+  if (squat && muscle) {
+    result.push(
+      highlight(
+        quad,
+        sign * (0.35 + 0.93 * bend * bend),
+        [1, 8, 10, 7, 1],
+        sign,
+      ),
+    );
+    const pitch = Math.atan2(shoulder[2] - hip[2], shoulder[1] - hip[1]);
+    const pelvis = pelvisRings([0, hip[1], hip[2]], pitch, woman);
+    result.push(
+      highlight(pelvis.slice(-6, -1), sign * 2.22, [0.5, 10, 12, 8, 0.5], sign),
+    );
+  }
+  result.push({
+    color: skin,
+    group: "shin" + sign,
+    rings: [
+      shin([-0.1, 8, 8]),
+      shin([0, 14, 14]),
+      shin([0.17, 14, 14, -1.5]),
+      shin([0.34, 15, 15.6, -3]),
+      shin([0.56, 12.4, 12.8, -2]),
+      shin([0.82, 8, 8.8, -0.6]),
+      shin([1, 7.7, 8.4]),
+      shin([1.07, 5, 6]),
+    ],
+  });
+  result.push(...shoe(ankle, sign, squat));
+  return result;
+}

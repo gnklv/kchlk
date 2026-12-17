@@ -8,6 +8,8 @@ import "./lab.css";
 import { useInspection } from "./useInspection";
 import InspectionPanel from "./InspectionPanel.vue";
 import SkeletonLayer from "./SkeletonLayer.vue";
+import ContourFigure from "./illustration/ContourFigure.vue";
+const comparing = ref(new URLSearchParams(location.search).has("compare"));
 const demo = useExerciseDemo();
 const { inspecting, current, checks, frame, frameCount, strip, seek } =
   useInspection(demo);
@@ -29,7 +31,7 @@ const {
 import { useCameraDrag } from "../exercises/presentation/useCameraDrag";
 const drag = useCameraDrag();
 const presets = [0, 45, 70, 90];
-const angles = ref([...presets]);
+const angles = ref(comparing.value ? [0, 45, 20, 90] : [...presets]);
 const elevation = ref(0);
 const selected = ref(2);
 const cameras = computed(() =>
@@ -38,6 +40,14 @@ const cameras = computed(() =>
     elevationDeg: elevation.value,
   })),
 );
+const panels = computed(() =>
+  comparing.value
+    ? [cameras.value[selected.value]!, cameras.value[selected.value]!]
+    : cameras.value,
+);
+function select(index: number) {
+  if (!comparing.value) selected.value = index;
+}
 function reset() {
   angles.value = [...presets];
   elevation.value = 0;
@@ -93,28 +103,64 @@ function reset() {
         </button>
       </div>
     </section>
+    <div class="layout-switch">
+      <div class="pair" role="group" aria-label="Вид лаборатории">
+        <button :aria-pressed="!comparing" @click="comparing = false">
+          Ракурсы
+        </button>
+        <button :aria-pressed="comparing" @click="comparing = true">
+          Сравнить
+        </button>
+      </div>
+      <div
+        v-if="comparing"
+        class="quick-views"
+        role="group"
+        aria-label="Общий ракурс"
+      >
+        <button
+          v-for="angle in [0, 20, 45, 70, 90]"
+          :key="angle"
+          :aria-pressed="angles[selected] === angle"
+          @click="angles[selected] = angle"
+        >
+          {{ angle }}°
+        </button>
+      </div>
+    </div>
     <div
       class="stage"
-      :class="{ focused: closeUp, inspecting }"
+      :class="{ focused: closeUp, inspecting, comparing }"
       role="group"
-      aria-label="Выберите ракурс для настройки"
+      :aria-label="
+        comparing ? 'Сравнение контуров' : 'Выберите ракурс для настройки'
+      "
     >
       <button
-        v-for="(camera, i) in cameras"
+        v-for="(camera, i) in panels"
         :key="i"
-        :aria-pressed="selected === i"
-        :aria-label="`Камера ${i + 1}, ${camera.azimuthDeg}°`"
-        @click="selected = i"
+        :aria-pressed="comparing ? undefined : selected === i"
+        :aria-label="
+          comparing
+            ? (i ? '2.5D' : 'Исходный SVG') + ', ' + camera.azimuthDeg + '°'
+            : `Камера ${i + 1}, ${camera.azimuthDeg}°`
+        "
+        @click="select(i)"
         @pointerdown="drag.start($event, camera.azimuthDeg)"
         @pointermove="
           drag.move($event, (angle) => {
-            selected = i;
-            angles[i] = angle;
+            select(i);
+            angles[selected] = angle;
           })
         "
         @lostpointercapture="drag.finish"
       >
-        <span class="angle">{{ camera.azimuthDeg }}°</span>
+        <span class="angle"
+          ><template v-if="comparing"
+            >{{ i ? "2.5D" : "Исходный" }}
+            <small>· {{ camera.azimuthDeg }}°</small></template
+          ><template v-else>{{ camera.azimuthDeg }}°</template></span
+        >
         <svg
           class="compass"
           width="42"
@@ -144,6 +190,13 @@ function reset() {
         <span v-if="inspecting && !current" class="figure"
           >Поза недостижима</span
         >
+        <ContourFigure
+          v-else-if="comparing && i === 1"
+          class="figure"
+          :figure
+          :camera
+          ><SkeletonLayer v-if="inspecting && current" :pose="current" :camera
+        /></ContourFigure>
         <BarbellSquatFigure
           v-else-if="'pose' in figure"
           v-bind="figure"
@@ -202,8 +255,15 @@ function reset() {
     />
     <section class="settings">
       <div>
-        <h2>Камера {{ selected + 1 }}</h2>
-        <p>Выберите фигуру для настройки</p>
+        <h2 v-if="comparing">Общая камера</h2>
+        <h2 v-else>Камера {{ selected + 1 }}</h2>
+        <p>
+          {{
+            comparing
+              ? "Потяните за любую фигуру"
+              : "Выберите фигуру для настройки"
+          }}
+        </p>
       </div>
       <label
         >Азимут <span class="value">{{ angles[selected] }}°</span>

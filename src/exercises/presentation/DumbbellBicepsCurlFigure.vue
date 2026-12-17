@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import HairDetail from "./HairDetail.vue";
+import { curlFrame } from "./framing";
 import { flexion } from "../domain/body";
 import { innerBend } from "./limb";
 import { computed, useId } from "vue";
@@ -55,11 +57,9 @@ const pose = computed(() => {
     plateWidth,
   };
 });
-const viewBox = computed(() => {
-  if (!props.closeUp) return "-127 -222 268 459";
-  const { x, y } = project.value(props.arm.elbow);
-  return [x - 75 + body.value.side * 28, y - 94, 150, 200].join(" ");
-});
+const viewBox = computed(() =>
+  curlFrame(props.camera, props.closeUp, props.arm.elbow),
+);
 </script>
 <template>
   <svg
@@ -82,9 +82,9 @@ const viewBox = computed(() => {
       v-for="(part, index) in body.farArm"
       :key="'arm' + index"
       :d="part"
-      :fill="shade"
+      :fill="skin"
     />
-    <circle :cx="body.hand.x" :cy="body.hand.y" r="10" :fill="shade" />
+    <circle :cx="body.hand.x" :cy="body.hand.y" r="10" :fill="skin" />
     <g v-for="(leg, i) in body.legs" :key="i" :fill="i ? '#386655' : '#295044'">
       <path v-if="!body.nearHip || i === 0" :d="leg.thigh" />
       <path :d="leg.calf" />
@@ -93,7 +93,7 @@ const viewBox = computed(() => {
     <path :d="body.body" :fill="skin" />
     <path :d="body.pants" fill="#386655" />
     <path v-if="body.nearHip" :d="body.nearHip" fill="#386655" />
-    <path :d="body.neck" :fill="shade" />
+    <path :d="body.neck" :fill="skin" />
     <path :d="body.shirt" fill="#fffef8" />
     <circle
       v-if="woman"
@@ -104,6 +104,14 @@ const viewBox = computed(() => {
     />
     <path :d="body.face" :fill="skin" />
     <path :d="body.hair" fill="#20372e" />
+    <HairDetail
+      include-bun
+      v-if="woman"
+      :outline="body.hair"
+      :center="body.crown"
+      :bun="body.bun"
+      :side="body.side"
+    />
     <ellipse
       :cx="body.ear.x"
       :cy="body.ear.y"

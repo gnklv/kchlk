@@ -553,3 +553,63 @@ p {
     padding: 10px 0;
   }
 }
+
+.layout-switch,
+.quick-views {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.layout-switch {
+  justify-content: space-between;
+  margin: 0 0 12px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.quick-views button {
+  min-width: 44px;
+  border-radius: 22px;
+}
+.quick-views [aria-pressed="true"] {
+  background: #dce7d9;
+}
+.stage.comparing {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.comparing .figure {
+  height: clamp(385px, 55svh, 680px);
+}
+.comparing .angle small {
+  font-size: 0.68em;
+  color: #54695e;
+  letter-spacing: 0;
+}
+.comparing button:hover {
+  background: transparent;
+}
+@media (max-width: 700px) {
+  .layout-switch {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .quick-views {
+    gap: 0;
+  }
+  .quick-views button {
+    min-width: 32px;
+    min-height: 34px;
+  }
+  .comparing .figure,
+  .comparing.focused .figure {
+    height: clamp(220px, 59vw, 390px);
+  }
+  .comparing button {
+    padding-top: 35px;
+  }
+  .comparing .angle {
+    font-size: 15px;
+  }
+  .comparing .compass {
+    display: none;
+  }
+}

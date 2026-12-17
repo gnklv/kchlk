@@ -1,0 +1,103 @@
+import { createTorso } from "../../exercises/domain/body";
+import {
+  createProjection,
+  type Camera,
+} from "../../exercises/presentation/projection";
+import type { Solid } from "./surface";
+import type { Figure } from "./model";
+
+type Detail = { group: string; d: string; color: string; opacity: number };
+const ink = "#a95537";
+export function bodyDetails(figure: Figure, camera: Camera, parts: Solid[]) {
+  const result: Detail[] = [];
+  const p = createProjection(camera);
+  const squat = "pose" in figure;
+  const t = createTorso(
+    squat ? figure.pose.center : [0, 0, 0],
+    squat ? figure.pose.pitch : 0,
+    0,
+  );
+  const at = (x: number, y: number, z: number) => {
+    const v = p(t.point(x, y, z));
+    return [v.x, v.y];
+  };
+  const yaw = (camera.azimuthDeg * Math.PI) / 180;
+  const front = Math.cos(yaw);
+  const add = (group: string, d: string, opacity = 0.62, color = ink) =>
+    result.push({ group, d, opacity, color });
+  for (const sign of [-1, 1]) {
+    const pt = (x: number, y: number, z: number) => at(sign * x, y, z);
+    const visibility = sign === 1 ? 1 : Math.max(0, front * 2 - 1);
+    if (!figure.woman) {
+      add(
+        "torso",
+        `M${pt(3, 90, 38)} C${pt(10, 84, 38)} ${pt(28, 83, 32)} ${pt(37, 96, 22)} M${pt(5, 111, 29)} Q${pt(15, 116, 25)} ${pt(28, 114, 19)}`,
+        0.72 * visibility,
+      );
+      add(
+        "torso",
+        `M${pt(32, 82, 23)} Q${pt(22, 72, 25)} ${pt(21, 61, 23)} M${pt(4, 73, 32)} Q${pt(11, 75, 32)} ${pt(16, 72, 30)}`,
+        0.48 * visibility,
+      );
+    }
+    add(
+      "torso",
+      `M${pt(24, 55, 18)} Q${pt(23, 44, 18)} ${pt(15, 36, 22)}`,
+      0.5 * visibility,
+    );
+  }
+  if (!figure.woman)
+    add(
+      "torso",
+      `M${at(0, 104, 33)} Q${at(0, 99, 36)} ${at(0, 94, 38)} M${at(0, 81, 35)} L${at(0, 66, 31)} M${at(0, 54, 28)} L${at(0, 48, 26)}`,
+      front * 0.5,
+    );
+  // A short curved accent follows the axis of each visible muscle belly.
+  for (const { rings, group } of parts) {
+    if (!group) continue;
+    const [first] = rings[0]!,
+      [last] = rings[rings.length - 1]!;
+    const a = p(first),
+      b = p(last);
+    const dx = b.x - a.x,
+      dy = b.y - a.y,
+      length = Math.hypot(dx, dy);
+    if (length < 9) continue;
+    const direction = group.endsWith("-1") ? -1 : 1;
+    function pos(fraction: number, offset: number) {
+      const r = (direction * offset) / length;
+      return [a.x + dx * fraction - dy * r, a.y + dy * fraction + dx * r];
+    }
+    if (group.startsWith("muscle")) {
+      add(
+        group,
+        `M${pos(0.14, 0)} Q${pos(0.45, -6)} ${pos(0.84, 0)} M${pos(0.25, 1.7)} Q${pos(0.42, 0.3)} ${pos(0.58, 1.4)}`,
+        0.85,
+        "#ffc089",
+      );
+    } else if (group.startsWith("upper-arm") && rings.length > 5) {
+      add(
+        group,
+        `M${pos(0.2, 10)} Q${pos(0.4, 10)} ${pos(0.42, 1)} M${pos(0.48, -8)} Q${pos(0.65, -11)} ${pos(0.83, -4)}`,
+      );
+    } else if (group.startsWith("forearm")) {
+      add(group, `M${pos(0.18, 5)} Q${pos(0.33, 8)} ${pos(0.65, 2)}`, 0.56);
+    } else if (group.startsWith("thigh")) {
+      add(
+        group,
+        `M${pos(0.23, 11)} Q${pos(0.56, 14)} ${pos(0.76, 4)} M${pos(0.56, -9)} Q${pos(0.73, -9)} ${pos(0.81, -5)}`,
+        0.55,
+      );
+    } else if (group.startsWith("shin")) {
+      add(group, `M${pos(0.18, 4)} Q${pos(0.36, 10)} ${pos(0.6, 3)}`, 0.47);
+    } else if (group.startsWith("hand") && squat) {
+      add(
+        group,
+        [-0.22, 0, 0.22]
+          .map((delta) => `M${pos(0.5 + delta, -7 * direction)} l0 7`)
+          .join(" "),
+      );
+    }
+  }
+  return result;
+}
