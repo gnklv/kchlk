@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import ExerciseTitle from "./exercises/presentation/ExerciseTitle.vue";
 import "./style.css";
-import { ref } from "vue";
+import { useCameraDrag } from "./exercises/presentation/useCameraDrag";
+import { computed, ref } from "vue";
 import DumbbellBicepsCurlFigure from "./exercises/presentation/DumbbellBicepsCurlFigure.vue";
-import { useDumbbellBicepsCurl } from "./exercises/presentation/useDumbbellBicepsCurl";
+import { useExerciseDemo } from "./exercises/presentation/useExerciseDemo";
+import BarbellSquatFigure from "./exercises/presentation/BarbellSquatFigure.vue";
+
 const {
-  movement,
   cycle,
   playing,
   speed,
@@ -14,16 +17,32 @@ const {
   trail,
   muscle,
   closeUp,
-  arm,
-  path,
-} = useDumbbellBicepsCurl();
+  exercise,
+  exerciseId,
+  figure,
+  phase,
+} = useExerciseDemo();
 const development = import.meta.env.DEV;
 const views = [
-  { label: "Под углом", azimuthDeg: 70, elevationDeg: 0 },
-  { label: "Сбоку", azimuthDeg: 90, elevationDeg: 0 },
-  { label: "Спереди", azimuthDeg: 0, elevationDeg: 0 },
+  { label: "Под углом", azimuthDeg: 70 },
+  { label: "Сбоку", azimuthDeg: 90 },
+  { label: "Спереди", azimuthDeg: 0 },
 ] as const;
-const view = ref<(typeof views)[number]>(views[0]);
+const azimuth = ref<number>(70);
+const drag = useCameraDrag();
+const view = computed(() => ({
+  azimuthDeg: azimuth.value,
+  elevationDeg:
+    exerciseId.value === "barbellSquat"
+      ? 12 * Math.max(0, 1 - azimuth.value / 45)
+      : 0,
+  label:
+    views.find((v) => v.azimuthDeg === azimuth.value)?.label ??
+    azimuth.value + "°",
+}));
+function rotate(angle: number) {
+  azimuth.value = angle;
+}
 </script>
 <template>
   <header>
@@ -40,20 +59,21 @@ const view = ref<(typeof views)[number]>(views[0]);
   <main>
     <section>
       <small>Техника упражнения</small>
-      <h1>Сгибание руки <br />с гантелью</h1>
+      <ExerciseTitle v-model="exerciseId" />
+
       <div class="pair views" role="group" aria-label="Ракурс">
         <button
           v-for="camera in views"
           :key="camera.label"
           :aria-pressed="view.label === camera.label"
-          @click="view = camera"
+          @click="rotate(camera.azimuthDeg)"
         >
           {{ camera.label }}
         </button>
       </div>
       <div class="pair" role="group" aria-label="Персонаж">
-        <button :aria-pressed="woman" @click="woman = true">Женщина</button
-        ><button :aria-pressed="!woman" @click="woman = false">Мужчина</button>
+        <button :aria-pressed="!woman" @click="woman = false">Мужчина</button>
+        <button :aria-pressed="woman" @click="woman = true">Женщина</button>
       </div>
       <div class="pair" role="group" aria-label="Масштаб">
         <button :aria-pressed="!closeUp" @click="closeUp = false">
@@ -63,7 +83,7 @@ const view = ref<(typeof views)[number]>(views[0]);
       </div>
       <div class="layers">
         <button :aria-pressed="muscle" @click="muscle = !muscle">
-          <i />Бицепс
+          <i />{{ exercise.muscles }}
         </button>
         <button :aria-pressed="trail" @click="trail = !trail">
           <i />Траектория
@@ -71,16 +91,35 @@ const view = ref<(typeof views)[number]>(views[0]);
       </div>
     </section>
     <article>
-      <DumbbellBicepsCurlFigure
-        :camera="view"
-        :arm
-        :path
-        :closeUp
-        :description="`Сгибание руки с гантелью, ${view.label.toLowerCase()}${closeUp ? ', крупно' : ''}`"
-        :woman
-        :muscle
-        :trail
-      />
+      <div
+        class="viewport"
+        @pointerdown="drag.start($event, azimuth)"
+        @pointermove="drag.move($event, rotate)"
+        @lostpointercapture="drag.finish"
+      >
+        <BarbellSquatFigure
+          v-if="'pose' in figure"
+          v-bind="figure"
+          :camera="view"
+          :description="`${exercise.name}, ${view.label.toLowerCase()}${closeUp ? ', крупно' : ''}`"
+        />
+        <DumbbellBicepsCurlFigure
+          v-else
+          v-bind="figure"
+          :camera="view"
+          :description="`${exercise.name}, ${view.label.toLowerCase()}${closeUp ? ', крупно' : ''}`"
+        />
+      </div>
+      <label class="rotation"
+        ><span>Поворот</span
+        ><input
+          type="range"
+          min="0"
+          max="90"
+          aria-label="Поворот"
+          v-model.number="azimuth"
+        /><span>{{ azimuth }}°</span></label
+      >
       <footer>
         <button
           class="play"
@@ -95,7 +134,7 @@ const view = ref<(typeof views)[number]>(views[0]);
         </button>
         <div class="progress">
           <div>
-            {{ movement.returning ? "Разгибание" : "Сгибание" }}
+            {{ phase }}
             <output>{{ Math.round(cycle * 100) }}%</output>
           </div>
           <input

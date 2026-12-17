@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import ExerciseTitle from "../exercises/presentation/ExerciseTitle.vue";
 import { computed, ref } from "vue";
-import { useDumbbellBicepsCurl } from "../exercises/presentation/useDumbbellBicepsCurl";
+import { useExerciseDemo } from "../exercises/presentation/useExerciseDemo";
+import BarbellSquatFigure from "../exercises/presentation/BarbellSquatFigure.vue";
 import DumbbellBicepsCurlFigure from "../exercises/presentation/DumbbellBicepsCurlFigure.vue";
 import "./lab.css";
-
 const {
-  movement,
   cycle,
   playing,
   speed,
@@ -15,9 +15,13 @@ const {
   trail,
   muscle,
   closeUp,
-  arm,
-  path,
-} = useDumbbellBicepsCurl();
+  exercise,
+  exerciseId,
+  figure,
+  phase,
+} = useExerciseDemo();
+import { useCameraDrag } from "../exercises/presentation/useCameraDrag";
+const drag = useCameraDrag();
 const presets = [0, 45, 70, 90];
 const angles = ref([...presets]);
 const elevation = ref(0);
@@ -52,11 +56,12 @@ function reset() {
   </header>
   <main>
     <section class="intro">
-      <h1>Сгибание руки с гантелью</h1>
+      <ExerciseTitle v-model="exerciseId" />
+
       <div class="tools">
         <div class="pair">
-          <button :aria-pressed="woman" @click="woman = true">Женщина</button>
           <button :aria-pressed="!woman" @click="woman = false">Мужчина</button>
+          <button :aria-pressed="woman" @click="woman = true">Женщина</button>
         </div>
         <div class="pair" role="group" aria-label="Масштаб">
           <button :aria-pressed="!closeUp" @click="closeUp = false">
@@ -67,7 +72,7 @@ function reset() {
           </button>
         </div>
         <button :aria-pressed="muscle" @click="muscle = !muscle">
-          <i />Бицепс
+          <i />{{ exercise.muscles }}
         </button>
         <button :aria-pressed="trail" @click="trail = !trail">
           <i class="dash" />Траектория
@@ -86,6 +91,14 @@ function reset() {
         :aria-pressed="selected === i"
         :aria-label="`Камера ${i + 1}, ${camera.azimuthDeg}°`"
         @click="selected = i"
+        @pointerdown="drag.start($event, camera.azimuthDeg)"
+        @pointermove="
+          drag.move($event, (angle) => {
+            selected = i;
+            angles[i] = angle;
+          })
+        "
+        @lostpointercapture="drag.finish"
       >
         <span class="angle">{{ camera.azimuthDeg }}°</span>
         <svg
@@ -114,15 +127,17 @@ function reset() {
             fill="currentColor"
           />
         </svg>
-        <DumbbellBicepsCurlFigure
+        <BarbellSquatFigure
+          v-if="'pose' in figure"
+          v-bind="figure"
           class="figure"
           :camera
-          :arm
-          :woman
-          :trail
-          :closeUp
-          :muscle
-          :path
+        />
+        <DumbbellBicepsCurlFigure
+          v-else
+          v-bind="figure"
+          class="figure"
+          :camera
         />
       </button>
     </div>
@@ -139,7 +154,7 @@ function reset() {
         </svg>
       </button>
       <div class="phase">
-        {{ movement.returning ? "Разгибание" : "Сгибание" }}
+        {{ phase }}
       </div>
       <input
         aria-label="Ход повторения"

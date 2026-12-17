@@ -1,0 +1,62 @@
+<script setup lang="ts">
+import { exercises } from "./useExerciseDemo";
+import { watchEffect } from "vue";
+const exerciseId = defineModel<keyof typeof exercises>({ required: true });
+watchEffect(() => {
+  document.title =
+    "Forma · " +
+    exercises[exerciseId.value].name +
+    (location.pathname.startsWith("/lab") ? " · Лаборатория" : "");
+});
+</script>
+<template>
+  <h1 class="exercise-title">
+    <span>{{ exercises[exerciseId].name }}</span><svg
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      aria-hidden="true"
+    >
+      <path
+        d="M4 7l6 6 6-6"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+    <select v-model="exerciseId" aria-label="Упражнение">
+      <option v-for="(item, id) in exercises" :key="id" :value="id">
+        {{ item.name }}
+      </option>
+    </select>
+  </h1>
+</template>
+<style scoped>
+.exercise-title {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+  padding-right: 10px;
+}
+.exercise-title svg {
+  flex: none;
+}
+.exercise-title select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font: 16px Arial;
+}
+.exercise-title:focus-within {
+  outline: 2px solid #386655;
+  outline-offset: 4px;
+}
+</style>

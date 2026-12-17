@@ -4,13 +4,13 @@ Forma is a mobile-first web app for strength training. It helps people see how a
 
 ## Current demo
 
-The first working exercise is the standing dumbbell biceps curl. You can switch between oblique (70°), side and front views without losing your place, zoom in on the working arm, choose a male or female character, toggle the muscle highlight and dumbbell path, and scrub through a repetition. The percentage below the figure tracks the full repetition, including the return to the starting position.
+Select the exercise title to switch between the high-bar back squat and standing dumbbell biceps curl. The demo opens on the squat with the male character selected. Drag horizontally across the figure or use the rotation slider to move from the front (0°) to the side (90°). The main squat view lifts the camera slightly near the front to keep the knees and hips visible. You can switch between oblique (70°), side and front views without losing your place, zoom in on the working area, choose a male or female character, toggle the muscle highlight and dumbbell path, and scrub through a repetition. The percentage below the figure tracks the full repetition, including the return to the starting position.
 
 The illustrations use simple, faceless silhouettes. The anatomy and movement paths are schematic and still need expert review.
 
 ## Roadmap
 
-- Add the barbell squat, barbell bench press, lat pulldown, and dumbbell lateral raise.
+- Add the barbell bench press, lat pulldown, and dumbbell lateral raise.
 - Choose views for each exercise based on what they reveal, such as grip width, elbow position, or the path of the weight.
 - Support installation as a progressive web app and offline use.
 - Plan workouts and log sets. Adapt training loads to goals, experience, available equipment, and training history. Consider sex when assessing how research applies to an individual. Character selection only affects the illustration.
@@ -30,11 +30,11 @@ pnpm dev
 
 Open [the camera lab](http://127.0.0.1:5173/lab) while running the dev server, or follow the link in the demo header. The lab is excluded from production builds.
 
-The four panels start at 0°, 45°, 70°, and 90°. Select a figure to adjust its azimuth. Elevation affects all four views. Scrub through the repetition to compare the same pose, especially where the dumbbell overlaps the upper arm. Resetting the cameras preserves the current phase and character.
+The four panels start at 0°, 45°, 70°, and 90°. Drag a figure horizontally to rotate its camera, or select it and adjust the azimuth slider. Elevation affects all four views. Scrub through the repetition to compare the same pose, especially where the dumbbell overlaps the upper arm. Resetting the cameras preserves the current phase and character.
 
-Select **Крупно** to inspect the arm in all four views. Toggle **Бицепс** to compare the highlight with the changing silhouette. **Весь рост** returns to the full figure without resetting playback.
+Select **Крупно** to inspect the working area in all four views. Toggle **Бицепс** to compare the highlight with the changing silhouette. **Весь рост** returns to the full figure without resetting playback.
 
-The trajectory follows the dumbbell. The solid line runs from the lower limit to the current position. The dotted line completes the path. The demo takes 1.6 seconds to lift and 2.4 seconds to return at normal speed. All views share the same timing.
+The trajectory follows the dumbbell or the near end of the bar. The solid line runs from the starting point to the current position. The dotted line completes the path. The curl takes 1.6 seconds to lift and 2.4 seconds to return. The squat uses a 2.4-second descent and a 1.8-second ascent. These timings are illustrative. All views share the same timing.
 
 The main demo and lab use the same procedural SVG figure, camera projection and motion model. Camera adjustment controls are exclusive to the lab.
 

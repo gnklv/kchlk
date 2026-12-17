@@ -1,4 +1,5 @@
-export type Point3 = readonly [x: number, y: number, z: number];
+import type { Point3 } from "../domain/geometry";
+export type { Point3 } from "../domain/geometry";
 export type Camera = { azimuthDeg: number; elevationDeg: number };
 
 export function createProjection({ azimuthDeg, elevationDeg }: Camera) {

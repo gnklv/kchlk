@@ -1,10 +1,10 @@
 import type { createRepetition } from "../domain/repetition";
 import { computed, ref, onUnmounted } from "vue";
 export function useExercisePlayer(
-  repetition: ReturnType<typeof createRepetition>,
+  repetition: () => ReturnType<typeof createRepetition>,
 ) {
-  const cycle = ref(repetition.turnaround * 0.64);
-  const movement = computed(() => repetition.sample(cycle.value));
+  const cycle = ref(repetition().turnaround * 0.64);
+  const movement = computed(() => repetition().sample(cycle.value));
   const playing = ref(false);
   const speed = ref(1);
   let frame = 0;
@@ -13,7 +13,7 @@ export function useExercisePlayer(
     cycle.value =
       (cycle.value +
         (Math.min(100, Math.max(0, now - last)) * speed.value) /
-          repetition.durationMs) %
+          repetition().durationMs) %
       1;
     last = now;
     frame = requestAnimationFrame(advance);

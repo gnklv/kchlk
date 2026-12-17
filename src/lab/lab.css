@@ -375,3 +375,12 @@ p {
     height: clamp(145px, 23svh, 280px);
   }
 }
+
+.stage button {
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+}
+.stage button:active {
+  cursor: grabbing;
+}
