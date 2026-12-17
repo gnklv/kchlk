@@ -73,7 +73,7 @@ export function bodyDetails(
       front * 0.5,
     );
   // A short curved accent follows the axis of each visible muscle belly.
-  for (const { rings, group } of parts) {
+  for (const { rings, group, biceps } of parts) {
     if (!group) continue;
     const [first] = rings[0]!,
       [last] = rings[rings.length - 1]!;
@@ -96,10 +96,9 @@ export function bodyDetails(
         "#ffc089",
       );
     } else if (group.startsWith("upper-arm") && rings.length > 5) {
-      add(
-        group,
-        `M${pos(0.2, 10)} Q${pos(0.4, 10)} ${pos(0.42, 1)} M${pos(0.48, -8)} Q${pos(0.65, -11)} ${pos(0.83, -4)}`,
-      );
+      add(group, `M${pos(0.2, 10)} Q${pos(0.4, 10)} ${pos(0.42, 1)}`);
+      if (!biceps || !("arm" in figure && figure.muscle))
+        add(group, `M${pos(0.48, -8)} Q${pos(0.65, -11)} ${pos(0.83, -4)}`);
     } else if (group.startsWith("forearm")) {
       add(group, `M${pos(0.18, 5)} Q${pos(0.33, 8)} ${pos(0.65, 2)}`, 0.56);
     } else if (group.startsWith("thigh")) {

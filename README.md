@@ -32,6 +32,8 @@ Open [the camera lab](http://127.0.0.1:5173/lab) while running the dev server, o
 
 [Compare SVG silhouettes](http://127.0.0.1:5173/lab?compare) at 20° or select **Сравнить**. Both drawings follow the same pose and camera. The experimental 2.5D view uses a depth buffer to find visible regions, smooths their boundaries and draws flat SVG paths. Drag either figure to rotate both.
 
+[Inspect the biceps curl](http://127.0.0.1:5173/lab?biceps) at 45° with the trajectory hidden. The right panel reveals fibres on the deforming upper arm. Toggle **Бицепс** to check the silhouette and scrub the return phase to see the fibres lengthen. Colour is an illustration cue, not a measurement of muscle activation. The squat still uses the original highlights.
+
 [Compare standing proportions](http://127.0.0.1:5173/lab?proportions) from the front through the side to the back (0–180°). The left figure keeps the original proportions. Adjust upper body, waist taper and lower body on the right. Each slider blends from the original (0%) to the athletic design (100%) and allows exaggeration up to 150%. The controls are artistic parameters. Joint heights stay fixed across variants. Each character retains independent settings until the page reloads.
 
 For context on landmark heights, see [Table 2 of the elite flag football study](https://doi.org/10.3389/fnut.2025.1534453). Skeletal breadths and girths describe different measurements from the widths of a projected silhouette.

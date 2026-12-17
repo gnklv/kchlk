@@ -112,7 +112,7 @@ export function limbs(
   hand: "relaxed" | "grip" = squat || sign === 1 ? "grip" : "relaxed",
 ): Solid[] {
   const { armRadius: r, thighRadius } = getFigureProportions(woman);
-  const near = sign === 1;
+  const workingArm = !squat && sign === 1 && hand === "grip";
   const skin = "#efac80";
   const fabric = "#386655";
   const result: Solid[] = [];
@@ -123,7 +123,7 @@ export function limbs(
   const size = r / 15;
   result.push({
     color: skin,
-    group: "upper-arm" + sign,
+    group: workingArm ? "deltoid" : "upper-arm" + sign,
     rings: [
       cap([0, 10, 10]),
       cap([0.48, r * 0.82, r * 0.78]),
@@ -148,6 +148,7 @@ export function limbs(
   result.push({
     color: skin,
     group: "upper-arm" + sign,
+    ...(workingArm ? { biceps: { belly, swell } } : {}),
     rings: [
       upper([-0.21, 3, 3]),
       upper([-0.13, 0.81 * r, 0.81 * r]),
@@ -157,15 +158,6 @@ export function limbs(
       upper([1.12, 4, 4]),
     ],
   });
-  if (muscle && !squat && near)
-    result.push(
-      highlight(
-        belly,
-        0.82,
-        [0.7, 5 * size, 7.5 * size, 5.5 * size, 0.6],
-        sign,
-      ),
-    );
   result.push({
     color: skin,
     group: "forearm" + sign,

@@ -10,7 +10,12 @@ export type Ring = readonly [
   widthAxis: Point3,
   depthAxis: Point3,
 ];
-export type Solid = { group?: string; color: string; rings: readonly Ring[] };
+export type Solid = {
+  biceps?: { belly: readonly Ring[]; swell: number };
+  group?: string;
+  color: string;
+  rings: readonly Ring[];
+};
 type Vertex = { x: number; y: number; depth: number };
 const segments = 32;
 const circle = Array.from(
@@ -32,6 +37,15 @@ const scale = 2,
 function midpoint(a: Point3, b: Point3, c: Point3, d: Point3): Point3 {
   const axis = (i: 0 | 1 | 2) => (9 * (b[i] + c[i]) - a[i] - d[i]) / 16;
   return [axis(0), axis(1), axis(2)];
+}
+
+export function intermediateRing(rings: readonly Ring[], i: number): Ring {
+  const b = rings[i]!,
+    c = rings[i + 1]!;
+  const a = rings[i - 1] ?? b,
+    d = rings[i + 2] ?? c;
+  const sample = (j: 0 | 1 | 2) => midpoint(a[j], b[j], c[j], d[j]);
+  return [sample(0), sample(1), sample(2)];
 }
 
 // Reuse one visibility buffer per mounted illustration. Only region boundaries
@@ -121,12 +135,7 @@ export function createIllustrator() {
         const b = rings[i]!,
           c = rings[i + 1];
         row(b, i === 0 || !c);
-        if (c && rings.length > 2) {
-          const a = rings[i - 1] ?? b,
-            d = rings[i + 2] ?? c;
-          const sample = (j: 0 | 1 | 2) => midpoint(a[j], b[j], c[j], d[j]);
-          row([sample(0), sample(1), sample(2)], false);
-        }
+        if (c && rings.length > 2) row(intermediateRing(rings, i), false);
       }
     }
     const paths = Array.from(

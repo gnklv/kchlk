@@ -10,8 +10,10 @@ import InspectionPanel from "./InspectionPanel.vue";
 import SkeletonLayer from "./SkeletonLayer.vue";
 import ContourFigure from "./illustration/ContourFigure.vue";
 import ProportionsLab from "./ProportionsLab.vue";
-const proportions = new URLSearchParams(location.search).has("proportions");
-const comparing = ref(new URLSearchParams(location.search).has("compare"));
+const params = new URLSearchParams(location.search);
+const proportions = params.has("proportions");
+const biceps = params.has("biceps");
+const comparing = ref(biceps || params.has("compare"));
 const demo = useExerciseDemo();
 const { inspecting, current, checks, frame, frameCount, strip, seek } =
   useInspection(demo);
@@ -33,7 +35,9 @@ const {
 import { useCameraDrag } from "../exercises/presentation/useCameraDrag";
 const drag = useCameraDrag();
 const presets = [0, 45, 70, 90];
-const angles = ref(comparing.value ? [0, 45, 20, 90] : [...presets]);
+const angles = ref(
+  comparing.value ? [0, 45, biceps ? 45 : 20, 90] : [...presets],
+);
 const elevation = ref(0);
 const selected = ref(2);
 const cameras = computed(() =>
@@ -50,8 +54,12 @@ const panels = computed(() =>
 function openProportions() {
   location.search = woman.value ? "?proportions&woman" : "?proportions";
 }
-if (proportions)
-  woman.value = new URLSearchParams(location.search).has("woman");
+if (proportions || biceps) woman.value = params.has("woman");
+if (biceps) {
+  exerciseId.value = "dumbbellBicepsCurl";
+  closeUp.value = true;
+  trail.value = false;
+}
 function select(index: number) {
   if (!comparing.value) selected.value = index;
 }

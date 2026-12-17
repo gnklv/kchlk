@@ -3,6 +3,8 @@ import Ponytail from "../../exercises/presentation/Ponytail.vue";
 import HairDetail from "../../exercises/presentation/HairDetail.vue";
 import { shortHair, sweptHair } from "../../exercises/presentation/hair";
 import { createTorso } from "../../exercises/domain/body";
+import BicepsLayer from "./BicepsLayer.vue";
+import { projectBiceps } from "./biceps";
 import { bodyDetails } from "./details";
 import { computed, useId } from "vue";
 import {
@@ -27,6 +29,13 @@ const solids = computed(() =>
 );
 const image = computed(() => illustrate(solids.value, props.camera));
 const id = useId();
+const biceps = computed(() => {
+  const f = props.figure;
+  if (!("arm" in f) || !f.muscle) return;
+  const arm = solids.value.find((part) => part.biceps);
+  if (arm?.group && image.value.masks.has(arm.group))
+    return projectBiceps(arm, props.camera);
+});
 const skinLayers = [
   { width: 3.6, opacity: 0.09 },
   { width: 2.2, opacity: 0.17 },
@@ -142,15 +151,15 @@ const trail = computed(() => {
     </defs>
     <g :clip-path="`url(#${id}-skin)`">
       <g
-        v-if="'physique' in figure"
-        :opacity="0.32 * head.detail.side ** 3"
+        v-if="!('pose' in figure) && image.masks.has('torso')"
+        :opacity="0.33 * head.detail.side ** 2"
         :clip-path="`url(#${id}torso)`"
         stroke="#a95537"
         stroke-width="2.4"
         fill="none"
       >
         <path
-          v-for="part in ['upper-arm1', 'forearm1']"
+          v-for="part in ['deltoid', 'upper-arm1', 'forearm1', 'hand1']"
           :key="part"
           :d="image.masks.get(part)"
         />
@@ -172,6 +181,11 @@ const trail = computed(() => {
           :clip-path="`url(#${id + s.group})`"
         />
       </g>
+      <BicepsLayer
+        v-if="biceps"
+        :muscle="biceps"
+        :clip-path="`url(#${id}upper-arm1)`"
+      />
     </g>
     <g fill="none" stroke-width="1.45" stroke-linecap="round">
       <path
