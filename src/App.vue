@@ -1,34 +1,14 @@
 <script setup lang="ts">
-import { ref, onUnmounted } from "vue";
+import "./style.css";
+import { ref } from "vue";
 import DumbbellBicepsCurlFigure from "./exercises/presentation/DumbbellBicepsCurlFigure.vue";
-const cycle = ref(0.32);
-const playing = ref(false);
+import { useExercisePlayer } from "./exercises/presentation/useExercisePlayer";
+const { cycle, playing, speed, pause, toggle } = useExercisePlayer();
+const development = import.meta.env.DEV;
 const front = ref(false);
 const woman = ref(true);
 const muscle = ref(true);
 const trail = ref(true);
-const speed = ref(1);
-let frame = 0;
-let last = 0;
-function advance(now: number) {
-  cycle.value =
-    (cycle.value +
-      (Math.min(100, Math.max(0, now - last)) * speed.value) / 4000) %
-    1;
-  last = now;
-  frame = requestAnimationFrame(advance);
-}
-function pause() {
-  cancelAnimationFrame(frame);
-  playing.value = false;
-}
-function toggle() {
-  if (playing.value) return pause();
-  last = performance.now();
-  playing.value = true;
-  frame = requestAnimationFrame(advance);
-}
-onUnmounted(pause);
 </script>
 <template>
   <header>
@@ -40,7 +20,7 @@ onUnmounted(pause);
       aria-hidden="true"
     >
       <path d="M1 28 11 4H31L28 11H16L9 28ZM14 23 17 16H26L23 23Z" /></svg
-    >Forma
+    >Forma <a v-if="development" href="/lab">Лаборатория ракурсов</a>
   </header>
   <main>
     <section>
@@ -104,3 +84,12 @@ onUnmounted(pause);
     </article>
   </main>
 </template>
+
+<style scoped>
+header a {
+  margin-left: auto;
+  color: inherit;
+  font: 600 14px Arial;
+  letter-spacing: 0;
+}
+</style>

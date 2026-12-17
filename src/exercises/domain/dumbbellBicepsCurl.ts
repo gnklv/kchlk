@@ -8,3 +8,19 @@ export function getDumbbellBicepsCurlPose(cycle: number) {
     down: 73 * Math.cos(radians),
   };
 }
+
+// Coordinates relative to the pelvis. The right hand holds the dumbbell.
+export function getDumbbellBicepsCurlArm(
+  cycle: number,
+  shoulderOffset: number,
+) {
+  const { forward, down, progress } = getDumbbellBicepsCurlPose(cycle);
+  const elbowX = shoulderOffset + 9;
+  const elbowZ = 10;
+  return {
+    progress,
+    shoulder: [shoulderOffset, 108, 0],
+    elbow: [elbowX, 44, elbowZ],
+    grip: [elbowX, 44 - down, elbowZ + forward],
+  } as const;
+}

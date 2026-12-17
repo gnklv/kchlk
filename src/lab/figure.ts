@@ -1,0 +1,160 @@
+import { getFigureProportions } from "./proportions";
+import {
+  createProjection,
+  type Camera,
+  type Point3,
+} from "../exercises/presentation/projection";
+
+export type Point = { x: number; y: number };
+export function segment(a: Point, b: Point, r: number, s: number, bulge = 0) {
+  const dx = b.x - a.x,
+    dy = b.y - a.y;
+  const length = Math.hypot(dx, dy);
+  const x = length ? -dy / length : 1,
+    y = length ? dx / length : 0;
+  const at = (t: number, w: number) => [
+    a.x + t * dx + x * w,
+    a.y + t * dy + y * w,
+  ];
+  return `M${at(0, r)} Q${at(0.38, r + bulge)} ${at(1, s)} A${s} ${s} 0 0 0 ${at(1, -s)} Q${at(0.38, -r - bulge)} ${at(0, -r)} A${r} ${r} 0 0 0 ${at(0, r)}Z`;
+}
+
+type Section = [height: number, width: number, depth: number, forward?: number];
+export function buildFigure(camera: Camera, woman: boolean) {
+  const project = createProjection(camera);
+  const point = (...p: Point3) => project(p);
+  const side = Math.sin((camera.azimuthDeg * Math.PI) / 180);
+  const front = Math.cos((camera.azimuthDeg * Math.PI) / 180);
+  // Horizontal cross sections of the stylised silhouette.
+  function contour(...rings: Section[]) {
+    const edge = (sign: number) =>
+      rings.map(([h, w, d, z = 0]) => {
+        const { x, y } = point(0, h, z);
+        return [x + sign * Math.hypot(w * front, d * side), y] as const;
+      });
+    const pts = [...edge(1), ...edge(-1).reverse()];
+    // Round the transitions between sections without changing the end caps.
+    const commands = pts.map(([x, y], index) => {
+      const [nx, ny] = pts[(index + 1) % pts.length]!;
+      return `Q${x} ${y} ${(x + nx) / 2} ${(y + ny) / 2}`;
+    });
+    const [x, y] = pts[0]!;
+    const [lastX, lastY] = pts[pts.length - 1]!;
+    return `M${(x + lastX) / 2} ${(y + lastY) / 2} ${commands.join(" ")}Z`;
+  }
+  const {
+    shoulderOffset: offset,
+    armRadius,
+    waist,
+    hipOffset,
+    thighRadius,
+  } = getFigureProportions(woman);
+  const hipWidth = hipOffset + thighRadius;
+  const restingElbow = point(-Math.max(offset + 8, hipWidth - 1), 44, 0);
+  const hand = point(-hipWidth - 12, -25, 7);
+  const legs = [-1, 1].map((dir) => {
+    const hip = point(dir * hipOffset, -10, woman ? -4 : 0),
+      knee = point(dir * 32, -96, 4),
+      ankle = point(dir * 41, -193, 0);
+    return {
+      shadow: point(dir * 45, -210, 10),
+      thigh: segment(hip, knee, thighRadius, 15, 3),
+      calf: segment(knee, ankle, 15, 8, 5),
+      shoe: segment(
+        point(dir * 41, -200, -6),
+        point(dir * 51, -203, 29),
+        11,
+        8,
+      ),
+    };
+  });
+
+  const shoulders = segment(
+    point(-offset, 108, 0),
+    point(offset, 108, 0),
+    armRadius - 1,
+    armRadius - 1,
+    5,
+  );
+  const farArm =
+    segment(point(-offset, 108, 0), restingElbow, armRadius, 10, 3) +
+    segment(restingElbow, hand, 11, 7, 4);
+
+  const body = contour(
+    [126, 16, 12],
+    [118, offset, 25],
+    [96, offset - 5, 30, 3],
+    [70, 35, 29],
+    [36, waist, 22],
+    [9, 36, 28],
+  );
+  const shirt = contour(
+    [126, 19, 15],
+    [118, woman ? 30 : 38, 26],
+    [99, woman ? 32 : 41, 36, 3],
+    [88, woman ? 35 : 45, 37, 4],
+    [75, woman ? 32 : 42, 34, 3],
+    woman ? [58, 30, 27] : [18, 37, 28],
+  );
+  const pants = contour(
+    [30, waist + 3, woman ? 22 : 25],
+    [18, waist + 8, woman ? 24 : 28],
+    [6, hipWidth - 2, woman ? 25 : 30],
+    [-10, hipWidth, woman ? 24 : 30],
+    [-22, 27, 22],
+  );
+  // Draw the near hip and thigh as one silhouette. The outline follows
+  // the projected knee and narrows towards the back of the knee.
+  function hipToKnee() {
+    const knee = point(32, -96, 4);
+    const waistX = -Math.hypot((waist + 3) * front, 22 * side);
+    const at = (x: number, y: number) => [x, point(0, -y, 0).y];
+    const outer = -Math.hypot(hipWidth * front, 39 * side);
+    const kneeEdge = knee.x - 15;
+    const back = side * side;
+    return [
+      `M${at(waistX, -30)}`,
+      `C${at(waistX - 3, -16)} ${at(outer, -9)} ${at(outer, 10)}`,
+      `C${at(outer - 3 * front, 24)} ${at(outer - 3 * front + 7 * back, 28)} ${at(outer - 3 * front + 10 * back, 38)}`,
+      `C${at(outer - 3 * front + 13 * back, 48)} ${[kneeEdge - 4, knee.y - 18]} ${[kneeEdge, knee.y]}`,
+      `A15 15 0 0 0 ${[knee.x + 15, knee.y]}`,
+      `Q${[knee.x + 25, knee.y - 36]} ${at(25 * side - 2 * front, 21)}`,
+      `L${at(15 * side, -15)} Q${at(0, -30)} ${at(waistX, -30)}Z`,
+    ].join(" ");
+  }
+  const nearHip = woman ? hipToKnee() : undefined;
+  const face = contour(
+    [192, 10, 13],
+    [182, 22, 24],
+    [165, 23, 25, 2],
+    [157, 22, 27, 4],
+    [153, 20, 24, 3],
+    [141, 13, 18, 7],
+    [138, 6, 11, 10],
+  );
+  const hair = contour(
+    [196, 6, 7, -2],
+    [193, 15, 17, -3],
+    [185, 23, 25, -2],
+    [175, 25, 29, -2],
+    [woman ? 174 : 172, 25, 20, -9],
+    [170 - 12 * side, 19, 13, -14],
+    [(woman ? 181 : 175) - (woman ? 36 : 30) * side, 7, 7, -16],
+  );
+  return {
+    legs,
+    shoulders,
+    farArm,
+    body,
+    shirt,
+    pants,
+    nearHip,
+    face,
+    hair,
+    hand,
+    neck: segment(point(0, 149, 0), point(0, 116, 0), 12, 15),
+    bun: point(0, 186, -28),
+    ear: point(21, 159, 0),
+    side,
+  };
+}

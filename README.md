@@ -26,6 +26,16 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
+### Camera lab
+
+Open [the camera lab](http://127.0.0.1:5173/lab) while running the dev server, or follow the link in the demo header. The lab is excluded from production builds.
+
+The four panels start at 0°, 45°, 70°, and 90°. Select a figure to adjust its azimuth. Elevation affects all four views. Scrub through the repetition to compare the same pose, especially where the dumbbell overlaps the upper arm. Resetting the cameras preserves the current phase and character.
+
+The lab uses a simplified procedural silhouette for angle studies. The main demo retains its original artwork.
+
+### Commands
+
 | Command | Purpose |
 | --- | --- |
 | `pnpm test` | Run the Vitest suite |
