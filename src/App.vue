@@ -2,16 +2,28 @@
 import "./style.css";
 import { ref } from "vue";
 import DumbbellBicepsCurlFigure from "./exercises/presentation/DumbbellBicepsCurlFigure.vue";
-import { useExercisePlayer } from "./exercises/presentation/useExercisePlayer";
-import { dumbbellBicepsCurlRepetition } from "./exercises/domain/dumbbellBicepsCurl";
-const { movement, cycle, playing, speed, pause, toggle } = useExercisePlayer(
-  dumbbellBicepsCurlRepetition,
-);
+import { useDumbbellBicepsCurl } from "./exercises/presentation/useDumbbellBicepsCurl";
+const {
+  movement,
+  cycle,
+  playing,
+  speed,
+  toggle,
+  pause,
+  woman,
+  trail,
+  muscle,
+  closeUp,
+  arm,
+  path,
+} = useDumbbellBicepsCurl();
 const development = import.meta.env.DEV;
-const front = ref(false);
-const woman = ref(true);
-const muscle = ref(true);
-const trail = ref(true);
+const views = [
+  { label: "Под углом", azimuthDeg: 70, elevationDeg: 0 },
+  { label: "Сбоку", azimuthDeg: 90, elevationDeg: 0 },
+  { label: "Спереди", azimuthDeg: 0, elevationDeg: 0 },
+] as const;
+const view = ref<(typeof views)[number]>(views[0]);
 </script>
 <template>
   <header>
@@ -29,13 +41,25 @@ const trail = ref(true);
     <section>
       <small>Техника упражнения</small>
       <h1>Сгибание руки <br />с гантелью</h1>
-      <div class="pair" role="group" aria-label="Ракурс">
-        <button :aria-pressed="!front" @click="front = false">Сбоку</button
-        ><button :aria-pressed="front" @click="front = true">Спереди</button>
+      <div class="pair views" role="group" aria-label="Ракурс">
+        <button
+          v-for="camera in views"
+          :key="camera.label"
+          :aria-pressed="view.label === camera.label"
+          @click="view = camera"
+        >
+          {{ camera.label }}
+        </button>
       </div>
       <div class="pair" role="group" aria-label="Персонаж">
         <button :aria-pressed="woman" @click="woman = true">Женщина</button
         ><button :aria-pressed="!woman" @click="woman = false">Мужчина</button>
+      </div>
+      <div class="pair" role="group" aria-label="Масштаб">
+        <button :aria-pressed="!closeUp" @click="closeUp = false">
+          Весь рост
+        </button>
+        <button :aria-pressed="closeUp" @click="closeUp = true">Крупно</button>
       </div>
       <div class="layers">
         <button :aria-pressed="muscle" @click="muscle = !muscle">
@@ -48,8 +72,11 @@ const trail = ref(true);
     </section>
     <article>
       <DumbbellBicepsCurlFigure
-        :progress="movement.progress"
-        :front
+        :camera="view"
+        :arm
+        :path
+        :closeUp
+        :description="`Сгибание руки с гантелью, ${view.label.toLowerCase()}${closeUp ? ', крупно' : ''}`"
         :woman
         :muscle
         :trail

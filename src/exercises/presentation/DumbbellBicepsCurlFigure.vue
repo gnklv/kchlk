@@ -1,110 +1,148 @@
 <script setup lang="ts">
+import { computed, useId } from "vue";
+import { getDumbbellBicepsCurlArm } from "../domain/dumbbellBicepsCurl";
+import { createProjection, type Camera, type Point3 } from "./projection";
+import { getFigureProportions } from "./proportions";
+import { buildUpperArm, buildForearm } from "./armAnatomy";
 import MovementTrail from "./MovementTrail.vue";
-import { computed } from "vue";
-import { getDumbbellBicepsCurlPose } from "../domain/dumbbellBicepsCurl";
-import womanSide from "./art/woman-side.svg";
-import womanFront from "./art/woman-front.svg";
-import manSide from "./art/man-side.svg";
-import manFront from "./art/man-front.svg";
+import { buildFigure } from "./figure";
 
+const armClip = useId();
 const props = defineProps<{
-  progress: number;
-  front: boolean;
+  camera: Camera;
+  description?: string;
+  arm: ReturnType<typeof getDumbbellBicepsCurlArm>;
   woman: boolean;
-  muscle: boolean;
+  closeUp: boolean;
   trail: boolean;
+  muscle: boolean;
+  path: readonly Point3[];
 }>();
-const body = computed(() =>
-  props.woman
-    ? props.front
-      ? womanFront
-      : womanSide
-    : props.front
-      ? manFront
-      : manSide,
-);
-const pose = computed(() => getDumbbellBicepsCurlPose(props.progress));
-const skin = "#efad84";
-const hand = computed(() => [
-  props.front ? -3 : pose.value.forward,
-  pose.value.down,
-]);
-const length = computed(() => Math.hypot(...hand.value));
-const rotation = computed(
-  () =>
-    (-Math.atan2(props.front ? -3 : pose.value.forward, pose.value.down) *
-      180) /
-    Math.PI,
-);
-const points = computed(() =>
-  Array.from({ length: 51 }, (_, i) => {
-    const { forward, down } = getDumbbellBicepsCurlPose(i / 50);
-    return { x: props.front ? -3 : forward, y: down };
-  }),
-);
+const body = computed(() => buildFigure(props.camera, props.woman));
+const project = computed(() => createProjection(props.camera));
+const skin = "#efac80";
+const shade = "#ce805c";
+const points = computed(() => props.path.map(project.value));
+const pose = computed(() => {
+  const { shoulder, elbow, grip, progress } = props.arm;
+  const p = project.value;
+  const a = p(shoulder),
+    b = p(elbow),
+    hand = p(grip);
+  const plate = (x: number) => p([grip[0] + x, grip[1], grip[2]]);
+  const left = plate(-19),
+    right = plate(19);
+  const angle =
+    (Math.atan2(left.y - right.y, left.x - right.x) * 180) / Math.PI;
+  const plateWidth = 5 + 10 * body.value.side;
+  return {
+    upper: buildUpperArm(
+      a,
+      b,
+      progress,
+      getFigureProportions(props.woman).armRadius,
+      body.value.side,
+    ),
+    lower: buildForearm(b, hand),
+    elbow: b,
+    hand,
+    left,
+    right,
+    angle,
+    plateWidth,
+  };
+});
+const viewBox = computed(() => {
+  if (!props.closeUp) return "-127 -222 268 459";
+  const { x, y } = project.value(props.arm.elbow);
+  return [x - 75 + body.value.side * 28, y - 94, 150, 200].join(" ");
+});
 </script>
 <template>
   <svg
-    viewBox="85 35 350 460"
-    role="img"
-    :aria-label="
-      'Сгибание руки с гантелью, вид ' + (front ? 'спереди' : 'сбоку')
-    "
+    :viewBox="viewBox"
+    :aria-hidden="!description"
+    :role="description ? 'img' : undefined"
+    :aria-label="description"
   >
-    <image :href="body" width="500" height="500" />
-    <g
-      :transform="front ? 'translate(200 214)' : 'translate(253 214)'"
+    <ellipse
+      v-for="(leg, i) in body.legs"
+      :key="'shadow' + i"
+      :cx="leg.shadow.x"
+      :cy="leg.shadow.y"
+      rx="47"
+      ry="6"
+      fill="#d7d6c7"
+    />
+    <path :d="body.shoulders" :fill="skin" />
+    <path :d="body.farArm" :fill="shade" />
+    <circle :cx="body.hand.x" :cy="body.hand.y" r="10" :fill="shade" />
+    <g v-for="(leg, i) in body.legs" :key="i" :fill="i ? '#386655' : '#295044'">
+      <path v-if="!body.nearHip || i === 0" :d="leg.thigh" />
+      <path :d="leg.calf" />
+      <path :d="leg.shoe" fill="#fffef7" stroke="#244239" stroke-width="2" />
+    </g>
+    <path :d="body.body" :fill="skin" />
+    <path :d="body.pants" fill="#386655" />
+    <path v-if="body.nearHip" :d="body.nearHip" fill="#386655" />
+    <path :d="body.neck" :fill="shade" />
+    <path :d="body.shirt" fill="#fffef8" />
+    <circle
+      v-if="woman"
+      :cx="body.bun.x"
+      :cy="body.bun.y"
+      r="16"
+      fill="#20372e"
+    />
+    <path :d="body.face" :fill="skin" />
+    <path :d="body.hair" fill="#20372e" />
+    <ellipse
+      :cx="body.ear.x"
+      :cy="body.ear.y"
+      :rx="4 * body.side"
+      ry="6"
       :fill="skin"
+    />
+    <g :transform="pose.upper.transform">
+      <path :d="pose.upper.outline" :fill="skin" />
+      <clipPath :id="armClip"><path :d="pose.upper.outline" /></clipPath>
+      <g :clip-path="`url(#${armClip})`">
+        <path :d="pose.upper.tendon" fill="#ffe0b7" opacity=".65" />
+        <path :d="pose.upper.shoulderShade" :fill="shade" opacity=".53" />
+        <path :d="pose.upper.backShade" :fill="shade" opacity=".62" />
+        <path
+          :d="pose.upper.biceps"
+          :fill="muscle ? '#f44e29' : shade"
+          :opacity="muscle ? 1 : 0.24"
+        />
+        <path v-if="muscle" :d="pose.upper.highlight" fill="#ffb483" />
+      </g>
+    </g>
+    <circle :cx="pose.elbow.x" :cy="pose.elbow.y" r="10" :fill="skin" />
+    <g :transform="pose.lower.transform">
+      <path :d="pose.lower.outline" :fill="skin" />
+      <path :d="pose.lower.shadow" :fill="shade" opacity=".6" />
+    </g>
+    <MovementTrail
+      v-if="trail"
+      :points
+      :progress="arm.progress"
+      :hand="pose.hand"
+    />
+    <g
+      :transform="`translate(${pose.hand.x} ${pose.hand.y}) rotate(${pose.angle})`"
     >
-      <path
-        :transform="front ? 'rotate(5.36)' : 'rotate(-2.68)'"
-        :d="
-          woman
-            ? 'M-14 -64a14 14 0 0 1 28 0L10 0H-10Z'
-            : 'M-17 -64a17 17 0 0 1 34 0L10 0H-10Z'
-        "
-      />
-      <g
-        v-if="muscle"
-        :transform="`translate(${front ? 6 : 3} -54) scale(${1 + 0.35 * pose.progress} ${1 - 0.28 * pose.progress})`"
-      >
-        <path d="M0 0C12 14 10 38 1 49C-7 31 -8 18 0 0" fill="#f74b23" />
-        <path d="M2 8 Q9 26 2 40" stroke="#ffd2ae" fill="none" />
-      </g>
-      <circle r="11" />
-      <path
-        :d="`M-11 0 A11 11 0 0 1 11 0 Q12 ${length * 0.3} 6 ${length} h-12 Z`"
-        :transform="`rotate(${rotation})`"
-      />
-      <MovementTrail
-        v-if="trail"
-        :points
-        :progress
-        :hand="{ x: front ? -3 : pose.forward, y: pose.down }"
-      />
-      <g :transform="`translate(${hand})`">
-        <g v-if="front">
-          <rect x="-23" y="-3" width="46" height="6" fill="#87968e" />
-          <rect
-            v-for="x in [-26, 14]"
-            :key="x"
-            :x="x"
-            y="-16"
-            width="12"
-            height="32"
-            rx="3"
-            fill="#20312f"
-          />
-          <rect x="-11" y="-8" width="22" height="16" rx="5" />
-          <path d="M-6 -6V1M0 -6V1M6 -6V1" stroke="#a6634b" />
-        </g>
-        <g v-else>
-          <circle r="19" fill="#20312f" />
-          <circle r="14" fill="#425451" />
-          <circle r="7" fill="#87968e" />
-          <circle r="4" fill="#20312f" />
-        </g>
-      </g>
+      <rect x="-18" y="-4" width="36" height="8" rx="3" fill="#657870" />
+      <rect x="-10" y="-9" width="20" height="18" rx="6" :fill="skin" />
+    </g>
+    <g
+      v-for="(plate, i) in [pose.left, pose.right]"
+      :key="i"
+      :transform="`translate(${plate.x} ${plate.y}) rotate(${pose.angle})`"
+    >
+      <ellipse :rx="pose.plateWidth" ry="17" fill="#1e312d" />
+      <ellipse :rx="pose.plateWidth * 0.72" ry="13" fill="#465952" />
+      <ellipse :rx="pose.plateWidth * 0.32" ry="5" fill="#8a9990" />
     </g>
   </svg>
 </template>

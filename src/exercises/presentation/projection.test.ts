@@ -1,6 +1,11 @@
 import { expect, it } from "vitest";
 import { createProjection } from "./projection";
-import { getDumbbellBicepsCurlArm } from "../domain/dumbbellBicepsCurl";
+import { getFigureProportions } from "./proportions";
+import {
+  getDumbbellBicepsCurlArm,
+  sampleDumbbellBicepsCurlPath,
+  dumbbellBicepsCurlRepetition,
+} from "../domain/dumbbellBicepsCurl";
 
 it.each([
   [0, 0, -2, -3, 5],
@@ -31,3 +36,31 @@ it("preserves arm length across oblique views when depth is included", () => {
     }
   }
 });
+
+it.each([0, 70, 90])(
+  "keeps the drawn path within one unit of the grip at %i degrees",
+  (azimuthDeg) => {
+    const project = createProjection({ azimuthDeg, elevationDeg: 0 });
+    for (const woman of [true, false]) {
+      const { shoulderOffset } = getFigureProportions(woman);
+      const grip = (position: number) =>
+        project(getDumbbellBicepsCurlArm(position, shoulderOffset).grip);
+      const path = sampleDumbbellBicepsCurlPath(shoulderOffset).map(project);
+      for (let frame = 0; frame <= 100; frame++) {
+        const { progress } = dumbbellBicepsCurlRepetition.sample(frame / 100);
+        const point = grip(progress);
+        const cursor = progress * (path.length - 1);
+        const index = Math.min(Math.floor(cursor), path.length - 2);
+        const start = path[index]!,
+          end = path[index + 1]!;
+        const t = cursor - index;
+        expect(
+          Math.hypot(
+            point.x - start.x - (end.x - start.x) * t,
+            point.y - start.y - (end.y - start.y) * t,
+          ),
+        ).toBeLessThan(1);
+      }
+    }
+  },
+);

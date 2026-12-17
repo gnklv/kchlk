@@ -1,35 +1,27 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import {
-  dumbbellBicepsCurlRepetition,
-  getDumbbellBicepsCurlArm,
-} from "../exercises/domain/dumbbellBicepsCurl";
-import { useExercisePlayer } from "../exercises/presentation/useExercisePlayer";
-import DumbbellBicepsCurlStudy from "./DumbbellBicepsCurlStudy.vue";
+import { useDumbbellBicepsCurl } from "../exercises/presentation/useDumbbellBicepsCurl";
+import DumbbellBicepsCurlFigure from "../exercises/presentation/DumbbellBicepsCurlFigure.vue";
 import "./lab.css";
-import { getFigureProportions } from "./proportions";
 
-const { movement, cycle, playing, speed, toggle, pause } = useExercisePlayer(
-  dumbbellBicepsCurlRepetition,
-);
+const {
+  movement,
+  cycle,
+  playing,
+  speed,
+  toggle,
+  pause,
+  woman,
+  trail,
+  muscle,
+  closeUp,
+  arm,
+  path,
+} = useDumbbellBicepsCurl();
 const presets = [0, 45, 70, 90];
 const angles = ref([...presets]);
 const elevation = ref(0);
 const selected = ref(2);
-const woman = ref(true);
-const trail = ref(true);
-const muscle = ref(true);
-const closeUp = ref(false);
-const offset = computed(() => getFigureProportions(woman.value).shoulderOffset);
-const arm = computed(() =>
-  getDumbbellBicepsCurlArm(movement.value.progress, offset.value),
-);
-const path = computed(() =>
-  Array.from(
-    { length: 51 },
-    (_, i) => getDumbbellBicepsCurlArm(i / 50, offset.value).grip,
-  ),
-);
 const cameras = computed(() =>
   angles.value.map((azimuthDeg) => ({
     azimuthDeg,
@@ -122,7 +114,7 @@ function reset() {
             fill="currentColor"
           />
         </svg>
-        <DumbbellBicepsCurlStudy
+        <DumbbellBicepsCurlFigure
           class="figure"
           :camera
           :arm

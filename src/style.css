@@ -74,6 +74,8 @@ button {
 }
 .pair button {
   flex: 1;
+  white-space: nowrap;
+  padding-inline: 3px;
 }
 .pair [aria-pressed="true"],
 .play {
@@ -130,7 +132,7 @@ input {
   accent-color: #193e34;
   cursor: pointer;
 }
-@media (max-width: 740px) {
+@media (max-width: 820px) {
   header {
     padding: 12px 0;
     font-size: 25px;
@@ -149,6 +151,7 @@ input {
   }
   small,
   h1,
+  .views,
   .layers {
     grid-column: span 2;
   }
@@ -173,7 +176,7 @@ input {
     border-radius: 20px;
   }
   article > svg {
-    height: clamp(265px, calc(100svh - 390px), 540px);
+    height: clamp(265px, calc(100svh - 450px), 540px);
   }
   footer {
     padding: 10px;

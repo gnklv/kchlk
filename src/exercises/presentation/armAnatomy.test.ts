@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { buildForearm, buildUpperArm, getBicepsShape } from "./armAnatomy";
-import { getDumbbellBicepsCurlArm } from "../exercises/domain/dumbbellBicepsCurl";
-import { createProjection } from "../exercises/presentation/projection";
+import { getDumbbellBicepsCurlArm } from "../domain/dumbbellBicepsCurl";
+import { createProjection } from "./projection";
 import { getFigureProportions } from "./proportions";
 
 it.each([true, false])(

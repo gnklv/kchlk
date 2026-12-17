@@ -1,9 +1,5 @@
 import { getFigureProportions } from "./proportions";
-import {
-  createProjection,
-  type Camera,
-  type Point3,
-} from "../exercises/presentation/projection";
+import { createProjection, type Camera, type Point3 } from "./projection";
 
 export type Point = { x: number; y: number };
 export function segment(a: Point, b: Point, r: number, s: number, bulge = 0) {

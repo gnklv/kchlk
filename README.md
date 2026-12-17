@@ -4,7 +4,7 @@ Forma is a mobile-first web app for strength training. It helps people see how a
 
 ## Current demo
 
-The first working exercise is the standing dumbbell biceps curl. You can switch between front and side views without losing your place, choose a male or female character, toggle the muscle highlight and dumbbell path, and scrub through a repetition. The percentage below the figure tracks the full repetition, including the return to the starting position.
+The first working exercise is the standing dumbbell biceps curl. You can switch between oblique (70°), side and front views without losing your place, zoom in on the working arm, choose a male or female character, toggle the muscle highlight and dumbbell path, and scrub through a repetition. The percentage below the figure tracks the full repetition, including the return to the starting position.
 
 The illustrations use simple, faceless silhouettes. The anatomy and movement paths are schematic and still need expert review.
 
@@ -34,9 +34,9 @@ The four panels start at 0°, 45°, 70°, and 90°. Select a figure to adjust it
 
 Select **Крупно** to inspect the arm in all four views. Toggle **Бицепс** to compare the highlight with the changing silhouette. **Весь рост** returns to the full figure without resetting playback.
 
-The trajectory follows the dumbbell. The solid line runs from the lower limit to the current position. The dotted line completes the path. The demo takes 1.6 seconds to lift and 2.4 seconds to return at normal speed. Both views and the lab share the same timing.
+The trajectory follows the dumbbell. The solid line runs from the lower limit to the current position. The dotted line completes the path. The demo takes 1.6 seconds to lift and 2.4 seconds to return at normal speed. All views share the same timing.
 
-The lab uses a simplified procedural silhouette for angle studies. The main demo retains its original artwork.
+The main demo and lab use the same procedural SVG figure, camera projection and motion model. Camera adjustment controls are exclusive to the lab.
 
 ### Commands
 
@@ -48,7 +48,7 @@ The lab uses a simplified procedural silhouette for angle studies. The main demo
 | `pnpm preview` | Serve the production build locally |
 | `pnpm format` | Format the source files with Prettier |
 
-Pose calculations live in `src/exercises/domain/` and run independently of Vue. The SVG artwork and rendering component live in `src/exercises/presentation/`. Both views use the same point in the repetition.
+Pose calculations live in `src/exercises/domain/` and run independently of Vue. The SVG artwork and rendering component live in `src/exercises/presentation/`. All views use the same point in the repetition.
 
 See the [animation engine design and migration plan](docs/animation-engine.md) (in Russian).
 
