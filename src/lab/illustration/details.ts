@@ -4,11 +4,16 @@ import {
   type Camera,
 } from "../../exercises/presentation/projection";
 import type { Solid } from "./surface";
+import type { StandingFigure } from "./physique";
 import type { Figure } from "./model";
 
 type Detail = { group: string; d: string; color: string; opacity: number };
 const ink = "#a95537";
-export function bodyDetails(figure: Figure, camera: Camera, parts: Solid[]) {
+export function bodyDetails(
+  figure: StandingFigure | Figure,
+  camera: Camera,
+  parts: Solid[],
+) {
   const result: Detail[] = [];
   const p = createProjection(camera);
   const squat = "pose" in figure;
@@ -27,7 +32,22 @@ export function bodyDetails(figure: Figure, camera: Camera, parts: Solid[]) {
     result.push({ group, d, opacity, color });
   for (const sign of [-1, 1]) {
     const pt = (x: number, y: number, z: number) => at(sign * x, y, z);
-    const visibility = sign === 1 ? 1 : Math.max(0, front * 2 - 1);
+    const visibility =
+      sign === 1
+        ? "physique" in figure
+          ? Math.min(1, Math.max(0, front * 3))
+          : 1
+        : Math.max(0, front * 2 - 1);
+    if (front < 0) {
+      if (figure.woman) continue;
+      const back = -front;
+      add(
+        "torso",
+        `M${pt(34, 105, -18)} Q${pt(22, 91, -27)} ${pt(15, 85, -26)} M${pt(31, 79, -18)} Q${pt(23, 66, -20)} ${pt(21, 54, -18)}`,
+        back * 0.55,
+      );
+      continue;
+    }
     if (!figure.woman) {
       add(
         "torso",
@@ -46,7 +66,7 @@ export function bodyDetails(figure: Figure, camera: Camera, parts: Solid[]) {
       0.5 * visibility,
     );
   }
-  if (!figure.woman)
+  if (!figure.woman && front >= 0)
     add(
       "torso",
       `M${at(0, 104, 33)} Q${at(0, 99, 36)} ${at(0, 94, 38)} M${at(0, 81, 35)} L${at(0, 66, 31)} M${at(0, 54, 28)} L${at(0, 48, 26)}`,

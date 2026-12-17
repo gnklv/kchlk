@@ -32,6 +32,10 @@ Open [the camera lab](http://127.0.0.1:5173/lab) while running the dev server, o
 
 [Compare SVG silhouettes](http://127.0.0.1:5173/lab?compare) at 20° or select **Сравнить**. Both drawings follow the same pose and camera. The experimental 2.5D view uses a depth buffer to find visible regions, smooths their boundaries and draws flat SVG paths. Drag either figure to rotate both.
 
+[Compare standing proportions](http://127.0.0.1:5173/lab?proportions) from the front through the side to the back (0–180°). The left figure keeps the original proportions. Adjust upper body, waist taper and lower body on the right. Each slider blends from the original (0%) to the athletic design (100%) and allows exaggeration up to 150%. The controls are artistic parameters. Joint heights stay fixed across variants. Each character retains independent settings until the page reloads.
+
+For context on landmark heights, see [Table 2 of the elite flag football study](https://doi.org/10.3389/fnut.2025.1534453). Skeletal breadths and girths describe different measurements from the widths of a projected silhouette.
+
 Choose **Проверка** to overlay the skeleton, joint angles and contact points. Use the frame controls to step through the repetition at 30 samples per second or select one of 12 previews from the active camera. Expand **Геометрия** to check segment lengths, grip and ankle positions, loop closure and numerical validity. These checks cover model coordinates. Review silhouettes and occlusion visually.
 
 The four panels start at 0°, 45°, 70°, and 90°. Drag a figure horizontally to rotate its camera, or select it and adjust the azimuth slider. Elevation affects all four views. Scrub through the repetition to compare the same pose, especially where the dumbbell overlaps the upper arm. Resetting the cameras preserves the current phase and character.

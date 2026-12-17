@@ -1,4 +1,4 @@
-import { shortHair } from "./hair";
+import { shortHair, sweptHair } from "./hair";
 import { innerBend, limbOutline } from "./limb";
 import { standingLeg, createTorso, restingLeftArm } from "../domain/body";
 import { getFigureProportions } from "../domain/proportions";
@@ -143,17 +143,7 @@ export function buildFigure(camera: Camera, woman: boolean) {
     [141, 13, 18, 7],
     [138, 6, 11, 10],
   );
-  const hair = !woman
-    ? shortHair(camera, [0, 142, 0])
-    : contour(
-        [196, 6, 7, -2],
-        [193, 15, 17, -3],
-        [185, 23, 25, -2],
-        [175, 25, 29, -2],
-        [174, 25, 20, -9],
-        [170 - 12 * side, 19, 13, -14],
-        [181 - 36 * side, 7, 7, -16],
-      );
+  const hair = (woman ? sweptHair : shortHair)(camera, [0, 142, 0]);
   return {
     legs,
     shoulders,
@@ -167,7 +157,7 @@ export function buildFigure(camera: Camera, woman: boolean) {
     hand,
     neck: segment(point(0, 149, 0), point(0, 116, 0), 12, 15),
     crown: point(0, 182, 0),
-    bun: point(0, 186, -28),
+    tie: point(0, 187, -20),
     ear: point(21, 159, 0),
     side,
   };

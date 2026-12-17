@@ -4,7 +4,6 @@ import { getFigureProportions } from "../../exercises/domain/proportions";
 import type { Solid } from "./surface";
 
 const skin = "#efac80";
-const hair = "#20372e";
 const fabric = "#fffef8";
 const shorts = "#386655";
 
@@ -83,14 +82,55 @@ export function pelvisRings(
       ];
 }
 
-export function torso(center: Point3, pitch: number, woman: boolean): Solid[] {
+// In the neutral stance the lower arc should meet the back of the thigh
+// before it turns inward. Keep the flexed pelvis used by the squat separate.
+function standingPelvis(ring: ReturnType<typeof sections>, woman: boolean) {
+  return woman
+    ? [
+        ring(-25, 21, 9, -10),
+        ring(-22, 36, 16, -9),
+        ring(-19, 42, 20.5, -8.5),
+        ring(-15, 46, 24, -8.5),
+        ring(-10, 48.5, 27.75, -7.75),
+        ring(-5, 50, 30.125, -6.875),
+        ring(0, 50.5, 31.75, -5.75),
+        ring(5, 49.5, 31.875, -4.875),
+        ring(10, 47, 30.5, -4.5),
+        ring(15, 43, 28.75, -3.25),
+        ring(20, 39, 26.25, -2.25),
+        ring(25, 35, 25, -1),
+        ring(31, 31, 24),
+      ]
+    : [
+        ring(-23, 22, 12, -5),
+        ring(-20, 34, 17.5, -4.5),
+        ring(-16, 40, 21.25, -4.75),
+        ring(-11, 43, 24.25, -4.75),
+        ring(-5, 45, 26.75, -4.25),
+        ring(1, 46, 28, -3.5),
+        ring(7, 45, 27.75, -3.25),
+        ring(13, 43, 27, -2.5),
+        ring(19, 40, 26, -1),
+        ring(26, 37, 25),
+        ring(31, 36, 24),
+      ];
+}
+
+export function torso(
+  center: Point3,
+  pitch: number,
+  woman: boolean,
+  standing = false,
+): Solid[] {
   const { shoulderOffset, waist } = getFigureProportions(woman);
   const trunk = createTorso(center, pitch, shoulderOffset);
   const ring = sections(trunk);
   const pelvis: Solid = {
     color: shorts,
     group: "waist",
-    rings: pelvisRings(center, pitch, woman),
+    rings: standing
+      ? standingPelvis(ring, woman)
+      : pelvisRings(center, pitch, woman),
   };
   const neck: Solid = {
     color: skin,
@@ -111,14 +151,19 @@ export function torso(center: Point3, pitch: number, woman: boolean): Solid[] {
         group: "top",
         rings: [
           ring(58, 31, 26, 2),
-          ring(63, 31, 27, 2),
-          ring(76, 33, 32, 3),
-          ring(88, 35, 35, 6),
-          ring(99, 33, 32, 4),
-          ring(111, 30, 25, 4, -2),
-          ring(118, 27, 20, 3, -4),
-          ring(122, 22, 16, 2, -5),
-          ring(123, 15, 13, 2, -6),
+          ring(65, 31.5, 27, 2),
+          ring(69, 32, 28.5, 3),
+          ring(73, 33, 31.5, 5),
+          ring(77, 34, 33.5, 6.5),
+          ring(82, 35, 35.25, 7),
+          ring(87, 35.5, 36, 7),
+          ring(92, 35, 35.5, 6.75),
+          ring(97, 34, 34, 6),
+          ring(102, 33, 31, 5),
+          ring(107, 31, 27, 4),
+          ring(112, 28, 23, 4, 1),
+          ring(116, 24, 18, 4, 2),
+          ring(118, 17, 15, 4, 2),
         ],
       }
     : {
@@ -128,11 +173,15 @@ export function torso(center: Point3, pitch: number, woman: boolean): Solid[] {
           ring(23, waist, 22),
           ring(31, waist, 23),
           ring(47, waist - 1, 24, 2),
-          ring(63, 37, 27, 3),
-          ring(77, 42, 30, 3),
-          ring(90, 45, 34, 4),
-          ring(99, 46, 32, 4),
-          ring(109, 43, 26, 3),
+          ring(63, 37, 26.5, 2.5),
+          ring(70, 39, 27.5, 2.5),
+          ring(75, 41, 28.75, 2.75),
+          ring(80, 43, 30, 3),
+          ring(86, 45, 31.5, 3),
+          ring(92, 46, 32.5, 2.75),
+          ring(98, 46, 31.75, 2.75),
+          ring(104, 45, 30, 2.5),
+          ring(110, 42, 26, 2.5),
           ring(118, 35, 20, 2),
           ring(124, 22, 15, 1),
           ring(127, 16, 13, 1),
@@ -159,43 +208,53 @@ export function torso(center: Point3, pitch: number, woman: boolean): Solid[] {
       skull(48, 9, 11),
     ],
   };
-  const crown: Solid = {
-    color: hair,
-    rings: [
-      skull(8, 12, 9, -15, 5),
-      skull(14, 19, 16, -11, 10),
-      skull(22, 23, 23, -5, 13),
-      skull(29, 24, 26, -2, 10),
-      skull(38, 23, 26, -1, 4),
-      skull(47, 18, 20, -2),
-      skull(52, 11, 12, -3),
-      skull(54, 3, 4, -3),
-    ],
-  };
   const parts: Solid[] = [
     pelvis,
     neck,
     chest,
     face,
-    ...(woman ? [crown] : []),
     oval(head, skin, [-21, 17, 0], [3.5, 6, 4]),
     oval(head, skin, [21, 17, 0], [3.5, 6, 4]),
   ];
   if (woman) {
-    parts.push(
-      {
-        color: skin,
-        group: "torso",
+    for (const side of [-1, 1]) {
+      // Carry the straps across the shoulders clear of the neck.
+      const strap = (
+        height: number,
+        offset: number,
+        radius: number,
+        depth: number,
+      ) =>
+        [
+          trunk.point(side * offset, height, 0),
+          trunk.direction(radius, 0, 0),
+          trunk.direction(0, 0, depth),
+        ] as const;
+      parts.push({
+        color: fabric,
+        group: "top",
         rings: [
-          ring(22, 30, 22),
-          ring(33, 30, 23),
-          ring(43, waist, 22, 1),
-          ring(55, 30, 24, 2),
-          ring(68, 31, 26, 2),
+          strap(100, 17, 6, 21),
+          strap(108, 18, 5.5, 20),
+          strap(116, 19, 5, 16.5),
+          strap(121, 20, 5, 13),
+          strap(124, 20, 5, 10),
+          strap(126, 20, 4, 6),
+          strap(127, 19, 3, 2),
         ],
-      },
-      oval(head, hair, [0, 43, -26], [15, 16, 16]),
-    );
+      });
+    }
+    parts.push({
+      color: skin,
+      group: "torso",
+      rings: [
+        ring(22, 30, 22),
+        ring(33, 30, 23),
+        ring(43, waist, 22, 1),
+        ring(55, 30, 24, 2),
+        ring(68, 31, 26, 2),
+      ],
+    });
   }
   return parts;
 }

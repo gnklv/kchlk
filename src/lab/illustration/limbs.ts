@@ -109,6 +109,7 @@ export function limbs(
   sign: -1 | 1,
   squat: boolean,
   muscle: boolean,
+  hand: "relaxed" | "grip" = squat || sign === 1 ? "grip" : "relaxed",
 ): Solid[] {
   const { armRadius: r, thighRadius } = getFigureProportions(woman);
   const near = sign === 1;
@@ -178,7 +179,7 @@ export function limbs(
       forearm([1, 5, 5]),
     ],
   });
-  if (!squat && !near) {
+  if (hand === "relaxed") {
     result.push({
       color: skin,
       group: "hand" + sign,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Ponytail from "./Ponytail.vue";
 import HairDetail from "./HairDetail.vue";
 import { curlFrame } from "./framing";
 import { flexion } from "../domain/body";
@@ -95,21 +96,13 @@ const viewBox = computed(() =>
     <path v-if="body.nearHip" :d="body.nearHip" fill="#386655" />
     <path :d="body.neck" :fill="skin" />
     <path :d="body.shirt" fill="#fffef8" />
-    <circle
-      v-if="woman"
-      :cx="body.bun.x"
-      :cy="body.bun.y"
-      r="16"
-      fill="#20372e"
-    />
+    <Ponytail v-if="woman" :root="body.tie" :side="body.side" />
     <path :d="body.face" :fill="skin" />
     <path :d="body.hair" fill="#20372e" />
     <HairDetail
-      include-bun
-      v-if="woman"
+      :woman
       :outline="body.hair"
       :center="body.crown"
-      :bun="body.bun"
       :side="body.side"
     />
     <ellipse

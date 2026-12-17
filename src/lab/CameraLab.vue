@@ -9,6 +9,8 @@ import { useInspection } from "./useInspection";
 import InspectionPanel from "./InspectionPanel.vue";
 import SkeletonLayer from "./SkeletonLayer.vue";
 import ContourFigure from "./illustration/ContourFigure.vue";
+import ProportionsLab from "./ProportionsLab.vue";
+const proportions = new URLSearchParams(location.search).has("proportions");
 const comparing = ref(new URLSearchParams(location.search).has("compare"));
 const demo = useExerciseDemo();
 const { inspecting, current, checks, frame, frameCount, strip, seek } =
@@ -45,6 +47,11 @@ const panels = computed(() =>
     ? [cameras.value[selected.value]!, cameras.value[selected.value]!]
     : cameras.value,
 );
+function openProportions() {
+  location.search = woman.value ? "?proportions&woman" : "?proportions";
+}
+if (proportions)
+  woman.value = new URLSearchParams(location.search).has("woman");
 function select(index: number) {
   if (!comparing.value) selected.value = index;
 }
@@ -68,7 +75,12 @@ function reset() {
       >Forma</a
     >
     <span>Лаборатория ракурсов</span>
-    <div class="pair modes" role="group" aria-label="Режим лаборатории">
+    <div
+      v-if="!proportions"
+      class="pair modes"
+      role="group"
+      aria-label="Режим лаборатории"
+    >
       <button :aria-pressed="!inspecting" @click="inspecting = false">
         Просмотр
       </button>
@@ -78,7 +90,8 @@ function reset() {
     </div>
     <a class="back" href="/">← К упражнению</a>
   </header>
-  <main>
+  <ProportionsLab v-if="proportions" v-model:woman="woman" />
+  <main v-else>
     <section class="intro">
       <ExerciseTitle v-model="exerciseId" />
 
@@ -111,6 +124,7 @@ function reset() {
         <button :aria-pressed="comparing" @click="comparing = true">
           Сравнить
         </button>
+        <button @click="openProportions">Пропорции</button>
       </div>
       <div
         v-if="comparing"

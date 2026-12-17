@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Ponytail from "./Ponytail.vue";
 import HairDetail from "./HairDetail.vue";
 import { squatFrame } from "./framing";
 import { lengths, flexion } from "../domain/body";
@@ -262,21 +263,13 @@ const viewBox = computed(() => squatFrame(props.camera, props.closeUp));
       <path :d="body.neck" fill="#efac80" />
       <path :d="body.shirt" fill="#fffef8" />
       <g :transform="trunk.head">
-        <circle
-          v-if="woman"
-          :cx="body.bun.x"
-          :cy="body.bun.y"
-          r="16"
-          fill="#20372e"
-        />
+        <Ponytail v-if="woman" :root="body.tie" :side="body.side" />
         <path :d="body.face" fill="#efac80" />
         <path :d="body.hair" fill="#20372e" />
         <HairDetail
-          include-bun
-          v-if="woman"
+          :woman
           :outline="body.hair"
           :center="body.crown"
-          :bun="body.bun"
           :side="body.side"
         />
         <ellipse
