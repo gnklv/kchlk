@@ -1,45 +1,47 @@
 # Forma
 
-Forma — мобильное PWA для силовых тренировок в зале. Главная задача — за несколько секунд показать, как выполняется упражнение, какова амплитуда движения и какие мышцы работают.
+Forma is a mobile-first web app for strength training. It helps people see how an exercise moves, how far the equipment travels, and which muscles are involved.
 
-## Демонстрация упражнений
+## Current demo
 
-- Синхронные виды спереди и сбоку. При смене ракурса поза сохраняется.
-- Мужской и женский персонажи с простыми силуэтами без черт лица.
-- Подсветка работающих мышц и полупрозрачный след снаряда.
-- Ручное управление повторением для разбора движения по фазам.
+The first working exercise is the standing dumbbell biceps curl. You can switch between front and side views without losing your place, choose a male or female character, toggle the muscle highlight and dumbbell path, and scrub through a repetition. The percentage below the figure tracks the full repetition, including the return to the starting position.
 
-Первые пять упражнений — сгибание руки с гантелью, приседание, жим лёжа, тяга верхнего блока и разведение гантелей в стороны. Анатомию и траектории предстоит проверить с профильным специалистом.
+The illustrations use simple, faceless silhouettes. The anatomy and movement paths are schematic and still need expert review.
 
-## Программы и дневник
+## Roadmap
 
-Планируем подбирать нагрузку по цели, опыту, доступному оборудованию и истории подходов. Пол учитываем при оценке применимости исследований. Выбор персонажа влияет только на иллюстрацию.
+- Add the barbell squat, barbell bench press, lat pulldown, and dumbbell lateral raise.
+- Choose views for each exercise based on what they reveal, such as grip width, elbow position, or the path of the weight.
+- Support installation as a progressive web app and offline use.
+- Plan workouts and log sets. Adapt training loads to goals, experience, available equipment, and training history. Consider sex when assessing how research applies to an individual. Character selection only affects the illustration.
 
-[План исследования, источники и проверочные сценарии](docs/methodology.md)
+See the [research plan, sources, and validation scenarios](docs/methodology.md) (in Russian).
 
-## Разработка
+## Development
 
-Первый рабочий экран — сгибание руки с гантелью. Остальные упражнения, установка PWA и офлайн-режим в планах. Геометрия движения пока схематична.
-
-Для локальной разработки используем Node.js 24 и pnpm 11.
+Use Node.js 24 and pnpm 11.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-- `pnpm test` — тесты Vitest.
-- `pnpm typecheck` — проверка типов TypeScript и Vue.
-- `pnpm build` — проверка типов и сборка Vite в `dist/`.
-- `pnpm preview` — локальный просмотр сборки.
-- `pnpm format` — форматирование исходников через Prettier.
+| Command | Purpose |
+| --- | --- |
+| `pnpm test` | Run the Vitest suite |
+| `pnpm typecheck` | Check TypeScript and Vue components |
+| `pnpm build` | Check types and build the app into `dist/` with Vite |
+| `pnpm preview` | Serve the production build locally |
+| `pnpm format` | Format the source files with Prettier |
 
-Расчёт позы находится в `src/exercises/domain/` и не зависит от Vue. В `src/exercises/presentation/` находятся SVG-иллюстрации и компонент отрисовки. Оба ракурса используют одну фазу повторения. Процент под иллюстрацией показывает ход полного повторения от начала сгибания до конца разгибания.
+Pose calculations live in `src/exercises/domain/` and run independently of Vue. The SVG artwork and rendering component live in `src/exercises/presentation/`. Both views use the same point in the repetition.
 
-### Названия упражнений
+See the [animation engine design and migration plan](docs/animation-engine.md) (in Russian).
 
-В коде используем полное английское название упражнения. Указываем снаряд, если он отличает один вариант от другого, например `BarbellBenchPress` и `DumbbellBenchPress`.
+### Exercise naming
 
-- Файл и тест пишем в camelCase — `dumbbellBicepsCurl.ts` и `dumbbellBicepsCurl.test.ts`.
-- Функцию расчёта позы называем по шаблону `get<Exercise>Pose` — `getDumbbellBicepsCurlPose`.
-- Компонент и его файл пишем в PascalCase с суффиксом `Figure` — `DumbbellBicepsCurlFigure.vue`.
+Use the full English exercise name in code. Include the equipment when it distinguishes variants, such as `BarbellBenchPress` and `DumbbellBenchPress`.
+
+- Use camelCase for modules and tests, as in `dumbbellBicepsCurl.ts` and `dumbbellBicepsCurl.test.ts`.
+- Name pose functions `get<Exercise>Pose`, as in `getDumbbellBicepsCurlPose`.
+- Use PascalCase and the `Figure` suffix for Vue components and their files, as in `DumbbellBicepsCurlFigure.vue`.
