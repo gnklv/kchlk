@@ -15,7 +15,7 @@ The illustrations use simple, faceless silhouettes. The anatomy and movement pat
 - Support installation as a progressive web app and offline use.
 - Plan workouts and log sets. Adapt training loads to goals, experience, available equipment, and training history. Consider sex when assessing how research applies to an individual. Character selection only affects the illustration.
 
-See the [research plan, sources, and validation scenarios](docs/methodology.md) (in Russian).
+See the [development plan and acceptance criteria](docs/roadmap.md) and the [research plan, sources, and validation scenarios](docs/methodology.md). Both documents are in Russian.
 
 ## Development
 
