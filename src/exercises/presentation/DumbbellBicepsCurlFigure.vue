@@ -23,7 +23,7 @@ const body = computed(() =>
       : manSide,
 );
 const pose = computed(() => getDumbbellBicepsCurlPose(props.cycle));
-const skin = computed(() => (props.woman ? "#efad84" : "#c88760"));
+const skin = "#efad84";
 const hand = computed(() => [
   props.front ? -3 : pose.value.forward,
   pose.value.down,

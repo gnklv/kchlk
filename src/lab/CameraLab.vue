@@ -13,6 +13,7 @@ const selected = ref(2);
 const woman = ref(true);
 const trail = ref(true);
 const muscle = ref(true);
+const closeUp = ref(false);
 const offset = computed(() => getFigureProportions(woman.value).shoulderOffset);
 const arm = computed(() => getDumbbellBicepsCurlArm(cycle.value, offset.value));
 const path = computed(() =>
@@ -57,6 +58,14 @@ function reset() {
           <button :aria-pressed="woman" @click="woman = true">Женщина</button>
           <button :aria-pressed="!woman" @click="woman = false">Мужчина</button>
         </div>
+        <div class="pair" role="group" aria-label="Масштаб">
+          <button :aria-pressed="!closeUp" @click="closeUp = false">
+            Весь рост
+          </button>
+          <button :aria-pressed="closeUp" @click="closeUp = true">
+            Крупно
+          </button>
+        </div>
         <button :aria-pressed="muscle" @click="muscle = !muscle">
           <i />Бицепс
         </button>
@@ -65,7 +74,12 @@ function reset() {
         </button>
       </div>
     </section>
-    <div class="stage" role="group" aria-label="Выберите ракурс для настройки">
+    <div
+      class="stage"
+      :class="{ focused: closeUp }"
+      role="group"
+      aria-label="Выберите ракурс для настройки"
+    >
       <button
         v-for="(camera, i) in cameras"
         :key="i"
@@ -106,6 +120,7 @@ function reset() {
           :arm
           :woman
           :trail
+          :closeUp
           :muscle
           :path
         />

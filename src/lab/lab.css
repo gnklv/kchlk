@@ -273,16 +273,22 @@ p {
     font-size: clamp(21px, 6vw, 31px);
   }
   .tools {
+    display: grid;
+    grid-template-columns: auto auto;
     width: 100%;
     justify-content: space-between;
     gap: 4px;
     font-size: clamp(11px, 3vw, 14px);
   }
   .pair button {
-    padding: 0 8px;
+    white-space: nowrap;
+    flex: auto;
+    padding: 0 7px;
     min-height: 33px;
   }
   .tools > button {
+    justify-content: center;
+    min-height: 34px;
     gap: 4px;
   }
   .dash {
@@ -353,5 +359,19 @@ p {
   }
   .reset {
     font-size: 13px;
+  }
+}
+.focused .figure {
+  clip-path: inset(0);
+}
+.stage.focused button {
+  padding-top: 52px;
+}
+@media (max-width: 700px) {
+  .stage.focused button {
+    padding-top: 32px;
+  }
+  .focused .figure {
+    height: clamp(145px, 23svh, 280px);
   }
 }

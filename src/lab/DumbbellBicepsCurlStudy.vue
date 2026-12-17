@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useId } from "vue";
 import { getDumbbellBicepsCurlArm } from "../exercises/domain/dumbbellBicepsCurl";
 import {
   createProjection,
@@ -7,20 +7,23 @@ import {
   type Point3,
 } from "../exercises/presentation/projection";
 import { getFigureProportions } from "./proportions";
-import { buildFigure, segment } from "./figure";
+import { buildUpperArm, buildForearm } from "./armAnatomy";
+import { buildFigure } from "./figure";
 
+const armClip = useId();
 const props = defineProps<{
   camera: Camera;
   arm: ReturnType<typeof getDumbbellBicepsCurlArm>;
   woman: boolean;
+  closeUp: boolean;
   trail: boolean;
   muscle: boolean;
   path: readonly Point3[];
 }>();
 const body = computed(() => buildFigure(props.camera, props.woman));
 const project = computed(() => createProjection(props.camera));
-const skin = computed(() => (props.woman ? "#efac80" : "#cb845b"));
-const shade = computed(() => (props.woman ? "#ce805c" : "#a76142"));
+const skin = "#efac80";
+const shade = "#ce805c";
 const trace = computed(() =>
   props.path
     .map((p) => {
@@ -35,14 +38,6 @@ const pose = computed(() => {
   const a = p(shoulder),
     b = p(elbow),
     hand = p(grip);
-  const onUpperArm = (t: number) =>
-    p([
-      shoulder[0] + t * (elbow[0] - shoulder[0]) + 3,
-      shoulder[1] + t * (elbow[1] - shoulder[1]),
-      shoulder[2] + t * (elbow[2] - shoulder[2]) + 4,
-    ]);
-  const start = onUpperArm(0.16),
-    end = onUpperArm(0.9 - 0.18 * progress);
   const plate = (x: number) => p([grip[0] + x, grip[1], grip[2]]);
   const left = plate(-19),
     right = plate(19);
@@ -50,9 +45,15 @@ const pose = computed(() => {
     (Math.atan2(left.y - right.y, left.x - right.x) * 180) / Math.PI;
   const plateWidth = 5 + 10 * body.value.side;
   return {
-    upper: segment(a, b, getFigureProportions(props.woman).armRadius, 10, 3),
-    lower: segment(b, hand, 11, 7, 4),
-    muscle: segment(start, end, 5, 3, 8 + 5 * progress),
+    upper: buildUpperArm(
+      a,
+      b,
+      progress,
+      getFigureProportions(props.woman).armRadius,
+      body.value.side,
+    ),
+    lower: buildForearm(b, hand),
+    elbow: b,
     hand,
     left,
     right,
@@ -60,9 +61,14 @@ const pose = computed(() => {
     plateWidth,
   };
 });
+const viewBox = computed(() => {
+  if (!props.closeUp) return "-127 -222 268 459";
+  const { x, y } = project.value(props.arm.elbow);
+  return [x - 75 + body.value.side * 28, y - 94, 150, 200].join(" ");
+});
 </script>
 <template>
-  <svg viewBox="-127 -222 268 459" aria-hidden="true">
+  <svg :viewBox="viewBox" aria-hidden="true">
     <ellipse
       v-for="(leg, i) in body.legs"
       :key="'shadow' + i"
@@ -110,9 +116,26 @@ const pose = computed(() => {
       stroke-linecap="round"
       stroke-dasharray="1 8"
     />
-    <path :d="pose.upper" :fill="skin" />
-    <path v-if="muscle" :d="pose.muscle" fill="#f44e29" />
-    <path :d="pose.lower" :fill="skin" />
+    <g :transform="pose.upper.transform">
+      <path :d="pose.upper.outline" :fill="skin" />
+      <clipPath :id="armClip"><path :d="pose.upper.outline" /></clipPath>
+      <g :clip-path="`url(#${armClip})`">
+        <path :d="pose.upper.tendon" fill="#ffe0b7" opacity=".65" />
+        <path :d="pose.upper.shoulderShade" :fill="shade" opacity=".53" />
+        <path :d="pose.upper.backShade" :fill="shade" opacity=".62" />
+        <path
+          :d="pose.upper.biceps"
+          :fill="muscle ? '#f44e29' : shade"
+          :opacity="muscle ? 1 : 0.24"
+        />
+        <path v-if="muscle" :d="pose.upper.highlight" fill="#ffb483" />
+      </g>
+    </g>
+    <circle :cx="pose.elbow.x" :cy="pose.elbow.y" r="10" :fill="skin" />
+    <g :transform="pose.lower.transform">
+      <path :d="pose.lower.outline" :fill="skin" />
+      <path :d="pose.lower.shadow" :fill="shade" opacity=".6" />
+    </g>
     <g
       :transform="`translate(${pose.hand.x} ${pose.hand.y}) rotate(${pose.angle})`"
     >
