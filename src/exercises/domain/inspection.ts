@@ -1,0 +1,113 @@
+import { getBarbellSquatPose } from "./barbellSquat";
+import {
+  createTorso,
+  flexion,
+  lengths,
+  restingLeftArm,
+  standingLeg,
+} from "./body";
+import {
+  getDumbbellBicepsCurlArm,
+  getDumbbellBicepsCurlPose,
+} from "./dumbbellBicepsCurl";
+import type { Point3 } from "./geometry";
+import { getFigureProportions } from "./proportions";
+
+export type InspectionPose = {
+  bones: [Point3, Point3][];
+  angles: { name: string; point: Point3; degrees: number }[];
+  contacts: { name: string; point: Point3; target: Point3 }[];
+  lengths: { name: string; a: Point3; b: Point3; expected: number }[];
+};
+
+export function getInspectionPose(
+  exercise: "barbellSquat" | "dumbbellBicepsCurl",
+  woman: boolean,
+  progress: number,
+): InspectionPose {
+  const shape = getFigureProportions(woman);
+  const { shoulderOffset, hipOffset, thighRadius } = shape;
+  const squat =
+    exercise === "barbellSquat" ? getBarbellSquatPose(progress, shape) : null;
+  const center: Point3 = squat?.center ?? [0, 0, 0];
+  const torso = createTorso(center, squat?.pitch ?? 0, shoulderOffset);
+  const chest = torso.point(0, lengths.torso, 0);
+  const result: InspectionPose = {
+    bones: [],
+    angles: [],
+    contacts: [],
+    lengths: [],
+  };
+  function bone(name: string, a: Point3, b: Point3, expected: number) {
+    result.bones.push([a, b]);
+    result.lengths.push({ name, a, b, expected });
+  }
+  function angle(name: string, a: Point3, point: Point3, b: Point3) {
+    result.angles.push({ name, point, degrees: 180 * flexion(a, point, b) });
+  }
+  bone("Корпус", center, chest, lengths.torso);
+  for (const sign of [-1, 1] as const) {
+    const side = sign === 1 ? "справа" : "слева";
+    const half = squat?.[sign === 1 ? "right" : "left"];
+    const { hip, knee, ankle } = half ?? standingLeg(sign, hipOffset);
+    const girdle = half ?? torso.shoulderGirdle(sign);
+    const { clavicle, shoulder } = girdle;
+    const { elbow, grip } =
+      half ??
+      (sign === 1
+        ? getDumbbellBicepsCurlArm(progress, shoulderOffset)
+        : restingLeftArm(shoulder, hipOffset + thighRadius));
+    bone("Таз " + side, center, hip, hipOffset);
+    bone("Бедро " + side, hip, knee, lengths.thigh);
+    bone("Голень " + side, knee, ankle, lengths.shin);
+    bone("Плечевой пояс " + side, chest, clavicle, Math.hypot(10, 11));
+    bone(
+      "Ключица " + side,
+      clavicle,
+      shoulder,
+      Math.hypot(shoulderOffset - 10, 11),
+    );
+    bone("Плечо " + side, shoulder, elbow, lengths.upperArm);
+    bone("От локтя до хвата " + side, elbow, grip, lengths.elbowToGrip);
+    // The axis through each hip and shoulder follows the torso, avoiding
+    // a spurious lateral angle caused by pelvis or shoulder width.
+    angle(
+      "Тазобедренный сустав " + side,
+      torso.point(sign * hipOffset, lengths.torso, 0),
+      hip,
+      knee,
+    );
+    angle("Колено " + side, hip, knee, ankle);
+    angle(
+      "Плечо " + side,
+      torso.point(sign * shoulderOffset, lengths.torso + 1, 0),
+      shoulder,
+      elbow,
+    );
+    angle("Локоть " + side, shoulder, elbow, grip);
+    // Feet are anchored at the ankles in the current skeleton.
+    const anchor: Point3 = squat
+      ? [sign * 49, -193, 0]
+      : standingLeg(sign, hipOffset).ankle;
+    result.contacts.push({
+      name: "Опора " + side,
+      point: ankle,
+      target: anchor,
+    });
+    if (squat) {
+      result.contacts.push({
+        name: "Хват " + side,
+        point: grip,
+        target: [sign * 99, squat.bar[1], squat.bar[2]],
+      });
+    } else if (sign === 1) {
+      const { down, forward } = getDumbbellBicepsCurlPose(progress);
+      result.contacts.push({
+        name: "Хват " + side,
+        point: grip,
+        target: [elbow[0], elbow[1] - down, elbow[2] + forward],
+      });
+    }
+  }
+  return result;
+}

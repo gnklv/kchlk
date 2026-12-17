@@ -1,5 +1,5 @@
 import { innerBend, limbOutline } from "./limb";
-import { standingLeg, createTorso, armToGrip } from "../domain/body";
+import { standingLeg, createTorso, restingLeftArm } from "../domain/body";
 import { getFigureProportions } from "../domain/proportions";
 import { createProjection, type Camera, type Point3 } from "./projection";
 
@@ -50,7 +50,7 @@ export function buildFigure(camera: Camera, woman: boolean) {
   const hipWidth = hipOffset + thighRadius;
   const torso = createTorso([0, 0, 0], 0, offset);
   const far = torso.shoulderGirdle(-1);
-  const rest = armToGrip(far.shoulder, [-hipWidth - 12, -25, 7], [-0.2, 0, -1]);
+  const rest = restingLeftArm(far.shoulder, hipWidth);
   const restingElbow = project(rest.elbow);
   const hand = project(rest.grip);
   const legs = ([-1, 1] as const).map((dir) => {

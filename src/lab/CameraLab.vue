@@ -5,6 +5,12 @@ import { useExerciseDemo } from "../exercises/presentation/useExerciseDemo";
 import BarbellSquatFigure from "../exercises/presentation/BarbellSquatFigure.vue";
 import DumbbellBicepsCurlFigure from "../exercises/presentation/DumbbellBicepsCurlFigure.vue";
 import "./lab.css";
+import { useInspection } from "./useInspection";
+import InspectionPanel from "./InspectionPanel.vue";
+import SkeletonLayer from "./SkeletonLayer.vue";
+const demo = useExerciseDemo();
+const { inspecting, current, checks, frame, frameCount, strip, seek } =
+  useInspection(demo);
 const {
   cycle,
   playing,
@@ -19,7 +25,7 @@ const {
   exerciseId,
   figure,
   phase,
-} = useExerciseDemo();
+} = demo;
 import { useCameraDrag } from "../exercises/presentation/useCameraDrag";
 const drag = useCameraDrag();
 const presets = [0, 45, 70, 90];
@@ -52,6 +58,14 @@ function reset() {
       >Forma</a
     >
     <span>Лаборатория ракурсов</span>
+    <div class="pair modes" role="group" aria-label="Режим лаборатории">
+      <button :aria-pressed="!inspecting" @click="inspecting = false">
+        Просмотр
+      </button>
+      <button :aria-pressed="inspecting" @click="inspecting = true">
+        Проверка
+      </button>
+    </div>
     <a class="back" href="/">← К упражнению</a>
   </header>
   <main>
@@ -81,7 +95,7 @@ function reset() {
     </section>
     <div
       class="stage"
-      :class="{ focused: closeUp }"
+      :class="{ focused: closeUp, inspecting }"
       role="group"
       aria-label="Выберите ракурс для настройки"
     >
@@ -127,18 +141,19 @@ function reset() {
             fill="currentColor"
           />
         </svg>
+        <span v-if="inspecting && !current" class="figure"
+          >Поза недостижима</span
+        >
         <BarbellSquatFigure
-          v-if="'pose' in figure"
+          v-else-if="'pose' in figure"
           v-bind="figure"
           class="figure"
           :camera
-        />
-        <DumbbellBicepsCurlFigure
-          v-else
-          v-bind="figure"
-          class="figure"
-          :camera
-        />
+          ><SkeletonLayer v-if="inspecting && current" :pose="current" :camera
+        /></BarbellSquatFigure>
+        <DumbbellBicepsCurlFigure v-else v-bind="figure" class="figure" :camera
+          ><SkeletonLayer v-if="inspecting && current" :pose="current" :camera
+        /></DumbbellBicepsCurlFigure>
       </button>
     </div>
     <div class="player">
@@ -175,6 +190,16 @@ function reset() {
         {{ speed }}×
       </button>
     </div>
+    <InspectionPanel
+      v-if="inspecting"
+      :pose="current"
+      :camera="cameras[selected]!"
+      :strip
+      :checks
+      :frame
+      :frame-count="frameCount"
+      @seek="seek"
+    />
     <section class="settings">
       <div>
         <h2>Камера {{ selected + 1 }}</h2>

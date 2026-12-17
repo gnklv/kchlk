@@ -301,5 +301,6 @@ const viewBox = computed(() => {
       :hand="bar.right"
     />
     <use :href="'#' + uid + '-1'" :clip-path="`url(#${uid}-armhole)`" />
+    <slot />
   </svg>
 </template>

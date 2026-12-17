@@ -71,3 +71,7 @@ export function armToGrip(shoulder: Point3, grip: Point3, bend: Point3) {
   );
   return { elbow, grip };
 }
+
+export function restingLeftArm(shoulder: Point3, hipWidth: number) {
+  return armToGrip(shoulder, [-hipWidth - 12, -25, 7], [-0.2, 0, -1]);
+}

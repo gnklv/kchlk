@@ -30,6 +30,8 @@ pnpm dev
 
 Open [the camera lab](http://127.0.0.1:5173/lab) while running the dev server, or follow the link in the demo header. The lab is excluded from production builds.
 
+Choose **Проверка** to overlay the skeleton, joint angles and contact points. Use the frame controls to step through the repetition at 30 samples per second or select one of 12 previews from the active camera. Expand **Геометрия** to check segment lengths, grip and ankle positions, loop closure and numerical validity. These checks cover model coordinates. Review silhouettes and occlusion visually.
+
 The four panels start at 0°, 45°, 70°, and 90°. Drag a figure horizontally to rotate its camera, or select it and adjust the azimuth slider. Elevation affects all four views. Scrub through the repetition to compare the same pose, especially where the dumbbell overlaps the upper arm. Resetting the cameras preserves the current phase and character.
 
 Select **Крупно** to inspect the working area in all four views. Toggle **Бицепс** to compare the highlight with the changing silhouette. **Весь рост** returns to the full figure without resetting playback.

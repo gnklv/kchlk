@@ -153,5 +153,6 @@ const viewBox = computed(() => {
       <ellipse :rx="pose.plateWidth * 0.72" ry="13" fill="#465952" />
       <ellipse :rx="pose.plateWidth * 0.32" ry="5" fill="#8a9990" />
     </g>
+    <slot />
   </svg>
 </template>
