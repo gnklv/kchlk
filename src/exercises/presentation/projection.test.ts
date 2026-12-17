@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { createProjection } from "./projection";
-import { getFigureProportions } from "./proportions";
+import { getFigureProportions } from "../domain/proportions";
 import {
   getDumbbellBicepsCurlArm,
   sampleDumbbellBicepsCurlPath,

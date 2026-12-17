@@ -27,7 +27,7 @@ it.each([
           distance(start[key].elbow, start[key].clavicle),
         );
         expect(distance(leg.shoulder, leg.elbow)).toBeCloseTo(64);
-        expect(distance(leg.elbow, leg.grip)).toBeCloseTo(65);
+        expect(distance(leg.elbow, leg.grip)).toBeCloseTo(73);
         expect(leg.elbow[1]).toBeLessThan(leg.shoulder[1]);
         expect(leg.ankle).toEqual(start[key].ankle);
         expect(distance(leg.ankle, leg.knee)).toBeCloseTo(96);

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { lengths, flexion } from "../domain/body";
 import { computed, useId } from "vue";
 import type { getBarbellSquatPose } from "../domain/barbellSquat";
 import { innerBend, limbOutline, detailVisibility } from "./limb";
 import { buildFigure } from "./figure";
 import { createProjection, type Camera, type Point3 } from "./projection";
-import { getFigureProportions } from "./proportions";
+import { getFigureProportions } from "../domain/proportions";
 import MovementTrail from "./MovementTrail.vue";
 
 const uid = useId();
@@ -42,7 +43,7 @@ const trunk = computed(() => {
   const dy = (left.y + right.y) / 2 - origin.y;
   const angle = (Math.atan2(dx, -dy) * 180) / Math.PI;
   const elevation = (props.camera.elevationDeg * Math.PI) / 180;
-  const shorten = Math.hypot(dx, dy) / (108 * Math.cos(elevation));
+  const shorten = Math.hypot(dx, dy) / (lengths.torso * Math.cos(elevation));
   // Match the shoulder midpoint in every view, keeping the head at full size.
   return {
     base: `translate(${origin.x} ${origin.y}) rotate(${angle}) scale(1 ${shorten})`,
@@ -84,6 +85,7 @@ const limbs = computed(() => {
     const hand = p(leg.grip),
       elbow = p(leg.elbow),
       shoulder = p(leg.shoulder);
+    const kneeFlexion = flexion(leg.hip, leg.knee, leg.ankle);
     const dx = knee.x - hip.x,
       dy = knee.y - hip.y;
     const angle = (Math.atan2(-dx, dy) * 180) / Math.PI;
@@ -104,6 +106,7 @@ const limbs = computed(() => {
     const armhole = `M-300 -300 H${seam + 13} V${top - 5} C${seam - 4} ${top + 2} ${seam + 2} ${top + armRadius} ${seam - 6} ${top + armRadius * 2.7} L${seam + 35} ${top + armRadius * 5} V300 H-300Z`;
     return {
       armhole,
+      kneeFlexion,
       collar: limbOutline(clavicle, shoulder, 11, armRadius),
       shoulderBend: innerBend(clavicle, shoulder, elbow, armRadius * 0.8),
       elbowBend: innerBend(shoulder, elbow, hand, 9),
@@ -121,17 +124,16 @@ const limbs = computed(() => {
       shadow: p([dir * 55, -211, 12]),
       shoe,
       calf: limbOutline(knee, ankle, 14, 8, [7, -3, 3, -2]),
-      thigh: limbOutline(
-        hip,
-        knee,
-        thighRadius - 4 * frontal.value,
-        15,
-        [4, -3, 7, 3],
-      ),
+      thigh: limbOutline(hip, knee, thighRadius - 4 * frontal.value, 15, [
+        3 + 3 * kneeFlexion,
+        -3,
+        5 + 4 * kneeFlexion,
+        3,
+      ]),
       upper: limbOutline(shoulder, elbow, armRadius, 9, [1, 4, 3, -2]),
       forearm: limbOutline(elbow, hand, 9, 6, [6, -2, 4, -1]),
       quadVisibility: detailVisibility(thighLength, 15),
-      quad: `translate(${hip.x} ${hip.y}) rotate(${angle}) scale(${1 - 0.35 * frontal.value * props.pose.progress} ${thighLength / 100})`,
+      quad: `translate(${hip.x} ${hip.y}) rotate(${angle}) scale(${1 - 0.35 * frontal.value * kneeFlexion} ${thighLength / 100})`,
     };
   });
 });
@@ -274,7 +276,7 @@ const viewBox = computed(() => {
             :opacity="leg.quadVisibility"
           >
             <path
-              :d="`M-1 9 C${19 + 2 * pose.progress} 19 15 65 5 83 C-6 71 -11 36 -1 9Z`"
+              :d="`M-1 9 C${19 + 3 * leg.kneeFlexion} 19 15 65 5 83 C-6 71 -11 36 -1 9Z`"
               fill="#f44e29"
             />
             <path d="M4 19Q16 43 6 75Q11 43 4 19" fill="#ffb483" />

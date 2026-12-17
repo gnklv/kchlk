@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { flexion } from "../domain/body";
+import { innerBend } from "./limb";
 import { computed, useId } from "vue";
 import { getDumbbellBicepsCurlArm } from "../domain/dumbbellBicepsCurl";
 import { createProjection, type Camera, type Point3 } from "./projection";
-import { getFigureProportions } from "./proportions";
+import { getFigureProportions } from "../domain/proportions";
 import { buildUpperArm, buildForearm } from "./armAnatomy";
 import MovementTrail from "./MovementTrail.vue";
 import { buildFigure } from "./figure";
@@ -24,7 +26,7 @@ const skin = "#efac80";
 const shade = "#ce805c";
 const points = computed(() => props.path.map(project.value));
 const pose = computed(() => {
-  const { shoulder, elbow, grip, progress } = props.arm;
+  const { shoulder, elbow, grip } = props.arm;
   const p = project.value;
   const a = p(shoulder),
     b = p(elbow),
@@ -36,10 +38,11 @@ const pose = computed(() => {
     (Math.atan2(left.y - right.y, left.x - right.x) * 180) / Math.PI;
   const plateWidth = 5 + 10 * body.value.side;
   return {
+    elbowBend: innerBend(a, b, hand, 10),
     upper: buildUpperArm(
       a,
       b,
-      progress,
+      flexion(shoulder, elbow, grip),
       getFigureProportions(props.woman).armRadius,
       body.value.side,
     ),
@@ -75,7 +78,12 @@ const viewBox = computed(() => {
       fill="#d7d6c7"
     />
     <path :d="body.shoulders" :fill="skin" />
-    <path :d="body.farArm" :fill="shade" />
+    <path
+      v-for="(part, index) in body.farArm"
+      :key="'arm' + index"
+      :d="part"
+      :fill="shade"
+    />
     <circle :cx="body.hand.x" :cy="body.hand.y" r="10" :fill="shade" />
     <g v-for="(leg, i) in body.legs" :key="i" :fill="i ? '#386655' : '#295044'">
       <path v-if="!body.nearHip || i === 0" :d="leg.thigh" />
@@ -103,6 +111,7 @@ const viewBox = computed(() => {
       ry="6"
       :fill="skin"
     />
+    <path :d="pose.elbowBend" :fill="skin" />
     <g :transform="pose.upper.transform">
       <path :d="pose.upper.outline" :fill="skin" />
       <clipPath :id="armClip"><path :d="pose.upper.outline" /></clipPath>

@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { buildForearm, buildUpperArm, getBicepsShape } from "./armAnatomy";
 import { getDumbbellBicepsCurlArm } from "../domain/dumbbellBicepsCurl";
 import { createProjection } from "./projection";
-import { getFigureProportions } from "./proportions";
+import { getFigureProportions } from "../domain/proportions";
 
 it.each([true, false])(
   "shortens the belly and rounds the arm in flexion (woman=%s)",

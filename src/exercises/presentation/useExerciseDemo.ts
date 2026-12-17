@@ -9,7 +9,7 @@ import {
   sampleDumbbellBicepsCurlPath,
 } from "../domain/dumbbellBicepsCurl";
 import { useExercisePlayer } from "./useExercisePlayer";
-import { getFigureProportions } from "./proportions";
+import { getFigureProportions } from "../domain/proportions";
 
 export const exercises = {
   barbellSquat: {

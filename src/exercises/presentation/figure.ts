@@ -1,4 +1,6 @@
-import { getFigureProportions } from "./proportions";
+import { innerBend, limbOutline } from "./limb";
+import { standingLeg, createTorso, armToGrip } from "../domain/body";
+import { getFigureProportions } from "../domain/proportions";
 import { createProjection, type Camera, type Point3 } from "./projection";
 
 export type Point = { x: number; y: number };
@@ -46,16 +48,20 @@ export function buildFigure(camera: Camera, woman: boolean) {
     thighRadius,
   } = getFigureProportions(woman);
   const hipWidth = hipOffset + thighRadius;
-  const restingElbow = point(-Math.max(offset + 8, hipWidth - 1), 44, 0);
-  const hand = point(-hipWidth - 12, -25, 7);
-  const legs = [-1, 1].map((dir) => {
-    const hip = point(dir * hipOffset, -10, woman ? -4 : 0),
-      knee = point(dir * 32, -96, 4),
-      ankle = point(dir * 41, -193, 0);
+  const torso = createTorso([0, 0, 0], 0, offset);
+  const far = torso.shoulderGirdle(-1);
+  const rest = armToGrip(far.shoulder, [-hipWidth - 12, -25, 7], [-0.2, 0, -1]);
+  const restingElbow = project(rest.elbow);
+  const hand = project(rest.grip);
+  const legs = ([-1, 1] as const).map((dir) => {
+    const leg = standingLeg(dir, hipOffset);
+    const hip = project(leg.hip),
+      knee = project(leg.knee),
+      ankle = project(leg.ankle);
     return {
       shadow: point(dir * 45, -210, 10),
-      thigh: segment(hip, knee, thighRadius, 15, 3),
-      calf: segment(knee, ankle, 15, 8, 5),
+      thigh: limbOutline(hip, knee, thighRadius, 15, [3, 1, 3, 1]),
+      calf: limbOutline(knee, ankle, 15, 8, [6, -2, 4, -1]),
       shoe: segment(
         point(dir * 41, -200, -6),
         point(dir * 51, -203, 29),
@@ -66,15 +72,23 @@ export function buildFigure(camera: Camera, woman: boolean) {
   });
 
   const shoulders = segment(
-    point(-offset, 108, 0),
-    point(offset, 108, 0),
+    project(far.shoulder),
+    project(torso.shoulderGirdle(1).shoulder),
     armRadius - 1,
     armRadius - 1,
     5,
   );
-  const farArm =
-    segment(point(-offset, 108, 0), restingElbow, armRadius, 10, 3) +
-    segment(restingElbow, hand, 11, 7, 4);
+  const farArm = [
+    limbOutline(
+      project(far.shoulder),
+      restingElbow,
+      armRadius,
+      10,
+      [1, 4, 3, -2],
+    ),
+    limbOutline(restingElbow, hand, 10, 7, [6, -2, 4, -1]),
+    innerBend(project(far.shoulder), restingElbow, hand, 10),
+  ];
 
   const body = contour(
     [126, 16, 12],
@@ -102,7 +116,7 @@ export function buildFigure(camera: Camera, woman: boolean) {
   // Draw the near hip and thigh as one silhouette. The outline follows
   // the projected knee and narrows towards the back of the knee.
   function hipToKnee() {
-    const knee = point(32, -96, 4);
+    const knee = project(standingLeg(1, hipOffset).knee);
     const waistX = -Math.hypot((waist + 3) * front, 22 * side);
     const at = (x: number, y: number) => [x, point(0, -y, 0).y];
     const outer = -Math.hypot(hipWidth * front, 39 * side);

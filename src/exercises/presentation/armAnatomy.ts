@@ -1,3 +1,4 @@
+import { lengths } from "../domain/body";
 import type { Point } from "./figure";
 
 // Local y follows the upper arm. Local +x faces forward in profile.
@@ -70,8 +71,8 @@ export function buildForearm(elbow: Point, hand: Point) {
   const length = Math.hypot(dx, dy);
   const angle = (Math.atan2(-dx, dy) * 180) / Math.PI;
   return {
-    transform: `translate(${elbow.x} ${elbow.y}) rotate(${angle}) scale(1 ${length / 73})`,
-    outline: "M-10 0 C-14 19 -8 41 -6 73 H6 C6 52 17 22 10 0Z",
+    transform: `translate(${elbow.x} ${elbow.y}) rotate(${angle}) scale(1 ${length / lengths.elbowToGrip})`,
+    outline: `M-10 0 C-14 19 -8 41 -6 ${lengths.elbowToGrip} H6 C6 52 17 22 10 0Z`,
     shadow: "M-9 3 Q-4 32 -5 60 Q-13 21 -9 3",
   };
 }

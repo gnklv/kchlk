@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { innerBend, limbOutline, detailVisibility } from "./limb";
 import { getBarbellSquatPose } from "../domain/barbellSquat";
 import { createProjection } from "./projection";
-import { getFigureProportions } from "./proportions";
+import { getFigureProportions } from "../domain/proportions";
 
 it("uses one round joint cap when one end hides the other", () => {
   const center = { x: 1, y: 2 };
