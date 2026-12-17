@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MovementTrail from "./MovementTrail.vue";
 import { computed } from "vue";
 import { getDumbbellBicepsCurlPose } from "../domain/dumbbellBicepsCurl";
 import womanSide from "./art/woman-side.svg";
@@ -7,7 +8,7 @@ import manSide from "./art/man-side.svg";
 import manFront from "./art/man-front.svg";
 
 const props = defineProps<{
-  cycle: number;
+  progress: number;
   front: boolean;
   woman: boolean;
   muscle: boolean;
@@ -22,7 +23,7 @@ const body = computed(() =>
       ? manFront
       : manSide,
 );
-const pose = computed(() => getDumbbellBicepsCurlPose(props.cycle));
+const pose = computed(() => getDumbbellBicepsCurlPose(props.progress));
 const skin = "#efad84";
 const hand = computed(() => [
   props.front ? -3 : pose.value.forward,
@@ -35,12 +36,11 @@ const rotation = computed(
       180) /
     Math.PI,
 );
-const start = getDumbbellBicepsCurlPose(0);
-const end = getDumbbellBicepsCurlPose(0.5);
-const arc = computed(() =>
-  props.front
-    ? `M-3 ${start.down}V${end.down}`
-    : `M${start.forward} ${start.down} A73 73 0 0 0 ${end.forward} ${end.down}`,
+const points = computed(() =>
+  Array.from({ length: 51 }, (_, i) => {
+    const { forward, down } = getDumbbellBicepsCurlPose(i / 50);
+    return { x: props.front ? -3 : forward, y: down };
+  }),
 );
 </script>
 <template>
@@ -56,14 +56,6 @@ const arc = computed(() =>
       :transform="front ? 'translate(200 214)' : 'translate(253 214)'"
       :fill="skin"
     >
-      <path
-        v-if="trail"
-        :d="arc"
-        fill="none"
-        stroke="#b97730"
-        stroke-width="2.8"
-        stroke-dasharray="3 5"
-      />
       <path
         :transform="front ? 'rotate(5.36)' : 'rotate(-2.68)'"
         :d="
@@ -83,6 +75,12 @@ const arc = computed(() =>
       <path
         :d="`M-11 0 A11 11 0 0 1 11 0 Q12 ${length * 0.3} 6 ${length} h-12 Z`"
         :transform="`rotate(${rotation})`"
+      />
+      <MovementTrail
+        v-if="trail"
+        :points
+        :progress
+        :hand="{ x: front ? -3 : pose.forward, y: pose.down }"
       />
       <g :transform="`translate(${hand})`">
         <g v-if="front">

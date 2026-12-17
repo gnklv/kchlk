@@ -1,6 +1,13 @@
+import { createRepetition, cosineEase, smoothStep } from "./repetition";
+
+// Illustrative animation timing. Geometry takes a position from 0 to 1.
+export const dumbbellBicepsCurlRepetition = createRepetition(
+  { durationMs: 1600, ease: cosineEase },
+  { durationMs: 2400, ease: smoothStep },
+);
+
 // The angles describe the illustration, not a prescribed range of motion.
-export function getDumbbellBicepsCurlPose(cycle: number) {
-  const progress = (1 - Math.cos(2 * Math.PI * cycle)) / 2;
+export function getDumbbellBicepsCurlPose(progress: number) {
   const radians = ((10 + 126 * progress) * Math.PI) / 180;
   return {
     progress,
@@ -11,10 +18,10 @@ export function getDumbbellBicepsCurlPose(cycle: number) {
 
 // Coordinates relative to the pelvis. The right hand holds the dumbbell.
 export function getDumbbellBicepsCurlArm(
-  cycle: number,
+  progress: number,
   shoulderOffset: number,
 ) {
-  const { forward, down, progress } = getDumbbellBicepsCurlPose(cycle);
+  const { forward, down } = getDumbbellBicepsCurlPose(progress);
   const elbowX = shoulderOffset + 9;
   const elbowZ = 10;
   return {

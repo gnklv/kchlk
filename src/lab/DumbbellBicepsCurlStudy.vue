@@ -8,6 +8,7 @@ import {
 } from "../exercises/presentation/projection";
 import { getFigureProportions } from "./proportions";
 import { buildUpperArm, buildForearm } from "./armAnatomy";
+import MovementTrail from "../exercises/presentation/MovementTrail.vue";
 import { buildFigure } from "./figure";
 
 const armClip = useId();
@@ -24,14 +25,7 @@ const body = computed(() => buildFigure(props.camera, props.woman));
 const project = computed(() => createProjection(props.camera));
 const skin = "#efac80";
 const shade = "#ce805c";
-const trace = computed(() =>
-  props.path
-    .map((p) => {
-      const { x, y } = project.value(p);
-      return [x, y].join(",");
-    })
-    .join(" "),
-);
+const points = computed(() => props.path.map(project.value));
 const pose = computed(() => {
   const { shoulder, elbow, grip, progress } = props.arm;
   const p = project.value;
@@ -107,15 +101,6 @@ const viewBox = computed(() => {
       ry="6"
       :fill="skin"
     />
-    <polyline
-      v-if="trail"
-      :points="trace"
-      fill="none"
-      stroke="#bc7324"
-      stroke-width="3.2"
-      stroke-linecap="round"
-      stroke-dasharray="1 8"
-    />
     <g :transform="pose.upper.transform">
       <path :d="pose.upper.outline" :fill="skin" />
       <clipPath :id="armClip"><path :d="pose.upper.outline" /></clipPath>
@@ -136,6 +121,12 @@ const viewBox = computed(() => {
       <path :d="pose.lower.outline" :fill="skin" />
       <path :d="pose.lower.shadow" :fill="shade" opacity=".6" />
     </g>
+    <MovementTrail
+      v-if="trail"
+      :points
+      :progress="arm.progress"
+      :hand="pose.hand"
+    />
     <g
       :transform="`translate(${pose.hand.x} ${pose.hand.y}) rotate(${pose.angle})`"
     >

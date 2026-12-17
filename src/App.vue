@@ -3,7 +3,10 @@ import "./style.css";
 import { ref } from "vue";
 import DumbbellBicepsCurlFigure from "./exercises/presentation/DumbbellBicepsCurlFigure.vue";
 import { useExercisePlayer } from "./exercises/presentation/useExercisePlayer";
-const { cycle, playing, speed, pause, toggle } = useExercisePlayer();
+import { dumbbellBicepsCurlRepetition } from "./exercises/domain/dumbbellBicepsCurl";
+const { movement, cycle, playing, speed, pause, toggle } = useExercisePlayer(
+  dumbbellBicepsCurlRepetition,
+);
 const development = import.meta.env.DEV;
 const front = ref(false);
 const woman = ref(true);
@@ -44,7 +47,13 @@ const trail = ref(true);
       </div>
     </section>
     <article>
-      <DumbbellBicepsCurlFigure :cycle :front :woman :muscle :trail />
+      <DumbbellBicepsCurlFigure
+        :progress="movement.progress"
+        :front
+        :woman
+        :muscle
+        :trail
+      />
       <footer>
         <button
           class="play"
@@ -59,7 +68,7 @@ const trail = ref(true);
         </button>
         <div class="progress">
           <div>
-            {{ cycle < 0.5 ? "Сгибание" : "Разгибание" }}
+            {{ movement.returning ? "Разгибание" : "Сгибание" }}
             <output>{{ Math.round(cycle * 100) }}%</output>
           </div>
           <input

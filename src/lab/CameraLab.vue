@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { getDumbbellBicepsCurlArm } from "../exercises/domain/dumbbellBicepsCurl";
+import {
+  dumbbellBicepsCurlRepetition,
+  getDumbbellBicepsCurlArm,
+} from "../exercises/domain/dumbbellBicepsCurl";
 import { useExercisePlayer } from "../exercises/presentation/useExercisePlayer";
 import DumbbellBicepsCurlStudy from "./DumbbellBicepsCurlStudy.vue";
 import "./lab.css";
 import { getFigureProportions } from "./proportions";
-const { cycle, playing, speed, toggle, pause } = useExercisePlayer();
+
+const { movement, cycle, playing, speed, toggle, pause } = useExercisePlayer(
+  dumbbellBicepsCurlRepetition,
+);
 const presets = [0, 45, 70, 90];
 const angles = ref([...presets]);
 const elevation = ref(0);
@@ -15,11 +21,13 @@ const trail = ref(true);
 const muscle = ref(true);
 const closeUp = ref(false);
 const offset = computed(() => getFigureProportions(woman.value).shoulderOffset);
-const arm = computed(() => getDumbbellBicepsCurlArm(cycle.value, offset.value));
+const arm = computed(() =>
+  getDumbbellBicepsCurlArm(movement.value.progress, offset.value),
+);
 const path = computed(() =>
   Array.from(
     { length: 51 },
-    (_, i) => getDumbbellBicepsCurlArm(i / 100, offset.value).grip,
+    (_, i) => getDumbbellBicepsCurlArm(i / 50, offset.value).grip,
   ),
 );
 const cameras = computed(() =>
@@ -138,7 +146,9 @@ function reset() {
           />
         </svg>
       </button>
-      <div class="phase">{{ cycle < 0.5 ? "Сгибание" : "Разгибание" }}</div>
+      <div class="phase">
+        {{ movement.returning ? "Разгибание" : "Сгибание" }}
+      </div>
       <input
         aria-label="Ход повторения"
         type="range"

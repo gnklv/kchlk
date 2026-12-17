@@ -34,6 +34,8 @@ The four panels start at 0°, 45°, 70°, and 90°. Select a figure to adjust it
 
 Select **Крупно** to inspect the arm in all four views. Toggle **Бицепс** to compare the highlight with the changing silhouette. **Весь рост** returns to the full figure without resetting playback.
 
+The trajectory follows the dumbbell. The solid line runs from the lower limit to the current position. The dotted line completes the path. The demo takes 1.6 seconds to lift and 2.4 seconds to return at normal speed. Both views and the lab share the same timing.
+
 The lab uses a simplified procedural silhouette for angle studies. The main demo retains its original artwork.
 
 ### Commands
