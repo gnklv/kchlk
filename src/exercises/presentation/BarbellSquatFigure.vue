@@ -67,12 +67,30 @@ const pelvis = computed(() => {
   );
   const x = center.x,
     y = center.y;
-  const left = x + shift - width,
+  const profile = props.woman ? side ** 2 : 0;
+  const left = x + shift - width + 7 * profile,
     right = x + shift + width;
-  return `M${left} ${y - height} Q${x + shift} ${y - height + 6} ${right} ${y - height}
-   Q${x + half} ${y} ${x + half - 4} ${y + 8}
-   C${x + half - 12} ${y + 22} ${x - half} ${y + 32} ${x - half} ${y + 3}
-   Q${x - half} ${y - 9} ${left} ${y - height}Z`;
+  const belt = `M${left} ${y - height} Q${x + shift} ${y - height + 6} ${right} ${y - height}
+    Q${x + half} ${y} ${x + half - 4} ${y + 8}`;
+  if (!profile)
+    return `${belt}
+    C${x + half - 12} ${y + 22} ${x - half} ${y + 32} ${x - half} ${y + 3}
+    Q${x - half} ${y - 9} ${left} ${y - height}Z`;
+
+  // The rear contour rolls upwards as the thigh approaches horizontal.
+  // Both curves meet at the widest point with a vertical tangent.
+  const bend = props.pose.progress;
+  const back = x - half - profile * (11 - 2 * bend);
+  const peak = y + 3 + profile * (5 - 6 * bend);
+  const joinX = x - half + profile * (13 + 34 * bend);
+  const joinY =
+    y + 3 + profile * (41 - 17 * bend - 6 * Math.sin(Math.PI * bend));
+  const lower = joinY - profile * 13 * (1 - bend);
+  const upper = y - height + 11 - 16 * profile * bend;
+  return `${belt}
+    C${x + half - 12} ${y + 22} ${x - half + profile * (22 + 35 * bend)} ${y + 32 - 18 * profile} ${joinX} ${joinY}
+    C${joinX - profile * (7 + 21 * bend)} ${lower} ${back} ${peak + profile * 19} ${back} ${peak}
+    C${back} ${peak - 8 - 10 * profile} ${left - profile * (2 + 22 * bend)} ${upper} ${left} ${y - height}Z`;
 });
 const limbs = computed(() => {
   const p = project.value;
