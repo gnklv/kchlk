@@ -176,7 +176,7 @@ const gradient = `linear-gradient(to right,${torqueColour(0)},${torqueColour(0.5
   top: 50%;
   transform: translate(-50%, -50%);
   border: 2px solid var(--surface);
-  box-shadow: 0 0 0 1px var(--accent);
+  box-shadow: 0 0 0 1px var(--indicator);
   background: var(--accent);
   border-radius: 50%;
   width: 12px;

@@ -3,9 +3,9 @@ import type { Point3 } from "../domain/geometry";
 import { getFigureProportions } from "../domain/proportions";
 import type { Solid } from "./surface";
 
-const skin = "#efac80";
-const fabric = "#fffef8";
-const shorts = "#386655";
+const skin = "var(--skin)";
+const fabric = "var(--fabric-top)";
+const shorts = "var(--fabric)";
 
 type Frame = ReturnType<typeof createTorso>;
 
@@ -226,7 +226,7 @@ export function torso(
   // temple outlines to the drawn strands.
   if (posture === "deadlift") {
     parts.push({
-      color: "#20372e",
+      color: "var(--hair)",
       rings: [
         skull(12, 10, 5, -18, 3),
         skull(22, 17, 10, -15, 6),
@@ -239,7 +239,7 @@ export function torso(
     });
   } else if (posture === "supine") {
     parts.push({
-      color: "#20372e",
+      color: "var(--hair)",
       rings: [
         skull(10, 12, 10, -11, 5),
         skull(18, 20, 17, -8, 8),

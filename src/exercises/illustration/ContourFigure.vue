@@ -90,7 +90,7 @@ const strokes = computed(() =>
   ),
 );
 const skinOutline = computed(
-  () => image.value.paths.find((r) => r.color === "#efac80")?.path ?? "",
+  () => image.value.paths.find((r) => r.color === "var(--skin)")?.path ?? "",
 );
 
 const viewBox = computed(() => frameBounds(props.figure, props.camera));
@@ -150,13 +150,13 @@ const trail = computed(() => {
           v-for="{ color, path } in image.paths"
           :key="color"
           :d="path"
-          :fill="color === '#386655' ? 'var(--fabric)' : color"
+          :fill="color"
           :stroke="
-            color === '#fffef7' || color === '#faf9ee' ? '#244239' : color
+            color === 'var(--shoe)' || color === 'var(--shoe-far)'
+              ? 'var(--shoe-edge)'
+              : color
           "
-          :stroke-width="
-            color === '#fffef7' || color === '#faf9ee' ? 1.4 : undefined
-          "
+          paint-order="stroke fill"
         />
       </g>
       <defs>
@@ -197,7 +197,11 @@ const trail = computed(() => {
         :d="stripe.d"
         :fill="stripe.color"
         :opacity="
-          stripe.group === 'top' ? 0.45 : surfaceLayers.length ? 0.3 : 0.52
+          stripe.group === 'top' || stripe.group === 'waist'
+            ? 0.96
+            : surfaceLayers.length
+              ? 0.3
+              : 0.52
         "
         :clip-path="`url(#${id}${stripe.group})`"
       />
@@ -221,7 +225,7 @@ const trail = computed(() => {
           v-if="!('pose' in figure) && image.masks.has('torso')"
           :opacity="0.33 * head.detail.side ** 2"
           :clip-path="`url(#${id}torso)`"
-          stroke="#a95537"
+          stroke="var(--skin-line)"
           stroke-width="2.4"
           fill="none"
         >
@@ -271,7 +275,7 @@ const trail = computed(() => {
       <g
         :clip-path="equipmentOverHair ? `url(#${id}-hair-visible)` : undefined"
       >
-        <g fill="#20372e">
+        <g fill="var(--hair)">
           <path :d="head.hair" />
           <path
             v-if="!figure.woman && head.back && !('deadlift' in figure)"

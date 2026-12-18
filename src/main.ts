@@ -7,7 +7,11 @@ const disposePreferences = installPreferences();
 if (import.meta.hot) import.meta.hot.dispose(disposePreferences);
 
 async function mount() {
-  if (import.meta.env.DEV && /^\/lab\/?$/.test(location.pathname)) {
+  if (import.meta.env.DEV && /^\/design-system\/?$/.test(location.pathname)) {
+    const { default: DesignSystem } =
+      await import("./design-system/DesignSystem.vue");
+    createApp(DesignSystem).mount("#app");
+  } else if (import.meta.env.DEV && /^\/lab\/?$/.test(location.pathname)) {
     const { default: Lab } = await import("./lab/CameraLab.vue");
     createApp(Lab).mount("#app");
   } else {

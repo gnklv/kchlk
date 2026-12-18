@@ -35,7 +35,13 @@ export function fabricStripes(parts: Solid[], camera: Camera) {
 
   const top = parts.find((p) => p.group === "top");
   if (top)
-    stripe("top", top.rings, (side) => 0.58 + 2.2 * side ** 4, 0.52, "#8daea0");
+    stripe(
+      "top",
+      top.rings,
+      (side) => 0.58 + 2.2 * side ** 4,
+      0.52,
+      "var(--accent)",
+    );
   const waist = parts.find((p) => p.group === "waist");
   if (waist)
     stripe(
@@ -43,7 +49,7 @@ export function fabricStripes(parts: Solid[], camera: Camera) {
       waist.rings.slice(-4),
       (side, front) => 1.48 + 0.72 * side ** 2 + 0.18 * front,
       0.34,
-      "#a2c6ad",
+      "var(--accent)",
     );
   for (const sign of [-1, 1]) {
     const group = "shorts" + sign;
@@ -54,7 +60,7 @@ export function fabricStripes(parts: Solid[], camera: Camera) {
       shorts.rings.slice(-3),
       (side) => 1.58 - 0.72 * Math.max(0, side * sign) ** 3,
       0.19,
-      "#a2c6ad",
+      "var(--fabric-seam)",
     );
   }
   return stripes;
@@ -109,7 +115,7 @@ export function fabricFolds(parts: Solid[], camera: Camera) {
 
   return {
     group,
-    color: front ? "#668579" : "#12392f",
+    color: front ? "var(--fabric-light)" : "var(--fabric-shadow)",
     opacity: Math.abs(facing) * (front ? 0.37 : 0.52),
     d: "M" + [...edge(1), ...edge(-1).reverse()].join("L") + "Z",
   };

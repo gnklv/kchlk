@@ -3,9 +3,9 @@ import type { Point3 } from "../domain/geometry";
 import type { Solid } from "./surface";
 
 type Pose = ReturnType<typeof getLatPulldownPose>;
-const pad = "#29443f",
-  steel = "#788e84",
-  rubber = "#364e46";
+const pad = "var(--plate)",
+  steel = "var(--steel)",
+  rubber = "var(--rubber)";
 
 function axle(
   center: Point3,

@@ -2,6 +2,12 @@
 
 KCHLK is a mobile-first web app for strength training. It helps people see how an exercise moves, how far the equipment travels, and which muscles are involved.
 
+## Visual identity
+
+KCHLK pairs the forward-leaning KK monogram with KCHLK Display. Acid Yellow (`#F6F429`) is the brand accent in both themes. Use dark lettering on Acid. On light surfaces, keep text and icons dark and pair yellow highlights with a distinct shape, outline or check mark. Muscle highlights and movement paths retain their own colors.
+
+Open the [component gallery](http://127.0.0.1:5173/design-system) from Settings during development. The [design system guide](docs/design-system.md) covers the tokens, component APIs and interaction checks.
+
 ## Current demo
 
 Open Settings in the header to switch between Russian (default) and English or choose System (default), Light, or Dark. System follows changes to the device theme immediately. The exercise viewer and camera lab share these preferences in local storage. If storage is unavailable, changes last until the page reloads.

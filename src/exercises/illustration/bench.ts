@@ -31,14 +31,14 @@ export function flatBench(): Solid[] {
     };
   }
   const result = [
-    rail("#29443f", 83, 242, benchPadZ - 9, 34, 9),
-    rail("#516c63", 83, 228, benchPadZ - 20, 12, 5),
-    rail("#29443f", 168, 62, benchPadZ, 28, 8),
+    rail("var(--plate)", 83, 242, benchPadZ - 9, 34, 9),
+    rail("var(--steel-shadow)", 83, 228, benchPadZ - 20, 12, 5),
+    rail("var(--plate)", 168, 62, benchPadZ, 28, 8),
   ];
   for (const y of [-13, 178]) {
     result.push(
       {
-        color: "#60776e",
+        color: "var(--steel)",
         rings: [benchFloorZ + 5, benchPadZ - 16].map((z) => [
           [0, y, z],
           [9, 0, 0],
@@ -46,7 +46,7 @@ export function flatBench(): Solid[] {
         ]),
       },
       {
-        color: "#344c46",
+        color: "var(--rubber)",
         rings: [-53, 53].map((x) => [
           [x, y, benchFloorZ + 5],
           [0, 10, 0],

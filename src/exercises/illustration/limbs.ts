@@ -1,3 +1,4 @@
+import { shoe } from "./shoe";
 import { handleRing } from "./handle";
 import { thighSections, type LowerBodyShape } from "./lowerBodyShape";
 
@@ -54,42 +55,6 @@ function segment(start: Point3, end: Point3) {
   ];
 }
 
-function shoe(
-  ankle: Point3,
-  sign: -1 | 1,
-  squat: boolean,
-  sole = squat ? -210 : -211,
-): Solid[] {
-  const yaw = sign * (squat ? 0.33 : 0.27);
-  const forward: Point3 = [Math.sin(yaw), 0, Math.cos(yaw)];
-  const across: Point3 = [Math.cos(yaw), 0, -Math.sin(yaw)];
-
-  function ring(y: number, w: number, d: number, z: number): Ring {
-    const center = add([ankle[0], y, ankle[2]], scale(forward, z));
-    return [center, scale(across, w), scale(forward, d)];
-  }
-  return [
-    {
-      color: sign === 1 ? "#fffef7" : "#faf9ee",
-      rings: [
-        ring(ankle[1] + 5, 8, 10, 1),
-        ring(ankle[1] + 1, 10, 13, 3),
-        ring(sole + 10, 11, 19, 9),
-        ring(sole + 7, 11.6, 25, 14),
-        ring(sole + 3, 11.9, 26, 14),
-      ],
-    },
-    {
-      color: "#244239",
-      rings: [
-        ring(sole + 3.2, 12, 26, 14),
-        ring(sole + 1, 12, 26, 14),
-        ring(sole, 11, 25, 14),
-      ],
-    },
-  ];
-}
-
 function dynamicSections(radius: number, state: BicepsDynamics): Section[] {
   const shortening = 1 - state.lengthRatio;
   const gain = radius * (state.thicknessRatio - 1);
@@ -135,8 +100,8 @@ export function limbs(
     !squat &&
     sign === 1 &&
     hand === "grip";
-  const skin = "#efac80";
-  const fabric = "#386655";
+  const skin = "var(--skin)";
+  const fabric = "var(--fabric)";
   const result: Solid[] = [];
   const { clavicle, shoulder, elbow, grip, hip, knee, ankle } = side;
   const upper = segment(shoulder, elbow);

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <rect width="32" height="32" rx="7" fill="#101012"/>
-  <g fill="#dcfa24" transform="translate(2 25) scale(.024 -.026) skewX(14.574)">
+  <g fill="#f6f429" transform="translate(2 25) scale(.024 -.026) skewX(14.574)">
     <path id="k" d="M0 0V312L286 518L0 384V700H162V489L302 700H490L264 389L490 0H305L162 274V0Z"/>
     <use href="#k" x="490"/>
   </g>

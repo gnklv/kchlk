@@ -1,13 +1,14 @@
 <script setup lang="ts">
+import UiIcon from "./ui/UiIcon.vue";
 import { ref } from "vue";
 import { t, theme, themes, locale, locales } from "./preferences";
+const gallery = import.meta.env.DEV
+  ? {
+      href: "/design-system",
+      label: () => t("Дизайн-система", "Design system"),
+    }
+  : null;
 const dialog = ref<HTMLDialogElement>();
-const icons = {
-  system: "M3 4h18v12H3zM12 16v4m-4 0h8",
-  light:
-    "M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
-  dark: "M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z",
-};
 const labels = {
   system: ["Системная", "System"],
   light: ["Светлая", "Light"],
@@ -58,9 +59,7 @@ const labels = {
             :aria-pressed="theme === mode"
             @click="theme = mode"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path :d="icons[mode]" />
-            </svg>
+            <UiIcon :name="mode" />
             {{ t(labels[mode][0], labels[mode][1]) }}
           </button>
         </div>
@@ -77,6 +76,7 @@ const labels = {
             {{ lang === "ru" ? "Русский" : "English" }}
           </button>
         </div>
+        <a v-if="gallery" :href="gallery.href">{{ gallery.label() }} ↗</a>
       </div>
     </dialog>
   </Teleport>
@@ -110,6 +110,14 @@ svg {
   flex: none;
   background: var(--control);
   border-radius: 50%;
+}
+a {
+  display: flex;
+  align-items: center;
+  margin-top: 12px;
+  min-height: var(--touch);
+  color: inherit;
+  font: var(--type-label);
 }
 dialog {
   color: var(--text);
@@ -158,6 +166,7 @@ h3 {
 .options [aria-pressed="true"] {
   background: var(--accent);
   color: var(--on-accent);
+  box-shadow: var(--outline);
 }
 @media (hover: hover) {
   button:hover:not([aria-pressed="true"]) {

@@ -81,7 +81,7 @@ function reset() {
         <ContourFigure class="figure" :figure :camera>
           <g
             v-if="guides"
-            stroke="var(--accent)"
+            stroke="var(--indicator)"
             stroke-opacity=".5"
             stroke-width=".85"
             stroke-dasharray="4 4"

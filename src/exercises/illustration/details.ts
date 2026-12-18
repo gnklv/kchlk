@@ -6,7 +6,7 @@ import type { StandingFigure } from "./physique";
 import type { Figure } from "./model";
 
 type Detail = { group: string; d: string; color: string; opacity: number };
-const ink = "#a95537";
+const ink = "var(--skin-line)";
 export function bodyDetails(
   figure: StandingFigure | Figure,
   camera: Camera,
@@ -41,7 +41,7 @@ export function bodyDetails(
         figure.woman ? "top" : "torso",
         `M${pt(32, 105 + 6 * lift, -19)} Q${pt(18 - 4 * lift, 106, -24)} ${pt(x - 2, y + 4, -28)} Q${pt(x, y - 2, -28)} ${pt(x + 5, y + 4, -25)}`,
         -front * (figure.woman ? 0.25 : 0.55),
-        figure.woman ? "#708a7f" : ink,
+        figure.woman ? "var(--fabric-light)" : ink,
       );
       continue;
     }
@@ -54,7 +54,7 @@ export function bodyDetails(
         figure.woman ? "top" : "torso",
         `M${pt(x + 11, y, -22)} Q${pt(x - 4, y - 2, -27)} ${pt(x, y - 19, -30)} Q${pt(x + 1, y - 23, -29)} ${pt(x + 5, y - 26, -28)}`,
         -front * (figure.woman ? 0.25 : 0.55),
-        figure.woman ? "#708a7f" : ink,
+        figure.woman ? "var(--fabric-light)" : ink,
       );
       continue;
     }

@@ -16,7 +16,7 @@ function templeX() {
 }
 </script>
 <template>
-  <g fill="#496459" opacity=".8">
+  <g fill="var(--hair-light)" opacity=".8">
     <clipPath :id="id">
       <path :d="outline" clip-rule="evenodd" />
     </clipPath>
@@ -40,7 +40,7 @@ function templeX() {
   </g>
   <g
     v-if="woman && !back"
-    fill="#20372e"
+    fill="var(--hair)"
     :transform="`translate(${center.x} ${center.y}) rotate(${tilt ?? 0})`"
   >
     <path

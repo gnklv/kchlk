@@ -38,10 +38,10 @@ function cylinder(
 }
 function plate(center: Point3, width: number, r: number, axis?: Point3) {
   return [
-    cylinder(center, width, r, "#1e312d", axis),
-    cylinder(center, width + 1, r * 0.81, "#405851", axis),
-    cylinder(center, width + 2, r * 0.42, "#253b34", axis),
-    cylinder(center, width + 3, r * 0.2, "#a2aea6", axis),
+    cylinder(center, width, r, "var(--plate)", axis),
+    cylinder(center, width + 1, r * 0.81, "var(--rubber)", axis),
+    cylinder(center, width + 2, r * 0.42, "var(--hub)", axis),
+    cylinder(center, width + 3, r * 0.2, "var(--chrome)", axis),
   ];
 }
 
@@ -52,7 +52,7 @@ function barbell(
   radius = 31,
 ): Solid[] {
   return [
-    cylinder(bar, 332, 3.5, "#72817b"),
+    cylinder(bar, 332, 3.5, "var(--steel)"),
     ...(radius > 0
       ? [...plate(left, 10, radius), ...plate(right, 10, radius)]
       : []),
@@ -72,7 +72,7 @@ export function buildSolids<T extends ModelPose>(
       ...limbs(left, woman, -1, false, "grip"),
       ...limbs(right, woman, 1, false, "grip"),
       ...[left, right].flatMap(({ grip, axis, frontPlate, rearPlate }) => [
-        cylinder(grip, 40, 3.5, "#657870", axis),
+        cylinder(grip, 40, 3.5, "var(--steel)", axis),
         ...plate(frontPlate, 8, 15, axis),
         ...plate(rearPlate, 8, 15, axis),
       ]),
@@ -139,7 +139,7 @@ export function buildSolids<T extends ModelPose>(
       "grip",
       dynamics && "lengthRatio" in dynamics ? dynamics : undefined,
     ),
-    cylinder(right.grip, 38, 4, "#657870"),
+    cylinder(right.grip, 38, 4, "var(--steel)"),
     ...plate([x - 19, y, z], 9, 17),
     ...plate([x + 19, y, z], 9, 17),
   ];

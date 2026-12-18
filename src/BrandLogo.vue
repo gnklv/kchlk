@@ -3,22 +3,16 @@
 </template>
 
 <style scoped>
-@font-face {
-  font-family: "KCHLK Display";
-  src: url("./assets/fonts/KCHLK-Display.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 800;
-  font-display: swap;
-}
 .brand {
-  font:
-    italic 800 1em/1 "KCHLK Display",
-    sans-serif;
+  font: italic 800 1em/1 var(--font-display);
   letter-spacing: normal;
   white-space: nowrap;
   padding-right: 0.18em;
 }
 .brand span {
+  color: var(--accent);
+  -webkit-text-stroke: 0.062em var(--accent-edge);
+  paint-order: stroke fill;
   letter-spacing: -0.044em;
   margin-right: 0.12em;
 }

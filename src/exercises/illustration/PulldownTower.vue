@@ -40,19 +40,19 @@ const tower = computed(() => {
     <g :opacity="tower.opacity">
       <path
         :d="`M${tower.near.x} ${tower.near.y} L${tower.far.x} ${tower.far.y} H${tower.base.x + 20} V${tower.base.y} h-42`"
-        stroke="#a7b4a9"
+        stroke="var(--frame)"
         stroke-width="9"
       />
       <path
         :d="`M${tower.near.x} ${tower.near.y - 10} L${tower.far.x} ${tower.far.y - 10} Q${tower.base.x} ${tower.far.y - 10} ${tower.base.x} ${tower.far.y} V${tower.weight.y}`"
-        stroke="#536e64"
+        stroke="var(--steel-shadow)"
         stroke-width="2"
       />
       <path
         v-for="dx in [-11, 11]"
         :key="dx"
         :d="`M${tower.base.x + dx} ${tower.far.y + 9} V${tower.base.y}`"
-        stroke="#98aba2"
+        stroke="var(--steel)"
         stroke-width="2.5"
       />
       <rect
@@ -63,7 +63,7 @@ const tower = computed(() => {
         width="34"
         height="7"
         rx="2"
-        fill="#91a39a"
+        fill="var(--steel)"
       />
       <g :transform="`translate(${tower.weight.x} ${tower.weight.y})`">
         <rect
@@ -74,7 +74,7 @@ const tower = computed(() => {
           width="34"
           height="7"
           rx="2"
-          fill="#49665c"
+          fill="var(--plate)"
         />
         <circle cx="5" cy="3.5" r="2.4" fill="#e8b065" />
       </g>
@@ -82,7 +82,7 @@ const tower = computed(() => {
     <path
       :opacity="1 - tower.opacity"
       :d="`M${tower.near.x - 13} ${tower.near.y - 12} h26 m-13 0 v12`"
-      stroke="#788e84"
+      stroke="var(--steel)"
       stroke-width="5"
     />
     <g
@@ -95,9 +95,9 @@ const tower = computed(() => {
         :cy="wheel.y"
         :rx="tower.radius"
         ry="10"
-        fill="#49665c"
+        fill="var(--plate)"
       />
-      <circle :cx="wheel.x" :cy="wheel.y" r="3" fill="#b6c3b7" />
+      <circle :cx="wheel.x" :cy="wheel.y" r="3" fill="var(--chrome)" />
     </g>
   </g>
 </template>
