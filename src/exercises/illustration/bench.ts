@@ -1,6 +1,66 @@
-import { thrustSupport, benchPadZ, benchFloorZ } from "../equipment/dimensions";
+import {
+  uprightBench,
+  thrustSupport,
+  benchPadZ,
+  benchFloorZ,
+} from "../equipment/dimensions";
 import type { Solid, Ring } from "./surface";
 
+export function shoulderPressBench(): Solid[] {
+  const { seatY, backZ, floorY } = uprightBench;
+  const steel = "var(--steel)",
+    pad = "var(--plate)";
+  return [
+    {
+      color: pad,
+      rings: [-15, -12, -2, 0].map((d) => [
+        [0, seatY + d, 12],
+        [42, 0, 0],
+        [0, 0, 51],
+      ]),
+    },
+    {
+      color: pad,
+      rings: [seatY, 0, 65, 106, 117, 122].map((y) => [
+        [0, y, backZ - 9],
+        [y > 117 ? 26 : 31, 0, 0],
+        [0, 0, 9],
+      ]),
+    },
+    {
+      color: steel,
+      rings: [floorY + 5, seatY - 9].map((y) => [
+        [0, y, 7],
+        [10, 0, 0],
+        [0, 0, 11],
+      ]),
+    },
+    {
+      color: steel,
+      rings: [floorY + 5, 112].map((y) => [
+        [0, y, backZ - 20],
+        [7, 0, 0],
+        [0, 0, 6],
+      ]),
+    },
+    {
+      color: steel,
+      rings: [-48, 55].map((z) => [
+        [0, floorY + 7, z],
+        [8, 0, 0],
+        [0, 7, 0],
+      ]),
+    },
+    ...[-48, 55].map((z): Solid => ({
+      color: "var(--rubber)",
+      rings: [-54, 54].map((x) => [
+        [x, floorY + 5, z],
+        [0, 5, 0],
+        [0, 0, 8],
+      ]),
+    })),
+  ];
+}
 export function thrustBench(): Solid[] {
   const {
     edge: [, height, z],

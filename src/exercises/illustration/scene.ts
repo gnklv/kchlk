@@ -1,4 +1,4 @@
-import { thrustSupport } from "../equipment/dimensions";
+import { uprightBench, thrustSupport } from "../equipment/dimensions";
 import { hairView, shortHair, sweptHair } from "../presentation/hair";
 import { headFrame } from "./torso";
 import { fullPose } from "../domain/skeleton";
@@ -7,7 +7,7 @@ import { benchFrame } from "../presentation/benchCamera";
 import { projectLateralRaiseMuscles } from "./lateralRaiseMuscles";
 import { projectCableMuscles } from "./cableMuscles";
 import { projectDeadliftMuscles } from "./deadliftMuscles";
-import { projectBenchMuscles } from "./benchMuscles";
+import { projectPressMuscles, projectBenchMuscles } from "./benchMuscles";
 import { projectGlutes, projectSquatMuscles } from "./squatMuscles";
 import { createProjection, type Camera } from "../presentation/projection";
 import {
@@ -37,6 +37,17 @@ export function muscleLayers(
       ...layer,
       torque: 0.38 + 0.44 * f.thrust.progress,
     }));
+  if ("press" in f)
+    return projectPressMuscles(
+      solids,
+      camera,
+      f.press.progress,
+      {
+        deltoid: 0.75 - 0.32 * f.press.progress,
+        triceps: 0.4 + 0.4 * Math.sin(Math.PI * f.press.progress),
+      },
+      deep,
+    );
   if ("raise" in f) return projectLateralRaiseMuscles(solids, camera, f.raise);
   if ("cablePull" in f)
     return projectCableMuscles(f.cablePull, f.woman, camera, solids);
@@ -56,6 +67,8 @@ export function muscleLayers(
 export function frameBounds(f: Subject, camera: Camera) {
   if ("thrust" in f)
     return f.closeUp ? "-148 -114 296 234" : "-225 -153 425 335";
+  if ("press" in f)
+    return f.closeUp ? "-158 -293 316 265" : "-175 -294 350 457";
   if ("raise" in f) return lateralRaiseFrame(camera, f.closeUp);
   if ("cablePull" in f && f.cablePull.station === "low")
     return rowFrame(camera, f.closeUp);
@@ -104,6 +117,10 @@ export function projectHead(
 export function projectShadows(f: Subject, camera: Camera) {
   if ("bench" in f) return [];
   const project = createProjection(camera);
+  if ("press" in f)
+    return [f.press.left, f.press.right].map(({ ankle }) =>
+      project([ankle[0], uprightBench.floorY, ankle[2] + 10]),
+    );
   if ("cablePull" in f) {
     if (f.cablePull.station === "low") return [];
     const { left, right, floorY } = f.cablePull;

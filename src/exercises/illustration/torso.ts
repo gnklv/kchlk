@@ -202,6 +202,7 @@ export function torso(
   const head = headFrame(trunk, posture === "deadlift");
   const skull = sections(head);
   const face: Solid = {
+    group: "face",
     color: skin,
     rings: [
       skull(-5, 6, 8, 11),

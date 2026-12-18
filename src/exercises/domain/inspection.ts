@@ -1,4 +1,4 @@
-import { thrustSupport } from "../equipment/dimensions";
+import { uprightBench, thrustSupport } from "../equipment/dimensions";
 import { fullPose } from "./skeleton";
 import { movements, type ExerciseId } from "./movements";
 import {
@@ -32,7 +32,10 @@ export function getInspectionPose(
   const { center, pitch } = pose;
   // Machine and bench foot positions depend on the setup of the model.
   const start =
-    "thrust" in frame || "bench" in frame || "cablePull" in frame
+    "press" in frame ||
+    "thrust" in frame ||
+    "bench" in frame ||
+    "cablePull" in frame
       ? fullPose(sample(0, shape), shape)
       : undefined;
   const torso = createTorso(
@@ -130,6 +133,17 @@ export function getInspectionPose(
         target: [elbow[0], elbow[1] - down, elbow[2] + forward],
       });
     }
+  }
+  if ("press" in frame) {
+    const { seatY, backZ } = uprightBench;
+    result.contacts.push(
+      { name: "Сиденье", point: torso.point(0, -23, 0), target: [0, seatY, 0] },
+      {
+        name: "Спинка",
+        point: torso.point(0, 86, -28),
+        target: [0, 86, backZ],
+      },
+    );
   }
   if ("thrust" in frame) {
     const { edge, backHeight, backDepth } = thrustSupport;

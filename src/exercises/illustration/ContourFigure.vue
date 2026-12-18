@@ -31,6 +31,7 @@ const benchView = computed(() =>
   "bench" in props.figure ? benchCamera(props.camera) : undefined,
 );
 const camera = computed(() => benchView.value?.camera ?? props.camera);
+const pressForeground = ["upper-arm1", "forearm1", "hand1", "near-dumbbell"];
 const equipmentOverHair = computed(
   () =>
     !!benchView.value ||
@@ -38,22 +39,26 @@ const equipmentOverHair = computed(
 );
 // Keep the depth buffer alive across frames with the same framing.
 const bufferMode = computed(() =>
-  "cablePull" in props.figure
-    ? props.figure.cablePull.station === "low"
-      ? "row"
-      : "cablePull"
-    : "thrust" in props.figure ||
-        "bench" in props.figure ||
-        "raise" in props.figure
-      ? "wide"
-      : "standard",
+  "press" in props.figure
+    ? "overhead"
+    : "cablePull" in props.figure
+      ? props.figure.cablePull.station === "low"
+        ? "row"
+        : "cablePull"
+      : "thrust" in props.figure ||
+          "bench" in props.figure ||
+          "raise" in props.figure
+        ? "wide"
+        : "standard",
 );
 const illustrate = computed(() =>
-  bufferMode.value === "row"
-    ? createIllustrator(258)
-    : bufferMode.value === "cablePull"
-      ? createIllustrator(184, -330)
-      : createIllustrator(bufferMode.value === "wide" ? 224 : 184),
+  bufferMode.value === "overhead"
+    ? createIllustrator(184, -302)
+    : bufferMode.value === "row"
+      ? createIllustrator(258)
+      : bufferMode.value === "cablePull"
+        ? createIllustrator(184, -330)
+        : createIllustrator(bufferMode.value === "wide" ? 224 : 184),
 );
 const solids = computed(() =>
   "physique" in props.figure ? standingBody(props.figure) : props.figure.solids,
@@ -196,6 +201,27 @@ const trail = computed(() => {
             clip-rule="evenodd"
           />
         </clipPath>
+        <mask
+          v-if="'press' in figure"
+          :id="id + '-press-hair'"
+          maskUnits="userSpaceOnUse"
+          x="-184"
+          y="-302"
+          width="368"
+          height="554"
+        >
+          <rect x="-184" y="-302" width="368" height="554" fill="white" />
+          <path
+            v-for="group in pressForeground"
+            :key="group"
+            :d="image.masks.get(group)"
+            fill="black"
+            fill-rule="evenodd"
+            stroke="black"
+            stroke-width=".85"
+            stroke-linejoin="round"
+          />
+        </mask>
       </defs>
       <path
         v-for="stripe in stripes"
@@ -228,9 +254,11 @@ const trail = computed(() => {
       </g>
       <g :clip-path="`url(#${id}-skin)`">
         <g
-          v-if="!('pose' in figure) && image.masks.has('torso')"
+          v-for="surface in 'press' in figure ? ['torso', 'face'] : ['torso']"
+          :key="surface"
+          v-show="!('pose' in figure) && image.masks.has(surface)"
           :opacity="0.33 * head.detail.side ** 2"
-          :clip-path="`url(#${id}torso)`"
+          :clip-path="`url(#${id}${surface})`"
           stroke="var(--skin-line)"
           stroke-width="2.4"
           fill="none"
@@ -279,6 +307,7 @@ const trail = computed(() => {
         :clip-path="`url(#${id}-surface-${layer.key})`"
       />
       <g
+        :mask="'press' in figure ? `url(#${id}-press-hair)` : undefined"
         :clip-path="equipmentOverHair ? `url(#${id}-hair-visible)` : undefined"
       >
         <g fill="var(--hair)">

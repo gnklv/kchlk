@@ -1,4 +1,5 @@
 import type { Point3 } from "../domain/geometry";
+export const uprightBench = { floorY: -113, seatY: -23, backZ: -28 };
 export const thrustSupport = {
   edge: [0, -28, -86] as Point3,
   backHeight: 86,

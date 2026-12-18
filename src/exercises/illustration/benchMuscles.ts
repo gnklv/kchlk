@@ -49,13 +49,28 @@ export function projectBenchMuscles(
   pose: BenchPose,
   deep = false,
 ): MuscleLayer[] {
+  return projectPressMuscles(
+    parts,
+    camera,
+    pose.progress,
+    benchHighlights(pose),
+    deep,
+  );
+}
+export function projectPressMuscles(
+  parts: readonly Solid[],
+  camera: Camera,
+  progress: number,
+  highlights: { pectoral?: number; triceps: number; deltoid: number },
+  deep = false,
+): MuscleLayer[] {
   const project = createProjection(camera);
   const result: MuscleLayer[] = [];
   const top = parts.find((p) => p.group === "top");
   const chest = top ?? parts.find((p) => p.group === "torso");
   // Relative colour is illustrative, without a force or activation estimate.
-  const phase = clamp(pose.progress);
-  const highlights = benchHighlights(pose);
+  const phase = clamp(progress);
+  const overhead = highlights.pectoral === undefined;
   function add(
     key: string,
     group: string,
@@ -107,7 +122,7 @@ export function projectBenchMuscles(
     });
   }
   for (const side of [-1, 1]) {
-    if (chest?.group) {
+    if (chest?.group && highlights.pectoral !== undefined) {
       // A broad sternocostal fan and a smaller clavicular portion
       // converge toward the upper arm. Stop at the silhouette in profile.
       const facing = project([side * 0.55, 0, 0.84]).depth;
@@ -149,7 +164,9 @@ export function projectBenchMuscles(
       [b] = forearm.rings.at(-1)!;
     const along = (v: Point3) =>
       v.reduce((sum, k, i) => sum + k * (b[i]! - a[i]!), 0) / Math.hypot(...v);
-    const anterior = Math.atan2(along(w), along(d));
+    const anterior = overhead
+      ? Math.atan2(w[2] / Math.hypot(...w), d[2] / Math.hypot(...d))
+      : Math.atan2(along(w), along(d));
     const view = Math.atan2(
       project(w).depth / Math.hypot(...w),
       project(d).depth / Math.hypot(...d),
@@ -176,7 +193,11 @@ export function projectBenchMuscles(
         group,
         (t, u) => {
           const bulge = Math.sin(Math.PI * t);
-          const width = halfWidth * (0.32 + 0.68 * bulge);
+          const width =
+            halfWidth *
+            (overhead && key.includes("deltoid")
+              ? 0.66 * (1 - t) + 0.66 * bulge
+              : 0.32 + 0.68 * bulge);
           const offset = convergence * t ** 4 + u * width;
           const angle =
             axis +
@@ -189,7 +210,25 @@ export function projectBenchMuscles(
         [-0.56, 0, 0.56],
       );
     }
-    region("deltoid", anterior, 1, 4, 0.98, 0.43, highlights.deltoid);
+    region(
+      "deltoid",
+      anterior,
+      overhead ? 1.35 : 1,
+      overhead ? 5.35 : 4,
+      overhead ? 0.75 : 0.98,
+      overhead ? 0.9 : 0.43,
+      highlights.deltoid,
+    );
+    if (overhead)
+      region(
+        "middle-deltoid",
+        anterior + side * 1.27,
+        1.35,
+        5.5,
+        0.8,
+        0.93,
+        highlights.deltoid,
+      );
     const posterior = anterior + Math.PI;
     if (deep) {
       region(

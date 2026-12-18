@@ -1,6 +1,6 @@
 # KCHLK exercise animation engine
 
-Nine exercises share the same 3D kinematics and flat SVG illustrations. The main screen and camera lab use a single movement registry.
+Ten exercises share the same 3D kinematics and flat SVG illustrations. The main screen and camera lab use a single movement registry.
 
 ## Core design
 
@@ -100,6 +100,7 @@ The table uses gym coordinates. Screen horizontal points right and vertical poin
 | Bench press | 135° | 0° overhead for grip and elbows |
 | Romanian deadlift | 115° | 90° for the reversal below the knee |
 | Conventional deadlift | 140° | 90° for bar travel |
+| Seated dumbbell shoulder press | 15° | 90° for the backrest and 150° for triceps layers |
 | Barbell hip thrust | 110° | 90° with plates hidden for the upper-back pivot and shin angle |
 | Seated cable row | 125° | 90° for handle clearance and 180° for scapular motion |
 | Lat pulldown | 165° | 90° for the cable and weight stack |
@@ -136,7 +137,7 @@ Frame data form the first boundary. A common graphics API and a second full rend
 
 **When to revisit this choice.** Test one view, two views and rapid scrubbing in a production build on a physical phone. At 60 Hz the entire frame has a budget of about 16.7 ms. Check dropped frames and touch latency. Profile calculations, DOM updates and painting. If rendering takes most of the time, compare SVG and Canvas 2D using the same pose sequence, image size and pixel density. Visually compare the extreme and intermediate frames. We have no such measurements yet.
 
-## Validation across nine exercises
+## Validation across ten exercises
 
 | Exercise | Motion input | What to verify | Views |
 | --- | --- | --- | --- |
@@ -145,6 +146,7 @@ Frame data form the first boundary. A common graphics API and a second full rend
 | `BarbellBenchPress` | One 3D bar path and grip points | Both hands stay on the bar, shoulders stay on the bench, elbows move smoothly between poses | Side, overhead |
 | `RomanianBarbellDeadlift` | Hip hinge from standing | Soft knees, plates stay off the floor, shaft clears both legs, no quadriceps overlay | Side, rear oblique |
 | `ConventionalBarbellDeadlift` | Hip and knee motion with a fixed grip | Feet stay on the floor, plates lift off together, bar clears the knees | Side, oblique |
+| `SeatedDumbbellShoulderPress` | Bilateral press in a forward-angled plane | Feet, seat and back stay fixed. Each handle stays perpendicular to its forearm. Inside plates clear the head. | Front, side, rear oblique |
 | `BarbellHipThrust` | Thoracic pivot on a transverse bench | Feet remain planted, pad follows pelvis, shoulders and knees align at the top | Side, rear oblique |
 | `SeatedCableRow` | Close neutral handle with a low pulley | Fixed pelvis, footplate contact, elbows behind the trunk at the finish, stack follows cable travel | Side, rear oblique |
 | `LatPulldown` | Handle path relative to the pulley | Cable stays attached to the handle, grip stays fixed, supports remain visible | Side, rear |
@@ -157,6 +159,7 @@ For the curl, set the angle and solve for the hand. For the bench press, positio
 The main screen and the lab share the modules in `src/exercises/`.
 
 - [Seated cable pull](../src/exercises/families/seatedCablePull.ts) shares clavicle motion, arm reach, bilateral grips, cable attachment and stack travel between the pulldown and row. Each variant controls its own shoulder trajectory, posture, leg support and handle path. Both use the same station renderer and tower projection.
+- [Dumbbell geometry](../src/exercises/equipment/dumbbell.ts) places both plates about a grip and its unit handle axis. The standing raise and seated press share these attachments. The bench press and overhead press share upper-arm muscle projection, with separate orientation and colour cues.
 - [Supported hip extension](../src/exercises/library/barbellHipThrust/motion.ts) anchors the upper back to a fixed edge. The leg solver uses the remaining sagittal thigh length after accounting for stance width. The hip thrust and both deadlifts share angle-driven lower-body deformation.
 - [Barbell hinge](../src/exercises/families/barbellHinge.ts) shares stance, limb dimensions, grip, bar attachments and tracking. The conventional strategy solves the pelvis from the rising bar and shoulder. The Romanian strategy sets the trunk and leg angles and solves the hanging bar from arm reach. Both return the same pose shape for the skeleton, surface deformation, muscle projection and lab. The lab derives crossing order from the initial bar height relative to the knee.
 - `domain` defines movement, phases, geometry and muscle dynamics. It has no browser or Vue dependencies.

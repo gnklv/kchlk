@@ -125,6 +125,7 @@ it.each([
   "dumbbellBicepsCurl",
   "latPulldown",
   "seatedCableRow",
+  "seatedDumbbellShoulderPress",
   "barbellHipThrust",
   "dumbbellLateralRaise",
 ] as const)("validates both body shapes for %s", (exercise) => {

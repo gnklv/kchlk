@@ -1,11 +1,12 @@
 import { handleRing } from "./handle";
 import { cableStation } from "./cableStation";
 import {
+  uprightBench,
   thrustSupport,
   deadliftPlateRadius,
   benchFloorZ,
 } from "../equipment/dimensions";
-import { flatBench, thrustBench } from "./bench";
+import { shoulderPressBench, flatBench, thrustBench } from "./bench";
 import { hipExtensionShape, gluteSections } from "./lowerBodyShape";
 import type { MovementPose, Dynamics } from "../domain/movements";
 import type { Point3 } from "../domain/geometry";
@@ -87,17 +88,26 @@ export function buildSolids<T extends ModelPose>(
       { ...cylinder(bar, 108, 11, "var(--rubber)"), group: "barbell" },
     ];
   }
-  if ("raise" in f) {
-    const { left, right, center, pitch } = f.raise;
+  if ("raise" in f || "press" in f) {
+    const { left, right, center, pitch } = "press" in f ? f.press : f.raise;
+    const support = "press" in f ? { seated: uprightBench.floorY } : undefined;
     return [
+      ...(support ? shoulderPressBench() : []),
       ...torso(center, pitch, woman),
-      ...limbs(left, woman, -1, false, "grip"),
-      ...limbs(right, woman, 1, false, "grip"),
-      ...[left, right].flatMap(({ grip, axis, frontPlate, rearPlate }) => [
-        cylinder(grip, 40, 3.5, "var(--steel)", axis),
-        ...plate(frontPlate, 8, 15, axis),
-        ...plate(rearPlate, 8, 15, axis),
-      ]),
+      ...limbs(left, woman, -1, false, "grip", undefined, support),
+      ...limbs(right, woman, 1, false, "grip", undefined, support),
+      ...[left, right].flatMap((side) => {
+        const { grip, axis, frontPlate, rearPlate } = side;
+        const parts = [
+          cylinder(grip, 40, 3.5, "var(--steel)", axis),
+          ...plate(frontPlate, 8, 15, axis),
+          ...plate(rearPlate, 8, 15, axis),
+        ];
+        // The right side is nearest throughout the 0–180° camera sweep.
+        return "press" in f && side === right
+          ? parts.map((part) => ({ ...part, group: "near-dumbbell" }))
+          : parts;
+      }),
     ];
   }
   if ("cablePull" in f) {

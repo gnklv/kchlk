@@ -22,7 +22,12 @@ export type Manifest = {
   group: Group;
   gear: Gear;
   supports: readonly (
-    "barPad" | "flatBench" | "rack" | "pulldownStation" | "lowRowStation"
+    | "uprightBench"
+    | "barPad"
+    | "flatBench"
+    | "rack"
+    | "pulldownStation"
+    | "lowRowStation"
   )[];
   priorities: readonly (Group | "glutes")[];
   load: LoadBasis;

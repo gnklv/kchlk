@@ -1,3 +1,4 @@
+import { advance, dumbbell } from "../equipment/dumbbell";
 import { createTorso, lengths, standingLeg, type Side } from "./body";
 import type { Point3 } from "./geometry";
 import { cosineEase, createRepetition, smoothStep } from "./repetition";
@@ -9,14 +10,6 @@ export const dumbbellLateralRaiseRepetition = createRepetition(
 
 const rad = Math.PI / 180;
 const bend = 12 * rad;
-
-function advance(start: Point3, direction: Point3, distance: number): Point3 {
-  return [
-    start[0] + direction[0] * distance,
-    start[1] + direction[1] * distance,
-    start[2] + direction[2] * distance,
-  ];
-}
 
 export function getDumbbellLateralRaisePose(
   progress: number,
@@ -64,10 +57,7 @@ export function getDumbbellLateralRaisePose(
       clavicle,
       shoulder,
       elbow,
-      grip,
-      axis,
-      frontPlate: advance(grip, axis, 20),
-      rearPlate: advance(grip, axis, -20),
+      ...dumbbell(grip, axis),
     };
   }
   return { center, pitch: 0, progress, left: side(-1), right: side(1) };

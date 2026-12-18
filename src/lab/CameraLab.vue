@@ -386,6 +386,32 @@ function reset() {
           </button>
         </div>
       </template>
+      <template v-else-if="'press' in figure"
+        ><div>
+          <strong>{{ t("Дельты и трицепс", "Deltoids and triceps") }}</strong>
+          <p>
+            {{
+              t(
+                "Спереди сравните траектории гантелей. Сбоку видно, что локти чуть впереди корпуса, а спина остаётся на опоре.",
+                "Compare the dumbbell paths from the front. From the side, watch the elbows stay slightly forward while the back stays supported.",
+              )
+            }}
+          </p>
+        </div>
+        <div
+          class="pair"
+          role="group"
+          :aria-label="t('Слой трицепса', 'Triceps layer')"
+        >
+          <button :aria-pressed="!deep" @click="deep = false">
+            {{ t("Поверхность", "Surface") }}</button><button
+            :aria-pressed="deep"
+            @click="deep = true"
+          >
+            {{ t("Глубокий слой", "Deep layer") }}
+          </button>
+        </div></template
+      >
       <template v-else-if="'raise' in figure">
         <div>
           <strong>{{

@@ -2,6 +2,11 @@ import { expect, it } from "vitest";
 import { exerciseIds, type ExerciseId } from "./movements";
 import { getInspectionPose } from "./inspection";
 
+const contactCounts: Partial<Record<ExerciseId, number>> = {
+  dumbbellBicepsCurl: 3,
+  barbellHipThrust: 5,
+  seatedDumbbellShoulderPress: 6,
+};
 for (const exercise of exerciseIds) {
   it.each([true, false])(
     `preserves segment lengths and contacts in ${exercise}, woman=%s`,
@@ -16,13 +21,7 @@ for (const exercise of exerciseIds) {
         );
         expect(pose.lengths).toHaveLength(pose.bones.length);
         expect(pose.angles).toHaveLength(8);
-        expect(pose.contacts).toHaveLength(
-          exercise === "dumbbellBicepsCurl"
-            ? 3
-            : exercise === "barbellHipThrust"
-              ? 5
-              : 4,
-        );
+        expect(pose.contacts).toHaveLength(contactCounts[exercise] ?? 4);
         expect(pose.contacts.filter((c) => c.name.startsWith("Опора"))).toEqual(
           feet,
         );
