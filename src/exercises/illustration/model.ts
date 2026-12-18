@@ -1,3 +1,4 @@
+import type { dumbbell } from "../equipment/dumbbell";
 import { handleRing } from "./handle";
 import { straightBar, cableStation } from "./cableStation";
 import {
@@ -11,7 +12,7 @@ import { sledStation } from "./sledStation";
 import { calfStation } from "./calfStation";
 import { curlStation } from "./curlStation";
 import { kneeMachine } from "./legStation";
-import { uprightSeat, flatBench, thrustBench } from "./bench";
+import { uprightSeat, pressBench, thrustBench } from "./bench";
 import { hipExtensionShape, gluteSections } from "./lowerBodyShape";
 import type { MovementPose, Dynamics } from "../domain/movements";
 import type { Point3 } from "../domain/geometry";
@@ -54,6 +55,18 @@ function plate(center: Point3, width: number, r: number, axis?: Point3) {
   ];
 }
 
+function handWeight({
+  grip,
+  axis,
+  frontPlate,
+  rearPlate,
+}: ReturnType<typeof dumbbell>) {
+  return [
+    cylinder(grip, 40, 3.5, "var(--steel)", axis),
+    ...plate(frontPlate, 8, 15, axis),
+    ...plate(rearPlate, 8, 15, axis),
+  ];
+}
 function barbell(
   bar: Point3,
   left: Point3,
@@ -102,12 +115,7 @@ export function buildSolids<T extends ModelPose>(
       ...limbs(left, woman, -1, false, "grip", undefined, support),
       ...limbs(right, woman, 1, false, "grip", undefined, support),
       ...[left, right].flatMap((side) => {
-        const { grip, axis, frontPlate, rearPlate } = side;
-        const parts = [
-          cylinder(grip, 40, 3.5, "var(--steel)", axis),
-          ...plate(frontPlate, 8, 15, axis),
-          ...plate(rearPlate, 8, 15, axis),
-        ];
+        const parts = handWeight(side);
         // The right side is nearest throughout the 0–180° camera sweep.
         return "press" in f && side === right
           ? parts.map((part) => ({ ...part, group: "near-dumbbell" }))
@@ -182,13 +190,19 @@ export function buildSolids<T extends ModelPose>(
     ];
   }
   if ("bench" in f) {
-    const { left, right, bar } = f.bench;
+    const { left, right, center, pitch } = f.bench;
+    const load =
+      "bar" in f.bench
+        ? barbell(f.bench.bar, f.bench.left.plate, f.bench.right.plate)
+        : [...handWeight(f.bench.left), ...handWeight(f.bench.right)].map(
+            (part) => ({ ...part, group: "barbell" }),
+          );
     return [
-      ...flatBench(),
-      ...torso([0, 0, 0], 0, woman, "supine"),
+      ...pressBench(pitch),
+      ...torso(center, pitch, woman, "supine"),
       ...limbs(left, woman, -1, false, "grip", undefined, benchFloorZ),
       ...limbs(right, woman, 1, false, "grip", undefined, benchFloorZ),
-      ...barbell(bar, left.plate, right.plate),
+      ...load,
     ];
   }
   if ("pose" in f || "deadlift" in f) {

@@ -1,12 +1,12 @@
 # Exercise register
 
-Planning inventory, December 2026. The running app has sixteen demonstrations. The other 30 rows are candidate scopes for research. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
+Planning inventory, December 2026. The running app has nineteen demonstrations. The other 27 rows are candidate scopes for research. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
 
 [Architecture and migration](exercise-library.md) · [Variant brief](exercise-brief.md) · [Evidence policy](methodology.md)
 
 ## Reading the register
 
-- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. The first sixteen load labels describe current logging. Later rows propose semantics to validate.
+- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. The first nineteen load labels describe current logging. Later rows propose semantics to validate.
 - **Bar** means total including the bar. **Each** means per dumbbell. **Stack** means the displayed setting on an identified machine. **Plates** means plates added to an identified machine, excluding its sled. **BW** means reps without an external load field. **Assist** records positive assistance separately. **Time** means elapsed seconds. **Side** requires left and right results. Side tracking and new measurement modes are pending.
 - Equipment lists are planning notes. The production manifest must distinguish all required items, optional items and alternative setups. A supported machine configuration is one item with a specific equipment identity.
 - No candidate is approved for automatic programs. Each source is a starting point for the stated question. It does not settle the entire technique, camera, muscle map or suitability for a particular user. Stay in research until the exact setup has been checked.
@@ -31,16 +31,16 @@ Planning inventory, December 2026. The running app has sixteen demonstrations. T
 | 14 | `standingMachineCalfRaise` · [/calf-raise](http://127.0.0.1:5173/calf-raise) | Standing bilateral calf raise | Stack | [Step and shoulder pads](../src/exercises/library/standingMachineCalfRaise/review.md) |
 | 15 | `inclineSledLegPress` · [/leg-press](http://127.0.0.1:5173/leg-press) | Bilateral 45° sled press | Plates | [Rails and footplate](../src/exercises/library/inclineSledLegPress/review.md) |
 | 16 | `floorCrunch` · [/crunch](http://127.0.0.1:5173/crunch) | Bent-knee floor crunch with forward reach | BW | [Segmental flexion](../src/exercises/library/floorCrunch/review.md) |
+| 17 | `dumbbellBenchPress` · [/dumbbell-bench](http://127.0.0.1:5173/dumbbell-bench) | Dumbbell bench press | Each | [Technique and evidence](../src/exercises/library/dumbbellBenchPress/review.md) |
+| 18 | `inclineBarbellBenchPress` · [/incline-bench](http://127.0.0.1:5173/incline-bench) | Incline barbell bench press at 30° | Bar | [Technique and evidence](../src/exercises/library/inclineBarbellBenchPress/review.md) |
+| 19 | `inclineDumbbellBenchPress` · [/incline-dumbbell-bench](http://127.0.0.1:5173/incline-dumbbell-bench) | Incline dumbbell bench press at 30° | Each | [Technique and evidence](../src/exercises/library/inclineDumbbellBenchPress/review.md) |
 
-All sixteen await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
+All nineteen await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
 
-## Second expansion • 15 candidates
+## Second expansion • 12 candidates
 
 | # | Scope | Load | Capability to reuse or introduce |
 | --- | --- | --- | --- |
-| 17 | Flat dumbbell bench press | Each | Bench plus free grips |
-| 18 | Incline barbell bench press | Bar | Adjustable bench and bar |
-| 19 | Incline dumbbell bench press | Each | Incline support plus free grips |
 | 20 | Chest-supported bilateral dumbbell row on incline bench | Each | Prone support |
 | 21 | One-arm dumbbell row with hand and knee on bench | Each, side | Asymmetric support |
 | 22 | Standing bent-over barbell row | Bar | Hinge support plus row |

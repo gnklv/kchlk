@@ -17,6 +17,8 @@ const elevations: Record<CameraProfile, (angle: number) => number> = {
   level: () => 0,
   squat: (angle) => 12 * Math.max(0, 1 - angle / 45),
   bench: benchElevation,
+  inclineBench: (angle) =>
+    angle < 90 ? 90 * (1 - angle / 90) ** 3 : benchElevation(angle),
   thrust: (angle) => 24 * Math.cos((angle * Math.PI) / 180) ** 2,
   rear: (angle) => 9 * Math.abs(Math.cos((angle * Math.PI) / 180)),
   raise: lateralRaiseElevation,
@@ -42,11 +44,11 @@ export const exerciseViews = projectLibrary(({ slug, preview, views }) => ({
   lab: views.lab,
   tools: views.tools,
 }));
-export const benchLabViews = [
-  0,
-  exerciseViews.barbellBenchPress.presets[0].azimuthDeg,
-  90,
-].map((angle) => cameraAt("barbellBenchPress", angle));
+export function benchLabViews(id: ExerciseId) {
+  return [0, exerciseViews[id].presets[0].azimuthDeg, 90].map((angle) =>
+    cameraAt(id, angle),
+  );
+}
 export const tricepsView = { azimuthDeg: 105, elevationDeg: -50 };
 
 export function exerciseFromPath(path: string) {

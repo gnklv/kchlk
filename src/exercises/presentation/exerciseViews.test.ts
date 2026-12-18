@@ -14,6 +14,14 @@ import {
 it.each([
   ["barbellSquat", "squat", 70, 0],
   ["dumbbellBicepsCurl", "biceps", 70, 0],
+  ["dumbbellBenchPress", "dumbbell-bench", 135, 12],
+  ["inclineBarbellBenchPress", "incline-bench", 30, 90 * (2 / 3) ** 3],
+  [
+    "inclineDumbbellBenchPress",
+    "incline-dumbbell-bench",
+    30,
+    90 * (2 / 3) ** 3,
+  ],
   ["barbellBenchPress", "bench", 135, 12],
   ["conventionalBarbellDeadlift", "deadlift", 140, 5],
   ["latPulldown", "pulldown", 165, 7],
@@ -26,7 +34,7 @@ it.each([
     if (path) expect(exerciseFromPath("/" + param)).toBe(id);
     expect(presets.map((p) => p.azimuthDeg)).toEqual([angle, 90, 0, 180]);
     expect(lab.angles[2]).toBe(angle);
-    expect(lab.elevation).toBe(elevation);
+    expect(lab.elevation).toBeCloseTo(elevation);
     for (const preset of presets)
       expect(cameraAt(id, preset.azimuthDeg)).toMatchObject(preset);
     expect(cameraAt(id, 43).label).toBe("43°");
@@ -80,11 +88,9 @@ it("updates labels without rebuilding geometry or restarting playback", async ()
     expect(demo.exercise.value.muscles).toBe("Thighs and glutes");
     expect(demo.phase.value).toBe("Lowering");
     expect(camera.label).toBe("Side");
-    expect(benchLabViews.map((view) => view.label)).toEqual([
-      "Overhead",
-      "Angled",
-      "Side",
-    ]);
+    expect(
+      benchLabViews("barbellBenchPress").map((view) => view.label),
+    ).toEqual(["Overhead", "Angled", "Side"]);
     expect(demo.cycle.value).toBe(0.24);
     expect(demo.figure.value).toBe(figure);
   } finally {

@@ -48,6 +48,8 @@ The viewer defaults to the selected profile sex or the male character for guests
 
 [Open the conventional deadlift](http://127.0.0.1:5173/deadlift). The 140° view shows the hip hinge, posterior thigh and bar path. Use 90° to inspect the side profile, 0° for hand placement and 180° for the back. The illustrative lift takes 2 seconds and the controlled return takes 2.4 seconds.
 
+Compare the [flat dumbbell press](http://127.0.0.1:5173/dumbbell-bench), [incline barbell press](http://127.0.0.1:5173/incline-bench) and [incline dumbbell press](http://127.0.0.1:5173/incline-dumbbell-bench). The backrest is set to 30° for both incline variants. Log one dumbbell or the entire loaded bar.
+
 [Open the flat barbell bench press](http://127.0.0.1:5173/bench). The camera follows an arc from overhead (0°) through profile (90°) to the head of the bench (180°). The default oblique view is 135°. Switch to **Overhead** to inspect the grip and elbows or **Side** to see bar travel.
 
 Open **Muscles worked** for primary movers, assisting muscles and stabilizers in each exercise. Review the movement and anatomical sources in `docs/methodology.md` before assigning these roles or drawing a new exercise.
@@ -77,7 +79,7 @@ pnpm dev
 
 ### Animation engine
 
-The sixteen exercises share a [typed exercise registry](src/exercises/library/index.ts). Each [variant](docs/exercise-library.md) owns a lightweight manifest and a lazy motion module. Each movement defines timing, pose and a single landmark for the equipment path. The demo computes one model per frame and shares it across cameras. Each camera resolves visibility independently. See the [engine guide](docs/animation-engine.md#adding-an-exercise) for the steps to add a movement.
+The nineteen exercises share a [typed exercise registry](src/exercises/library/index.ts). Each [variant](docs/exercise-library.md) owns a lightweight manifest and a lazy motion module. Each movement defines timing, pose and a single landmark for the equipment path. The demo computes one model per frame and shares it across cameras. Each camera resolves visibility independently. See the [engine guide](docs/animation-engine.md#adding-an-exercise) for the steps to add a movement.
 
 ### Camera lab
 

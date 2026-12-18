@@ -50,8 +50,9 @@ const bufferMode = computed(() =>
       ? cable.value.station === "low"
         ? "row"
         : "cablePull"
-      : "sled" in props.figure
-        ? "sled"
+      : ("bench" in props.figure && props.figure.bench.pitch) ||
+          "sled" in props.figure
+        ? "large"
         : "crunch" in props.figure || "legCurl" in props.figure
           ? "row"
           : "legExtension" in props.figure ||
@@ -64,7 +65,7 @@ const bufferMode = computed(() =>
 const illustrate = computed(() =>
   bufferMode.value === "overhead"
     ? createIllustrator(184, -302)
-    : bufferMode.value === "sled"
+    : bufferMode.value === "large"
       ? createIllustrator(260, -285)
       : bufferMode.value === "row"
         ? createIllustrator(258)

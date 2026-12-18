@@ -20,16 +20,22 @@ it("lists every movement with a unique direct link and a workout preview", () =>
   ).toBeUndefined();
 });
 it("matches Russian and English terms, including muscle roles", () => {
-  for (const query of [
-    " лежА   жим ",
-    "Трицепс штанга",
-    "barbell triceps",
-    "rotator cuff bench",
-  ]) {
-    expect(search({ ...emptyFilters(), query }, [])).toEqual([
+  const results = (query: string) => search({ ...emptyFilters(), query }, []);
+  expect(results(" лежА   жим ")).toEqual([
+    "barbellBenchPress",
+    "dumbbellBenchPress",
+  ]);
+  for (const query of ["Трицепс штанга", "barbell triceps"])
+    expect(results(query)).toEqual([
       "barbellBenchPress",
+      "inclineBarbellBenchPress",
     ]);
-  }
+  expect(results("rotator cuff bench")).toEqual([
+    "barbellBenchPress",
+    "dumbbellBenchPress",
+    "inclineBarbellBenchPress",
+    "inclineDumbbellBenchPress",
+  ]);
 });
 it("combines favorites, group and equipment", () => {
   const filters = {

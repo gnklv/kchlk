@@ -13,9 +13,11 @@ type Posture = "default" | "standing" | "supine" | "deadlift" | "crunch";
 export function headFrame(trunk: Frame, posture: Posture) {
   return createTorso(
     trunk.point(0, 142, 3),
-    posture === "crunch"
-      ? trunk.chestPitch + Math.PI / 36
-      : trunk.chestPitch * (posture === "deadlift" ? 0.72 : 0.36),
+    posture === "supine"
+      ? trunk.chestPitch
+      : posture === "crunch"
+        ? trunk.chestPitch + Math.PI / 36
+        : trunk.chestPitch * (posture === "deadlift" ? 0.72 : 0.36),
     0,
   );
 }

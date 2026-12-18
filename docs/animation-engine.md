@@ -1,6 +1,6 @@
 # KCHLK exercise animation engine
 
-Sixteen exercises share the same 3D kinematics and flat SVG illustrations. The main screen and camera lab use a single movement registry.
+Nineteen exercises share the same 3D kinematics and flat SVG illustrations. The main screen and camera lab use a single movement registry.
 
 ## Core design
 
@@ -97,7 +97,8 @@ The table uses gym coordinates. Screen horizontal points right and vertical poin
 | --- | --- | --- |
 | Biceps curl | 70° | 90° for range of motion |
 | Squat | 70° | 0° for knee position |
-| Bench press | 135° | 0° overhead for grip and elbows |
+| Incline barbell and dumbbell presses | 30° | 90° for backrest and 0° for hand spacing |
+| Flat barbell and dumbbell presses | 135° | 0° overhead for grip and elbows |
 | Romanian deadlift | 115° | 90° for the reversal below the knee |
 | Conventional deadlift | 140° | 90° for bar travel |
 | 45° leg press | 120° | 90° for travel and 35° for knee tracking |
@@ -114,7 +115,7 @@ The table uses gym coordinates. Screen horizontal points right and vertical poin
 
 Compare the reference and candidate views at identical frames for both characters at phone screen size. Check the start, both extremes and any frames where contours cross. Include a view in the UI when it clarifies a specific detail. Prepare the silhouette and layers for each new angle. Rotating a flat SVG cannot reveal the hidden side of the body.
 
-**Bench press.** Orient the head end of the bench toward +Z. The overhead view shows grip, elbow position and bar travel along the bench. The side view shows bar height. If only Y changes, the bar stays in place overhead. In that case, hide the collapsed path and keep the elbow motion visible. Place the side view alongside it for comparison. In tests, change only Y and verify that overhead screen coordinates stay fixed, depth changes and the side view shows vertical displacement.
+**Bench press.** The [bench press family](../src/exercises/families/benchPress.ts) uses a fixed bench frame with the head end toward world −Z. Only the torso and backrest incline. The camera and skeleton share the same conversion from bench coordinates. The overhead view shows grip, elbow position and bar travel along the bench. The side view shows bar height. If only Y changes, the bar stays in place overhead. In that case, hide the collapsed path and keep the elbow motion visible. Place the side view alongside it for comparison. In tests, change only Y and verify that overhead screen coordinates stay fixed, depth changes and the side view shows vertical displacement.
 
 Set the bounds of each view using the full repetition so the scale stays constant. Before enabling a mathematically valid projection, check the silhouette, occlusion and visibility of the relevant cues.
 
@@ -143,12 +144,15 @@ Frame data form the first boundary. A common graphics API and a second full rend
 
 **When to revisit this choice.** Test one view, two views and rapid scrubbing in a production build on a physical phone. At 60 Hz the entire frame has a budget of about 16.7 ms. Check dropped frames and touch latency. Profile calculations, DOM updates and painting. If rendering takes most of the time, compare SVG and Canvas 2D using the same pose sequence, image size and pixel density. Visually compare the extreme and intermediate frames. We have no such measurements yet.
 
-## Validation across sixteen exercises
+## Validation across nineteen exercises
 
 | Exercise | Motion input | What to verify | Views |
 | --- | --- | --- | --- |
 | `DumbbellBicepsCurl` | Forearm rotation about the elbow | Constant forearm length in 3D, grip aligned with the handle | Side, front |
 | `BarbellSquat` | Coordinated lower leg, thigh and torso angles | Feet stay planted, bar stays in contact with the torso | Side, front |
+| `DumbbellBenchPress` | Paired, converging grips | Forearms vertical at the bottom and inner plates separated at the top | Overhead, side |
+| `InclineBarbellBenchPress` | Grip width fixed, upper chest target | Bar stays level on a 30° incline, feet stay planted | Side, oblique |
+| `InclineDumbbellBenchPress` | Independent grips above an inclined torso | Symmetric descent, contact with backrest, no overlapping weights | Overhead, oblique |
 | `BarbellBenchPress` | One 3D bar path and grip points | Both hands stay on the bar, shoulders stay on the bench, elbows move smoothly between poses | Side, overhead |
 | `RomanianBarbellDeadlift` | Hip hinge from standing | Soft knees, plates stay off the floor, shaft clears both legs, no quadriceps overlay | Side, rear oblique |
 | `ConventionalBarbellDeadlift` | Hip and knee motion with a fixed grip | Feet stay on the floor, plates lift off together, bar clears the knees | Side, oblique |

@@ -104,6 +104,75 @@ export function thrustBench(): Solid[] {
   return result;
 }
 // Rounded upholstery and steel supports share the body's depth buffer.
+export function pressBench(pitch: number): Solid[] {
+  if (!pitch) return flatBench();
+  const c = Math.cos(pitch),
+    s = Math.sin(pitch);
+  const pad = "var(--plate)",
+    steel = "var(--steel)";
+  const sloped = (y: number, z: number): Ring[0] => [
+    0,
+    c * y - s * z,
+    s * y + c * z,
+  ];
+  const solid = (color: string, rings: Ring[]): Solid => ({ color, rings });
+  const result = [
+    solid(
+      pad,
+      [-42, -39, -20, 0, 23].map((y) => [
+        [0, y, benchPadZ - 9],
+        [39, 0, 0],
+        [0, 0, 9],
+      ]),
+    ),
+    solid(
+      pad,
+      [1, 5, 35, 90, 138, 180, 199, 203].map((y) => [
+        sloped(y, benchPadZ - 9),
+        [y > 138 ? 29 : 34, 0, 0],
+        [0, -9 * s, 9 * c],
+      ]),
+    ),
+    solid(
+      steel,
+      [0, 184].map((y) => [
+        sloped(y, benchPadZ - 22),
+        [9, 0, 0],
+        [0, -5 * s, 5 * c],
+      ]),
+    ),
+    solid(
+      steel,
+      [-14, 147].map((y) => [
+        [0, y, benchFloorZ + 7],
+        [8, 0, 0],
+        [0, 0, 6],
+      ]),
+    ),
+  ];
+  for (const y of [-14, 147]) {
+    const end = y < 0 ? benchPadZ - 16 : (y * s + benchPadZ - 22) / c;
+    result.push(
+      solid(
+        steel,
+        [benchFloorZ + 5, end].map((z) => [
+          [0, y, z],
+          [8, 0, 0],
+          [0, 8, 0],
+        ]),
+      ),
+      solid(
+        "var(--rubber)",
+        [-53, 53].map((x) => [
+          [x, y, benchFloorZ + 5],
+          [0, 10, 0],
+          [0, 0, 5],
+        ]),
+      ),
+    );
+  }
+  return result;
+}
 export function flatBench(): Solid[] {
   function rail(
     color: string,

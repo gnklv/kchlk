@@ -134,7 +134,7 @@ export function frameBounds(f: Subject, camera: Camera) {
     return rowFrame(camera, f.closeUp);
   if ("cablePull" in f) return pulldownFrame(camera, f.closeUp);
   if ("deadlift" in f) return deadliftFrame(camera, f.closeUp);
-  if ("bench" in f) return benchFrame(camera, f.closeUp);
+  if ("bench" in f) return benchFrame(camera, f.closeUp, f.bench.pitch);
   if ("physique" in f) return "-103 -220 206 450";
   return "pose" in f
     ? squatFrame(camera, f.closeUp)
@@ -159,11 +159,13 @@ export function projectHead(
 ) {
   const local = headFrame(
     trunk,
-    "crunch" in f
-      ? "crunch"
-      : "sled" in f || "legCurl" in f || "deadlift" in f || "thrust" in f
-        ? "deadlift"
-        : "default",
+    "bench" in f
+      ? "supine"
+      : "crunch" in f
+        ? "crunch"
+        : "sled" in f || "legCurl" in f || "deadlift" in f || "thrust" in f
+          ? "deadlift"
+          : "default",
   );
   const p = createProjection(camera);
   const view = hairView(p, local);

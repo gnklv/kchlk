@@ -1,44 +1,15 @@
-import { type Manifest, standardLab, preset, presets } from "../manifest";
+import type { Manifest } from "../manifest";
+import { benchDefaults } from "../benchDefaults";
 export default {
+  ...benchDefaults,
   slug: "bench",
   catalogOrder: 1,
   labOrder: 1,
-  family: "horizontalPress",
-  group: "chest",
   gear: "bar",
   supports: ["flatBench", "rack"],
-  priorities: ["chest"],
   load: "totalBarbell",
   labels: {
+    ...benchDefaults.labels,
     name: ["Жим штанги лёжа", "Barbell bench press"],
-    phases: [
-      ["Опускание", "Lowering"],
-      ["Жим", "Pressing"],
-    ],
-    muscles: ["Грудь и трицепс", "Chest and triceps"],
-  },
-  roles: {
-    primary: ["pectoralisMajor", "tricepsBrachii"],
-    secondary: ["anteriorDeltoid"],
-    stabilizers: ["rotatorCuff"],
-  },
-  preview: true,
-  review: "pending",
-  initialFraction: 0.64,
-  views: {
-    curve: "bench",
-    tools: "bench",
-    presets: presets(
-      135,
-      preset(180, "От головы", "Head end"),
-      preset(0, "Сверху", "Overhead"),
-    ),
-    lab: {
-      ...standardLab,
-      angles: [0, 45, 135, 90],
-      elevation: 12,
-      range: [-50, 90],
-      quick: [],
-    },
   },
 } satisfies Manifest;

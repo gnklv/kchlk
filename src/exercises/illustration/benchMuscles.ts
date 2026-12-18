@@ -1,4 +1,4 @@
-import type { getBarbellBenchPressPose } from "../domain/barbellBenchPress";
+import type { BenchPose } from "../families/benchPress";
 import { flexion, lengths } from "../domain/body";
 import {
   createProjection,
@@ -24,17 +24,19 @@ function onSurface(rings: readonly Ring[], row: number, angle: number): Point3 {
   return [coord(0), coord(1), coord(2)];
 }
 
-type BenchPose = ReturnType<typeof getBarbellBenchPressPose>;
-
 // Artistic cues derived from the same pose in every view. These are
 // neither EMG percentages nor estimates of individual muscle forces.
 export function benchHighlights({
   right: { shoulder, elbow, grip },
   progress,
+  pitch,
 }: BenchPose) {
   const bend = flexion(shoulder, elbow, grip);
   const spread = clamp(
-    (shoulder[2] - elbow[2] + lengths.upperArm) / (lengths.upperArm * 1.55),
+    ((shoulder[2] - elbow[2]) * Math.cos(pitch) -
+      (shoulder[1] - elbow[1]) * Math.sin(pitch) +
+      lengths.upperArm) /
+      (lengths.upperArm * 1.55),
   );
   return {
     pectoral: 0.36 + 0.54 * spread,
@@ -53,7 +55,7 @@ export function projectBenchMuscles(
     parts,
     camera,
     pose.progress,
-    benchHighlights(pose),
+    { ...benchHighlights(pose), incline: pose.pitch },
     deep,
   );
 }
@@ -61,7 +63,12 @@ export function projectPressMuscles(
   parts: readonly Solid[],
   camera: Camera,
   progress: number,
-  highlights: { pectoral?: number; triceps: number; deltoid?: number },
+  highlights: {
+    incline?: number;
+    pectoral?: number;
+    triceps: number;
+    deltoid?: number;
+  },
   deep = false,
 ): MuscleLayer[] {
   const project = createProjection(camera);
@@ -126,10 +133,16 @@ export function projectPressMuscles(
     if (chest?.group && highlights.pectoral !== undefined) {
       // A broad sternocostal fan and a smaller clavicular portion
       // converge toward the upper arm. Stop at the silhouette in profile.
-      const facing = project([side * 0.55, 0, 0.84]).depth;
+      const pitch = highlights.incline ?? 0;
+      const normal: Point3 = [0, -Math.sin(pitch), Math.cos(pitch)];
+      const facing = project([
+        side * 0.55,
+        normal[1] * 0.84,
+        normal[2] * 0.84,
+      ]).depth;
       const view = Math.atan2(
         project([side, 0, 0]).depth,
-        project([0, 0, 1]).depth,
+        project(normal).depth,
       );
       add(
         "pectoral" + side,
@@ -140,7 +153,7 @@ export function projectPressMuscles(
             view - Math.PI / 2,
             Math.min(view + Math.PI / 2, angle),
           );
-          const centre = top ? 7.6 : 9.55;
+          const centre = (top ? 7.6 : 9.55) + (pitch ? 0.72 * (1 - t) : 0);
           const spread = (top ? 3.34 : 2.58) * (1 - 0.82 * t * t);
           return onSurface(
             chest.rings,

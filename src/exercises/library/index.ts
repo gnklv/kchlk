@@ -17,6 +17,10 @@ import standingMachineCalfRaise from "./standingMachineCalfRaise/manifest";
 
 import inclineSledLegPress from "./inclineSledLegPress/manifest";
 import floorCrunch from "./floorCrunch/manifest";
+import dumbbellBenchPress from "./dumbbellBenchPress/manifest";
+import inclineBarbellBenchPress from "./inclineBarbellBenchPress/manifest";
+import inclineDumbbellBenchPress from "./inclineDumbbellBenchPress/manifest";
+
 type Registration = {
   manifest: Manifest;
   load: () => Promise<{ default: ReturnType<typeof defineMovement> }>;
@@ -87,6 +91,18 @@ export const library = {
   floorCrunch: {
     manifest: floorCrunch,
     load: () => import("./floorCrunch/motion"),
+  },
+  dumbbellBenchPress: {
+    manifest: dumbbellBenchPress,
+    load: () => import("./dumbbellBenchPress/motion"),
+  },
+  inclineBarbellBenchPress: {
+    manifest: inclineBarbellBenchPress,
+    load: () => import("./inclineBarbellBenchPress/motion"),
+  },
+  inclineDumbbellBenchPress: {
+    manifest: inclineDumbbellBenchPress,
+    load: () => import("./inclineDumbbellBenchPress/motion"),
   },
 } as const satisfies Record<string, Registration>;
 

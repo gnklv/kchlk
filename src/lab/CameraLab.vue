@@ -69,6 +69,7 @@ watch(
   lab,
   () => {
     deep.value = false;
+    deepTriceps.value = false;
     reset();
   },
   { flush: "sync" },
@@ -201,7 +202,7 @@ function reset() {
       :aria-label="t('Ракурсы жима', 'Bench press views')"
     >
       <button
-        v-for="v in benchLabViews"
+        v-for="v in benchLabViews(exerciseId)"
         :key="v.azimuthDeg + '/' + v.elevationDeg"
         :aria-pressed="
           angles[selected] === v.azimuthDeg && elevation === v.elevationDeg

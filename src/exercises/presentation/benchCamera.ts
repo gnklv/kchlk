@@ -27,9 +27,33 @@ export function benchElevation(azimuth: number) {
     : 12 * Math.sin(Math.PI * t) + 32 * Math.max(0, 2 * t - 1) ** 2;
 }
 
-export function benchFrame(view: Camera, close: boolean) {
+export function benchFrame(view: Camera, close: boolean, pitch = 0) {
   const project = createProjection(view);
-  const center = project(close ? [0, 65, -95] : [0, 8, -26]);
+  if (pitch && !close) {
+    // Fit the whole repetition, including the far plate at lockout and
+    // the near shoe. Using fixed landmarks avoids zooming during playback.
+    const bounds = [-1, 1].flatMap((sign) => [
+      project([sign * 80, -130, 151]),
+      project([sign * 54, -130, -159]),
+      project([sign * 35, 85, -202]),
+      project([sign * 36, -40, 148]),
+      ...[60, 94].flatMap((y) => [
+        project([sign * 166, 185, -y]),
+        project([sign * 146, 218, -y - 30]),
+        project([sign * 146, 50, -y + 30]),
+      ]),
+    ]);
+    const xs = bounds.map((p) => p.x),
+      ys = bounds.map((p) => p.y);
+    const mid = (v: number[]) => (Math.max(...v) + Math.min(...v)) / 2;
+    const span = (v: number[]) => Math.max(...v) - Math.min(...v);
+    const width = Math.max(384, span(xs) + 42),
+      height = Math.max(378, span(ys) + 44);
+    return [mid(xs) - width / 2, mid(ys) - height / 2, width, height].join(" ");
+  }
+  const center = project(
+    pitch ? [0, 112, -74] : close ? [0, 65, -95] : [0, 8, -26],
+  );
   if (close && view.elevationDeg < 0) center.y += view.elevationDeg * 0.85;
   const side = Math.sin((view.azimuthDeg * Math.PI) / 180);
   const width = close
