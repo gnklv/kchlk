@@ -1,12 +1,12 @@
 import type { MuscleRoles } from "../domain/muscleRoles";
 
 export type Group = "chest" | "legs" | "back" | "shoulders" | "arms";
-export type Gear = "bar" | "dumbbell" | "cable";
+export type Gear = "bar" | "dumbbell" | "cable" | "machine";
 export type LoadBasis = "totalBarbell" | "perDumbbell" | "stack";
 export type Translation = readonly [ru: string, en: string];
 export type ViewPreset = { azimuthDeg: number; label: Translation };
 export type CameraProfile =
-  "level" | "squat" | "bench" | "rear" | "thrust" | "raise";
+  "legExtension" | "level" | "squat" | "bench" | "rear" | "thrust" | "raise";
 export type LabSetup = {
   angles: readonly [number, number, number, number];
   elevation: number;
@@ -22,6 +22,7 @@ export type Manifest = {
   group: Group;
   gear: Gear;
   supports: readonly (
+    | "legExtensionStation"
     | "highPulley"
     | "straightBar"
     | "uprightBench"

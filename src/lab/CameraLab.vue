@@ -529,8 +529,8 @@ function reset() {
           </button>
         </div>
       </template>
-      <template v-else-if="'pose' in figure">
-        <template v-if="angles[selected]! < 110">
+      <template v-else-if="'pose' in figure || 'legExtension' in figure">
+        <template v-if="'legExtension' in figure || angles[selected]! < 110">
           <div>
             <strong>{{
               t("Квадрицепс · 4 головки", "Quadriceps · 4 heads")
@@ -593,6 +593,7 @@ function reset() {
     </section>
     <MuscleRoles v-if="single && !inspecting" :roles="exercise.roles" :bench />
     <InspectionPanel
+      :leg-extension="'legExtension' in figure"
       :raise
       :pulldown
       v-if="inspecting"

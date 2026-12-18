@@ -125,6 +125,7 @@ it.each([
   "dumbbellBicepsCurl",
   "latPulldown",
   "seatedCableRow",
+  "seatedMachineLegExtension",
   "straightBarCablePushdown",
   "seatedDumbbellShoulderPress",
   "barbellHipThrust",

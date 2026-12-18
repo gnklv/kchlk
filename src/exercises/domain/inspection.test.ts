@@ -3,6 +3,7 @@ import { exerciseIds, type ExerciseId } from "./movements";
 import { getInspectionPose } from "./inspection";
 
 const contactCounts: Partial<Record<ExerciseId, number>> = {
+  seatedMachineLegExtension: 8,
   dumbbellBicepsCurl: 3,
   barbellHipThrust: 5,
   seatedDumbbellShoulderPress: 6,
@@ -12,8 +13,10 @@ for (const exercise of exerciseIds) {
     `preserves segment lengths and contacts in ${exercise}, woman=%s`,
     (woman) => {
       const start = getInspectionPose(exercise, woman, 0);
-      const feet = start.contacts.filter((c) => c.name.startsWith("Опора"));
-      expect(feet).toHaveLength(2);
+      const fixedSupports = start.contacts.filter((c) =>
+        c.name.startsWith("Опора"),
+      );
+      expect(fixedSupports).toHaveLength(2);
       for (const t of [0, 0.2, 0.5, 0.75, 1]) {
         const pose = getInspectionPose(exercise, woman, t);
         expect(pose.bones).toHaveLength(
@@ -23,7 +26,7 @@ for (const exercise of exerciseIds) {
         expect(pose.angles).toHaveLength(8);
         expect(pose.contacts).toHaveLength(contactCounts[exercise] ?? 4);
         expect(pose.contacts.filter((c) => c.name.startsWith("Опора"))).toEqual(
-          feet,
+          fixedSupports,
         );
         for (const { a, b, expected } of pose.lengths) {
           expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeCloseTo(

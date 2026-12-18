@@ -23,6 +23,7 @@ const labels: Record<Key, [string, string]> = {
   legs: ["Ноги", "Legs"],
   bar: ["Штанга", "Barbell"],
   dumbbell: ["Гантели", "Dumbbells"],
+  machine: ["Тренажёры", "Machines"],
   cable: ["Блок", "Cable"],
 };
 export function label(key: Key) {

@@ -8,7 +8,11 @@ import { projectLateralRaiseMuscles } from "./lateralRaiseMuscles";
 import { projectCableMuscles } from "./cableMuscles";
 import { projectDeadliftMuscles } from "./deadliftMuscles";
 import { projectPressMuscles, projectBenchMuscles } from "./benchMuscles";
-import { projectGlutes, projectSquatMuscles } from "./squatMuscles";
+import {
+  projectQuadriceps,
+  projectGlutes,
+  projectSquatMuscles,
+} from "./squatMuscles";
 import { createProjection, type Camera } from "../presentation/projection";
 import {
   lateralRaiseFrame,
@@ -32,6 +36,11 @@ export function muscleLayers(
 ): MuscleLayer[] {
   if ("physique" in f || !f.muscle || "arm" in f) return [];
   const { solids, dynamics } = f;
+  if ("legExtension" in f)
+    return projectQuadriceps(solids, camera, deep).map((layer) => ({
+      ...layer,
+      torque: 0.38 + 0.43 * f.legExtension.progress,
+    }));
   if ("thrust" in f)
     return projectGlutes(solids, camera).map((layer) => ({
       ...layer,
@@ -82,6 +91,11 @@ export function frameBounds(f: Subject, camera: Camera) {
     if (f.closeUp) return [46 * side - 130, -153, 260, 234].join(" ");
     return [78 * side - 174, -266, 348, 512].join(" ");
   }
+  if ("legExtension" in f) {
+    const side = Math.sin((camera.azimuthDeg * Math.PI) / 180);
+    if (f.closeUp) return [82 * side - 152, -118, 304, 268].join(" ");
+    return [71 * side - 185, -215, 370, 410].join(" ");
+  }
   if ("raise" in f) return lateralRaiseFrame(camera, f.closeUp);
   if ("cablePull" in f && f.cablePull.station === "low")
     return rowFrame(camera, f.closeUp);
@@ -128,7 +142,7 @@ export function projectHead(
 }
 
 export function projectShadows(f: Subject, camera: Camera) {
-  if ("bench" in f) return [];
+  if ("bench" in f || "legExtension" in f) return [];
   const project = createProjection(camera);
   if ("press" in f)
     return [f.press.left, f.press.right].map(({ ankle }) =>

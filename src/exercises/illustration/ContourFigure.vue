@@ -50,7 +50,8 @@ const bufferMode = computed(() =>
       ? cable.value.station === "low"
         ? "row"
         : "cablePull"
-      : "thrust" in props.figure ||
+      : "legExtension" in props.figure ||
+          "thrust" in props.figure ||
           "bench" in props.figure ||
           "raise" in props.figure
         ? "wide"

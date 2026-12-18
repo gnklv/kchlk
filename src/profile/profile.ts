@@ -10,7 +10,7 @@ export const priorities = [
   "glutes",
   "legs",
 ] as const;
-export const equipment = ["bar", "dumbbell", "cable"] as const;
+export const equipment = ["bar", "dumbbell", "cable", "machine"] as const;
 export const durations = [30, 45, 60, 90] as const;
 export type Sex = (typeof sexes)[number];
 export type Priority = (typeof priorities)[number];

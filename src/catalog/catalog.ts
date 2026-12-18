@@ -20,6 +20,7 @@ export const groups = {
 export const gear = {
   bar: ["Штанга", "Barbell"],
   dumbbell: ["Гантели", "Dumbbells"],
+  machine: ["Тренажёр", "Machine"],
   cable: ["Блок", "Cable"],
 } as const satisfies Record<Gear, readonly [string, string]>;
 
@@ -36,6 +37,8 @@ const loadLabels: Record<LoadBasis, [string, string]> = {
   stack: ["кг на блоке", "stack kg"],
 };
 export function weightLabel(id: ExerciseId) {
+  if (manifests[id].gear === "machine" && manifests[id].load === "stack")
+    return t("кг на тренажёре", "stack kg");
   return t(...loadLabels[manifests[id].load]);
 }
 function normalize(s: string) {

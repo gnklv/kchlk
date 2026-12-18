@@ -6,7 +6,8 @@ import {
   deadliftPlateRadius,
   benchFloorZ,
 } from "../equipment/dimensions";
-import { shoulderPressBench, flatBench, thrustBench } from "./bench";
+import { kneeMachine } from "./legStation";
+import { uprightSeat, flatBench, thrustBench } from "./bench";
 import { hipExtensionShape, gluteSections } from "./lowerBodyShape";
 import type { MovementPose, Dynamics } from "../domain/movements";
 import type { Point3 } from "../domain/geometry";
@@ -92,7 +93,7 @@ export function buildSolids<T extends ModelPose>(
     const { left, right, center, pitch } = "press" in f ? f.press : f.raise;
     const support = "press" in f ? { floorY: uprightBench.floorY } : undefined;
     return [
-      ...(support ? shoulderPressBench() : []),
+      ...(support ? uprightSeat() : []),
       ...torso(center, pitch, woman),
       ...limbs(left, woman, -1, false, "grip", undefined, support),
       ...limbs(right, woman, 1, false, "grip", undefined, support),
@@ -108,6 +109,21 @@ export function buildSolids<T extends ModelPose>(
           ? parts.map((part) => ({ ...part, group: "near-dumbbell" }))
           : parts;
       }),
+    ];
+  }
+  if ("legExtension" in f) {
+    const { left, right, center, angle, progress } = f.legExtension;
+    const ratio = 1.12 - 0.2 * progress;
+    const shape = {
+      quadriceps: { lengthRatio: ratio, thicknessRatio: 1 / Math.sqrt(ratio) },
+      glutes: { lengthRatio: 1, thicknessRatio: 1 },
+    };
+    const support = { shoeAngle: angle };
+    return [
+      ...kneeMachine(f.legExtension),
+      ...torso(center, 0, woman),
+      ...limbs(left, woman, -1, true, "grip", shape, support),
+      ...limbs(right, woman, 1, true, "grip", shape, support),
     ];
   }
   if ("pushdown" in f) {

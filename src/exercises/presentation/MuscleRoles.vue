@@ -20,7 +20,10 @@ const groups = [
   <details :open="expanded" class="muscle-roles">
     <summary>{{ t("Какие мышцы работают", "Muscles worked") }}</summary>
     <dl>
-      <div v-for="[key, ru, en] in groups" :key="key">
+      <div
+        v-for="[key, ru, en] in groups.filter(([role]) => roles[role].length)"
+        :key="key"
+      >
         <dt>{{ t(ru, en) }}</dt>
         <dd>{{ roles[key].map(muscleName).join(" · ") }}</dd>
       </div>

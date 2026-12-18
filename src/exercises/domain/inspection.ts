@@ -1,3 +1,4 @@
+import { legStation } from "../equipment/lever";
 import { uprightBench, thrustSupport } from "../equipment/dimensions";
 import { fullPose } from "./skeleton";
 import { movements, type ExerciseId } from "./movements";
@@ -97,7 +98,47 @@ export function getInspectionPose(
       elbow,
     );
     angle("Локоть " + side, shoulder, elbow, grip);
-    // Feet are anchored at the ankles in the current skeleton.
+    if ("legExtension" in frame) {
+      const { pivot, roller } = frame.legExtension;
+      const {
+        stance,
+        handleX,
+        handleY,
+        handleZ,
+        armLength,
+        rollerRadius,
+        shinDepth,
+      } = legStation;
+      const dy = (ankle[1] - knee[1]) / lengths.shin,
+        dz = (ankle[2] - knee[2]) / lengths.shin;
+      result.contacts.push(
+        {
+          name: "Опора колена " + side,
+          point: knee,
+          target: [sign * stance, pivot[1], pivot[2]],
+        },
+        {
+          name: "Валик " + side,
+          point: [
+            knee[0],
+            knee[1] + armLength * dy + shinDepth * dz,
+            knee[2] + armLength * dz - shinDepth * dy,
+          ],
+          target: [
+            sign * stance,
+            roller[1] - rollerRadius * dz,
+            roller[2] + rollerRadius * dy,
+          ],
+        },
+        {
+          name: "Хват " + side,
+          point: grip,
+          target: [sign * handleX, handleY, handleZ],
+        },
+      );
+      continue;
+    }
+    // Other movements keep both ankles fixed.
     const anchor: Point3 = start
       ? start[key].ankle
       : "deadlift" in frame
@@ -134,7 +175,7 @@ export function getInspectionPose(
       });
     }
   }
-  if ("press" in frame) {
+  if ("press" in frame || "legExtension" in frame) {
     const { seatY, backZ } = uprightBench;
     result.contacts.push(
       { name: "Сиденье", point: torso.point(0, -23, 0), target: [0, seatY, 0] },

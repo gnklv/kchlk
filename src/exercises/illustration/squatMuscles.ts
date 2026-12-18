@@ -13,6 +13,16 @@ export function projectSquatMuscles(
   deep = false,
   dynamics?: SquatDynamics,
 ): MuscleLayer[] {
+  return projectQuadriceps(parts, camera, deep, dynamics).concat(
+    projectGlutes(parts, camera, dynamics),
+  );
+}
+export function projectQuadriceps(
+  parts: readonly Solid[],
+  camera: Camera,
+  deep = false,
+  dynamics?: SquatDynamics,
+): MuscleLayer[] {
   const result: MuscleLayer[] = [];
   for (const { quadriceps } of parts) {
     if (!quadriceps || !anteriorVisibility(camera.azimuthDeg)) continue;
@@ -47,7 +57,7 @@ export function projectSquatMuscles(
     });
   }
 
-  return result.concat(projectGlutes(parts, camera, dynamics));
+  return result;
 }
 
 export function projectGlutes(

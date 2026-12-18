@@ -6,17 +6,20 @@ import {
 } from "../equipment/dimensions";
 import type { Solid, Ring } from "./surface";
 
-export function shoulderPressBench(): Solid[] {
-  const { seatY, backZ, floorY } = uprightBench;
+export function uprightSeat(
+  floorY: number = uprightBench.floorY,
+  seatEnd = 63,
+): Solid[] {
+  const { seatY, backZ } = uprightBench;
   const steel = "var(--steel)",
     pad = "var(--plate)";
   return [
     {
       color: pad,
       rings: [-15, -12, -2, 0].map((d) => [
-        [0, seatY + d, 12],
+        [0, seatY + d, (seatEnd - 39) / 2],
         [42, 0, 0],
-        [0, 0, 51],
+        [0, 0, (seatEnd + 39) / 2],
       ]),
     },
     {

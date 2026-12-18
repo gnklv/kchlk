@@ -5,7 +5,7 @@ import { getFigureProportions } from "../../domain/proportions";
 import { uprightBench } from "../../equipment/dimensions";
 import { buildSolids } from "../../illustration/model";
 import { muscleLayers } from "../../illustration/scene";
-import { shoulderPressBench } from "../../illustration/bench";
+import { uprightSeat } from "../../illustration/bench";
 
 it.each([false, true])(
   "keeps both handles square to the forearms and clear of the head, woman=%s",
@@ -55,7 +55,7 @@ it.each([false, true])(
     const shape = getFigureProportions(woman);
     const press = shoulderPressPose(0.45, shape);
     const solids = buildSolids({ press, woman });
-    const [seat, back] = shoulderPressBench();
+    const [seat, back] = uprightSeat();
     expect(seat!.rings.at(-1)![0][1]).toBe(uprightBench.seatY);
     const [c, , d] = back!.rings[2]!;
     expect(c[2] + d[2]).toBe(uprightBench.backZ);

@@ -92,7 +92,8 @@ export function limbs(
   squat: boolean,
   hand: "relaxed" | "grip" = squat || sign === 1 ? "grip" : "relaxed",
   dynamics?: BicepsDynamics | LowerBodyShape,
-  floor?: number | { floorY: number; footplate?: boolean },
+  floor?:
+    number | { floorY: number; footplate?: boolean } | { shoeAngle: number },
 ): Solid[] {
   const { armRadius: r, thighRadius } = getFigureProportions(woman);
   const workingArm =
@@ -268,9 +269,10 @@ export function limbs(
       shin([1.07, 5, 6]),
     ],
   });
-  if (typeof floor === "object" && floor.footplate) {
-    const c = Math.cos(footplateAngle),
-      s = Math.sin(footplateAngle);
+  if (typeof floor === "object" && ("shoeAngle" in floor || floor.footplate)) {
+    const angle = "shoeAngle" in floor ? floor.shoeAngle : footplateAngle;
+    const c = Math.cos(angle),
+      s = Math.sin(angle);
     const rotate = ([x, y, z]: Point3): Point3 => [
       x,
       y * c + z * s,

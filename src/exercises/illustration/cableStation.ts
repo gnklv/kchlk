@@ -1,3 +1,4 @@
+import { axle } from "./machineParts";
 import { footplateAngle } from "../equipment/dimensions";
 import type { CablePose } from "../families/seatedCablePull";
 import type { Point3 } from "../domain/geometry";
@@ -6,23 +7,6 @@ import type { Solid } from "./surface";
 const pad = "var(--plate)",
   steel = "var(--steel)",
   rubber = "var(--rubber)";
-
-function axle(
-  center: Point3,
-  width: number,
-  radius: number,
-  color: string,
-): Solid {
-  const [x, y, z] = center;
-  return {
-    color,
-    rings: [-1, 1].map((sign) => [
-      [x + (sign * width) / 2, y, z],
-      [0, radius, 0],
-      [0, 0, radius],
-    ]),
-  };
-}
 
 function cableSegment(attachment: Point3, pulley: Point3): Solid {
   const dy = pulley[1] - attachment[1],
