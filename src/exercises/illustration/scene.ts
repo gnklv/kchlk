@@ -37,6 +37,17 @@ export function muscleLayers(
 ): MuscleLayer[] {
   if ("physique" in f || !f.muscle || "arm" in f) return [];
   const { solids, dynamics } = f;
+  if ("pullUp" in f) return projectPullMuscles(f.pullUp, camera, solids);
+  if ("goblet" in f || "lunge" in f) {
+    const progress = "lunge" in f ? f.lunge.progress : f.goblet.progress;
+    return projectSquatMuscles(solids, camera, deep).map((layer) => ({
+      ...layer,
+      torque: 0.34 + 0.46 * progress,
+      opacity:
+        layer.opacity *
+        ("lunge" in f && layer.groups.includes("shorts-1") ? 0.4 : 1),
+    }));
+  }
   if ("freeRow" in f) return projectPullMuscles(f.freeRow, camera, solids);
   if ("crunch" in f)
     return projectAbdominals(solids, camera, f.crunch.progress);
@@ -101,6 +112,15 @@ export function muscleLayers(
 }
 
 export function frameBounds(f: Subject, camera: Camera) {
+  if ("pullUp" in f)
+    return f.closeUp ? "-156 -320 312 342" : "-182 -324 364 605";
+  if ("goblet" in f) return squatFrame(camera, f.closeUp);
+  if ("lunge" in f) {
+    const side = Math.sin((camera.azimuthDeg * Math.PI) / 180);
+    return f.closeUp
+      ? [-55 * side - 167, -56, 334, 309].join(" ")
+      : [-64 * side - 196, -229, 392, 502.0].join(" ");
+  }
   if ("freeRow" in f) {
     const side = Math.sin((camera.azimuthDeg * Math.PI) / 180);
     if (f.closeUp) return [52 * side - 153, -156, 306, 285].join(" ");
@@ -201,6 +221,18 @@ export function projectHead(
 }
 
 export function projectShadows(f: Subject, camera: Camera) {
+  if ("pullUp" in f) return [];
+  if ("lunge" in f) {
+    const { left, right, floorY } = f.lunge;
+    const p = createProjection(camera);
+    return [left, right].map(({ ankle, shoeAngle }) =>
+      p([
+        ankle[0],
+        floorY,
+        ankle[2] + 10 * Math.cos(shoeAngle) + 17 * Math.sin(shoeAngle),
+      ]),
+    );
+  }
   if ("freeRow" in f)
     return f.freeRow.kind === "barbell"
       ? [f.freeRow.left, f.freeRow.right].map(({ ankle }) =>
@@ -232,7 +264,7 @@ export function projectShadows(f: Subject, camera: Camera) {
     return [f.thrust.left, f.thrust.right].map(({ ankle }) =>
       project([ankle[0], thrustSupport.floorY, ankle[2] + 10]),
     );
-  const squat = "pose" in f;
+  const squat = "pose" in f || "goblet" in f;
   const foot =
     "deadlift" in f
       ? 36

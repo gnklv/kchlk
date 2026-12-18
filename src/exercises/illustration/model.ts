@@ -1,4 +1,5 @@
 import type { dumbbell } from "../equipment/dumbbell";
+import { pullUpBar } from "./pullUpBar";
 import { proneBench } from "./proneBench";
 import { rowBench, supportPalm } from "./rowBench";
 import { handleRing } from "./handle";
@@ -89,6 +90,51 @@ export function buildSolids<T extends ModelPose>(
   hidePlates = false,
 ): Solid[] {
   const { woman } = f;
+  if ("pullUp" in f) {
+    const { center, pitch, left, right } = f.pullUp;
+    return [
+      ...pullUpBar(f.pullUp),
+      ...torso(center, pitch, woman),
+      ...limbs(left, woman, -1, false, "grip", undefined, {
+        shoeAngle: left.shoeAngle,
+      }),
+      ...limbs(right, woman, 1, false, "grip", undefined, {
+        shoeAngle: right.shoeAngle,
+      }),
+    ];
+  }
+  if ("goblet" in f || "lunge" in f) {
+    const pose = "goblet" in f ? f.goblet : f.lunge;
+    const { center, pitch, left, right } = pose;
+    const trunk = torso(center, pitch, woman);
+    const shape = hipExtensionShape(pose);
+    const pelvis = trunk.find((p) => p.group === "waist");
+    if (pelvis) pelvis.rings = gluteSections(pelvis.rings, shape);
+    return [
+      ...trunk,
+      ...limbs(
+        left,
+        woman,
+        -1,
+        true,
+        "grip",
+        hipExtensionShape({ right: left }),
+        "lunge" in f ? { shoeAngle: f.lunge.left.shoeAngle } : undefined,
+      ),
+      ...limbs(
+        right,
+        woman,
+        1,
+        true,
+        "grip",
+        shape,
+        "lunge" in f ? { shoeAngle: f.lunge.right.shoeAngle } : undefined,
+      ),
+      ...("goblet" in f
+        ? handWeight(f.goblet.weight)
+        : [...handWeight(f.lunge.left), ...handWeight(f.lunge.right)]),
+    ];
+  }
   if ("freeRow" in f) {
     const row = f.freeRow;
     const floor = { floorY: row.floorY };

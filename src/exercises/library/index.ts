@@ -25,6 +25,10 @@ import chestSupportedDumbbellRow from "./chestSupportedDumbbellRow/manifest";
 import singleArmDumbbellRow from "./singleArmDumbbellRow/manifest";
 import bentOverBarbellRow from "./bentOverBarbellRow/manifest";
 
+import pronatedPullUp from "./pronatedPullUp/manifest";
+import dumbbellGobletSquat from "./dumbbellGobletSquat/manifest";
+import dumbbellReverseLunge from "./dumbbellReverseLunge/manifest";
+
 type Registration = {
   manifest: Manifest;
   load: () => Promise<{ default: ReturnType<typeof defineMovement> }>;
@@ -119,6 +123,18 @@ export const library = {
   bentOverBarbellRow: {
     manifest: bentOverBarbellRow,
     load: () => import("./bentOverBarbellRow/motion"),
+  },
+  pronatedPullUp: {
+    manifest: pronatedPullUp,
+    load: () => import("./pronatedPullUp/motion"),
+  },
+  dumbbellGobletSquat: {
+    manifest: dumbbellGobletSquat,
+    load: () => import("./dumbbellGobletSquat/motion"),
+  },
+  dumbbellReverseLunge: {
+    manifest: dumbbellReverseLunge,
+    load: () => import("./dumbbellReverseLunge/motion"),
   },
 } as const satisfies Record<string, Registration>;
 

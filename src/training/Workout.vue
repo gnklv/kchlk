@@ -3,7 +3,7 @@ import { computed } from "vue";
 import { t } from "../preferences";
 import type { ExerciseId } from "../exercises/library";
 import ExerciseThumb from "../catalog/ExerciseThumb.vue";
-import { title, weightLabel } from "../catalog/catalog";
+import { title, weightLabel, sideLabel } from "../catalog/catalog";
 import UiIcon from "../ui/UiIcon.vue";
 import UiField from "../ui/UiField.vue";
 import UiButton from "../ui/UiButton.vue";
@@ -77,6 +77,7 @@ function complete() {
         ><UiIcon name="right" />
       </button>
       <div v-for="(s, i) in entry.sets" :key="i">
+        <small v-if="requiresSide(entry.id)">{{ sideLabel(entry.id) }}</small>
         <div
           v-if="requiresSide(entry.id)"
           class="wrap sides"

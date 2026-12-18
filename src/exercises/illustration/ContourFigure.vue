@@ -40,40 +40,36 @@ const cable = computed(() =>
       : undefined,
 );
 const equipmentOverHair = computed(
-  () => !!benchView.value || (!!cable.value && camera.value.azimuthDeg < 90),
+  () =>
+    !!benchView.value ||
+    ("pullUp" in props.figure && camera.value.azimuthDeg < 90) ||
+    (!!cable.value && camera.value.azimuthDeg < 90),
 );
 // Keep the depth buffer alive across frames with the same framing.
-const bufferMode = computed(() =>
-  "press" in props.figure
-    ? "overhead"
-    : cable.value
-      ? cable.value.station === "low"
-        ? "row"
-        : "cablePull"
-      : ("bench" in props.figure && props.figure.bench.pitch) ||
-          "sled" in props.figure
-        ? "large"
-        : "freeRow" in props.figure ||
-            "crunch" in props.figure ||
-            "legCurl" in props.figure
-          ? "row"
-          : "legExtension" in props.figure ||
-              "thrust" in props.figure ||
-              "bench" in props.figure ||
-              "raise" in props.figure
-            ? "wide"
-            : "standard",
-);
+const bufferSizes = {
+  pullUp: [184, -330, 292],
+  lunge: [245, -236, 303],
+  overhead: [184, -302],
+  large: [260, -285],
+  row: [258],
+  cablePull: [184, -330],
+  wide: [224],
+  standard: [184],
+} as const;
+const bufferMode = computed(() => {
+  const f = props.figure;
+  if ("pullUp" in f) return "pullUp";
+  if ("lunge" in f) return "lunge";
+  if ("press" in f) return "overhead";
+  if (cable.value) return cable.value.station === "low" ? "row" : "cablePull";
+  if (("bench" in f && f.bench.pitch) || "sled" in f) return "large";
+  if ("freeRow" in f || "crunch" in f || "legCurl" in f) return "row";
+  if ("legExtension" in f || "thrust" in f || "bench" in f || "raise" in f)
+    return "wide";
+  return "standard";
+});
 const illustrate = computed(() =>
-  bufferMode.value === "overhead"
-    ? createIllustrator(184, -302)
-    : bufferMode.value === "large"
-      ? createIllustrator(260, -285)
-      : bufferMode.value === "row"
-        ? createIllustrator(258)
-        : bufferMode.value === "cablePull"
-          ? createIllustrator(184, -330)
-          : createIllustrator(bufferMode.value === "wide" ? 224 : 184),
+  createIllustrator(...bufferSizes[bufferMode.value]),
 );
 const solids = computed(() =>
   "physique" in props.figure ? standingBody(props.figure) : props.figure.solids,

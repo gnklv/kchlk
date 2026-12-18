@@ -103,6 +103,14 @@ export function getInspectionPose(
       if (sign === 1) result.contacts.push(...pose.contacts);
       continue;
     }
+    if ("goblet" in frame) {
+      const [, y, z] = frame.goblet.weight.frontPlate;
+      result.contacts.push(
+        { name: "Опора " + side, point: ankle, target: [sign * 49, -193, 0] },
+        { name: "Хват " + side, point: grip, target: [sign * 13, y - 11, z] },
+      );
+      continue;
+    }
     if ("legExtension" in frame) {
       const { pivot, roller } = frame.legExtension;
       const {

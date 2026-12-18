@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { locale, t } from "../preferences";
-import { title, weightLabel } from "../catalog/catalog";
+import { title, weightLabel, sideLabel } from "../catalog/catalog";
 import { requiresSide, repsOnly, type Session } from "./log";
 import { isExerciseId, type ExerciseId } from "../exercises/library";
 import UiIcon from "../ui/UiIcon.vue";
@@ -45,6 +45,8 @@ const records = computed(() =>
       >
       <small v-if="repsOnly(entry.id)">{{ t("Повторы", "Reps") }}</small>
       <small v-else
+        ><template v-if="isExerciseId(entry.id) && requiresSide(entry.id)"
+          >{{ sideLabel(entry.id) }} · </template
         >{{ isExerciseId(entry.id) ? weightLabel(entry.id) : t("кг", "kg") }} ×
         {{ t("повторы", "reps") }}</small
       >

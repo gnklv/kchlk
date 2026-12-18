@@ -603,6 +603,17 @@ function reset() {
           </button>
         </div>
       </template>
+      <div v-else-if="'pullUp' in figure">
+        <strong>{{ t("Широчайшие мышцы спины", "Latissimus dorsi") }}</strong>
+        <p>
+          {{
+            t(
+              "Кисти остаются на перекладине. Дуга показывает подъём плеча относительно турника.",
+              "The hands stay on the bar. The arc tracks the shoulder relative to the bar.",
+            )
+          }}
+        </p>
+      </div>
       <div v-else-if="'crunch' in figure">
         <strong>{{ t("Прямая мышца живота", "Rectus abdominis") }}</strong>
         <p>
@@ -616,7 +627,11 @@ function reset() {
       </div>
       <template
         v-else-if="
-          'sled' in figure || 'pose' in figure || 'legExtension' in figure
+          'goblet' in figure ||
+          'lunge' in figure ||
+          'sled' in figure ||
+          'pose' in figure ||
+          'legExtension' in figure
         "
       >
         <template
@@ -688,6 +703,8 @@ function reset() {
     </section>
     <MuscleRoles v-if="single && !inspecting" :roles="exercise.roles" :bench />
     <InspectionPanel
+      :pull-up="'pullUp' in figure"
+      :lunge="'lunge' in figure"
       :sled="'sled' in figure"
       :horizontal="'legCurl' in figure || 'crunch' in figure"
       :leg-extension="'legExtension' in figure"

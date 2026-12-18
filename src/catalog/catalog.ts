@@ -19,6 +19,7 @@ export const groups = {
   arms: ["Руки", "Arms"],
 } as const satisfies Record<Group, readonly [string, string]>;
 export const gear = {
+  pullUpBar: ["Турник", "Pull-up bar"],
   bodyweight: ["Свой вес", "Bodyweight"],
   bar: ["Штанга", "Barbell"],
   dumbbell: ["Гантели", "Dumbbells"],
@@ -27,6 +28,11 @@ export const gear = {
 } as const satisfies Record<Gear, readonly [string, string]>;
 
 export const catalog = projectLibrary(({ group, gear }) => ({ group, gear }));
+export function sideLabel(id: ExerciseId) {
+  return manifests[id].sideBasis === "frontLeg"
+    ? t("Передняя нога", "Front leg")
+    : t("Рабочая рука", "Working arm");
+}
 export const title = (id: ExerciseId) => t(...manifests[id].labels.name);
 export function subtitle(id: ExerciseId) {
   const meta = catalog[id];

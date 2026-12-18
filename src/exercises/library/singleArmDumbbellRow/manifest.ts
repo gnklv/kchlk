@@ -9,7 +9,7 @@ export default {
   gear: "dumbbell",
   load: "perDumbbell",
   supports: ["flatBench"],
-  sideRequired: true,
+  sideBasis: "arm",
   labels: {
     name: ["Тяга гантели одной рукой", "Single-arm dumbbell row"],
     phases: [

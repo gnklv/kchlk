@@ -9,6 +9,7 @@ import { benchElevation } from "./benchCamera";
 import { lateralRaiseElevation } from "./framing";
 
 const elevations: Record<CameraProfile, (angle: number) => number> = {
+  lunge: (angle) => 5 + 10 * Math.abs(Math.cos((angle * Math.PI) / 180)),
   freeRow: (angle) => 8 + 18 * Math.abs(Math.cos((angle * Math.PI) / 180)),
   sled: (angle) => 8 + 13 * Math.cos((angle * Math.PI) / 180) ** 2,
   crunch: (angle) => 15 + 30 * Math.min(1, Math.abs(angle - 90) / 20),

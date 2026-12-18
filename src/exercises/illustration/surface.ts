@@ -52,8 +52,8 @@ export function intermediateRing(rings: readonly Ring[], i: number): Ring {
 
 // Reuse one visibility buffer per mounted illustration. Only region boundaries
 // reach the DOM. The buffer never stores lighting, textures or display pixels.
-export function createIllustrator(halfWidth = 184, minY = -228) {
-  const height = (252 - minY) * scale;
+export function createIllustrator(halfWidth = 184, minY = -228, maxY = 252) {
+  const height = (maxY - minY) * scale;
   const minX = -halfWidth,
     width = 2 * halfWidth * scale;
   const labels = new Uint8Array(width * height);

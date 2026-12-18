@@ -15,7 +15,11 @@ export function bodyDetails(
 ) {
   const result: Detail[] = [];
   const p = createProjection(camera);
-  const lowerBody = "pose" in figure || "deadlift" in figure;
+  const lowerBody =
+    "lunge" in figure ||
+    "goblet" in figure ||
+    "pose" in figure ||
+    "deadlift" in figure;
   const at = (x: number, y: number, z: number) => {
     const v = p(t.point(x, y, z));
     return [v.x, v.y];

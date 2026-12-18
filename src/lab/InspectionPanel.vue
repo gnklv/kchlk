@@ -6,6 +6,8 @@ import type { InspectionPose } from "../exercises/domain/inspection";
 import type { validateCycle } from "./validation";
 import SkeletonLayer from "./SkeletonLayer.vue";
 const props = defineProps<{
+  pullUp?: boolean;
+  lunge?: boolean;
   sled?: boolean;
   horizontal?: boolean;
   legExtension?: boolean;
@@ -43,6 +45,8 @@ const landmarks: Record<string, string> = {
   "Тазобедренный сустав": "Hip",
   Колено: "Knee",
   Локоть: "Elbow",
+  "Опора пятки": "Heel support",
+  "Опора носка": "Forefoot support",
   "Опора колена": "Knee pivot",
   Рукоять: "Handle",
   Стопа: "Foot",
@@ -52,7 +56,7 @@ const landmarks: Record<string, string> = {
   Сиденье: "Seat",
   Спинка: "Backrest",
   "Край скамьи": "Bench edge",
-  Опора: "Ground contact",
+  Опора: "Support",
   Хват: "Grip",
 };
 function inspectionName(name: string) {
@@ -126,17 +130,21 @@ function inspectionName(name: string) {
       >
         <svg
           :viewBox="
-            sled
-              ? '-188 -239 404 404'
-              : horizontal
-                ? '-215 -215 430 430'
-                : legExtension
-                  ? '-136 -170 365 365'
-                  : raise
-                    ? '-217 -190 434 434'
-                    : pulldown
-                      ? '-180 -265 360 430'
-                      : '-180 -165 360 405'
+            pullUp
+              ? '-300 -310 600 600'
+              : lunge
+                ? '-253 -190 430 430'
+                : sled
+                  ? '-188 -239 404 404'
+                  : horizontal
+                    ? '-215 -215 430 430'
+                    : legExtension
+                      ? '-136 -170 365 365'
+                      : raise
+                        ? '-217 -190 434 434'
+                        : pulldown
+                          ? '-180 -265 360 430'
+                          : '-180 -165 360 405'
           "
           aria-hidden="true"
         >

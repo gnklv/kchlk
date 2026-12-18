@@ -17,6 +17,7 @@ export const equipment = [
   "cable",
   "machine",
   "bodyweight",
+  "pullUpBar",
 ] as const;
 export const durations = [30, 45, 60, 90] as const;
 export type Sex = (typeof sexes)[number];

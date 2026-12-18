@@ -1,6 +1,6 @@
 # KCHLK exercise animation engine
 
-Twenty-two exercises share the same 3D kinematics and flat SVG illustrations. The main screen and camera lab use a single movement registry.
+Twenty-five exercises share the same 3D kinematics and flat SVG illustrations. The main screen and camera lab use a single movement registry.
 
 ## Core design
 
@@ -112,6 +112,9 @@ The table uses gym coordinates. Screen horizontal points right and vertical poin
 | Chest-supported dumbbell row | 125° | 90° for chest contact and 165° for symmetry |
 | Single-arm dumbbell row | 100° | 45° for palm support and 145° for the working side |
 | Bent-over barbell row | 125° | 90° for bar clearance and 165° for elbow travel |
+| Pronated pull-up | 165° | 90° for clearance and 180° for the lats |
+| Dumbbell goblet squat | 55° | 90° for trunk angle and 0° for the grip |
+| Dumbbell reverse lunge | 100° | 90° for rear heel and knee travel and 0° for stance |
 | Seated cable row | 125° | 90° for handle clearance and 180° for scapular motion |
 | Lat pulldown | 165° | 90° for the cable and weight stack |
 | Dumbbell lateral raise | 20° | 0° to compare elbow heights |
@@ -147,7 +150,7 @@ Frame data form the first boundary. A common graphics API and a second full rend
 
 **When to revisit this choice.** Test one view, two views and rapid scrubbing in a production build on a physical phone. At 60 Hz the entire frame has a budget of about 16.7 ms. Check dropped frames and touch latency. Profile calculations, DOM updates and painting. If rendering takes most of the time, compare SVG and Canvas 2D using the same pose sequence, image size and pixel density. Visually compare the extreme and intermediate frames. We have no such measurements yet.
 
-## Validation across twenty-two exercises
+## Validation across twenty-five exercises
 
 | Exercise | Motion input | What to verify | Views |
 | --- | --- | --- | --- |
@@ -170,6 +173,9 @@ Frame data form the first boundary. A common graphics API and a second full rend
 | `ChestSupportedDumbbellRow` | Paired neutral grips | Fixed feet and chest pad, synchronized arm paths | Rear oblique, side |
 | `SingleArmDumbbellRow` | Right arm pull | Left palm and knee stay supported, right foot stays planted | Side, oblique |
 | `BentOverBarbellRow` | Fixed hinge with a bilateral pull | Bar clears both knees, fixed grip and torso angle | Rear oblique, side |
+| `PronatedPullUp` | Shoulders rise beneath fixed grips | Hands remain on the bar, chin clears the bar and the feet travel with the pelvis | Side, rear |
+| `DumbbellGobletSquat` | Shared squat stance with a front load | One upright dumbbell with both hands below its upper plate, fixed heels | Side, oblique |
+| `DumbbellReverseLunge` | Left leg steps back before the lowest position | Right foot remains planted, rear toe lands, knee clears floor | Side, front |
 | `SeatedCableRow` | Close neutral handle with a low pulley | Fixed pelvis, footplate contact, elbows behind the trunk at the finish, stack follows cable travel | Side, rear oblique |
 | `LatPulldown` | Handle path relative to the pulley | Cable stays attached to the handle, grip stays fixed, supports remain visible | Side, rear |
 | `DumbbellLateralRaise` | Shoulder and elbow motion on both sides | Both dumbbells follow the hands, left and right sides stay coordinated | Front, rear |

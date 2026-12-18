@@ -36,7 +36,7 @@ export function repsOnly(id: string) {
   return isExerciseId(id) && manifests[id].load === "bodyweight";
 }
 export function requiresSide(id: string) {
-  return isExerciseId(id) && manifests[id].sideRequired === true;
+  return isExerciseId(id) && manifests[id].sideBasis !== undefined;
 }
 function validSide(id: string, side: SetSide | undefined) {
   return (
