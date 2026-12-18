@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import MuscleRoles from "../exercises/presentation/MuscleRoles.vue";
 import ExerciseTitle from "../exercises/presentation/ExerciseTitle.vue";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useExerciseDemo } from "../exercises/presentation/useExerciseDemo";
 import { useCameraDrag } from "../exercises/presentation/useCameraDrag";
 import "./lab.css";
@@ -13,9 +14,12 @@ import DynamicsPanel from "./DynamicsPanel.vue";
 const params = new URLSearchParams(location.search);
 const proportions = params.has("proportions");
 const biceps =
-  !params.has("squat") && (params.has("biceps") || params.has("dynamics"));
-const single = ref(biceps || params.has("squat"));
+  !params.has("bench") &&
+  !params.has("squat") &&
+  (params.has("biceps") || params.has("dynamics"));
+const single = ref(biceps || params.has("squat") || params.has("bench"));
 const deep = ref(false);
+const deepTriceps = ref(false);
 const demo = useExerciseDemo();
 const { inspecting, current, checks, frame, frameCount, strip, seek } =
   useInspection(demo);
@@ -42,7 +46,15 @@ function selectFrame(position: number) {
 }
 const presets = [0, 45, 70, 90];
 const angles = ref([...presets]);
+const bench = computed(() => exerciseId.value === "barbellBenchPress");
 const elevation = ref(0);
+watch(
+  bench,
+  () => {
+    reset();
+  },
+  { flush: "sync" },
+);
 const selected = ref(2);
 const cameras = computed(() =>
   angles.value.map((azimuthDeg) => ({
@@ -58,7 +70,12 @@ function openProportions() {
 }
 woman.value = params.has("woman");
 if (single.value) {
+  if (params.has("bench")) exerciseId.value = "barbellBenchPress";
   if (biceps) exerciseId.value = "dumbbellBicepsCurl";
+  if (bench.value && params.has("triceps")) {
+    angles.value[selected.value] = 105;
+    elevation.value = -50;
+  }
   closeUp.value = true;
   trail.value = false;
 }
@@ -66,8 +83,8 @@ function select(index: number) {
   if (!single.value) selected.value = index;
 }
 function reset() {
-  angles.value = [...presets];
-  elevation.value = 0;
+  angles.value = bench.value ? [0, 45, 135, 90] : [...presets];
+  elevation.value = bench.value ? 12 : 0;
   selected.value = 2;
 }
 </script>
@@ -132,7 +149,12 @@ function reset() {
         <button :aria-pressed="single" @click="single = true">Динамика</button>
         <button @click="openProportions">Пропорции</button>
       </div>
-      <div v-if="single" class="quick-views" role="group" aria-label="Ракурс">
+      <div
+        v-if="single && !bench"
+        class="quick-views"
+        role="group"
+        aria-label="Ракурс"
+      >
         <button
           v-for="angle in [0, 20, 45, 70, 90, 135, 180]"
           :key="angle"
@@ -142,6 +164,35 @@ function reset() {
           {{ angle }}°
         </button>
       </div>
+    </div>
+    <div
+      v-if="bench"
+      class="quick-views bench-views"
+      role="group"
+      aria-label="Ракурсы жима"
+    >
+      <button
+        v-for="v in [
+          { label: 'Сверху', a: 0, e: 90 },
+          { label: 'Под углом', a: 135, e: 12 },
+          { label: 'Сбоку', a: 90, e: 0 },
+        ]"
+        :key="v.label"
+        :aria-pressed="angles[selected] === v.a && elevation === v.e"
+        @click="
+          angles[selected] = v.a;
+          elevation = v.e;
+        "
+      >
+        {{ v.label }}
+      </button>
+      <button v-if="single" @click="selectFrame(0)">Вверху</button
+      ><button
+        v-if="single"
+        @click="selectFrame(exercise.repetition.turnaround)"
+      >
+        Внизу
+      </button>
     </div>
     <div
       class="stage"
@@ -198,7 +249,14 @@ function reset() {
         <span v-if="inspecting && !current" class="figure"
           >Поза недостижима</span
         >
-        <ContourFigure v-else class="figure" :deep :dynamics :figure :camera>
+        <ContourFigure
+          v-else
+          class="figure"
+          :deep="bench ? deepTriceps : deep"
+          :dynamics
+          :figure
+          :camera
+        >
           <SkeletonLayer v-if="inspecting && current" :pose="current" :camera />
         </ContourFigure>
       </button>
@@ -238,13 +296,42 @@ function reset() {
       </button>
     </div>
     <DynamicsPanel
-      v-if="single && !inspecting"
+      v-if="single && !inspecting && dynamics"
       :state="dynamics"
       :cycle
       @seek="selectFrame"
     />
     <section class="anatomy" v-if="single && muscle && !inspecting">
-      <template v-if="'pose' in figure">
+      <template v-if="'bench' in figure">
+        <div>
+          <strong>Трицепс · 3 головки</strong>
+          <p>
+            {{
+              deepTriceps
+                ? "Медиальная головка под длинной и латеральной."
+                : "Длинная и латеральная головки идут к локтю по задней стороне руки."
+            }}
+          </p>
+        </div>
+        <div class="pair" role="group" aria-label="Слой трицепса">
+          <button
+            :aria-pressed="angles[selected] === 105 && elevation === -50"
+            @click="
+              angles[selected] = 105;
+              elevation = -50;
+            "
+          >
+            Вид снизу
+          </button>
+          <button :aria-pressed="!deepTriceps" @click="deepTriceps = false">
+            Поверхность
+          </button>
+          <button :aria-pressed="deepTriceps" @click="deepTriceps = true">
+            Глубокий слой
+          </button>
+        </div>
+      </template>
+      <template v-else-if="'pose' in figure">
         <template v-if="angles[selected]! < 110">
           <div>
             <strong>Квадрицепс · 4 головки</strong>
@@ -281,6 +368,7 @@ function reset() {
         </p>
       </div>
     </section>
+    <MuscleRoles v-if="single && !inspecting" :roles="exercise.roles" :bench />
     <InspectionPanel
       v-if="inspecting"
       :pose="current"
@@ -317,8 +405,8 @@ function reset() {
         <input
           aria-label="Подъём всех камер"
           type="range"
-          min="0"
-          max="25"
+          :min="bench ? -50 : 0"
+          :max="bench ? 90 : 25"
           v-model.number="elevation"
       /></label>
       <button class="reset" @click="reset">↺ Сбросить ракурсы</button>

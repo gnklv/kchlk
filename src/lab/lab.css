@@ -622,3 +622,23 @@ p {
     margin: 14px 0;
   }
 }
+
+.bench-views {
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  gap: 4px;
+}
+.bench-views button {
+  padding-inline: 8px;
+  min-height: 36px;
+}
+@media (max-width: 480px) {
+  .bench-views {
+    justify-content: space-between;
+    gap: 0;
+  }
+  .bench-views button {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+}

@@ -35,7 +35,7 @@ export function standingSolids(woman: boolean): Solid[] {
   }
 
   return [
-    ...torso(center, 0, woman, true),
+    ...torso(center, 0, woman, "standing"),
     ...limbs(stance(-1), woman, -1, false, "relaxed"),
     ...limbs(stance(1), woman, 1, false, "relaxed"),
   ];

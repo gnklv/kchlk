@@ -52,11 +52,16 @@ function segment(start: Point3, end: Point3) {
   ];
 }
 
-function shoe(ankle: Point3, sign: -1 | 1, squat: boolean): Solid[] {
+function shoe(
+  ankle: Point3,
+  sign: -1 | 1,
+  squat: boolean,
+  sole = squat ? -210 : -211,
+): Solid[] {
   const yaw = sign * (squat ? 0.33 : 0.27);
   const forward: Point3 = [Math.sin(yaw), 0, Math.cos(yaw)];
   const across: Point3 = [Math.cos(yaw), 0, -Math.sin(yaw)];
-  const sole = squat ? -210 : -211;
+
   function ring(y: number, w: number, d: number, z: number): Ring {
     const center = add([ankle[0], y, ankle[2]], scale(forward, z));
     return [center, scale(across, w), scale(forward, d)];
@@ -119,9 +124,11 @@ export function limbs(
   squat: boolean,
   hand: "relaxed" | "grip" = squat || sign === 1 ? "grip" : "relaxed",
   dynamics?: BicepsDynamics | SquatDynamics,
+  floor?: number,
 ): Solid[] {
   const { armRadius: r, thighRadius } = getFigureProportions(woman);
-  const workingArm = !squat && sign === 1 && hand === "grip";
+  const workingArm =
+    floor === undefined && !squat && sign === 1 && hand === "grip";
   const skin = "#efac80";
   const fabric = "#386655";
   const result: Solid[] = [];
@@ -287,6 +294,19 @@ export function limbs(
       shin([1.07, 5, 6]),
     ],
   });
-  result.push(...shoe(ankle, sign, squat));
+  if (floor === undefined) result.push(...shoe(ankle, sign, squat));
+  else {
+    const local = ([x, y, z]: Point3): Point3 => [x, -z, y];
+    for (const part of shoe(
+      [ankle[0], ankle[2], -ankle[1]],
+      sign,
+      false,
+      floor,
+    ))
+      result.push({
+        ...part,
+        rings: part.rings.map(([c, w, d]) => [local(c), local(w), local(d)]),
+      });
+  }
   return result;
 }

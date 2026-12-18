@@ -35,9 +35,7 @@ const circle = Array.from(
 
 // Keep sampling fixed in model units. Zoom and viewport changes never move a contour.
 const scale = 2,
-  minX = -184,
   minY = -228,
-  width = 368 * scale,
   height = 480 * scale;
 
 function midpoint(a: Point3, b: Point3, c: Point3, d: Point3): Point3 {
@@ -56,7 +54,9 @@ export function intermediateRing(rings: readonly Ring[], i: number): Ring {
 
 // Reuse one visibility buffer per mounted illustration. Only region boundaries
 // reach the DOM. The buffer never stores lighting, textures or display pixels.
-export function createIllustrator() {
+export function createIllustrator(halfWidth = 184) {
+  const minX = -halfWidth,
+    width = 2 * halfWidth * scale;
   const labels = new Uint8Array(width * height);
   const owners = new Uint8Array(width * height);
   const depths = new Float32Array(width * height);

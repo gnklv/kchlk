@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import MuscleRoles from "./exercises/presentation/MuscleRoles.vue";
 import ExerciseTitle from "./exercises/presentation/ExerciseTitle.vue";
 import "./style.css";
+import { benchElevation } from "./exercises/presentation/benchCamera";
 import { useCameraDrag } from "./exercises/presentation/useCameraDrag";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import ContourFigure from "./exercises/illustration/ContourFigure.vue";
 import { useExerciseDemo } from "./exercises/presentation/useExerciseDemo";
 
@@ -23,22 +25,35 @@ const {
   phase,
 } = useExerciseDemo();
 const development = import.meta.env.DEV;
-const views = [
-  { label: "Под углом", azimuthDeg: 70 },
-  { label: "Сбоку", azimuthDeg: 90 },
-  { label: "Спереди", azimuthDeg: 0 },
-  { label: "Сзади", azimuthDeg: 180 },
-] as const;
-const azimuth = ref<number>(70);
+const bench = computed(() => exerciseId.value === "barbellBenchPress");
+if (location.pathname === "/bench") exerciseId.value = "barbellBenchPress";
+const views = computed(() =>
+  bench.value
+    ? [
+        { label: "Под углом", azimuthDeg: 135 },
+        { label: "Сбоку", azimuthDeg: 90 },
+        { label: "Сверху", azimuthDeg: 0 },
+        { label: "От головы", azimuthDeg: 180 },
+      ]
+    : [
+        { label: "Под углом", azimuthDeg: 70 },
+        { label: "Сбоку", azimuthDeg: 90 },
+        { label: "Спереди", azimuthDeg: 0 },
+        { label: "Сзади", azimuthDeg: 180 },
+      ],
+);
+const azimuth = ref(bench.value ? 135 : 70);
+watch(bench, (active) => rotate(active ? 135 : 70));
 const drag = useCameraDrag(180);
 const view = computed(() => ({
   azimuthDeg: azimuth.value,
-  elevationDeg:
-    exerciseId.value === "barbellSquat"
+  elevationDeg: bench.value
+    ? benchElevation(azimuth.value)
+    : exerciseId.value === "barbellSquat"
       ? 12 * Math.max(0, 1 - azimuth.value / 45)
       : 0,
   label:
-    views.find((v) => v.azimuthDeg === azimuth.value)?.label ??
+    views.value.find((v) => v.azimuthDeg === azimuth.value)?.label ??
     azimuth.value + "°",
 }));
 function rotate(angle: number) {
@@ -59,7 +74,9 @@ function rotate(angle: number) {
   </header>
   <main>
     <section>
-      <small>Техника упражнения</small>
+      <small>{{
+        bench ? "Предварительная демонстрация" : "Техника упражнения"
+      }}</small>
       <ExerciseTitle v-model="exerciseId" />
 
       <div class="pair views" role="group" aria-label="Ракурс">
@@ -90,6 +107,7 @@ function rotate(angle: number) {
           <i />Траектория
         </button>
       </div>
+      <MuscleRoles :roles="exercise.roles" :bench />
     </section>
     <article>
       <div

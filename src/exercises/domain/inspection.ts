@@ -1,3 +1,4 @@
+import { getBarbellBenchPressPose } from "./barbellBenchPress";
 import { getBarbellSquatPose } from "./barbellSquat";
 import {
   createTorso,
@@ -21,7 +22,7 @@ export type InspectionPose = {
 };
 
 export function getInspectionPose(
-  exercise: "barbellSquat" | "dumbbellBicepsCurl",
+  exercise: "barbellBenchPress" | "barbellSquat" | "dumbbellBicepsCurl",
   woman: boolean,
   progress: number,
 ): InspectionPose {
@@ -29,6 +30,11 @@ export function getInspectionPose(
   const { shoulderOffset, hipOffset, thighRadius } = shape;
   const squat =
     exercise === "barbellSquat" ? getBarbellSquatPose(progress, shape) : null;
+  const bench =
+    exercise === "barbellBenchPress"
+      ? getBarbellBenchPressPose(progress, shape)
+      : null;
+  const start = bench ? getBarbellBenchPressPose(0, shape) : null;
   const center: Point3 = squat?.center ?? [0, 0, 0];
   const torso = createTorso(center, squat?.pitch ?? 0, shoulderOffset);
   const chest = torso.point(0, lengths.torso, 0);
@@ -48,7 +54,7 @@ export function getInspectionPose(
   bone("Корпус", center, chest, lengths.torso);
   for (const sign of [-1, 1] as const) {
     const side = sign === 1 ? "справа" : "слева";
-    const half = squat?.[sign === 1 ? "right" : "left"];
+    const half = (bench ?? squat)?.[sign === 1 ? "right" : "left"];
     const { hip, knee, ankle } = half ?? standingLeg(sign, hipOffset);
     const girdle = half ?? torso.shoulderGirdle(sign);
     const { clavicle, shoulder } = girdle;
@@ -86,19 +92,22 @@ export function getInspectionPose(
     );
     angle("Локоть " + side, shoulder, elbow, grip);
     // Feet are anchored at the ankles in the current skeleton.
-    const anchor: Point3 = squat
-      ? [sign * 49, -193, 0]
-      : standingLeg(sign, hipOffset).ankle;
+    const anchor: Point3 = start
+      ? start[sign === 1 ? "right" : "left"].ankle
+      : squat
+        ? [sign * 49, -193, 0]
+        : standingLeg(sign, hipOffset).ankle;
     result.contacts.push({
       name: "Опора " + side,
       point: ankle,
       target: anchor,
     });
-    if (squat) {
+    if (bench || squat) {
+      const bar = (bench ?? squat)!.bar;
       result.contacts.push({
         name: "Хват " + side,
         point: grip,
-        target: [sign * 99, squat.bar[1], squat.bar[2]],
+        target: [sign * (bench?.halfGrip ?? 99), bar[1], bar[2]],
       });
     } else if (sign === 1) {
       const { down, forward } = getDumbbellBicepsCurlPose(progress);
@@ -108,6 +117,21 @@ export function getInspectionPose(
         target: [elbow[0], elbow[1] - down, elbow[2] + forward],
       });
     }
+  }
+  if (bench) {
+    const world = ([x, y, z]: Point3): Point3 => [x, z, -y];
+    result.bones = result.bones.map(([a, b]) => [world(a), world(b)]);
+    result.lengths = result.lengths.map((l) => ({
+      ...l,
+      a: world(l.a),
+      b: world(l.b),
+    }));
+    result.angles = result.angles.map((a) => ({ ...a, point: world(a.point) }));
+    result.contacts = result.contacts.map((c) => ({
+      ...c,
+      point: world(c.point),
+      target: world(c.target),
+    }));
   }
   return result;
 }

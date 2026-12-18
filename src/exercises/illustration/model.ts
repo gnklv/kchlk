@@ -1,3 +1,5 @@
+import { flatBench } from "./bench";
+import { benchFloorZ } from "../domain/barbellBenchPress";
 import { gluteSections } from "./squatShape";
 import type { SquatDynamics } from "../domain/squatDynamics";
 import type { BicepsDynamics } from "../domain/bicepsDynamics";
@@ -34,11 +36,29 @@ function plate(center: Point3, width: number, r: number) {
   ];
 }
 
+function barbell(bar: Point3, left: Point3, right: Point3): Solid[] {
+  return [
+    cylinder(bar, 332, 3.5, "#72817b"),
+    ...plate(left, 10, 31),
+    ...plate(right, 10, 31),
+  ].map((part) => ({ ...part, group: "barbell" }));
+}
+
 export function buildSolids(
   f: Figure,
   dynamics?: BicepsDynamics | SquatDynamics,
 ): Solid[] {
   const { woman } = f;
+  if ("bench" in f) {
+    const { left, right, bar } = f.bench;
+    return [
+      ...flatBench(),
+      ...torso([0, 0, 0], 0, woman, "supine"),
+      ...limbs(left, woman, -1, false, "grip", undefined, benchFloorZ),
+      ...limbs(right, woman, 1, false, "grip", undefined, benchFloorZ),
+      ...barbell(bar, left.plate, right.plate),
+    ];
+  }
   if ("pose" in f) {
     const { left, right, center, pitch, bar } = f.pose;
     const motion = dynamics && "glutes" in dynamics ? dynamics : undefined;
@@ -49,9 +69,7 @@ export function buildSolids(
       ...trunk,
       ...limbs(left, woman, -1, true, "grip", motion),
       ...limbs(right, woman, 1, true, "grip", motion),
-      cylinder(bar, 332, 3.5, "#72817b"),
-      ...plate(left.plate, 10, 31),
-      ...plate(right.plate, 10, 31),
+      ...barbell(bar, left.plate, right.plate),
     ];
   }
   const { hipOffset, shoulderOffset, thighRadius } =

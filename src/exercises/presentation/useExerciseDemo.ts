@@ -1,3 +1,8 @@
+import { muscleRoles } from "../domain/muscleRoles";
+import {
+  getBarbellBenchPressPose,
+  barbellBenchPressRepetition,
+} from "../domain/barbellBenchPress";
 import { getSquatDynamics } from "../domain/squatDynamics";
 import { getBicepsDynamics } from "../domain/bicepsDynamics";
 import { computed, ref, watch } from "vue";
@@ -15,12 +20,21 @@ import { getFigureProportions } from "../domain/proportions";
 
 export const exercises = {
   barbellSquat: {
+    roles: muscleRoles.barbellSquat,
     name: "Приседания со штангой",
     phases: ["Опускание", "Подъём"],
     muscles: "Бёдра и ягодицы",
     repetition: barbellSquatRepetition,
   },
+  barbellBenchPress: {
+    roles: muscleRoles.barbellBenchPress,
+    name: "Жим штанги лёжа",
+    phases: ["Опускание", "Жим"],
+    muscles: "Грудь и трицепс",
+    repetition: barbellBenchPressRepetition,
+  },
   dumbbellBicepsCurl: {
+    roles: muscleRoles.dumbbellBicepsCurl,
     name: "Сгибание руки с гантелью",
     phases: ["Сгибание", "Разгибание"],
     muscles: "Бицепс",
@@ -36,18 +50,18 @@ export function useExerciseDemo() {
     trail = ref(true),
     closeUp = ref(false);
   const proportions = computed(() => getFigureProportions(woman.value));
+  const bench = computed(() => exerciseId.value === "barbellBenchPress");
   const squat = computed(() => exerciseId.value === "barbellSquat");
   const phase = computed(
     () => exercise.value.phases[player.movement.value.returning ? 1 : 0],
   );
-  const path = computed(() =>
-    squat.value
-      ? Array.from(
-          { length: 51 },
-          (_, i) => getBarbellSquatPose(i / 50, proportions.value).right.tip,
-        )
-      : sampleDumbbellBicepsCurlPath(proportions.value.shoulderOffset),
-  );
+  const path = computed(() => {
+    const shape = proportions.value;
+    if (exerciseId.value === "dumbbellBicepsCurl")
+      return sampleDumbbellBicepsCurlPath(shape.shoulderOffset);
+    const pose = bench.value ? getBarbellBenchPressPose : getBarbellSquatPose;
+    return Array.from({ length: 51 }, (_, i) => pose(i / 50, shape).right.tip);
+  });
   const figure = computed(() => {
     const common = {
       woman: woman.value,
@@ -57,6 +71,11 @@ export function useExerciseDemo() {
       path: path.value,
     };
     const { progress } = player.movement.value;
+    if (bench.value)
+      return {
+        ...common,
+        bench: getBarbellBenchPressPose(progress, proportions.value),
+      };
     return squat.value
       ? { ...common, pose: getBarbellSquatPose(progress, proportions.value) }
       : {
@@ -70,6 +89,7 @@ export function useExerciseDemo() {
   const dynamics = computed(() => {
     const f = figure.value;
     const { returning } = player.movement.value;
+    if ("bench" in f) return;
     return "pose" in f
       ? getSquatDynamics(f.pose, returning, proportions.value)
       : getBicepsDynamics(f.arm, returning);

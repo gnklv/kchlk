@@ -120,7 +120,7 @@ export function torso(
   center: Point3,
   pitch: number,
   woman: boolean,
-  standing = false,
+  posture: "default" | "standing" | "supine" = "default",
 ): Solid[] {
   const { shoulderOffset, waist } = getFigureProportions(woman);
   const trunk = createTorso(center, pitch, shoulderOffset);
@@ -128,9 +128,10 @@ export function torso(
   const pelvis: Solid = {
     color: shorts,
     group: "waist",
-    rings: standing
-      ? standingPelvis(ring, woman)
-      : pelvisRings(center, pitch, woman),
+    rings:
+      posture === "standing"
+        ? standingPelvis(ring, woman)
+        : pelvisRings(center, pitch, woman),
   };
   const neck: Solid = {
     color: skin,
@@ -216,6 +217,22 @@ export function torso(
     oval(head, skin, [-21, 17, 0], [3.5, 6, 4]),
     oval(head, skin, [21, 17, 0], [3.5, 6, 4]),
   ];
+  // Looking down the length of the bench exposes the crown behind the
+  // drawn fringe. Keep this volume in the same depth pass as the skull.
+  if (posture === "supine") {
+    parts.push({
+      color: "#20372e",
+      rings: [
+        skull(10, 12, 10, -11, 5),
+        skull(18, 20, 17, -8, 8),
+        skull(26, 23, 22, -5, 9),
+        skull(34, 23, 25, -2, 7),
+        skull(43, 20, 22, 0, 4),
+        skull(50, 13, 15, 0, 2),
+        skull(woman ? 54 : 55, 4, 5),
+      ],
+    });
+  }
   if (woman) {
     for (const side of [-1, 1]) {
       // Carry the straps across the shoulders clear of the neck.
