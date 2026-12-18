@@ -7,6 +7,7 @@ export type LoadBasis =
 export type Translation = readonly [ru: string, en: string];
 export type ViewPreset = { azimuthDeg: number; label: Translation };
 export type CameraProfile =
+  | "freeRow"
   | "sled"
   | "crunch"
   | "legCurl"
@@ -48,6 +49,7 @@ export type Manifest = {
     | "lowRowStation"
   )[];
   priorities: readonly (Group | "glutes")[];
+  sideRequired?: boolean;
   load: LoadBasis;
   labels: {
     name: Translation;

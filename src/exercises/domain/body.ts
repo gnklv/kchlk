@@ -88,3 +88,17 @@ export function armToGrip(shoulder: Point3, grip: Point3, bend: Point3) {
 export function restingLeftArm(shoulder: Point3, hipWidth: number) {
   return armToGrip(shoulder, [-hipWidth - 12, -25, 7], [-0.2, 0, -1]);
 }
+
+// Move the shoulder around the clavicle while preserving its length.
+export function pullShoulder(
+  frame: ReturnType<typeof createTorso>,
+  sign: Side,
+  shoulderOffset: number,
+  drop: number,
+  forward: number,
+) {
+  const span = Math.sqrt(
+    (shoulderOffset - 10) ** 2 + 11 ** 2 - drop ** 2 - forward ** 2,
+  );
+  return frame.point(sign * (10 + span), lengths.torso + 11 - drop, forward);
+}

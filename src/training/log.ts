@@ -1,8 +1,15 @@
 import { manifests, isExerciseId, type ExerciseId } from "../exercises/library";
 
-export type DraftSet = { weight: string; reps: string; done: boolean };
+export const sides = ["left", "right"] as const;
+export type SetSide = (typeof sides)[number];
+export type DraftSet = {
+  side?: SetSide;
+  weight: string;
+  reps: string;
+  done: boolean;
+};
 export type Entry = { id: ExerciseId; sets: DraftSet[] };
-export type Result = { weight: number; reps: number };
+export type Result = { side?: SetSide; weight: number; reps: number };
 export type Session = {
   id?: string;
   finishedAt: number;
@@ -28,12 +35,23 @@ export function addExercise(journal: Journal, id: ExerciseId) {
 export function repsOnly(id: string) {
   return isExerciseId(id) && manifests[id].load === "bodyweight";
 }
+export function requiresSide(id: string) {
+  return isExerciseId(id) && manifests[id].sideRequired === true;
+}
+function validSide(id: string, side: SetSide | undefined) {
+  return (
+    side === undefined ||
+    (sides.includes(side) && (!isExerciseId(id) || requiresSide(id)))
+  );
+}
 export function parseSet(id: ExerciseId, set: DraftSet): Result | null {
   // Keep the stored numeric field as zero added load for reps-only work.
   const bodyweight = repsOnly(id);
   const weight = Number(set.weight.replace(",", ".")),
     reps = Number(set.reps);
   if (
+    !validSide(id, set.side) ||
+    (requiresSide(id) && !set.side) ||
     (bodyweight ? set.weight !== "" : !/^\d+([.,]\d+)?$/.test(set.weight)) ||
     !Number.isFinite(weight) ||
     !/^\d+$/.test(set.reps) ||
@@ -41,16 +59,21 @@ export function parseSet(id: ExerciseId, set: DraftSet): Result | null {
     reps < 1
   )
     return null;
-  return { weight, reps };
+  return set.side ? { weight, reps, side: set.side } : { weight, reps };
 }
 export function finish(journal: Journal, finishedAt: number) {
-  const entries = journal.draft.flatMap(({ id, sets }) => {
-    const completed = sets
-      .filter((s) => s.done)
-      .map((s) => parseSet(id, s))
-      .filter((s): s is Result => s !== null);
-    return completed.length ? [{ id, sets: completed }] : [];
-  });
+  const entries: Session["entries"] = [];
+  for (const { id, sets } of journal.draft) {
+    const completed: Result[] = [];
+    for (const set of sets) {
+      if (!set.done) continue;
+      const result = parseSet(id, set);
+      // Never discard a checked set when another exercise can be saved.
+      if (!result) return false;
+      completed.push(result);
+    }
+    if (completed.length) entries.push({ id, sets: completed });
+  }
   if (!entries.length) return false;
   journal.sessions.unshift({ finishedAt, entries });
   journal.draft = [];
@@ -73,6 +96,7 @@ export function validJournal(value: unknown): value is Journal {
         e.sets.every(
           (s) =>
             s &&
+            validSide(e.id, s.side) &&
             typeof s.weight === "string" &&
             (!repsOnly(e.id) || s.weight === "") &&
             typeof s.reps === "string" &&
@@ -96,6 +120,7 @@ export function validJournal(value: unknown): value is Journal {
             e.sets.every(
               (s) =>
                 s &&
+                validSide(e.id, s.side) &&
                 Number.isFinite(s.weight) &&
                 s.weight >= 0 &&
                 (!repsOnly(e.id) || s.weight === 0) &&

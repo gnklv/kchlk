@@ -1,6 +1,6 @@
-import { cableShoulder, seatedPull } from "../families/seatedCablePull";
+import { seatedPull } from "../families/seatedCablePull";
 import { pulldownPulley } from "../equipment/dimensions";
-import { createTorso, lengths, type Side } from "./body";
+import { createTorso, pullShoulder, lengths, type Side } from "./body";
 import type { Point3 } from "./geometry";
 import { cosineEase, createRepetition, smoothStep } from "./repetition";
 
@@ -27,7 +27,7 @@ export function getLatPulldownPose(
   function shoulderAt(frame: typeof trunk, sign: Side, t: number) {
     const drop = 3 + 8 * t,
       forward = 4 - 7 * t;
-    return cableShoulder(frame, sign, shoulderOffset, drop, forward);
+    return pullShoulder(frame, sign, shoulderOffset, drop, forward);
   }
   const top = shoulderAt(rest, 1, 0);
   const reach = lengths.upperArm + lengths.elbowToGrip - 0.35;

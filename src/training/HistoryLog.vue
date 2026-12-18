@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { locale, t } from "../preferences";
 import { title, weightLabel } from "../catalog/catalog";
-import { repsOnly, type Session } from "./log";
+import { requiresSide, repsOnly, type Session } from "./log";
 import { isExerciseId, type ExerciseId } from "../exercises/library";
 import UiIcon from "../ui/UiIcon.vue";
 const props = defineProps<{ sessions: Session[]; only?: ExerciseId }>();
@@ -50,6 +50,15 @@ const records = computed(() =>
       >
       <div class="wrap">
         <strong v-for="(set, i) in entry.sets" :key="i"
+          ><template v-if="set.side || requiresSide(entry.id)"
+            >{{
+              set.side === "left"
+                ? t("Левая", "Left")
+                : set.side === "right"
+                  ? t("Правая", "Right")
+                  : t("Сторона неизвестна", "Unknown side")
+            }}
+            · </template
           ><template v-if="!repsOnly(entry.id)"
             >{{
               set.weight.toLocaleString(locale, { maximumFractionDigits: 10 })

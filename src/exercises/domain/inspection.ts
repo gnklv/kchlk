@@ -33,6 +33,7 @@ export function getInspectionPose(
   const { center, pitch } = pose;
   // Machine and bench foot positions depend on the setup of the model.
   const start =
+    "freeRow" in frame ||
     "press" in frame ||
     "thrust" in frame ||
     "bench" in frame ||

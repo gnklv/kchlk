@@ -81,3 +81,42 @@ it("keeps reps-only work and total added plates separate in the same workout", (
   ]);
   expect(validJournal(JSON.parse(JSON.stringify(journal)))).toBe(true);
 });
+
+it("records each working side separately and leaves old results unassigned", () => {
+  const id = "singleArmDumbbellRow";
+  const journal = emptyJournal();
+  addExercise(journal, id);
+  const { sets } = journal.draft[0]!;
+  const set = { weight: "15", reps: "9", done: true };
+  expect(parseSet(id, set)).toBeNull();
+  expect(parseSet("barbellSquat", { ...set, side: "left" })).toBeNull();
+  expect(validJournal(journal)).toBe(true);
+  sets[0] = set;
+  expect(validJournal(journal)).toBe(false);
+  sets[0] = { ...set, side: "left" };
+  sets.push({ ...set, reps: "8", side: "right" });
+  expect(validJournal(structuredClone(journal))).toBe(true);
+  expect(finish(journal, 101)).toBe(true);
+  const results = journal.sessions[0]!.entries[0]!.sets;
+  expect(results).toEqual([
+    { side: "left", weight: 15, reps: 9 },
+    { side: "right", weight: 15, reps: 8 },
+  ]);
+  results.push({ weight: 20, reps: 5 });
+  expect(validJournal(structuredClone(journal))).toBe(true);
+  expect(
+    validJournal(
+      JSON.parse(JSON.stringify(journal).replace('"left"', '"invalid"')),
+    ),
+  ).toBe(false);
+});
+
+it("retains a checked draft when one row is missing its side", () => {
+  const journal = emptyJournal();
+  addExercise(journal, "singleArmDumbbellRow");
+  const set = { weight: "12", reps: "8", done: true };
+  journal.draft[0]!.sets = [{ ...set, side: "right" }, set];
+  expect(finish(journal, 130)).toBe(false);
+  expect(journal.sessions).toHaveLength(0);
+  expect(journal.draft[0]!.sets).toHaveLength(2);
+});

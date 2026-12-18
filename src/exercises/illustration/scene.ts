@@ -6,7 +6,7 @@ import { fullPose } from "../domain/skeleton";
 import { createTorso } from "../domain/body";
 import { benchFrame } from "../presentation/benchCamera";
 import { projectLateralRaiseMuscles } from "./lateralRaiseMuscles";
-import { projectCableMuscles } from "./cableMuscles";
+import { projectCableMuscles, projectPullMuscles } from "./cableMuscles";
 import { projectDeadliftMuscles, projectPosterior } from "./deadliftMuscles";
 import { projectPressMuscles, projectBenchMuscles } from "./benchMuscles";
 import {
@@ -37,6 +37,7 @@ export function muscleLayers(
 ): MuscleLayer[] {
   if ("physique" in f || !f.muscle || "arm" in f) return [];
   const { solids, dynamics } = f;
+  if ("freeRow" in f) return projectPullMuscles(f.freeRow, camera, solids);
   if ("crunch" in f)
     return projectAbdominals(solids, camera, f.crunch.progress);
   // The seated thigh faces the head end as the knees approach the chest.
@@ -100,6 +101,18 @@ export function muscleLayers(
 }
 
 export function frameBounds(f: Subject, camera: Camera) {
+  if ("freeRow" in f) {
+    const side = Math.sin((camera.azimuthDeg * Math.PI) / 180);
+    if (f.closeUp) return [52 * side - 153, -156, 306, 285].join(" ");
+    switch (f.freeRow.kind) {
+      case "single":
+        return [32 * side - 197, -150, 394, 391].join(" ");
+      case "supported":
+        return [18 * side - 183, -204, 366, 423].join(" ");
+      case "barbell":
+        return [15 * side - 202, -161, 404, 416].join(" ");
+    }
+  }
   if ("sled" in f) return f.closeUp ? "-132 -194 321 262" : "-220 -245 483 358";
   if ("crunch" in f) {
     const side = Math.sin((camera.azimuthDeg * Math.PI) / 180);
@@ -163,7 +176,11 @@ export function projectHead(
       ? "supine"
       : "crunch" in f
         ? "crunch"
-        : "sled" in f || "legCurl" in f || "deadlift" in f || "thrust" in f
+        : "freeRow" in f ||
+            "sled" in f ||
+            "legCurl" in f ||
+            "deadlift" in f ||
+            "thrust" in f
           ? "deadlift"
           : "default",
   );
@@ -184,6 +201,12 @@ export function projectHead(
 }
 
 export function projectShadows(f: Subject, camera: Camera) {
+  if ("freeRow" in f)
+    return f.freeRow.kind === "barbell"
+      ? [f.freeRow.left, f.freeRow.right].map(({ ankle }) =>
+          createProjection(camera)([ankle[0], f.freeRow.floorY, ankle[2] + 10]),
+        )
+      : [];
   if (
     "sled" in f ||
     "crunch" in f ||

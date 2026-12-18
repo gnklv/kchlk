@@ -8,6 +8,8 @@ import UiIcon from "../ui/UiIcon.vue";
 import UiField from "../ui/UiField.vue";
 import UiButton from "../ui/UiButton.vue";
 import {
+  requiresSide,
+  sides,
   repsOnly,
   parseSet,
   type Journal,
@@ -75,6 +77,24 @@ function complete() {
         ><UiIcon name="right" />
       </button>
       <div v-for="(s, i) in entry.sets" :key="i">
+        <div
+          v-if="requiresSide(entry.id)"
+          class="wrap sides"
+          role="group"
+          :aria-label="t('Сторона для подхода ', 'Side for set ') + (i + 1)"
+        >
+          <button
+            class="pill"
+            v-for="side in sides"
+            :key="side"
+            type="button"
+            :aria-pressed="s.side === side"
+            :disabled="s.done"
+            @click="emit('update', entry.id, i, { side })"
+          >
+            {{ side === "left" ? t("Левая", "Left") : t("Правая", "Right") }}
+          </button>
+        </div>
         <div class="set" :class="{ 'reps-only': repsOnly(entry.id) }">
           <UiField
             v-if="!repsOnly(entry.id)"
@@ -117,15 +137,17 @@ function complete() {
           "
           role="alert"
           >{{
-            repsOnly(entry.id)
-              ? t(
-                  "Введите целое число повторов от 1.",
-                  "Enter a positive whole number of reps.",
-                )
-              : t(
-                  "Введите вес и целое число повторов от 1.",
-                  "Enter a weight and a positive whole number of reps.",
-                )
+            requiresSide(entry.id) && !s.side
+              ? t("Выберите сторону.", "Select a side.")
+              : repsOnly(entry.id)
+                ? t(
+                    "Введите целое число повторов от 1.",
+                    "Enter a positive whole number of reps.",
+                  )
+                : t(
+                    "Введите вес и целое число повторов от 1.",
+                    "Enter a weight and a positive whole number of reps.",
+                  )
           }}</small
         >
       </div>
@@ -178,6 +200,16 @@ article {
 small {
   display: block;
   margin-top: 4px;
+}
+.sides {
+  margin-bottom: 6px;
+}
+.sides button {
+  min-height: 44px;
+  flex: 1;
+}
+.sides button:disabled {
+  cursor: default;
 }
 .set {
   display: grid;

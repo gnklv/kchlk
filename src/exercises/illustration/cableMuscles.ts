@@ -35,6 +35,19 @@ export function projectCableMuscles(
     pose.extension,
   ),
 ): MuscleLayer[] {
+  return projectPullMuscles(pose, camera, parts);
+}
+
+type PullSide = { hip: Point3; shoulder: Point3; elbow: Point3 };
+type Pull = { left: PullSide; right: PullSide; progress: number } & (
+  { station: "low" | "high" } | { kind: "single" | "supported" | "barbell" }
+);
+export function projectPullMuscles(
+  pose: Pull,
+  camera: Camera,
+  parts: readonly Solid[],
+): MuscleLayer[] {
+  const row = !("station" in pose) || pose.station === "low";
   const base = parts.find((part) => part.group === "torso")?.rings;
   if (!base) return [];
   const top = parts.find((part) => part.group === "top")?.rings;
@@ -42,6 +55,7 @@ export function projectCableMuscles(
   const project = createProjection(camera);
   const [, width, depth] = base[2]!;
   for (const sign of [-1, 1] as const) {
+    if ("kind" in pose && pose.kind === "single" && sign === -1) continue;
     // Blend out the far side as the camera passes the flank.
     const facing =
       (0.66 * sign * project(width).depth) / Math.hypot(...width) -
@@ -50,10 +64,9 @@ export function projectCableMuscles(
     if (!opacity) continue;
     const { hip, shoulder, elbow } = sign === 1 ? pose.right : pose.left;
     // The row follows handle travel and the pulldown follows arm angle.
-    const shortening =
-      pose.station === "low"
-        ? 0.45 + 0.49 * pose.progress
-        : flexion(hip, shoulder, elbow);
+    const shortening = row
+      ? 0.45 + 0.49 * pose.progress
+      : flexion(hip, shoulder, elbow);
     const rings = top
       ? [
           base[0]!,
@@ -87,7 +100,7 @@ export function projectCableMuscles(
       opacity,
       torque: 0.31 + 0.52 * shortening,
     });
-    if (pose.station === "low") {
+    if (row) {
       const back = Math.max(0, -project(depth).depth / Math.hypot(...depth));
       if (back > 0) {
         const rings = top

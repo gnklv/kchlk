@@ -1,10 +1,14 @@
 import {
   cableMovement,
-  cableShoulder,
   seatedPull,
   type SeatedShape,
 } from "../../families/seatedCablePull";
-import { createTorso, lengths, type Side } from "../../domain/body";
+import {
+  createTorso,
+  pullShoulder,
+  lengths,
+  type Side,
+} from "../../domain/body";
 import type { Point3 } from "../../domain/geometry";
 import {
   createRepetition,
@@ -20,7 +24,7 @@ export function rowPose(
   const trunk = createTorso([0, 0, 0], pitch, shoulderOffset);
   const halfGrip = 17;
   const shoulderAt = (sign: Side, t: number) =>
-    cableShoulder(trunk, sign, shoulderOffset, 10 + 2 * t, 13 - 20 * t);
+    pullShoulder(trunk, sign, shoulderOffset, 10 + 2 * t, 13 - 20 * t);
   const shoulder = shoulderAt(1, 0);
   const startY = 72;
   const startZ =

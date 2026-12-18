@@ -53,7 +53,9 @@ const bufferMode = computed(() =>
       : ("bench" in props.figure && props.figure.bench.pitch) ||
           "sled" in props.figure
         ? "large"
-        : "crunch" in props.figure || "legCurl" in props.figure
+        : "freeRow" in props.figure ||
+            "crunch" in props.figure ||
+            "legCurl" in props.figure
           ? "row"
           : "legExtension" in props.figure ||
               "thrust" in props.figure ||
@@ -327,6 +329,7 @@ const trail = computed(() => {
               head.back &&
               !('crunch' in figure) &&
               !('sled' in figure) &&
+              !('freeRow' in figure) &&
               !('deadlift' in figure) &&
               !('thrust' in figure)
             "

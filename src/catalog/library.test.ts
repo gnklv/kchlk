@@ -11,6 +11,9 @@ import { validJournal } from "../training/log";
 // Frozen release fixtures. Do not derive these IDs or routes from today's registry.
 // When a variant retires, assert its historical resolver and legacy route here.
 const shipped = [
+  ["chestSupportedDumbbellRow", "chest-supported-row", "dumbbell"],
+  ["singleArmDumbbellRow", "single-arm-row", "dumbbell"],
+  ["bentOverBarbellRow", "barbell-row", "bar"],
   ["dumbbellBenchPress", "dumbbell-bench", "dumbbell"],
   ["inclineBarbellBenchPress", "incline-bench", "bar"],
   ["inclineDumbbellBenchPress", "incline-dumbbell-bench", "dumbbell"],
@@ -52,6 +55,7 @@ it.each(shipped)(
                 weight: gear === "bodyweight" ? "" : "12,5",
                 reps: "8",
                 done: true,
+                ...(id === "singleArmDumbbellRow" ? { side: "right" } : {}),
               },
             ],
           },

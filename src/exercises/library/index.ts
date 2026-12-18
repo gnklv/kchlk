@@ -21,6 +21,10 @@ import dumbbellBenchPress from "./dumbbellBenchPress/manifest";
 import inclineBarbellBenchPress from "./inclineBarbellBenchPress/manifest";
 import inclineDumbbellBenchPress from "./inclineDumbbellBenchPress/manifest";
 
+import chestSupportedDumbbellRow from "./chestSupportedDumbbellRow/manifest";
+import singleArmDumbbellRow from "./singleArmDumbbellRow/manifest";
+import bentOverBarbellRow from "./bentOverBarbellRow/manifest";
+
 type Registration = {
   manifest: Manifest;
   load: () => Promise<{ default: ReturnType<typeof defineMovement> }>;
@@ -103,6 +107,18 @@ export const library = {
   inclineDumbbellBenchPress: {
     manifest: inclineDumbbellBenchPress,
     load: () => import("./inclineDumbbellBenchPress/motion"),
+  },
+  chestSupportedDumbbellRow: {
+    manifest: chestSupportedDumbbellRow,
+    load: () => import("./chestSupportedDumbbellRow/motion"),
+  },
+  singleArmDumbbellRow: {
+    manifest: singleArmDumbbellRow,
+    load: () => import("./singleArmDumbbellRow/motion"),
+  },
+  bentOverBarbellRow: {
+    manifest: bentOverBarbellRow,
+    load: () => import("./bentOverBarbellRow/motion"),
   },
 } as const satisfies Record<string, Registration>;
 

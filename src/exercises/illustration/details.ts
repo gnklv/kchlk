@@ -46,11 +46,18 @@ export function bodyDetails(
       );
       continue;
     }
-    if (front < 0 && "cablePull" in figure) {
+    if (front < 0 && ("cablePull" in figure || "freeRow" in figure)) {
       // Shoulder blades move medially and down with the shoulder girdle.
-      const t = figure.cablePull.progress;
+      const pull = "cablePull" in figure ? figure.cablePull : figure.freeRow;
+      const t =
+        "kind" in pull && pull.kind === "single" && sign === -1
+          ? 0
+          : pull.progress;
       const x = 20 - 7 * t,
-        y = figure.cablePull.station === "low" ? 106 - 2 * t : 111 - 8 * t;
+        y =
+          !("station" in pull) || pull.station === "low"
+            ? 106 - 2 * t
+            : 111 - 8 * t;
       add(
         figure.woman ? "top" : "torso",
         `M${pt(x + 11, y, -22)} Q${pt(x - 4, y - 2, -27)} ${pt(x, y - 19, -30)} Q${pt(x + 1, y - 23, -29)} ${pt(x + 5, y - 26, -28)}`,

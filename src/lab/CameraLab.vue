@@ -446,6 +446,29 @@ function reset() {
           </p>
         </div>
       </template>
+      <div v-else-if="'freeRow' in figure">
+        <strong>{{
+          t("Широчайшие и середина спины", "Lats and mid-back")
+        }}</strong>
+        <p>
+          {{
+            figure.freeRow.kind === "single"
+              ? t(
+                  "На модели работает правая рука. Левая ладонь и колено остаются на скамье.",
+                  "The right arm rows while the left palm and knee stay on the bench.",
+                )
+              : figure.freeRow.kind === "supported"
+                ? t(
+                    "Грудь остаётся на скамье. Оба локтя идут назад вдоль корпуса.",
+                    "The chest stays on the pad as both elbows move back alongside the torso.",
+                  )
+                : t(
+                    "Наклон корпуса сохраняется, гриф движется к животу.",
+                    "The torso holds its angle while the bar moves toward the abdomen.",
+                  )
+          }}
+        </p>
+      </div>
       <template
         v-else-if="'cablePull' in figure && figure.cablePull.station === 'low'"
         ><div>

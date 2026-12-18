@@ -46,6 +46,8 @@ const landmarks: Record<string, string> = {
   "Опора колена": "Knee pivot",
   Рукоять: "Handle",
   Стопа: "Foot",
+  Ладонь: "Palm",
+  Грудь: "Chest",
   Валик: "Shin roller",
   Сиденье: "Seat",
   Спинка: "Backrest",

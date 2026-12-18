@@ -1,4 +1,6 @@
 import type { dumbbell } from "../equipment/dumbbell";
+import { proneBench } from "./proneBench";
+import { rowBench, supportPalm } from "./rowBench";
 import { handleRing } from "./handle";
 import { straightBar, cableStation } from "./cableStation";
 import {
@@ -87,6 +89,38 @@ export function buildSolids<T extends ModelPose>(
   hidePlates = false,
 ): Solid[] {
   const { woman } = f;
+  if ("freeRow" in f) {
+    const row = f.freeRow;
+    const floor = { floorY: row.floorY };
+    const parts = [
+      ...torso(row.center, row.pitch, woman, "deadlift"),
+      ...limbs(row.right, woman, 1, false, "grip", undefined, floor),
+    ];
+    if (row.kind === "single") {
+      const support = limbs(row.left, woman, -1, false, "grip", undefined, {
+        shoeAngle: row.left.shoeAngle,
+      });
+      return [
+        ...rowBench(),
+        ...parts,
+        ...support.filter((p) => p.group !== "hand-1"),
+        ...supportPalm(row.left.grip),
+        ...handWeight(row.right),
+      ];
+    }
+    parts.push(...limbs(row.left, woman, -1, false, "grip", undefined, floor));
+    if (row.kind === "supported")
+      return [
+        ...proneBench(),
+        ...parts,
+        ...handWeight(row.left),
+        ...handWeight(row.right),
+      ];
+    return [
+      ...parts,
+      ...barbell(row.bar, row.left.plate, row.right.plate, hidePlates ? 0 : 33),
+    ];
+  }
   if ("thrust" in f) {
     const { left, right, bar, center, pitch } = f.thrust;
     const motion = hipExtensionShape(f.thrust);

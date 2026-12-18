@@ -1,13 +1,13 @@
 # Exercise register
 
-Planning inventory, December 2026. The running app has nineteen demonstrations. The other 27 rows are candidate scopes for research. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
+Planning inventory, December 2026. The running app has twenty-two demonstrations. The other 24 rows are candidate scopes for research. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
 
 [Architecture and migration](exercise-library.md) · [Variant brief](exercise-brief.md) · [Evidence policy](methodology.md)
 
 ## Reading the register
 
-- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. The first nineteen load labels describe current logging. Later rows propose semantics to validate.
-- **Bar** means total including the bar. **Each** means per dumbbell. **Stack** means the displayed setting on an identified machine. **Plates** means plates added to an identified machine, excluding its sled. **BW** means reps without an external load field. **Assist** records positive assistance separately. **Time** means elapsed seconds. **Side** requires left and right results. Side tracking and new measurement modes are pending.
+- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. The first twenty-two load labels describe current logging. Later rows propose semantics to validate.
+- **Bar** means total including the bar. **Each** means per dumbbell. **Stack** means the displayed setting on an identified machine. **Plates** means plates added to an identified machine, excluding its sled. **BW** means reps without an external load field. **Assist** records positive assistance separately. **Time** means elapsed seconds. **Side** requires left and right results. The single-arm row records one working side per set.
 - Equipment lists are planning notes. The production manifest must distinguish all required items, optional items and alternative setups. A supported machine configuration is one item with a specific equipment identity.
 - No candidate is approved for automatic programs. Each source is a starting point for the stated question. It does not settle the entire technique, camera, muscle map or suitability for a particular user. Stay in research until the exact setup has been checked.
 
@@ -34,16 +34,16 @@ Planning inventory, December 2026. The running app has nineteen demonstrations. 
 | 17 | `dumbbellBenchPress` · [/dumbbell-bench](http://127.0.0.1:5173/dumbbell-bench) | Dumbbell bench press | Each | [Technique and evidence](../src/exercises/library/dumbbellBenchPress/review.md) |
 | 18 | `inclineBarbellBenchPress` · [/incline-bench](http://127.0.0.1:5173/incline-bench) | Incline barbell bench press at 30° | Bar | [Technique and evidence](../src/exercises/library/inclineBarbellBenchPress/review.md) |
 | 19 | `inclineDumbbellBenchPress` · [/incline-dumbbell-bench](http://127.0.0.1:5173/incline-dumbbell-bench) | Incline dumbbell bench press at 30° | Each | [Technique and evidence](../src/exercises/library/inclineDumbbellBenchPress/review.md) |
+| 20 | `chestSupportedDumbbellRow` · [/chest-supported-row](http://127.0.0.1:5173/chest-supported-row) | Chest-supported dumbbell row | Each | [Technique and evidence](../src/exercises/library/chestSupportedDumbbellRow/review.md) |
+| 21 | `singleArmDumbbellRow` · [/single-arm-row](http://127.0.0.1:5173/single-arm-row) | Single-arm dumbbell row | Each, side | [Technique and evidence](../src/exercises/library/singleArmDumbbellRow/review.md) |
+| 22 | `bentOverBarbellRow` · [/barbell-row](http://127.0.0.1:5173/barbell-row) | Bent-over barbell row | Bar | [Technique and evidence](../src/exercises/library/bentOverBarbellRow/review.md) |
 
-All nineteen await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
+All twenty-two await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
 
-## Second expansion • 12 candidates
+## Second expansion • 9 candidates
 
 | # | Scope | Load | Capability to reuse or introduce |
 | --- | --- | --- | --- |
-| 20 | Chest-supported bilateral dumbbell row on incline bench | Each | Prone support |
-| 21 | One-arm dumbbell row with hand and knee on bench | Each, side | Asymmetric support |
-| 22 | Standing bent-over barbell row | Bar | Hinge support plus row |
 | 23 | Pronated pull-up on fixed bar | BW | Fixed hands and moving body |
 | 24 | Goblet squat holding one dumbbell | Each | Two hands on one implement |
 | 25 | Dumbbell reverse lunge | Each, side | Changing foot contact |

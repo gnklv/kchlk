@@ -8,6 +8,7 @@ type Shape = ReturnType<typeof getFigureProportions>;
 // The curl supplies only the moving arm. Complete the skeleton with the
 // same standing landmarks for both rendering and inspection.
 export function fullPose(frame: MovementPose, shape: Shape) {
+  if ("freeRow" in frame) return frame.freeRow;
   if ("sled" in frame) return frame.sled;
   if ("crunch" in frame) return frame.crunch;
   if ("legCurl" in frame) return frame.legCurl;

@@ -1,23 +1,11 @@
 import { cableDrive } from "../equipment/cable";
-import { armToGrip, createTorso, lengths, type Side } from "../domain/body";
+import { armToGrip, createTorso, type Side } from "../domain/body";
 import type { Point3 } from "../domain/geometry";
 import { defineMovement } from "../domain/defineMovement";
 import type { createRepetition } from "../domain/repetition";
 
 export type SeatedShape = { hipOffset: number; shoulderOffset: number };
 type Torso = ReturnType<typeof createTorso>;
-export function cableShoulder(
-  frame: Torso,
-  sign: Side,
-  shoulderOffset: number,
-  drop: number,
-  forward: number,
-) {
-  const span = Math.sqrt(
-    (shoulderOffset - 10) ** 2 + 11 ** 2 - drop ** 2 - forward ** 2,
-  );
-  return frame.point(sign * (10 + span), lengths.torso + 11 - drop, forward);
-}
 type Setup = {
   station: "high" | "low";
   progress: number;
