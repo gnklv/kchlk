@@ -32,17 +32,22 @@ const benchView = computed(() =>
 );
 const camera = computed(() => benchView.value?.camera ?? props.camera);
 const pressForeground = ["upper-arm1", "forearm1", "hand1", "near-dumbbell"];
+const cable = computed(() =>
+  "cablePull" in props.figure
+    ? props.figure.cablePull
+    : "pushdown" in props.figure
+      ? props.figure.pushdown
+      : undefined,
+);
 const equipmentOverHair = computed(
-  () =>
-    !!benchView.value ||
-    ("cablePull" in props.figure && camera.value.azimuthDeg < 90),
+  () => !!benchView.value || (!!cable.value && camera.value.azimuthDeg < 90),
 );
 // Keep the depth buffer alive across frames with the same framing.
 const bufferMode = computed(() =>
   "press" in props.figure
     ? "overhead"
-    : "cablePull" in props.figure
-      ? props.figure.cablePull.station === "low"
+    : cable.value
+      ? cable.value.station === "low"
         ? "row"
         : "cablePull"
       : "thrust" in props.figure ||
@@ -136,11 +141,7 @@ const trail = computed(() => {
     :role="description ? 'img' : undefined"
   >
     <g :transform="benchView ? `rotate(${benchView.roll})` : undefined">
-      <CableTower
-        v-if="'cablePull' in figure"
-        :camera
-        :pose="figure.cablePull"
-      />
+      <CableTower v-if="cable" :camera :pose="cable" />
       <ellipse
         v-for="(p, i) in shadows"
         :key="i"

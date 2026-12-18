@@ -92,7 +92,7 @@ export function limbs(
   squat: boolean,
   hand: "relaxed" | "grip" = squat || sign === 1 ? "grip" : "relaxed",
   dynamics?: BicepsDynamics | LowerBodyShape,
-  floor?: number | { seated: number; footplate?: boolean },
+  floor?: number | { floorY: number; footplate?: boolean },
 ): Solid[] {
   const { armRadius: r, thighRadius } = getFigureProportions(woman);
   const workingArm =
@@ -290,7 +290,7 @@ export function limbs(
       });
     }
   } else if (typeof floor !== "number")
-    result.push(...shoe(ankle, sign, squat, floor?.seated));
+    result.push(...shoe(ankle, sign, squat, floor?.floorY));
   else {
     const local = ([x, y, z]: Point3): Point3 => [x, -z, y];
     for (const part of shoe(

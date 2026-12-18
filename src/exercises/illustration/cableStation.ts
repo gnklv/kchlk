@@ -24,6 +24,41 @@ function axle(
   };
 }
 
+function cableSegment(attachment: Point3, pulley: Point3): Solid {
+  const dy = pulley[1] - attachment[1],
+    dz = pulley[2] - attachment[2],
+    length = Math.hypot(dy, dz);
+  return {
+    color: rubber,
+    group: "barbell",
+    rings: [attachment, pulley].map((c) => [
+      c,
+      [1.25, 0, 0],
+      [0, (1.25 * dz) / length, (-1.25 * dy) / length],
+    ]),
+  };
+}
+export function straightBar({
+  attachment,
+  pulley,
+  halfGrip,
+}: {
+  attachment: Point3;
+  pulley: Point3;
+  halfGrip: number;
+}): Solid[] {
+  const [, y, z] = attachment;
+  return [
+    axle(attachment, 136, 3.5, steel),
+    axle(attachment, 10, 6, rubber),
+    ...[-1, 1].flatMap((sign) => [
+      axle([sign * halfGrip, y, z], 25, 4, rubber),
+      axle([sign * 68, y, z], 4, 5, steel),
+    ]),
+    cableSegment(attachment, pulley),
+  ].map((part) => ({ ...part, group: "barbell" }));
+}
+
 export function cableStation({
   bar,
   floorY,
@@ -59,19 +94,8 @@ export function cableStation({
   ];
   if (station === "low") {
     const [, ay, az] = attachment;
-    const dy = pulley[1] - ay,
-      dz = pulley[2] - az,
-      length = Math.hypot(dy, dz);
     result.push(
-      {
-        color: rubber,
-        group: "barbell",
-        rings: [attachment, pulley].map((c) => [
-          c,
-          [1.25, 0, 0],
-          [0, (1.25 * dz) / length, (-1.25 * dy) / length],
-        ]),
-      },
+      cableSegment(attachment, pulley),
       axle([0, floorY + 8, right.ankle[2] + 10], 78, 6, steel),
       { ...axle(attachment, 39, 3.3, steel), group: "barbell" },
       {

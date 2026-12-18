@@ -18,7 +18,8 @@ it("uses glute roles and ranks matching gear without hiding alternatives", () =>
   const updated = prioritize(catalogIds, prefs);
   expect(updated[0]).toBe("latPulldown");
   expect(updated[1]).toBe("seatedCableRow");
-  expect(updated.slice(2, 4)).toEqual(ordered.slice(0, 2));
+  expect(updated[2]).toBe("straightBarCablePushdown");
+  expect(updated.slice(3, 5)).toEqual(ordered.slice(0, 2));
   expect(new Set(updated)).toEqual(new Set(catalogIds));
   expect(catalogIds[0]).toBe("barbellBenchPress");
 });

@@ -13,6 +13,7 @@ export function fullPose(frame: MovementPose, shape: Shape) {
   if ("thrust" in frame) return frame.thrust;
   if ("deadlift" in frame) return frame.deadlift;
   if ("cablePull" in frame) return frame.cablePull;
+  if ("pushdown" in frame) return frame.pushdown;
   if ("press" in frame) return frame.press;
   if ("raise" in frame) return frame.raise;
 

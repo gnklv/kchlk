@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import type { CablePose } from "../families/seatedCablePull";
+import type { CableDrive } from "../equipment/cable";
 import { createProjection, type Camera } from "../presentation/projection";
 const props = defineProps<{
   camera: Camera;
-  pose: CablePose;
+  pose: CableDrive;
 }>();
 // Draw the tower as a muted cutaway behind the moving figure. In the
 // end-on views the uprights would otherwise obscure the spine or face.

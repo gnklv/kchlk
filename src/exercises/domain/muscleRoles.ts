@@ -14,6 +14,7 @@ export const muscleNames = {
   rhomboids: "Ромбовидные мышцы",
   middleTrapezius: "Средняя часть трапециевидной",
   pectoralisMajor: "Большая грудная",
+  anconeus: "Локтевая мышца",
   tricepsBrachii: "Трицепс",
   anteriorDeltoid: "Передняя дельта",
   rotatorCuff: "Вращательная манжета плеча",

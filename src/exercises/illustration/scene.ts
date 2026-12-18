@@ -37,6 +37,14 @@ export function muscleLayers(
       ...layer,
       torque: 0.38 + 0.44 * f.thrust.progress,
     }));
+  if ("pushdown" in f)
+    return projectPressMuscles(
+      solids,
+      camera,
+      f.pushdown.progress,
+      { triceps: 0.36 + 0.45 * f.pushdown.progress },
+      deep,
+    );
   if ("press" in f)
     return projectPressMuscles(
       solids,
@@ -69,6 +77,11 @@ export function frameBounds(f: Subject, camera: Camera) {
     return f.closeUp ? "-148 -114 296 234" : "-225 -153 425 335";
   if ("press" in f)
     return f.closeUp ? "-158 -293 316 265" : "-175 -294 350 457";
+  if ("pushdown" in f) {
+    const side = Math.sin((camera.azimuthDeg * Math.PI) / 180);
+    if (f.closeUp) return [46 * side - 130, -153, 260, 234].join(" ");
+    return [78 * side - 174, -266, 348, 512].join(" ");
+  }
   if ("raise" in f) return lateralRaiseFrame(camera, f.closeUp);
   if ("cablePull" in f && f.cablePull.station === "low")
     return rowFrame(camera, f.closeUp);

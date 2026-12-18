@@ -386,8 +386,26 @@ function reset() {
           </button>
         </div>
       </template>
-      <template v-else-if="'press' in figure"
-        ><div>
+      <template v-else-if="'press' in figure || 'pushdown' in figure"
+        ><div v-if="'pushdown' in figure">
+          <strong>{{
+            deep
+              ? t("Медиальная головка трицепса", "Medial triceps head")
+              : t(
+                  "Длинная и латеральная головки трицепса",
+                  "Long and lateral triceps heads",
+                )
+          }}</strong>
+          <p>
+            {{
+              t(
+                "Сбоку проследите за локтями. Они остаются у корпуса, пока предплечья поворачиваются. Сзади лучше видны головки трицепса.",
+                "From the side, watch the elbows stay by the torso as the forearms rotate. Turn to the rear to inspect the triceps heads.",
+              )
+            }}
+          </p>
+        </div>
+        <div v-else>
           <strong>{{ t("Дельты и трицепс", "Deltoids and triceps") }}</strong>
           <p>
             {{

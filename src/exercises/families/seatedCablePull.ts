@@ -1,3 +1,4 @@
+import { cableDrive } from "../equipment/cable";
 import { armToGrip, createTorso, lengths, type Side } from "../domain/body";
 import type { Point3 } from "../domain/geometry";
 import { defineMovement } from "../domain/defineMovement";
@@ -58,9 +59,7 @@ export function seatedPull({
     y,
     z + (station === "low" ? 15 : 0),
   ];
-  const length = (point: Point3) =>
-    Math.hypot(pulley[1] - point[1], pulley[2] - point[2]);
-  const attachment = clip(bar);
+
   function solve(sign: Side) {
     const { shoulder, knee, ankle, tip, bend } = side(sign);
     const grip: Point3 = [sign * halfGrip, bar[1], bar[2]];
@@ -75,17 +74,13 @@ export function seatedPull({
     };
   }
   return {
-    station,
     progress,
     center: trunk.point(0, 0, 0),
     pitch,
     extension,
     bar,
     halfGrip,
-    floorY,
-    pulley,
-    attachment,
-    stackLift: length(attachment) - length(clip(start)),
+    ...cableDrive(station, floorY, pulley, clip(start), clip(bar)),
     left: solve(-1),
     right: solve(1),
   };

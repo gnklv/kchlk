@@ -22,6 +22,8 @@ export type Manifest = {
   group: Group;
   gear: Gear;
   supports: readonly (
+    | "highPulley"
+    | "straightBar"
     | "uprightBench"
     | "barPad"
     | "flatBench"

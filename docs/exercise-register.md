@@ -1,12 +1,12 @@
 # Exercise register
 
-Planning inventory, December 2026. The running app has ten demonstrations. The other 36 rows are candidate scopes for research. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
+Planning inventory, December 2026. The running app has eleven demonstrations. The other 35 rows are candidate scopes for research. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
 
 [Architecture and migration](exercise-library.md) · [Variant brief](exercise-brief.md) · [Evidence policy](methodology.md)
 
 ## Reading the register
 
-- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. The first ten load labels describe current logging. Later rows propose semantics to validate.
+- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. The first eleven load labels describe current logging. Later rows propose semantics to validate.
 - **Bar** means total including the bar. **Each** means per dumbbell. **Stack** means the displayed setting on an identified machine. **Plates** means plates added to an identified machine, excluding its sled. **BW** means reps without an external load field. **Assist** records positive assistance separately. **Time** means elapsed seconds. **Side** requires left and right results. Side tracking and new measurement modes are pending.
 - Equipment lists are planning notes. The production manifest must distinguish all required items, optional items and alternative setups. A supported machine configuration is one item with a specific equipment identity.
 - No candidate is approved for automatic programs. Each source is a starting point for the stated question. It does not settle the entire technique, camera, muscle map or suitability for a particular user. Stay in research until the exact setup has been checked.
@@ -25,14 +25,14 @@ Planning inventory, December 2026. The running app has ten demonstrations. The o
 | 08 | `seatedCableRow` · [/cable-row](http://127.0.0.1:5173/cable-row) | Seated low row with a close neutral handle and footplates | Stack | [Seated cable pull](../src/exercises/library/seatedCableRow/review.md) |
 | 09 | `barbellHipThrust` · [/hip-thrust](http://127.0.0.1:5173/hip-thrust) | Barbell hip thrust with back supported on a bench and a padded bar | Bar | [Bench pivot and hip extension](../src/exercises/library/barbellHipThrust/review.md) |
 | 10 | `seatedDumbbellShoulderPress` · [/shoulder-press](http://127.0.0.1:5173/shoulder-press) | Seated bilateral shoulder press with an upright backrest | Each | [Paired dumbbells and press layers](../src/exercises/library/seatedDumbbellShoulderPress/review.md) |
+| 11 | `straightBarCablePushdown` · [/triceps-pushdown](http://127.0.0.1:5173/triceps-pushdown) | Standing straight-bar pushdown on a high pulley | Stack | [Cable drive and triceps layers](../src/exercises/library/straightBarCablePushdown/review.md) |
 
-All ten await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
+All eleven await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
 
-## First expansion • 6 research briefs
+## First expansion • 5 research briefs
 
 | # | Candidate ID | Scope and equipment | Load | First engineering and research question |
 | --- | --- | --- | --- | --- |
-| 11 | `straightBarCablePushdown` | Standing pushdown, high pulley, straight handle | Stack | Pin the upper-arm convention and handle before comparing elbow extension variants. [Arm position study](https://pubmed.ncbi.nlm.nih.gov/35819335/) |
 | 12 | `seatedMachineLegExtension` | Seated bilateral knee extension, lever and shin roller | Stack | Check roller travel relative to the shin and the machine pivot. [Knee extension versus leg press](https://pubmed.ncbi.nlm.nih.gov/41630124/) |
 | 13 | `lyingMachineLegCurl` | Prone bilateral leg curl, roller machine | Stack | Check prone support and roller position. Separate seated and prone setups. [Training at different lengths](https://pubmed.ncbi.nlm.nih.gov/33009197/) |
 | 14 | `inclineSledLegPress` | Bilateral 45-degree plate-loaded sled press | Plates | Model rails and a moving footplate. Verify the exact sled separately. [Multi-joint comparison](https://pubmed.ncbi.nlm.nih.gov/41630124/) |

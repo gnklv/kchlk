@@ -1,5 +1,5 @@
 import { handleRing } from "./handle";
-import { cableStation } from "./cableStation";
+import { straightBar, cableStation } from "./cableStation";
 import {
   uprightBench,
   thrustSupport,
@@ -79,10 +79,10 @@ export function buildSolids<T extends ModelPose>(
       ...thrustBench(),
       ...trunk,
       ...limbs(left, woman, -1, true, "grip", motion, {
-        seated: thrustSupport.floorY,
+        floorY: thrustSupport.floorY,
       }),
       ...limbs(right, woman, 1, true, "grip", motion, {
-        seated: thrustSupport.floorY,
+        floorY: thrustSupport.floorY,
       }),
       ...barbell(bar, left.plate, right.plate, hidePlates ? 0 : 39),
       { ...cylinder(bar, 108, 11, "var(--rubber)"), group: "barbell" },
@@ -90,7 +90,7 @@ export function buildSolids<T extends ModelPose>(
   }
   if ("raise" in f || "press" in f) {
     const { left, right, center, pitch } = "press" in f ? f.press : f.raise;
-    const support = "press" in f ? { seated: uprightBench.floorY } : undefined;
+    const support = "press" in f ? { floorY: uprightBench.floorY } : undefined;
     return [
       ...(support ? shoulderPressBench() : []),
       ...torso(center, pitch, woman),
@@ -110,9 +110,18 @@ export function buildSolids<T extends ModelPose>(
       }),
     ];
   }
+  if ("pushdown" in f) {
+    const { left, right, center, pitch, floorY } = f.pushdown;
+    return [
+      ...torso(center, pitch, woman, "standing"),
+      ...limbs(left, woman, -1, false, "grip", undefined, { floorY }),
+      ...limbs(right, woman, 1, false, "grip", undefined, { floorY }),
+      ...straightBar(f.pushdown),
+    ];
+  }
   if ("cablePull" in f) {
     const { left, right, center, pitch, floorY, station } = f.cablePull;
-    const support = { seated: floorY, footplate: station === "low" };
+    const support = { floorY, footplate: station === "low" };
     return [
       ...cableStation(f.cablePull),
       ...torso(center, pitch, woman, "default", f.cablePull.extension),

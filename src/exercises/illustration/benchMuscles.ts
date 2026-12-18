@@ -61,7 +61,7 @@ export function projectPressMuscles(
   parts: readonly Solid[],
   camera: Camera,
   progress: number,
-  highlights: { pectoral?: number; triceps: number; deltoid: number },
+  highlights: { pectoral?: number; triceps: number; deltoid?: number },
   deep = false,
 ): MuscleLayer[] {
   const project = createProjection(camera);
@@ -70,7 +70,8 @@ export function projectPressMuscles(
   const chest = top ?? parts.find((p) => p.group === "torso");
   // Relative colour is illustrative, without a force or activation estimate.
   const phase = clamp(progress);
-  const overhead = highlights.pectoral === undefined;
+  const overhead =
+    highlights.pectoral === undefined && highlights.deltoid !== undefined;
   function add(
     key: string,
     group: string,
@@ -157,16 +158,17 @@ export function projectPressMuscles(
     const arm = parts.find((p) => p.group === group && p.rings.length >= 9);
     const forearm = parts.find((p) => p.group === "forearm" + side);
     if (!arm || !forearm) continue;
-    // The elbow bend defines the anterior side of the upper arm, even
-    // when the arm rotates relative to the rib cage.
+    // Upright movements use the forward direction even at full extension.
+    // The bench press follows the rotating elbow bend instead.
     const [, w, d] = arm.rings[3]!;
     const [a] = forearm.rings[0]!,
       [b] = forearm.rings.at(-1)!;
     const along = (v: Point3) =>
       v.reduce((sum, k, i) => sum + k * (b[i]! - a[i]!), 0) / Math.hypot(...v);
-    const anterior = overhead
-      ? Math.atan2(w[2] / Math.hypot(...w), d[2] / Math.hypot(...d))
-      : Math.atan2(along(w), along(d));
+    const anterior =
+      highlights.pectoral === undefined
+        ? Math.atan2(w[2] / Math.hypot(...w), d[2] / Math.hypot(...d))
+        : Math.atan2(along(w), along(d));
     const view = Math.atan2(
       project(w).depth / Math.hypot(...w),
       project(d).depth / Math.hypot(...d),
@@ -210,25 +212,27 @@ export function projectPressMuscles(
         [-0.56, 0, 0.56],
       );
     }
-    region(
-      "deltoid",
-      anterior,
-      overhead ? 1.35 : 1,
-      overhead ? 5.35 : 4,
-      overhead ? 0.75 : 0.98,
-      overhead ? 0.9 : 0.43,
-      highlights.deltoid,
-    );
-    if (overhead)
+    if (highlights.deltoid !== undefined) {
       region(
-        "middle-deltoid",
-        anterior + side * 1.27,
-        1.35,
-        5.5,
-        0.8,
-        0.93,
+        "deltoid",
+        anterior,
+        overhead ? 1.35 : 1,
+        overhead ? 5.35 : 4,
+        overhead ? 0.75 : 0.98,
+        overhead ? 0.9 : 0.43,
         highlights.deltoid,
       );
+      if (overhead)
+        region(
+          "middle-deltoid",
+          anterior + side * 1.27,
+          1.35,
+          5.5,
+          0.8,
+          0.93,
+          highlights.deltoid,
+        );
+    }
     const posterior = anterior + Math.PI;
     if (deep) {
       region(
