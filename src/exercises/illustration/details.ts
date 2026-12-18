@@ -20,6 +20,7 @@ export function bodyDetails(
     "splitSquat" in figure ||
     "goblet" in figure ||
     "pose" in figure ||
+    "dumbbellHinge" in figure ||
     "deadlift" in figure;
   const at = (x: number, y: number, z: number) => {
     const v = p(t.point(x, y, z));

@@ -11,6 +11,12 @@ import { validJournal } from "../training/log";
 // Frozen release fixtures. Do not derive these IDs or routes from today's registry.
 // When a variant retires, assert its historical resolver and legacy route here.
 const shipped = [
+  ["standingCableHipAbduction", "cable-hip-abduction", "cable"],
+  ["dumbbellRomanianDeadlift", "dumbbell-rdl", "dumbbell"],
+  ["seatedPlateLoadedCalfRaise", "seated-calf-raise", "machine"],
+  ["seatedMachineReverseFly", "reverse-fly", "machine"],
+  ["singleArmCableLateralRaise", "cable-lateral-raise", "cable"],
+  ["inclineDumbbellBicepsCurl", "incline-curl", "dumbbell"],
   ["flatDumbbellFly", "dumbbell-fly", "dumbbell"],
   ["seatedMachineChestFly", "machine-fly", "machine"],
   ["assistedNeutralPullUp", "assisted-pull-up", "machine"],
@@ -75,7 +81,9 @@ it.each(shipped)(
                         : "12,5",
                     reps: "8",
                     done: true,
-                    ...(id === "singleArmDumbbellRow" ||
+                    ...(id === "singleArmCableLateralRaise" ||
+                    id === "standingCableHipAbduction" ||
+                    id === "singleArmDumbbellRow" ||
                     id === "dumbbellReverseLunge" ||
                     id === "dumbbellBulgarianSplitSquat"
                       ? { side: "right" }

@@ -7,6 +7,7 @@ const contactCounts: Partial<Record<ExerciseId, number>> = {
   pronatedPullUp: 2,
   plateLoadedHackSquat: 8,
   barbellGluteBridge: 5,
+  inclineDumbbellBicepsCurl: 6,
   forearmPlank: 6,
   floorCrunch: 3,
   inclineSledLegPress: 6,

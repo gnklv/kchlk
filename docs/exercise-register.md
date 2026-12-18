@@ -1,12 +1,12 @@
 # Exercise register
 
-Planning inventory, December 2026. The running app has thirty-seven demonstrations. The other 9 rows are candidate scopes for research. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
+Planning inventory, December 2026. The running app has forty-three demonstrations. The other 3 rows are candidate scopes for research. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
 
 [Architecture and migration](exercise-library.md) · [Variant brief](exercise-brief.md) · [Evidence policy](methodology.md)
 
 ## Reading the register
 
-- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. The first thirty-seven load labels describe current logging. Later rows propose semantics to validate.
+- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. The first forty-three load labels describe current logging. Later rows propose semantics to validate.
 - **Bar** means total including the bar. **Each** means per dumbbell. **Stack** means the displayed setting on an identified machine. **Plates** means plates added to an identified machine, excluding its sled. **BW** means reps without an external load field. **Assist** records positive assistance separately. **Time** means elapsed seconds. **Side** requires left and right results. Record the working arm for single-arm rows and the planted front leg for reverse lunges.
 - Equipment lists are planning notes. The production manifest must distinguish all required items, optional items and alternative setups. A supported machine configuration is one item with a specific equipment identity.
 - No candidate is approved for automatic programs. Each source is a starting point for the stated question. It does not settle the entire technique, camera, muscle map or suitability for a particular user. Stay in research until the exact setup has been checked.
@@ -52,19 +52,19 @@ Planning inventory, December 2026. The running app has thirty-seven demonstratio
 | 35 | `straightArmCablePulldown` · [/straight-arm-pulldown](http://127.0.0.1:5173/straight-arm-pulldown) | Straight-arm cable pulldown | Stack | [Technique and evidence](../src/exercises/library/straightArmCablePulldown/review.md) |
 | 36 | `plateLoadedHackSquat` · [/hack-squat](http://127.0.0.1:5173/hack-squat) | Plate-loaded hack squat | Plates | [Technique and evidence](../src/exercises/library/plateLoadedHackSquat/review.md) |
 | 37 | `barbellGluteBridge` · [/glute-bridge](http://127.0.0.1:5173/glute-bridge) | Barbell glute bridge from floor | Bar | [Technique and evidence](../src/exercises/library/barbellGluteBridge/review.md) |
+| 38 | `standingCableHipAbduction` · [/cable-hip-abduction](http://127.0.0.1:5173/cable-hip-abduction) | Standing cable hip abduction with ankle cuff | Stack, side | [Technique and evidence](../src/exercises/library/standingCableHipAbduction/review.md) |
+| 39 | `dumbbellRomanianDeadlift` · [/dumbbell-rdl](http://127.0.0.1:5173/dumbbell-rdl) | Dumbbell Romanian deadlift | Each | [Technique and evidence](../src/exercises/library/dumbbellRomanianDeadlift/review.md) |
+| 40 | `seatedPlateLoadedCalfRaise` · [/seated-calf-raise](http://127.0.0.1:5173/seated-calf-raise) | Seated plate-loaded calf raise | Plates | [Technique and evidence](../src/exercises/library/seatedPlateLoadedCalfRaise/review.md) |
+| 41 | `seatedMachineReverseFly` · [/reverse-fly](http://127.0.0.1:5173/reverse-fly) | Seated machine reverse fly | Stack | [Technique and evidence](../src/exercises/library/seatedMachineReverseFly/review.md) |
+| 42 | `singleArmCableLateralRaise` · [/cable-lateral-raise](http://127.0.0.1:5173/cable-lateral-raise) | Single-arm cable lateral raise | Stack, side | [Technique and evidence](../src/exercises/library/singleArmCableLateralRaise/review.md) |
+| 43 | `inclineDumbbellBicepsCurl` · [/incline-curl](http://127.0.0.1:5173/incline-curl) | Incline bilateral dumbbell curl | Each | [Technique and evidence](../src/exercises/library/inclineDumbbellBicepsCurl/review.md) |
 
-All thirty-seven await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
+All forty-three await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
 
-## Third expansion • 9 candidates
+## Third expansion • 3 candidates
 
 | # | Scope | Load | Capability to reuse or introduce |
 | --- | --- | --- | --- |
-| 38 | Standing cable hip abduction with ankle cuff | Stack, side | Ankle attachment |
-| 39 | Dumbbell Romanian deadlift | Each | Hinge with free grips |
-| 40 | Seated plate-loaded calf raise | Plates | Knee pad and forefoot pivot |
-| 41 | Seated reverse machine fly | Stack | Reverse levers |
-| 42 | One-arm low cable lateral raise | Stack, side | Cross-body cable |
-| 43 | Incline bilateral dumbbell curl | Each | Bench and elbow flexion |
 | 44 | Standing overhead rope cable extension | Stack | Flexible split attachment |
 | 45 | Lying EZ-bar triceps extension on flat bench | Bar | Shared bent bar |
 | 46 | Forearm side plank on floor | Time, side | Lateral support and two timers |

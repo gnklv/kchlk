@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { catalogIds } from "./catalog";
+import { catalog, catalogIds } from "./catalog";
 import { prioritize } from "./personalization";
 import { emptyProfile } from "../profile/profile";
 it("prioritizes machine exercises while keeping them discoverable for older profiles", () => {
@@ -23,11 +23,12 @@ it("uses glute roles and ranks matching gear without hiding alternatives", () =>
   ]);
   prefs.gear = ["cable"];
   const updated = prioritize(catalogIds, prefs);
-  expect(updated[0]).toBe("latPulldown");
-  expect(updated[1]).toBe("seatedCableRow");
-  expect(updated[2]).toBe("straightBarCablePushdown");
-  expect(updated[3]).toBe("straightArmCablePulldown");
-  expect(updated.slice(4, 6)).toEqual(ordered.slice(0, 2));
+  expect(updated[0]).toBe("standingCableHipAbduction");
+  const cable = ordered.filter((id) => catalog[id].gear === "cable");
+  expect(updated.slice(0, cable.length)).toEqual(cable);
+  expect(updated.slice(cable.length, cable.length + 2)).toEqual(
+    ordered.slice(0, 2),
+  );
   expect(new Set(updated)).toEqual(new Set(catalogIds));
   expect(catalogIds[0]).toBe("barbellBenchPress");
 });

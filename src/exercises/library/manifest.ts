@@ -42,6 +42,11 @@ export type Manifest = {
   group: Group;
   gear: Gear;
   supports: readonly (
+    | "lowPulley"
+    | "ankleCuff"
+    | "singleHandle"
+    | "seatedCalfStation"
+    | "reverseFlyStation"
     | "chestFlyStation"
     | "assistedPullUpStation"
     | "hackSquatStation"
@@ -62,7 +67,7 @@ export type Manifest = {
     | "lowRowStation"
   )[];
   priorities: readonly (Group | "glutes")[];
-  sideBasis?: "arm" | "frontLeg";
+  sideBasis?: "arm" | "frontLeg" | "leg";
   load: LoadBasis;
   labels: {
     name: Translation;

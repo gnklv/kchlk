@@ -22,6 +22,11 @@ export function fullPose(frame: MovementPose, shape: Shape) {
   if ("straightArm" in frame) return frame.straightArm;
   if ("hack" in frame) return frame.hack;
   if ("bridge" in frame) return frame.bridge;
+  if ("lowCable" in frame) return frame.lowCable;
+  if ("dumbbellHinge" in frame) return frame.dumbbellHinge;
+  if ("inclineCurl" in frame) return frame.inclineCurl;
+  if ("seatedCalf" in frame) return frame.seatedCalf;
+  if ("reverseFly" in frame) return frame.reverseFly;
   if ("freeRow" in frame) return frame.freeRow;
   if ("sled" in frame) return frame.sled;
   if ("crunch" in frame) return frame.crunch;

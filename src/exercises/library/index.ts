@@ -44,6 +44,13 @@ import straightArmCablePulldown from "./straightArmCablePulldown/manifest";
 import plateLoadedHackSquat from "./plateLoadedHackSquat/manifest";
 import barbellGluteBridge from "./barbellGluteBridge/manifest";
 
+import standingCableHipAbduction from "./standingCableHipAbduction/manifest";
+import dumbbellRomanianDeadlift from "./dumbbellRomanianDeadlift/manifest";
+import seatedPlateLoadedCalfRaise from "./seatedPlateLoadedCalfRaise/manifest";
+import seatedMachineReverseFly from "./seatedMachineReverseFly/manifest";
+import singleArmCableLateralRaise from "./singleArmCableLateralRaise/manifest";
+import inclineDumbbellBicepsCurl from "./inclineDumbbellBicepsCurl/manifest";
+
 type Registration = {
   manifest: Manifest;
   load: () => Promise<{ default: ReturnType<typeof defineMovement> }>;
@@ -198,6 +205,30 @@ export const library = {
   barbellGluteBridge: {
     manifest: barbellGluteBridge,
     load: () => import("./barbellGluteBridge/motion"),
+  },
+  standingCableHipAbduction: {
+    manifest: standingCableHipAbduction,
+    load: () => import("./standingCableHipAbduction/motion"),
+  },
+  dumbbellRomanianDeadlift: {
+    manifest: dumbbellRomanianDeadlift,
+    load: () => import("./dumbbellRomanianDeadlift/motion"),
+  },
+  seatedPlateLoadedCalfRaise: {
+    manifest: seatedPlateLoadedCalfRaise,
+    load: () => import("./seatedPlateLoadedCalfRaise/motion"),
+  },
+  seatedMachineReverseFly: {
+    manifest: seatedMachineReverseFly,
+    load: () => import("./seatedMachineReverseFly/motion"),
+  },
+  singleArmCableLateralRaise: {
+    manifest: singleArmCableLateralRaise,
+    load: () => import("./singleArmCableLateralRaise/motion"),
+  },
+  inclineDumbbellBicepsCurl: {
+    manifest: inclineDumbbellBicepsCurl,
+    load: () => import("./inclineDumbbellBicepsCurl/motion"),
   },
 } as const satisfies Record<string, Registration>;
 

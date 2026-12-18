@@ -69,7 +69,7 @@ const selected = ref(2);
 watch(
   lab,
   () => {
-    deep.value = false;
+    deep.value = exerciseId.value === "seatedPlateLoadedCalfRaise";
     deepTriceps.value = false;
     reset();
   },
@@ -513,7 +513,7 @@ function reset() {
             }}
           </p>
         </div></template
-      ><template v-else-if="'deadlift' in figure">
+      ><template v-else-if="'deadlift' in figure || 'dumbbellHinge' in figure">
         <div>
           <strong>{{
             angles[selected]! >= 110
@@ -521,7 +521,7 @@ function reset() {
                   "Ягодицы · задняя поверхность бедра · спина",
                   "Glutes · hamstrings · back",
                 )
-              : figure.deadlift.kneeDrive
+              : "deadlift" in figure && figure.deadlift.kneeDrive
                 ? t("Квадрицепсы · ягодицы", "Quads · glutes")
                 : t("Ягодицы · задняя поверхность бедра", "Glutes · hamstrings")
           }}</strong>
@@ -561,21 +561,44 @@ function reset() {
         v-else-if="
           'hammer' in figure ||
           'barCurl' in figure ||
+          'inclineCurl' in figure ||
+          'seatedCalf' in figure ||
+          ('lowCable' in figure && figure.lowCable.kind === 'hip') ||
           'seatedCurl' in figure ||
           'legCurl' in figure ||
           'calfRaise' in figure
         "
       >
-        <div v-if="'barCurl' in figure">
+        <div v-if="'lowCable' in figure">
+          <strong>{{
+            deep
+              ? t("Малая ягодичная мышца", "Gluteus minimus")
+              : t("Средняя ягодичная мышца", "Gluteus medius")
+          }}</strong>
+          <p>
+            {{
+              t(
+                "Отводите правую ногу в сторону, удерживая таз ровно. Манжета закреплена над лодыжкой.",
+                "Move the right leg out to the side with the pelvis level. The cuff sits above the ankle.",
+              )
+            }}
+          </p>
+        </div>
+        <div v-else-if="'barCurl' in figure || 'inclineCurl' in figure">
           <strong>{{
             deep ? t("Плечевая мышца", "Brachialis") : t("Бицепс", "Biceps")
           }}</strong>
           <p>
             {{
-              t(
-                "Ладони направлены вверх. Оба локтя остаются у корпуса.",
-                "Palms face up. Keep both elbows by your sides.",
-              )
+              "inclineCurl" in figure
+                ? t(
+                    "Прижмите спину к скамье. Плечи остаются неподвижными, предплечья движутся по дуге.",
+                    "Keep your back against the bench and upper arms still as your forearms travel in an arc.",
+                  )
+                : t(
+                    "Ладони направлены вверх. Оба локтя остаются у корпуса.",
+                    "Palms face up. Keep both elbows by your sides.",
+                  )
             }}
           </p>
         </div>
@@ -648,6 +671,33 @@ function reset() {
           </button>
         </div>
       </template>
+      <div v-else-if="'reverseFly' in figure">
+        <strong>{{
+          t(
+            "Задняя дельта и средняя часть трапеции",
+            "Posterior deltoid and middle trapezius",
+          )
+        }}</strong>
+        <p>
+          {{
+            t(
+              "Разводите руки в стороны, сохраняя контакт груди с опорой.",
+              "Open the arms to the sides while keeping the chest against the pad.",
+            )
+          }}
+        </p>
+      </div>
+      <div v-else-if="'lowCable' in figure">
+        <strong>{{ t("Средняя дельта", "Middle deltoid") }}</strong>
+        <p>
+          {{
+            t(
+              "Поднимайте правую руку в сторону. Левой рукой держитесь за стойку.",
+              "Raise the right arm out to the side. Hold the upright with your left hand.",
+            )
+          }}
+        </p>
+      </div>
       <div v-else-if="'fly' in figure">
         <strong>{{ t("Большая грудная мышца", "Pectoralis major") }}</strong>
         <p>
@@ -797,11 +847,17 @@ function reset() {
       :sled="'sled' in figure || 'hack' in figure"
       :horizontal="
         'bridge' in figure ||
+        'inclineCurl' in figure ||
+        'reverseFly' in figure ||
         'fly' in figure ||
         'legCurl' in figure ||
         'crunch' in figure
       "
-      :leg-extension="'legExtension' in figure || 'seatedCurl' in figure"
+      :leg-extension="
+        'seatedCalf' in figure ||
+        'legExtension' in figure ||
+        'seatedCurl' in figure
+      "
       :raise
       :pulldown
       v-if="inspecting"

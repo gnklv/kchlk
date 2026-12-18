@@ -5,7 +5,9 @@ import { projectMuscle, type MuscleLayer } from "./muscleSurface";
 import { projectSquatMuscles } from "./squatMuscles";
 import type { Ring, Solid } from "./surface";
 
-type Pose = HingePose;
+type Pose = Pick<HingePose, "pitch" | "kneeDrive"> & {
+  right: Pick<HingePose["right"], "shoulder" | "hip" | "knee" | "ankle">;
+};
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
 // Independent teaching cues for the lift and its reverse. No EMG or force scale.

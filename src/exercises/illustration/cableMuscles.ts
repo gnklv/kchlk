@@ -100,31 +100,49 @@ export function projectPullMuscles(
       opacity,
       torque: 0.31 + 0.52 * shortening,
     });
-    if (row) {
-      const back = Math.max(0, -project(depth).depth / Math.hypot(...depth));
-      if (back > 0) {
-        const rings = top
-          ? [top[4]!, top[6]!, top[8]!, top[10]!, top[11]!]
-          : [base[6]!, base[8]!, base[10]!, base[11]!, base[12]!];
-        const muscle = projectMuscle(
-          rings,
-          0,
-          camera,
-          pose.progress,
-          (t, bulge) => ({
-            axis: sign * (Math.PI - 0.13 - (0.78 - 0.18 * pose.progress) * t),
-            halfWidth: 0.23 * bulge,
-          }),
-          { kind: "longitudinal", sign },
-        );
-        layers.push({
-          key: "middle-trapezius" + sign,
-          groups: top ? ["top"] : ["torso"],
-          muscle,
-          opacity: 0.85 * back,
-          torque: 0.32 + 0.48 * pose.progress,
-        });
-      }
+    if (row)
+      layers.push(
+        ...projectMiddleTrapezius(parts, camera, pose.progress, [sign]),
+      );
+  }
+  return layers;
+}
+export function projectMiddleTrapezius(
+  parts: readonly Solid[],
+  camera: Camera,
+  progress: number,
+  sides: readonly (-1 | 1)[] = [-1, 1],
+): MuscleLayer[] {
+  const base = parts.find((part) => part.group === "torso")?.rings;
+  if (!base) return [];
+  const top = parts.find((part) => part.group === "top")?.rings;
+  const depth = base[2]![2],
+    project = createProjection(camera);
+  const layers: MuscleLayer[] = [];
+  for (const sign of sides) {
+    const back = Math.max(0, -project(depth).depth / Math.hypot(...depth));
+    if (back > 0) {
+      const rings = top
+        ? [top[4]!, top[6]!, top[8]!, top[10]!, top[11]!]
+        : [base[6]!, base[8]!, base[10]!, base[11]!, base[12]!];
+      const muscle = projectMuscle(
+        rings,
+        0,
+        camera,
+        progress,
+        (t, bulge) => ({
+          axis: sign * (Math.PI - 0.13 - (0.78 - 0.18 * progress) * t),
+          halfWidth: 0.23 * bulge,
+        }),
+        { kind: "longitudinal", sign },
+      );
+      layers.push({
+        key: "middle-trapezius" + sign,
+        groups: top ? ["top"] : ["torso"],
+        muscle,
+        opacity: 0.85 * back,
+        torque: 0.32 + 0.48 * progress,
+      });
     }
   }
   return layers;

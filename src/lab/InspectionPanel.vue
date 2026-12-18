@@ -63,6 +63,7 @@ const landmarks: Record<string, string> = {
   Спинка: "Backrest",
   "Край скамьи": "Bench edge",
   Опора: "Support",
+  Манжета: "Ankle cuff",
   Хват: "Grip",
 };
 function inspectionName(name: string) {

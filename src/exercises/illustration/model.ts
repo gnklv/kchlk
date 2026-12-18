@@ -2,6 +2,10 @@ import { chestFlySolids } from "./chestFly";
 import { assistedPullUpSolids } from "./assistedPullUp";
 import { straightArmSolids } from "./straightArm";
 import { hackSquatSolids } from "./hackSquat";
+import { lowCableSolids } from "./lowCable";
+import { seatedCalfSolids } from "./seatedCalf";
+import { reverseFlySolids } from "./reverseFly";
+import { dumbbellHingeSolids, inclineCurlSolids } from "./freeWeights";
 import { plankSolids } from "./plank";
 import { splitBench } from "./splitBench";
 import { seatedCurlStation } from "./seatedCurlStation";
@@ -64,6 +68,11 @@ export function buildSolids<T extends ModelPose>(
   hidePlates = false,
 ): Solid[] {
   const { woman } = f;
+  if ("lowCable" in f) return lowCableSolids(f.lowCable, woman);
+  if ("dumbbellHinge" in f) return dumbbellHingeSolids(f.dumbbellHinge, woman);
+  if ("inclineCurl" in f) return inclineCurlSolids(f.inclineCurl, woman);
+  if ("seatedCalf" in f) return seatedCalfSolids(f.seatedCalf, woman);
+  if ("reverseFly" in f) return reverseFlySolids(f.reverseFly, woman);
   if ("fly" in f) return chestFlySolids(f.fly, woman);
   if ("assisted" in f) return assistedPullUpSolids(f.assisted, woman);
   if ("straightArm" in f) return straightArmSolids(f.straightArm, woman);

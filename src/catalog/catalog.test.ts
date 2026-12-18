@@ -47,6 +47,7 @@ it("combines favorites, group and equipment", () => {
   expect(search(filters, catalogIds)).toEqual([
     "dumbbellBicepsCurl",
     "standingDumbbellHammerCurl",
+    "inclineDumbbellBicepsCurl",
   ]);
   expect(search(filters, [])).toEqual([]);
 });

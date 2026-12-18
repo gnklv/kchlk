@@ -29,6 +29,8 @@ export const gear = {
 
 export const catalog = projectLibrary(({ group, gear }) => ({ group, gear }));
 export function sideLabel(id: ExerciseId) {
+  if (manifests[id].sideBasis === "leg")
+    return t("Рабочая нога", "Working leg");
   return manifests[id].sideBasis === "frontLeg"
     ? t("Передняя нога", "Front leg")
     : t("Рабочая рука", "Working arm");

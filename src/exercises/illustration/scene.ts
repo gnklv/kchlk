@@ -1,3 +1,4 @@
+import { projectHipAbductors } from "./hipAbductors";
 import { projectCurlMuscles } from "./biceps";
 import { uprightBench, thrustSupport } from "../equipment/dimensions";
 import { hairView, shortHair, sweptHair } from "../presentation/hair";
@@ -7,7 +8,11 @@ import { fullPose } from "../domain/skeleton";
 import { createTorso } from "../domain/body";
 import { benchFrame } from "../presentation/benchCamera";
 import { projectLateralRaiseMuscles } from "./lateralRaiseMuscles";
-import { projectCableMuscles, projectPullMuscles } from "./cableMuscles";
+import {
+  projectCableMuscles,
+  projectPullMuscles,
+  projectMiddleTrapezius,
+} from "./cableMuscles";
 import { projectDeadliftMuscles, projectPosterior } from "./deadliftMuscles";
 import { projectPressMuscles, projectBenchMuscles } from "./benchMuscles";
 import {
@@ -38,6 +43,30 @@ export function muscleLayers(
 ): MuscleLayer[] {
   if ("physique" in f || !f.muscle || "arm" in f) return [];
   const { solids, dynamics } = f;
+  if ("lowCable" in f)
+    return f.lowCable.kind === "arm"
+      ? projectLateralRaiseMuscles(solids, camera, f.lowCable, "right")
+      : projectHipAbductors(solids, camera, f.progress, deep);
+  if ("seatedCalf" in f)
+    return projectPosterior(solids, camera, deep, {
+      calf: 0.38 + 0.44 * f.progress,
+    });
+  if ("reverseFly" in f)
+    return [
+      ...projectMiddleTrapezius(solids, camera, f.progress),
+      ...projectLateralRaiseMuscles(solids, camera, f.reverseFly, "reverse"),
+    ];
+  if ("dumbbellHinge" in f)
+    return projectDeadliftMuscles(solids, camera, f.dumbbellHinge, deep);
+  if ("inclineCurl" in f)
+    return projectCurlMuscles(
+      solids,
+      camera,
+      deep,
+      f.progress,
+      false,
+      f.inclineCurl.relativeTorque,
+    );
   if ("fly" in f)
     return projectPressMuscles(solids, camera, f.progress, {
       pectoral:
@@ -138,11 +167,27 @@ export function muscleLayers(
 
 export function frameBounds(f: Subject, camera: Camera) {
   const lateral = Math.sin((camera.azimuthDeg * Math.PI) / 180);
-  if ("fly" in f) {
-    if (f.fly.kind === "flat") return benchFrame(camera, f.closeUp, 0, true);
+  if ("lowCable" in f) {
+    if (!f.closeUp) return "-232 -229 460 480";
+    const offset = Math.cos((camera.azimuthDeg * Math.PI) / 180) * 48;
+    return f.lowCable.kind === "hip"
+      ? [offset - 165, -58, 330, 304].join(" ")
+      : [offset - 166, -199, 332, 298].join(" ");
+  }
+  if ("inclineCurl" in f)
+    return f.closeUp ? "-144 -165 288 234" : "-175 -197 350 350";
+  if ("seatedCalf" in f)
+    return f.closeUp
+      ? [103 * lateral - 122, -35, 244, 218].join(" ")
+      : [72 * lateral - 183, -216, 366, 404].join(" ");
+  if ("fly" in f || "reverseFly" in f) {
+    if ("fly" in f && f.fly.kind === "flat")
+      return benchFrame(camera, f.closeUp, 0, true);
     return f.closeUp
       ? [52 * lateral - 202, -191, 404, 226].join(" ")
-      : [36 * lateral - 210, -238, 420, 430].join(" ");
+      : "reverseFly" in f
+        ? [36 * lateral - 210, -275, 420, 465].join(" ")
+        : [36 * lateral - 210, -238, 420, 430].join(" ");
   }
   if ("assisted" in f)
     return f.closeUp ? "-155 -308 310 340" : "-182 -316 364 545";
@@ -224,7 +269,8 @@ export function frameBounds(f: Subject, camera: Camera) {
   if ("cablePull" in f && f.cablePull.station === "low")
     return rowFrame(camera, f.closeUp);
   if ("cablePull" in f) return pulldownFrame(camera, f.closeUp);
-  if ("deadlift" in f) return deadliftFrame(camera, f.closeUp);
+  if ("deadlift" in f || "dumbbellHinge" in f)
+    return deadliftFrame(camera, f.closeUp);
   if ("bench" in f) return benchFrame(camera, f.closeUp, f.bench.pitch);
   if ("physique" in f) return "-103 -220 206 450";
   return "pose" in f
@@ -254,14 +300,16 @@ export function projectHead(
     trunk,
     "bridge" in f
       ? "bridge"
-      : "bench" in f ||
+      : "inclineCurl" in f ||
+          "bench" in f ||
           ("fly" in f && f.fly.kind === "flat") ||
           "hack" in f ||
           "plank" in f
         ? "supine"
         : "crunch" in f
           ? "crunch"
-          : "straightArm" in f ||
+          : "dumbbellHinge" in f ||
+              "straightArm" in f ||
               "freeRow" in f ||
               "sled" in f ||
               "legCurl" in f ||
@@ -287,6 +335,14 @@ export function projectHead(
 }
 
 export function projectShadows(f: Subject, camera: Camera) {
+  if ("lowCable" in f) {
+    const { kind, left, right, floorY } = f.lowCable;
+    const project = createProjection(camera);
+    return (kind === "hip" ? [left] : [left, right]).map(({ ankle }) =>
+      project([ankle[0], floorY, ankle[2] + 10]),
+    );
+  }
+  if ("inclineCurl" in f || "seatedCalf" in f || "reverseFly" in f) return [];
   if (
     "fly" in f ||
     "hack" in f ||
@@ -347,7 +403,7 @@ export function projectShadows(f: Subject, camera: Camera) {
     );
   const squat = "pose" in f || "goblet" in f;
   const foot =
-    "deadlift" in f
+    "deadlift" in f || "dumbbellHinge" in f
       ? 36
       : "physique" in f
         ? getFigureProportions(f.woman).hipOffset + 10

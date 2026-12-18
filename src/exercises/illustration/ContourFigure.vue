@@ -21,12 +21,15 @@ import {
   frameBounds,
   muscleLayers,
 } from "./scene";
-const props = defineProps<{
-  camera: Camera;
-  description?: string;
-  deep?: boolean;
-  figure: Figure | StandingFigure;
-}>();
+const props = withDefaults(
+  defineProps<{
+    camera: Camera;
+    description?: string;
+    deep?: boolean;
+    figure: Figure | StandingFigure;
+  }>(),
+  { deep: undefined },
+);
 const benchView = computed(() =>
   "bench" in props.figure ||
   ("fly" in props.figure && props.figure.fly.kind === "flat")
@@ -65,9 +68,10 @@ const bufferSizes = {
 } as const;
 const bufferMode = computed(() => {
   const f = props.figure;
+  if ("lowCable" in f || "seatedCalf" in f || "inclineCurl" in f) return "row";
   if ("straightArm" in f) return "straightArm";
   if ("bridge" in f || "hack" in f) return "row";
-  if ("fly" in f) return "large";
+  if ("fly" in f || "reverseFly" in f) return "large";
   if ("assisted" in f || "pullUp" in f) return "pullUp";
   if ("lunge" in f || "splitSquat" in f) return "lunge";
   if ("press" in f || "standingPress" in f) return "overhead";
@@ -119,7 +123,12 @@ const skinLayers = [
 
 const trunk = computed(() => figureTrunk(props.figure));
 const surfaceLayers = computed(() =>
-  muscleLayers(props.figure, camera.value, !!props.deep, image.value.masks),
+  muscleLayers(
+    props.figure,
+    camera.value,
+    props.deep ?? "seatedCalf" in props.figure,
+    image.value.masks,
+  ),
 );
 const fold = computed(() =>
   props.figure.woman ? fabricFolds(solids.value, camera.value) : undefined,
@@ -355,6 +364,7 @@ const trail = computed(() => {
               !('crunch' in figure) &&
               !('sled' in figure) &&
               !('freeRow' in figure) &&
+              !('dumbbellHinge' in figure) &&
               !('deadlift' in figure) &&
               !('bridge' in figure) &&
               !('hack' in figure) &&

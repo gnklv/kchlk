@@ -29,10 +29,12 @@ export function projectCurlMuscles(
   deep: boolean,
   progress: number,
   neutral: boolean,
+  relativeTorque?: number,
 ) {
   const layers: MuscleLayer[] = [];
   const angle = neutral ? 8 + 116 * progress : 20 + 124 * progress;
-  const torque = 0.32 + 0.46 * Math.sin((angle * Math.PI) / 180);
+  const torque =
+    0.32 + 0.46 * (relativeTorque ?? Math.sin((angle * Math.PI) / 180));
   for (const sign of [-1, 1] as const) {
     const upper = "upper-arm" + sign,
       lower = "forearm" + sign;
