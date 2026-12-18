@@ -59,12 +59,18 @@ const bufferSizes = {
 const bufferMode = computed(() => {
   const f = props.figure;
   if ("pullUp" in f) return "pullUp";
-  if ("lunge" in f) return "lunge";
+  if ("lunge" in f || "splitSquat" in f) return "lunge";
   if ("press" in f) return "overhead";
   if (cable.value) return cable.value.station === "low" ? "row" : "cablePull";
   if (("bench" in f && f.bench.pitch) || "sled" in f) return "large";
   if ("freeRow" in f || "crunch" in f || "legCurl" in f) return "row";
-  if ("legExtension" in f || "thrust" in f || "bench" in f || "raise" in f)
+  if (
+    "seatedCurl" in f ||
+    "legExtension" in f ||
+    "thrust" in f ||
+    "bench" in f ||
+    "raise" in f
+  )
     return "wide";
   return "standard";
 });

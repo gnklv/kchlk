@@ -1,4 +1,4 @@
-import type { getDumbbellBicepsCurlArm } from "./dumbbellBicepsCurl";
+import type { Point3 } from "./geometry";
 
 export type BicepsDynamics = {
   lengthRatio: number;
@@ -8,7 +8,7 @@ export type BicepsDynamics = {
 };
 
 export function getBicepsDynamics(
-  arm: ReturnType<typeof getDumbbellBicepsCurlArm>,
+  arm: { elbow: Point3; grip: Point3; progress: number },
   returning: boolean,
 ): BicepsDynamics {
   const { elbow, grip, progress } = arm;

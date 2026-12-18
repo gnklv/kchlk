@@ -1,3 +1,6 @@
+import { splitBench } from "./splitBench";
+import { seatedCurlStation } from "./seatedCurlStation";
+import { getBicepsDynamics } from "../domain/bicepsDynamics";
 import type { dumbbell } from "../equipment/dumbbell";
 import { pullUpBar } from "./pullUpBar";
 import { proneBench } from "./proneBench";
@@ -103,14 +106,37 @@ export function buildSolids<T extends ModelPose>(
       }),
     ];
   }
-  if ("goblet" in f || "lunge" in f) {
-    const pose = "goblet" in f ? f.goblet : f.lunge;
+  if ("hammer" in f) {
+    const { center, left, right, progress } = f.hammer;
+    const shape = getBicepsDynamics({ ...right, progress }, false);
+    return [
+      ...torso(center, 0, woman, "standing"),
+      ...limbs(left, woman, -1, false, "grip", shape),
+      ...limbs(right, woman, 1, false, "grip", shape),
+      ...handWeight(left),
+      ...handWeight(right),
+    ];
+  }
+  if ("seatedCurl" in f) {
+    const { center, pitch, left, right, angle } = f.seatedCurl;
+    const shape = hipExtensionShape(f.seatedCurl);
+    return [
+      ...seatedCurlStation(f.seatedCurl),
+      ...torso(center, pitch, woman),
+      ...limbs(left, woman, -1, true, "grip", shape, { shoeAngle: angle }),
+      ...limbs(right, woman, 1, true, "grip", shape, { shoeAngle: angle }),
+    ];
+  }
+  if ("goblet" in f || "lunge" in f || "splitSquat" in f) {
+    const pose =
+      "goblet" in f ? f.goblet : "splitSquat" in f ? f.splitSquat : f.lunge;
     const { center, pitch, left, right } = pose;
     const trunk = torso(center, pitch, woman);
     const shape = hipExtensionShape(pose);
     const pelvis = trunk.find((p) => p.group === "waist");
     if (pelvis) pelvis.rings = gluteSections(pelvis.rings, shape);
     return [
+      ...("splitSquat" in f ? splitBench() : []),
       ...trunk,
       ...limbs(
         left,
@@ -119,7 +145,7 @@ export function buildSolids<T extends ModelPose>(
         true,
         "grip",
         hipExtensionShape({ right: left }),
-        "lunge" in f ? { shoeAngle: f.lunge.left.shoeAngle } : undefined,
+        "shoeAngle" in left ? { shoeAngle: left.shoeAngle } : undefined,
       ),
       ...limbs(
         right,
@@ -128,11 +154,11 @@ export function buildSolids<T extends ModelPose>(
         true,
         "grip",
         shape,
-        "lunge" in f ? { shoeAngle: f.lunge.right.shoeAngle } : undefined,
+        "shoeAngle" in right ? { shoeAngle: right.shoeAngle } : undefined,
       ),
-      ...("goblet" in f
-        ? handWeight(f.goblet.weight)
-        : [...handWeight(f.lunge.left), ...handWeight(f.lunge.right)]),
+      ...("weight" in pose
+        ? handWeight(pose.weight)
+        : [...handWeight(pose.left), ...handWeight(pose.right)]),
     ];
   }
   if ("freeRow" in f) {

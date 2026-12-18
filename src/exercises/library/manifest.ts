@@ -40,6 +40,7 @@ export type Manifest = {
     | "sledStation"
     | "curlStation"
     | "calfStation"
+    | "seatedCurlStation"
     | "legExtensionStation"
     | "highPulley"
     | "straightBar"

@@ -29,6 +29,10 @@ import pronatedPullUp from "./pronatedPullUp/manifest";
 import dumbbellGobletSquat from "./dumbbellGobletSquat/manifest";
 import dumbbellReverseLunge from "./dumbbellReverseLunge/manifest";
 
+import dumbbellBulgarianSplitSquat from "./dumbbellBulgarianSplitSquat/manifest";
+import seatedMachineLegCurl from "./seatedMachineLegCurl/manifest";
+import standingDumbbellHammerCurl from "./standingDumbbellHammerCurl/manifest";
+
 type Registration = {
   manifest: Manifest;
   load: () => Promise<{ default: ReturnType<typeof defineMovement> }>;
@@ -135,6 +139,18 @@ export const library = {
   dumbbellReverseLunge: {
     manifest: dumbbellReverseLunge,
     load: () => import("./dumbbellReverseLunge/motion"),
+  },
+  dumbbellBulgarianSplitSquat: {
+    manifest: dumbbellBulgarianSplitSquat,
+    load: () => import("./dumbbellBulgarianSplitSquat/motion"),
+  },
+  seatedMachineLegCurl: {
+    manifest: seatedMachineLegCurl,
+    load: () => import("./seatedMachineLegCurl/motion"),
+  },
+  standingDumbbellHammerCurl: {
+    manifest: standingDumbbellHammerCurl,
+    load: () => import("./standingDumbbellHammerCurl/motion"),
   },
 } as const satisfies Record<string, Registration>;
 

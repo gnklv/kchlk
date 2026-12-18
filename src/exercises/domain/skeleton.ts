@@ -11,6 +11,9 @@ export function fullPose(frame: MovementPose, shape: Shape) {
   if ("goblet" in frame) return frame.goblet;
   if ("lunge" in frame) return frame.lunge;
   if ("pullUp" in frame) return frame.pullUp;
+  if ("hammer" in frame) return frame.hammer;
+  if ("splitSquat" in frame) return frame.splitSquat;
+  if ("seatedCurl" in frame) return frame.seatedCurl;
   if ("freeRow" in frame) return frame.freeRow;
   if ("sled" in frame) return frame.sled;
   if ("crunch" in frame) return frame.crunch;

@@ -17,6 +17,7 @@ export function bodyDetails(
   const p = createProjection(camera);
   const lowerBody =
     "lunge" in figure ||
+    "splitSquat" in figure ||
     "goblet" in figure ||
     "pose" in figure ||
     "deadlift" in figure;

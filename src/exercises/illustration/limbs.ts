@@ -149,7 +149,9 @@ export function limbs(
   result.push({
     color: skin,
     group: "upper-arm" + sign,
-    ...(workingArm ? { biceps: { belly, swell } } : {}),
+    ...(workingArm || (dynamics && "lengthRatio" in dynamics)
+      ? { biceps: { belly, swell } }
+      : {}),
     rings: [
       upper([-0.21, 3, 3]),
       upper([-0.13, 0.81 * r, 0.81 * r]),

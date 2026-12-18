@@ -553,8 +553,35 @@ function reset() {
           </button>
         </div>
       </template>
-      <template v-else-if="'legCurl' in figure || 'calfRaise' in figure">
-        <div v-if="'legCurl' in figure">
+      <template
+        v-else-if="
+          'hammer' in figure ||
+          'seatedCurl' in figure ||
+          'legCurl' in figure ||
+          'calfRaise' in figure
+        "
+      >
+        <div v-if="'hammer' in figure">
+          <strong>{{
+            deep
+              ? t("Плечевая мышца", "Brachialis")
+              : t("Бицепс и плечелучевая мышца", "Biceps and brachioradialis")
+          }}</strong>
+          <p>
+            {{
+              deep
+                ? t(
+                    "Плечевая мышца лежит под бицепсом и сгибает локоть.",
+                    "The brachialis beneath the biceps flexes the elbow.",
+                  )
+                : t(
+                    "Ладони обращены друг к другу. Плечелучевая мышца проходит по предплечью со стороны большого пальца.",
+                    "Palms face each other. The brachioradialis runs along the thumb side of the forearm.",
+                  )
+            }}
+          </p>
+        </div>
+        <div v-else-if="'legCurl' in figure || 'seatedCurl' in figure">
           <strong>{{ t("Задняя поверхность бедра", "Hamstrings") }}</strong>
           <p>
             {{
@@ -628,6 +655,7 @@ function reset() {
       <template
         v-else-if="
           'goblet' in figure ||
+          'splitSquat' in figure ||
           'lunge' in figure ||
           'sled' in figure ||
           'pose' in figure ||
@@ -704,10 +732,10 @@ function reset() {
     <MuscleRoles v-if="single && !inspecting" :roles="exercise.roles" :bench />
     <InspectionPanel
       :pull-up="'pullUp' in figure"
-      :lunge="'lunge' in figure"
+      :lunge="'lunge' in figure || 'splitSquat' in figure"
       :sled="'sled' in figure"
       :horizontal="'legCurl' in figure || 'crunch' in figure"
-      :leg-extension="'legExtension' in figure"
+      :leg-extension="'legExtension' in figure || 'seatedCurl' in figure"
       :raise
       :pulldown
       v-if="inspecting"

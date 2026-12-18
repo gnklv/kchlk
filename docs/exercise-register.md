@@ -1,12 +1,12 @@
 # Exercise register
 
-Planning inventory, December 2026. The running app has twenty-five demonstrations. The other 21 rows are candidate scopes for research. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
+Planning inventory, December 2026. The running app has twenty-eight demonstrations. The other 18 rows are candidate scopes for research. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
 
 [Architecture and migration](exercise-library.md) · [Variant brief](exercise-brief.md) · [Evidence policy](methodology.md)
 
 ## Reading the register
 
-- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. The first twenty-five load labels describe current logging. Later rows propose semantics to validate.
+- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. The first twenty-eight load labels describe current logging. Later rows propose semantics to validate.
 - **Bar** means total including the bar. **Each** means per dumbbell. **Stack** means the displayed setting on an identified machine. **Plates** means plates added to an identified machine, excluding its sled. **BW** means reps without an external load field. **Assist** records positive assistance separately. **Time** means elapsed seconds. **Side** requires left and right results. Record the working arm for single-arm rows and the planted front leg for reverse lunges.
 - Equipment lists are planning notes. The production manifest must distinguish all required items, optional items and alternative setups. A supported machine configuration is one item with a specific equipment identity.
 - No candidate is approved for automatic programs. Each source is a starting point for the stated question. It does not settle the entire technique, camera, muscle map or suitability for a particular user. Stay in research until the exact setup has been checked.
@@ -40,16 +40,16 @@ Planning inventory, December 2026. The running app has twenty-five demonstration
 | 23 | `pronatedPullUp` · [/pull-up](http://127.0.0.1:5173/pull-up) | Strict pronated pull-up | BW | [Technique and evidence](../src/exercises/library/pronatedPullUp/review.md) |
 | 24 | `dumbbellGobletSquat` · [/goblet-squat](http://127.0.0.1:5173/goblet-squat) | Single dumbbell goblet squat | Each | [Technique and evidence](../src/exercises/library/dumbbellGobletSquat/review.md) |
 | 25 | `dumbbellReverseLunge` · [/reverse-lunge](http://127.0.0.1:5173/reverse-lunge) | Dumbbell reverse lunge | Each, side | [Technique and evidence](../src/exercises/library/dumbbellReverseLunge/review.md) |
+| 26 | `dumbbellBulgarianSplitSquat` · [/bulgarian-split-squat](http://127.0.0.1:5173/bulgarian-split-squat) | Dumbbell Bulgarian split squat | Each, side | [Technique and evidence](../src/exercises/library/dumbbellBulgarianSplitSquat/review.md) |
+| 27 | `seatedMachineLegCurl` · [/seated-leg-curl](http://127.0.0.1:5173/seated-leg-curl) | Seated machine leg curl | Stack | [Technique and evidence](../src/exercises/library/seatedMachineLegCurl/review.md) |
+| 28 | `standingDumbbellHammerCurl` · [/hammer-curl](http://127.0.0.1:5173/hammer-curl) | Standing dumbbell hammer curl | Each | [Technique and evidence](../src/exercises/library/standingDumbbellHammerCurl/review.md) |
 
-All twenty-five await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
+All twenty-eight await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
 
-## Second expansion • 6 candidates
+## Second expansion • 3 candidates
 
 | # | Scope | Load | Capability to reuse or introduce |
 | --- | --- | --- | --- |
-| 26 | Dumbbell rear-foot-elevated split squat | Each, side | Rear support |
-| 27 | Seated bilateral machine leg curl | Stack | Seated lever |
-| 28 | Standing bilateral hammer curl | Each | Neutral grips |
 | 29 | Standing straight-bar biceps curl | Bar | Shared grip constraint |
 | 30 | Standing dumbbell overhead press | Each | Standing overhead reach |
 | 31 | Forearm plank on floor | Time | Static support, optional setup motion |

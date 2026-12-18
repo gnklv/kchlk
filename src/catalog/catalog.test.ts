@@ -44,6 +44,9 @@ it("combines favorites, group and equipment", () => {
     gear: "dumbbell",
     group: "arms",
   } as const;
-  expect(search(filters, catalogIds)).toEqual(["dumbbellBicepsCurl"]);
+  expect(search(filters, catalogIds)).toEqual([
+    "dumbbellBicepsCurl",
+    "standingDumbbellHammerCurl",
+  ]);
   expect(search(filters, [])).toEqual([]);
 });

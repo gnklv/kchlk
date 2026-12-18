@@ -1,3 +1,4 @@
+import { projectHammerMuscles } from "./biceps";
 import { uprightBench, thrustSupport } from "../equipment/dimensions";
 import { hairView, shortHair, sweptHair } from "../presentation/hair";
 import { projectAbdominals } from "./abdominalMuscles";
@@ -38,14 +39,21 @@ export function muscleLayers(
   if ("physique" in f || !f.muscle || "arm" in f) return [];
   const { solids, dynamics } = f;
   if ("pullUp" in f) return projectPullMuscles(f.pullUp, camera, solids);
-  if ("goblet" in f || "lunge" in f) {
-    const progress = "lunge" in f ? f.lunge.progress : f.goblet.progress;
+  if ("hammer" in f)
+    return projectHammerMuscles(solids, camera, deep, f.hammer.progress);
+  if ("goblet" in f || "lunge" in f || "splitSquat" in f) {
+    const progress =
+      "lunge" in f
+        ? f.lunge.progress
+        : "splitSquat" in f
+          ? f.splitSquat.progress
+          : f.goblet.progress;
     return projectSquatMuscles(solids, camera, deep).map((layer) => ({
       ...layer,
       torque: 0.34 + 0.46 * progress,
       opacity:
         layer.opacity *
-        ("lunge" in f && layer.groups.includes("shorts-1") ? 0.4 : 1),
+        (!("goblet" in f) && layer.groups.includes("shorts-1") ? 0.4 : 1),
     }));
   }
   if ("freeRow" in f) return projectPullMuscles(f.freeRow, camera, solids);
@@ -58,9 +66,10 @@ export function muscleLayers(
       ...projectQuadriceps(solids, camera, deep, undefined, 1),
       ...projectGlutes(solids, camera),
     ].map((layer) => ({ ...layer, torque: 0.78 - 0.4 * f.sled.progress }));
-  if ("legCurl" in f)
+  if ("legCurl" in f || "seatedCurl" in f)
     return projectPosterior(solids, camera, deep, {
-      hamstrings: 0.38 + 0.44 * f.legCurl.progress,
+      hamstrings:
+        0.38 + 0.44 * ("legCurl" in f ? f.legCurl : f.seatedCurl).progress,
     });
   if ("calfRaise" in f)
     return projectPosterior(solids, camera, deep, {
@@ -115,7 +124,9 @@ export function frameBounds(f: Subject, camera: Camera) {
   if ("pullUp" in f)
     return f.closeUp ? "-156 -320 312 342" : "-182 -324 364 605";
   if ("goblet" in f) return squatFrame(camera, f.closeUp);
-  if ("lunge" in f) {
+  if ("hammer" in f)
+    return f.closeUp ? "-119 -161 238 243" : "-174 -222 348 460";
+  if ("lunge" in f || "splitSquat" in f) {
     const side = Math.sin((camera.azimuthDeg * Math.PI) / 180);
     return f.closeUp
       ? [-55 * side - 167, -56, 334, 309].join(" ")
@@ -157,7 +168,7 @@ export function frameBounds(f: Subject, camera: Camera) {
     const width = 300 + 160 * side;
     return [-width / 2, -172, width, 355].join(" ");
   }
-  if ("legExtension" in f) {
+  if ("legExtension" in f || "seatedCurl" in f) {
     const side = Math.sin((camera.azimuthDeg * Math.PI) / 180);
     if (f.closeUp) return [82 * side - 152, -118, 304, 268].join(" ");
     return [71 * side - 185, -215, 370, 410].join(" ");
@@ -221,7 +232,13 @@ export function projectHead(
 }
 
 export function projectShadows(f: Subject, camera: Camera) {
-  if ("pullUp" in f) return [];
+  if ("pullUp" in f || "seatedCurl" in f) return [];
+  if ("splitSquat" in f) {
+    const { right, floorY } = f.splitSquat;
+    return [
+      createProjection(camera)([right.ankle[0], floorY, right.ankle[2] + 10]),
+    ];
+  }
   if ("lunge" in f) {
     const { left, right, floorY } = f.lunge;
     const p = createProjection(camera);
