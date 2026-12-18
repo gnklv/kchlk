@@ -60,10 +60,17 @@ const bufferMode = computed(() => {
   const f = props.figure;
   if ("pullUp" in f) return "pullUp";
   if ("lunge" in f || "splitSquat" in f) return "lunge";
-  if ("press" in f) return "overhead";
+  if ("press" in f || "standingPress" in f) return "overhead";
   if (cable.value) return cable.value.station === "low" ? "row" : "cablePull";
   if (("bench" in f && f.bench.pitch) || "sled" in f) return "large";
-  if ("freeRow" in f || "crunch" in f || "legCurl" in f) return "row";
+  if (
+    "plank" in f ||
+    "barCurl" in f ||
+    "freeRow" in f ||
+    "crunch" in f ||
+    "legCurl" in f
+  )
+    return "row";
   if (
     "seatedCurl" in f ||
     "legExtension" in f ||
@@ -215,7 +222,7 @@ const trail = computed(() => {
           />
         </clipPath>
         <mask
-          v-if="'press' in figure"
+          v-if="'press' in figure || 'standingPress' in figure"
           :id="id + '-press-hair'"
           maskUnits="userSpaceOnUse"
           x="-184"
@@ -267,7 +274,9 @@ const trail = computed(() => {
       </g>
       <g :clip-path="`url(#${id}-skin)`">
         <g
-          v-for="surface in 'press' in figure ? ['torso', 'face'] : ['torso']"
+          v-for="surface in 'press' in figure || 'standingPress' in figure
+            ? ['torso', 'face']
+            : ['torso']"
           :key="surface"
           v-show="!('pose' in figure) && image.masks.has(surface)"
           :opacity="0.33 * head.detail.side ** 2"
@@ -320,7 +329,11 @@ const trail = computed(() => {
         :clip-path="`url(#${id}-surface-${layer.key})`"
       />
       <g
-        :mask="'press' in figure ? `url(#${id}-press-hair)` : undefined"
+        :mask="
+          'press' in figure || 'standingPress' in figure
+            ? `url(#${id}-press-hair)`
+            : undefined
+        "
         :clip-path="equipmentOverHair ? `url(#${id}-hair-visible)` : undefined"
       >
         <g fill="var(--hair)">

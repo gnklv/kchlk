@@ -5,6 +5,7 @@ import { getInspectionPose } from "./inspection";
 const contactCounts: Partial<Record<ExerciseId, number>> = {
   chestSupportedDumbbellRow: 5,
   pronatedPullUp: 2,
+  forearmPlank: 6,
   floorCrunch: 3,
   inclineSledLegPress: 6,
   lyingMachineLegCurl: 7,

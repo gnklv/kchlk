@@ -11,6 +11,9 @@ import { validJournal } from "../training/log";
 // Frozen release fixtures. Do not derive these IDs or routes from today's registry.
 // When a variant retires, assert its historical resolver and legacy route here.
 const shipped = [
+  ["standingBarbellBicepsCurl", "barbell-curl", "bar"],
+  ["standingDumbbellShoulderPress", "standing-shoulder-press", "dumbbell"],
+  ["forearmPlank", "plank", "bodyweight"],
   ["dumbbellBulgarianSplitSquat", "bulgarian-split-squat", "dumbbell"],
   ["seatedMachineLegCurl", "seated-leg-curl", "machine"],
   ["standingDumbbellHammerCurl", "hammer-curl", "dumbbell"],
@@ -57,17 +60,21 @@ it.each(shipped)(
           {
             id,
             sets: [
-              {
-                weight:
-                  gear === "bodyweight" || gear === "pullUpBar" ? "" : "12,5",
-                reps: "8",
-                done: true,
-                ...(id === "singleArmDumbbellRow" ||
-                id === "dumbbellReverseLunge" ||
-                id === "dumbbellBulgarianSplitSquat"
-                  ? { side: "right" }
-                  : {}),
-              },
+              id === "forearmPlank"
+                ? { seconds: "30", done: true }
+                : {
+                    weight:
+                      gear === "bodyweight" || gear === "pullUpBar"
+                        ? ""
+                        : "12,5",
+                    reps: "8",
+                    done: true,
+                    ...(id === "singleArmDumbbellRow" ||
+                    id === "dumbbellReverseLunge" ||
+                    id === "dumbbellBulgarianSplitSquat"
+                      ? { side: "right" }
+                      : {}),
+                  },
             ],
           },
         ],
@@ -78,11 +85,15 @@ it.each(shipped)(
               {
                 id,
                 sets: [
-                  {
-                    weight:
-                      gear === "bodyweight" || gear === "pullUpBar" ? 0 : 12.5,
-                    reps: 8,
-                  },
+                  id === "forearmPlank"
+                    ? { seconds: 30 }
+                    : {
+                        weight:
+                          gear === "bodyweight" || gear === "pullUpBar"
+                            ? 0
+                            : 12.5,
+                        reps: 8,
+                      },
                 ],
               },
             ],

@@ -1,6 +1,6 @@
 # KCHLK exercise animation engine
 
-Twenty-eight exercises share the same 3D kinematics and flat SVG illustrations. The main screen and camera lab use a single movement registry.
+Thirty-one exercises share the same 3D kinematics and flat SVG illustrations. The main screen and camera lab use a single movement registry.
 
 ## Core design
 
@@ -40,6 +40,8 @@ The engine distinguishes three quantities.
 | Model range of motion | Range of a specific pose parameter | Forearm rotation between its two extreme orientations |
 
 In the demonstration, the curl takes 1.6 seconds with cosine easing and the return takes 2.4 seconds with cubic easing. At 20% and 70% of the cycle, the hand passes through the same point in opposite directions. It reaches the end of the curl at 40%. These timings are illustrative. We sample the path at evenly spaced progress values regardless of tempo.
+
+A hold uses `holdTimeline` with zero playback duration and constant progress. The player skips clock startup, trajectory sampling and repetition controls. The inspector compares two samples for stillness. The user records hold duration independently.
 
 The outward and return phases each define a duration and an easing function. The UI stores the Russian phase labels. Scrubbing to 100% displays the final frame. The player wraps to zero when playback resumes. Scrubbing and autoplay use the same calculation.
 
@@ -118,6 +120,9 @@ The table uses gym coordinates. Screen horizontal points right and vertical poin
 | Bulgarian split squat | 100° | 90° for the rear support and 0° for dumbbell clearance |
 | Seated machine leg curl | 75° | 90° for alignment with the knee pivot |
 | Standing hammer curl | 70° | 90° for wrist alignment and 0° for symmetry |
+| Standing barbell curl | 55° | 90° for the bar path and 0° for grip width |
+| Standing shoulder press | 15° | 90° for overhead alignment |
+| Forearm plank | 80° | 90° for trunk alignment and 0° for forearm spacing |
 | Seated cable row | 125° | 90° for handle clearance and 180° for scapular motion |
 | Lat pulldown | 165° | 90° for the cable and weight stack |
 | Dumbbell lateral raise | 20° | 0° to compare elbow heights |
@@ -153,7 +158,7 @@ Frame data form the first boundary. A common graphics API and a second full rend
 
 **When to revisit this choice.** Test one view, two views and rapid scrubbing in a production build on a physical phone. At 60 Hz the entire frame has a budget of about 16.7 ms. Check dropped frames and touch latency. Profile calculations, DOM updates and painting. If rendering takes most of the time, compare SVG and Canvas 2D using the same pose sequence, image size and pixel density. Visually compare the extreme and intermediate frames. We have no such measurements yet.
 
-## Validation across twenty-eight exercises
+## Validation across thirty-one exercises
 
 | Exercise | Motion input | What to verify | Views |
 | --- | --- | --- | --- |
@@ -182,6 +187,9 @@ Frame data form the first boundary. A common graphics API and a second full rend
 | `DumbbellBulgarianSplitSquat` | Rear foot elevated | Fixed right foot and left instep on pad | Side, front |
 | `SeatedMachineLegCurl` | Knee flexion with hips flexed | Fixed pivots, posterior roller and thigh restraint | Side, oblique |
 | `StandingDumbbellHammerCurl` | Bilateral elbow flexion | Fixed elbows and rotating neutral grips | Front, side |
+| `StandingBarbellBicepsCurl` | Shared straight bar | Fixed elbows and grip width | Front, side |
+| `StandingDumbbellShoulderPress` | Standing overhead reach | Planted feet, synchronized weights | Front, side |
+| `ForearmPlank` | Static hold | Fixed elbows, palms and toes | Side, head end |
 | `SeatedCableRow` | Close neutral handle with a low pulley | Fixed pelvis, footplate contact, elbows behind the trunk at the finish, stack follows cable travel | Side, rear oblique |
 | `LatPulldown` | Handle path relative to the pulley | Cable stays attached to the handle, grip stays fixed, supports remain visible | Side, rear |
 | `DumbbellLateralRaise` | Shoulder and elbow motion on both sides | Both dumbbells follow the hands, left and right sides stay coordinated | Front, rear |

@@ -33,6 +33,10 @@ import dumbbellBulgarianSplitSquat from "./dumbbellBulgarianSplitSquat/manifest"
 import seatedMachineLegCurl from "./seatedMachineLegCurl/manifest";
 import standingDumbbellHammerCurl from "./standingDumbbellHammerCurl/manifest";
 
+import standingBarbellBicepsCurl from "./standingBarbellBicepsCurl/manifest";
+import standingDumbbellShoulderPress from "./standingDumbbellShoulderPress/manifest";
+import forearmPlank from "./forearmPlank/manifest";
+
 type Registration = {
   manifest: Manifest;
   load: () => Promise<{ default: ReturnType<typeof defineMovement> }>;
@@ -151,6 +155,18 @@ export const library = {
   standingDumbbellHammerCurl: {
     manifest: standingDumbbellHammerCurl,
     load: () => import("./standingDumbbellHammerCurl/motion"),
+  },
+  standingBarbellBicepsCurl: {
+    manifest: standingBarbellBicepsCurl,
+    load: () => import("./standingBarbellBicepsCurl/motion"),
+  },
+  standingDumbbellShoulderPress: {
+    manifest: standingDumbbellShoulderPress,
+    load: () => import("./standingDumbbellShoulderPress/motion"),
+  },
+  forearmPlank: {
+    manifest: forearmPlank,
+    load: () => import("./forearmPlank/motion"),
   },
 } as const satisfies Record<string, Registration>;
 

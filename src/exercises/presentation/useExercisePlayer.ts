@@ -1,9 +1,9 @@
 import { computed, onScopeDispose, ref } from "vue";
-import type { createRepetition } from "../domain/repetition";
+import type { Timeline } from "../domain/repetition";
 import { advanceCycle } from "./playerClock";
 
 export function useExercisePlayer(
-  repetition: () => ReturnType<typeof createRepetition>,
+  repetition: () => Timeline,
   initialCycle = repetition().turnaround * 0.64,
 ) {
   const cycle = ref(initialCycle);
@@ -41,6 +41,7 @@ export function useExercisePlayer(
     playing.value = false;
   }
   function toggle() {
+    if (repetition().kind === "hold") return;
     if (playing.value) return pause();
     playing.value = true;
     document.addEventListener("visibilitychange", syncVisibility);

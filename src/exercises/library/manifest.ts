@@ -4,7 +4,12 @@ export type Group = "chest" | "legs" | "back" | "shoulders" | "arms" | "core";
 export type Gear =
   "bar" | "dumbbell" | "cable" | "machine" | "bodyweight" | "pullUpBar";
 export type LoadBasis =
-  "totalBarbell" | "perDumbbell" | "stack" | "plates" | "bodyweight";
+  | "totalBarbell"
+  | "perDumbbell"
+  | "stack"
+  | "plates"
+  | "bodyweight"
+  | "duration";
 export type Translation = readonly [ru: string, en: string];
 export type ViewPreset = { azimuthDeg: number; label: Translation };
 export type CameraProfile =

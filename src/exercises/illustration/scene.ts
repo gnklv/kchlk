@@ -1,7 +1,7 @@
-import { projectHammerMuscles } from "./biceps";
+import { projectCurlMuscles } from "./biceps";
 import { uprightBench, thrustSupport } from "../equipment/dimensions";
 import { hairView, shortHair, sweptHair } from "../presentation/hair";
-import { projectAbdominals } from "./abdominalMuscles";
+import { projectAbdominals, projectPlankMuscles } from "./abdominalMuscles";
 import { headFrame } from "./torso";
 import { fullPose } from "../domain/skeleton";
 import { createTorso } from "../domain/body";
@@ -39,8 +39,9 @@ export function muscleLayers(
   if ("physique" in f || !f.muscle || "arm" in f) return [];
   const { solids, dynamics } = f;
   if ("pullUp" in f) return projectPullMuscles(f.pullUp, camera, solids);
-  if ("hammer" in f)
-    return projectHammerMuscles(solids, camera, deep, f.hammer.progress);
+  if ("plank" in f) return projectPlankMuscles(solids, camera);
+  if ("hammer" in f || "barCurl" in f)
+    return projectCurlMuscles(solids, camera, deep, f.progress, "hammer" in f);
   if ("goblet" in f || "lunge" in f || "splitSquat" in f) {
     const progress =
       "lunge" in f
@@ -93,14 +94,14 @@ export function muscleLayers(
       { triceps: 0.36 + 0.45 * f.pushdown.progress },
       deep,
     );
-  if ("press" in f)
+  if ("press" in f || "standingPress" in f)
     return projectPressMuscles(
       solids,
       camera,
-      f.press.progress,
+      f.progress,
       {
-        deltoid: 0.75 - 0.32 * f.press.progress,
-        triceps: 0.4 + 0.4 * Math.sin(Math.PI * f.press.progress),
+        deltoid: 0.75 - 0.32 * f.progress,
+        triceps: 0.4 + 0.4 * Math.sin(Math.PI * f.progress),
       },
       deep,
     );
@@ -124,6 +125,18 @@ export function frameBounds(f: Subject, camera: Camera) {
   if ("pullUp" in f)
     return f.closeUp ? "-156 -320 312 342" : "-182 -324 364 605";
   if ("goblet" in f) return squatFrame(camera, f.closeUp);
+  if ("barCurl" in f)
+    return f.closeUp ? "-188 -173 376 221" : "-188 -222 376 460";
+  if ("standingPress" in f)
+    return f.closeUp ? "-158 -293 316 265" : "-175 -294 350 535";
+  if ("plank" in f) {
+    const side = Math.sin((camera.azimuthDeg * Math.PI) / 180);
+    const width = 310 + 212 * side,
+      height = 364 - 85 * side;
+    return f.closeUp
+      ? "-127 -97 254 194"
+      : [-width / 2, -height / 2, width, height].join(" ");
+  }
   if ("hammer" in f)
     return f.closeUp ? "-119 -161 238 243" : "-174 -222 348 460";
   if ("lunge" in f || "splitSquat" in f) {
@@ -203,7 +216,7 @@ export function projectHead(
 ) {
   const local = headFrame(
     trunk,
-    "bench" in f
+    "bench" in f || "plank" in f
       ? "supine"
       : "crunch" in f
         ? "crunch"
@@ -232,7 +245,7 @@ export function projectHead(
 }
 
 export function projectShadows(f: Subject, camera: Camera) {
-  if ("pullUp" in f || "seatedCurl" in f) return [];
+  if ("pullUp" in f || "plank" in f || "seatedCurl" in f) return [];
   if ("splitSquat" in f) {
     const { right, floorY } = f.splitSquat;
     return [

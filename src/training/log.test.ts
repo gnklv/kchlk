@@ -2,11 +2,31 @@ import { expect, it } from "vitest";
 import {
   emptyJournal,
   addExercise,
-  newSet,
   parseSet,
   finish,
   validJournal,
 } from "./log";
+it("persists holds as seconds and rejects ambiguous measurements", () => {
+  const journal = emptyJournal();
+  addExercise(journal, "forearmPlank");
+  const set = journal.draft[0]!.sets[0]!;
+  expect(set).toEqual({ seconds: "", done: false });
+  for (const seconds of ["", "0", "-5", "1.5", "1e2", "999999999999999999999"])
+    expect(parseSet("forearmPlank", { seconds, done: true })).toBeNull();
+  Object.assign(set, { seconds: "45", done: true });
+  expect(validJournal(journal)).toBe(true);
+  expect(finish(journal, 10)).toBe(true);
+  const entry = journal.sessions[0]!.entries[0]!;
+  expect(entry.sets).toEqual([{ seconds: 45 }]);
+  expect(validJournal(JSON.parse(JSON.stringify(journal)))).toBe(true);
+  entry.id = "archivedHold";
+  expect(validJournal(journal)).toBe(true);
+  entry.id = "barbellSquat";
+  expect(validJournal(journal)).toBe(false);
+  entry.id = "forearmPlank";
+  entry.sets = [{ weight: 0, reps: 45 }];
+  expect(validJournal(journal)).toBe(false);
+});
 it("keeps draft edits, prevents duplicate exercises and records checked sets only", () => {
   const journal = emptyJournal();
   addExercise(journal, "latPulldown");
@@ -17,7 +37,7 @@ it("keeps draft edits, prevents duplicate exercises and records checked sets onl
   expect(journal.draft).toHaveLength(2);
   expect(finish(journal, 100)).toBe(false);
   entry.sets[0].done = true;
-  entry.sets.push({ ...newSet(), weight: "55", reps: "8" });
+  entry.sets.push({ done: false, weight: "55", reps: "8" });
   expect(validJournal(JSON.parse(JSON.stringify(journal)))).toBe(true);
   expect(finish(journal, 105)).toBe(true);
   expect(journal.draft).toEqual([]);

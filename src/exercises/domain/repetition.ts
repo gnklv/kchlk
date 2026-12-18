@@ -1,3 +1,13 @@
+// A hold has a single pose and never starts the animation clock.
+export const holdTimeline = {
+  kind: "hold" as const,
+  durationMs: 0,
+  turnaround: 0,
+  sample: () => ({ progress: 0, returning: false }),
+};
+export type Timeline =
+  typeof holdTimeline | ReturnType<typeof createRepetition>;
+
 type Phase = {
   durationMs: number;
   ease: (t: number) => number;
@@ -18,5 +28,5 @@ export function createRepetition(outward: Phase, returning: Phase) {
       returning: true,
     };
   }
-  return { durationMs, turnaround, sample };
+  return { kind: "repetition" as const, durationMs, turnaround, sample };
 }

@@ -130,7 +130,7 @@ export function useJournal(
     );
   }
   function append(id: ExerciseId) {
-    edit((entries) => entries.find((e) => e.id === id)!.sets.push(newSet()));
+    edit((entries) => entries.find((e) => e.id === id)!.sets.push(newSet(id)));
   }
   function remove(id: ExerciseId, index: number) {
     edit((entries) => {

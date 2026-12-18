@@ -37,10 +37,12 @@ export function bodyDetails(
           ? Math.min(1, Math.max(0, front * 3))
           : 1
         : Math.max(0, front * 2 - 1);
-    if (front < 0 && ("raise" in figure || "press" in figure)) {
+    if (
+      front < 0 &&
+      ("raise" in figure || "press" in figure || "standingPress" in figure)
+    ) {
       // The inferior angle swings out as the arm rises.
-      const lift =
-        "press" in figure ? figure.press.progress : figure.raise.progress;
+      const lift = figure.progress;
       const x = 16 + 11 * lift,
         y = 84 + 9 * lift;
       add(

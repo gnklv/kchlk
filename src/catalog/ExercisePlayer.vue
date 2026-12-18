@@ -28,6 +28,7 @@ const woman = defineModel<boolean>("woman", { required: true });
 const {
   cycle,
   playing,
+  holding,
   speed,
   toggle,
   pause,
@@ -82,7 +83,7 @@ onBeforeUnmount(() => {
         >
           <UiIcon :name="closeUp ? 'remove' : 'expand'" />
         </button>
-        <div class="row controls">
+        <div v-if="!holding" class="row controls">
           <button
             class="round acid"
             :aria-label="
@@ -122,7 +123,7 @@ onBeforeUnmount(() => {
       <div class="row tabs">
         <button
           v-for="(name, i) in [
-            t('Движение', 'Movement'),
+            holding ? t('Положение', 'Position') : t('Движение', 'Movement'),
             t('Мышцы', 'Muscles'),
             t('История', 'History'),
           ]"
@@ -136,14 +137,21 @@ onBeforeUnmount(() => {
       </div>
       <div v-if="tab === 0" class="stack">
         <div class="row">
-          <b>{{ phase }}</b><small
+          <b>{{ phase }}</b><small v-if="!holding"
             >{{ Math.round(cycle * 100) }}% {{ t("повтора", "of rep") }}</small
           >
         </div>
+        <small v-if="holding">{{
+          t(
+            "Локти под плечами. Удерживайте корпус на одной линии с ногами и дышите ровно.",
+            "Keep elbows under shoulders and your torso in line with your legs. Breathe steadily.",
+          )
+        }}</small>
         <div class="wrap">
           <button class="pill" :aria-pressed="muscle" @click="muscle = !muscle">
             {{ t("Мышцы", "Muscles") }}</button><button
             class="pill"
+            v-if="!holding"
             :aria-pressed="trail"
             @click="trail = !trail"
           >

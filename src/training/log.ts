@@ -2,14 +2,12 @@ import { manifests, isExerciseId, type ExerciseId } from "../exercises/library";
 
 export const sides = ["left", "right"] as const;
 export type SetSide = (typeof sides)[number];
-export type DraftSet = {
-  side?: SetSide;
-  weight: string;
-  reps: string;
-  done: boolean;
-};
+type Measurement<T> =
+  | { side?: SetSide; weight: T; reps: T; seconds?: never }
+  | { seconds: T; weight?: never; reps?: never; side?: never };
+export type DraftSet = Measurement<string> & { done: boolean };
 export type Entry = { id: ExerciseId; sets: DraftSet[] };
-export type Result = { side?: SetSide; weight: number; reps: number };
+export type Result = Measurement<number>;
 export type Session = {
   id?: string;
   finishedAt: number;
@@ -25,12 +23,16 @@ export type Journal = {
 export function emptyJournal(): Journal {
   return { favorites: [], layout: "tiles", draft: [], sessions: [] };
 }
-export function newSet(): DraftSet {
+export function timed(id: string) {
+  return isExerciseId(id) && manifests[id].load === "duration";
+}
+export function newSet(id: ExerciseId): DraftSet {
+  if (timed(id)) return { seconds: "", done: false };
   return { weight: "", reps: "", done: false };
 }
 export function addExercise(journal: Journal, id: ExerciseId) {
   if (!journal.draft.some((entry) => entry.id === id))
-    journal.draft.unshift({ id, sets: [newSet()] });
+    journal.draft.unshift({ id, sets: [newSet(id)] });
 }
 export function repsOnly(id: string) {
   return isExerciseId(id) && manifests[id].load === "bodyweight";
@@ -45,6 +47,19 @@ function validSide(id: string, side: SetSide | undefined) {
   );
 }
 export function parseSet(id: ExerciseId, set: DraftSet): Result | null {
+  if (timed(id)) {
+    if (
+      typeof set.seconds !== "string" ||
+      !/^\d+$/.test(set.seconds) ||
+      set.weight !== undefined ||
+      set.reps !== undefined ||
+      set.side !== undefined
+    )
+      return null;
+    const seconds = Number(set.seconds);
+    return Number.isSafeInteger(seconds) && seconds > 0 ? { seconds } : null;
+  }
+  if (set.seconds !== undefined) return null;
   // Keep the stored numeric field as zero added load for reps-only work.
   const bodyweight = repsOnly(id);
   const weight = Number(set.weight.replace(",", ".")),
@@ -97,9 +112,14 @@ export function validJournal(value: unknown): value is Journal {
           (s) =>
             s &&
             validSide(e.id, s.side) &&
-            typeof s.weight === "string" &&
-            (!repsOnly(e.id) || s.weight === "") &&
-            typeof s.reps === "string" &&
+            (timed(e.id)
+              ? typeof s.seconds === "string" &&
+                s.weight === undefined &&
+                s.reps === undefined
+              : s.seconds === undefined &&
+                typeof s.weight === "string" &&
+                (!repsOnly(e.id) || s.weight === "") &&
+                typeof s.reps === "string") &&
             typeof s.done === "boolean" &&
             (!s.done || !!parseSet(e.id, s)),
         ),
@@ -121,11 +141,19 @@ export function validJournal(value: unknown): value is Journal {
               (s) =>
                 s &&
                 validSide(e.id, s.side) &&
-                Number.isFinite(s.weight) &&
-                s.weight >= 0 &&
-                (!repsOnly(e.id) || s.weight === 0) &&
-                Number.isSafeInteger(s.reps) &&
-                s.reps > 0,
+                (s.seconds !== undefined
+                  ? (!isExerciseId(e.id) || timed(e.id)) &&
+                    Number.isSafeInteger(s.seconds) &&
+                    s.seconds > 0 &&
+                    s.weight === undefined &&
+                    s.reps === undefined &&
+                    s.side === undefined
+                  : !timed(e.id) &&
+                    Number.isFinite(s.weight) &&
+                    s.weight >= 0 &&
+                    (!repsOnly(e.id) || s.weight === 0) &&
+                    Number.isSafeInteger(s.reps) &&
+                    s.reps > 0),
             ),
         ),
     )

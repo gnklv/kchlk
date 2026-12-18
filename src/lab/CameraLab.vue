@@ -35,6 +35,7 @@ const {
   plates,
   cycle,
   playing,
+  holding,
   speed,
   toggle,
   pause,
@@ -158,7 +159,7 @@ function reset() {
         >
           <i class="dash" />{{ t("Диски", "Plates") }}
         </button>
-        <button :aria-pressed="trail" @click="trail = !trail">
+        <button v-if="!holding" :aria-pressed="trail" @click="trail = !trail">
           <i class="dash" />{{ t("Траектория", "Path") }}
         </button>
       </div>
@@ -289,7 +290,7 @@ function reset() {
         </ContourFigure>
       </button>
     </div>
-    <div class="player">
+    <div v-if="!holding" class="player">
       <button
         class="play"
         :aria-label="playing ? t('Пауза', 'Pause') : t('Воспроизвести', 'Play')"
@@ -387,7 +388,10 @@ function reset() {
           </button>
         </div>
       </template>
-      <template v-else-if="'press' in figure || 'pushdown' in figure"
+      <template
+        v-else-if="
+          'press' in figure || 'standingPress' in figure || 'pushdown' in figure
+        "
         ><div v-if="'pushdown' in figure">
           <strong>{{
             deep
@@ -556,12 +560,26 @@ function reset() {
       <template
         v-else-if="
           'hammer' in figure ||
+          'barCurl' in figure ||
           'seatedCurl' in figure ||
           'legCurl' in figure ||
           'calfRaise' in figure
         "
       >
-        <div v-if="'hammer' in figure">
+        <div v-if="'barCurl' in figure">
+          <strong>{{
+            deep ? t("Плечевая мышца", "Brachialis") : t("Бицепс", "Biceps")
+          }}</strong>
+          <p>
+            {{
+              t(
+                "Ладони направлены вверх. Оба локтя остаются у корпуса.",
+                "Palms face up. Keep both elbows by your sides.",
+              )
+            }}
+          </p>
+        </div>
+        <div v-else-if="'hammer' in figure">
           <strong>{{
             deep
               ? t("Плечевая мышца", "Brachialis")
@@ -637,6 +655,19 @@ function reset() {
             t(
               "Кисти остаются на перекладине. Дуга показывает подъём плеча относительно турника.",
               "The hands stay on the bar. The arc tracks the shoulder relative to the bar.",
+            )
+          }}
+        </p>
+      </div>
+      <div v-else-if="holding">
+        <strong>{{
+          t("Прямая и косые мышцы живота", "Rectus abdominis and obliques")
+        }}</strong>
+        <p>
+          {{
+            t(
+              "Мышцы живота удерживают корпус от прогиба.",
+              "The abdominals resist extension of the trunk.",
             )
           }}
         </p>
@@ -731,6 +762,8 @@ function reset() {
     </section>
     <MuscleRoles v-if="single && !inspecting" :roles="exercise.roles" :bench />
     <InspectionPanel
+      :holding
+      :overhead="'standingPress' in figure"
       :pull-up="'pullUp' in figure"
       :lunge="'lunge' in figure || 'splitSquat' in figure"
       :sled="'sled' in figure"

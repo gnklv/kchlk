@@ -12,6 +12,11 @@ for (const id of exerciseIds) {
       const points = path(shape);
       const at = (cycle: number) => frame(repetition.sample(cycle), shape);
       expect(at(1)).toEqual(at(0));
+      if (repetition.kind === "hold") {
+        expect(points).toEqual([]);
+        expect(at(0.5)).toEqual(at(0));
+        return;
+      }
       expect(at(0).marker).toEqual(points[0]);
       expect(at(repetition.turnaround).marker).toEqual(points.at(-1));
       for (let i = 0; i <= 100; i++) {

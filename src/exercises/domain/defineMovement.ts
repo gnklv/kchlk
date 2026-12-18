@@ -3,11 +3,10 @@ import type { getBicepsDynamics } from "./bicepsDynamics";
 import type { getFigureProportions } from "./proportions";
 
 import type { Point3 } from "./geometry";
-import type { createRepetition } from "./repetition";
+import type { Timeline } from "./repetition";
 
 type Shape = ReturnType<typeof getFigureProportions>;
-type Repetition = ReturnType<typeof createRepetition>;
-type Sample = ReturnType<Repetition["sample"]>;
+type Sample = ReturnType<Timeline["sample"]>;
 export type Dynamics =
   ReturnType<typeof getSquatDynamics> | ReturnType<typeof getBicepsDynamics>;
 
@@ -19,7 +18,7 @@ export function defineMovement<Pose>({
   track,
   dynamics,
 }: {
-  repetition: Repetition;
+  repetition: Timeline;
   pose: (progress: number, shape: Shape) => Pose;
   track: (pose: Pose) => Point3;
   dynamics?: (pose: Pose, returning: boolean, shape: Shape) => Dynamics;
@@ -34,6 +33,7 @@ export function defineMovement<Pose>({
     };
   }
   function path(shape: Shape) {
+    if (repetition.kind === "hold") return [];
     const segments = 50;
     return Array.from({ length: segments + 1 }, (_, i) =>
       track(pose(i / segments, shape)),

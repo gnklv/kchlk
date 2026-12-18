@@ -23,14 +23,16 @@ export function projectBiceps(arm: Solid, camera: Camera, sign = 1) {
   );
 }
 
-export function projectHammerMuscles(
+export function projectCurlMuscles(
   solids: Solid[],
   camera: Camera,
   deep: boolean,
   progress: number,
+  neutral: boolean,
 ) {
   const layers: MuscleLayer[] = [];
-  const torque = 0.32 + 0.46 * Math.sin(((8 + 116 * progress) * Math.PI) / 180);
+  const angle = neutral ? 8 + 116 * progress : 20 + 124 * progress;
+  const torque = 0.32 + 0.46 * Math.sin((angle * Math.PI) / 180);
   for (const sign of [-1, 1] as const) {
     const upper = "upper-arm" + sign,
       lower = "forearm" + sign;
@@ -57,23 +59,24 @@ export function projectHammerMuscles(
           )
         : projectBiceps(arm, camera, sign)!,
     });
-    layers.push({
-      key: lower,
-      groups: [lower],
-      opacity: 0.76,
-      torque,
-      muscle: projectMuscle(
-        forearm.rings,
-        1,
-        camera,
-        progress,
-        (t, b) => ({
-          axis: sign * (1.07 - 0.55 * t),
-          halfWidth: 0.12 + 0.49 * b,
-        }),
-        { kind: "longitudinal", sign },
-      ),
-    });
+    if (neutral)
+      layers.push({
+        key: lower,
+        groups: [lower],
+        opacity: 0.76,
+        torque,
+        muscle: projectMuscle(
+          forearm.rings,
+          1,
+          camera,
+          progress,
+          (t, b) => ({
+            axis: sign * (1.07 - 0.55 * t),
+            halfWidth: 0.12 + 0.49 * b,
+          }),
+          { kind: "longitudinal", sign },
+        ),
+      });
   }
   return layers;
 }

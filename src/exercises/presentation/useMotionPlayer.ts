@@ -26,6 +26,7 @@ export function useMotionPlayer(
     () => exercise.value.phases[player.movement.value.returning ? 1 : 0],
   );
 
+  const holding = computed(() => exercise.value.repetition.kind === "hold");
   const path = computed(() => exercise.value.movement.path(proportions.value));
   const frame = computed(() =>
     exercise.value.movement.frame(player.movement.value, proportions.value),
@@ -50,7 +51,7 @@ export function useMotionPlayer(
     marker: frame.value.marker,
     woman: woman.value,
     muscle: muscle.value,
-    trail: trail.value,
+    trail: !holding.value && trail.value,
     closeUp: closeUp.value,
     path: path.value,
   }));
@@ -60,6 +61,7 @@ export function useMotionPlayer(
   });
   return {
     ...player,
+    holding,
     plates,
     woman,
     muscle,

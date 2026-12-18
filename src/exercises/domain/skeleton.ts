@@ -14,6 +14,9 @@ export function fullPose(frame: MovementPose, shape: Shape) {
   if ("hammer" in frame) return frame.hammer;
   if ("splitSquat" in frame) return frame.splitSquat;
   if ("seatedCurl" in frame) return frame.seatedCurl;
+  if ("barCurl" in frame) return frame.barCurl;
+  if ("standingPress" in frame) return frame.standingPress;
+  if ("plank" in frame) return frame.plank;
   if ("freeRow" in frame) return frame.freeRow;
   if ("sled" in frame) return frame.sled;
   if ("crunch" in frame) return frame.crunch;

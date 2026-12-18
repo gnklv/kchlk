@@ -8,7 +8,9 @@ export function useInspection(demo: ReturnType<typeof useExerciseDemo>) {
   const { cycle, exercise, exerciseId, woman, pause } = demo;
   // The player interpolates continuously. Only inspection uses a 30 Hz grid.
   const frameCount = computed(() =>
-    Math.round(exercise.value.repetition.durationMs * 0.03),
+    demo.holding.value
+      ? 1
+      : Math.round(exercise.value.repetition.durationMs * 0.03),
   );
   const frame = computed(() => Math.round(cycle.value * frameCount.value));
   function seek(index: number) {
@@ -31,15 +33,17 @@ export function useInspection(demo: ReturnType<typeof useExerciseDemo>) {
   const current = computed(() => preview(cycle.value));
   const checks = computed(() => validateCycle(sample, frameCount.value));
   const strip = computed(() =>
-    Array.from({ length: 12 }, (_, i) => {
-      // Include the exact reversal once, even for asymmetric repetitions.
-      const reversal = exercise.value.repetition.turnaround;
-      const index = Math.round(
-        (i === Math.round(12 * reversal) ? reversal : i / 12) *
-          frameCount.value,
-      );
-      return { index, pose: preview(index / frameCount.value) };
-    }),
+    demo.holding.value
+      ? []
+      : Array.from({ length: 12 }, (_, i) => {
+          // Include the exact reversal once, even for asymmetric repetitions.
+          const reversal = exercise.value.repetition.turnaround;
+          const index = Math.round(
+            (i === Math.round(12 * reversal) ? reversal : i / 12) *
+              frameCount.value,
+          );
+          return { index, pose: preview(index / frameCount.value) };
+        }),
   );
   return { inspecting, current, checks, strip, frame, frameCount, seek };
 }

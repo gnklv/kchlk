@@ -1,12 +1,12 @@
 # Exercise register
 
-Planning inventory, December 2026. The running app has twenty-eight demonstrations. The other 18 rows are candidate scopes for research. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
+Planning inventory, December 2026. The running app has thirty-one demonstrations. The other 15 rows are candidate scopes for research. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
 
 [Architecture and migration](exercise-library.md) · [Variant brief](exercise-brief.md) · [Evidence policy](methodology.md)
 
 ## Reading the register
 
-- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. The first twenty-eight load labels describe current logging. Later rows propose semantics to validate.
+- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. The first thirty-one load labels describe current logging. Later rows propose semantics to validate.
 - **Bar** means total including the bar. **Each** means per dumbbell. **Stack** means the displayed setting on an identified machine. **Plates** means plates added to an identified machine, excluding its sled. **BW** means reps without an external load field. **Assist** records positive assistance separately. **Time** means elapsed seconds. **Side** requires left and right results. Record the working arm for single-arm rows and the planted front leg for reverse lunges.
 - Equipment lists are planning notes. The production manifest must distinguish all required items, optional items and alternative setups. A supported machine configuration is one item with a specific equipment identity.
 - No candidate is approved for automatic programs. Each source is a starting point for the stated question. It does not settle the entire technique, camera, muscle map or suitability for a particular user. Stay in research until the exact setup has been checked.
@@ -43,16 +43,11 @@ Planning inventory, December 2026. The running app has twenty-eight demonstratio
 | 26 | `dumbbellBulgarianSplitSquat` · [/bulgarian-split-squat](http://127.0.0.1:5173/bulgarian-split-squat) | Dumbbell Bulgarian split squat | Each, side | [Technique and evidence](../src/exercises/library/dumbbellBulgarianSplitSquat/review.md) |
 | 27 | `seatedMachineLegCurl` · [/seated-leg-curl](http://127.0.0.1:5173/seated-leg-curl) | Seated machine leg curl | Stack | [Technique and evidence](../src/exercises/library/seatedMachineLegCurl/review.md) |
 | 28 | `standingDumbbellHammerCurl` · [/hammer-curl](http://127.0.0.1:5173/hammer-curl) | Standing dumbbell hammer curl | Each | [Technique and evidence](../src/exercises/library/standingDumbbellHammerCurl/review.md) |
+| 29 | `standingBarbellBicepsCurl` · [/barbell-curl](http://127.0.0.1:5173/barbell-curl) | Standing straight-bar biceps curl | Bar | [Technique and evidence](../src/exercises/library/standingBarbellBicepsCurl/review.md) |
+| 30 | `standingDumbbellShoulderPress` · [/standing-shoulder-press](http://127.0.0.1:5173/standing-shoulder-press) | Standing dumbbell shoulder press | Each | [Technique and evidence](../src/exercises/library/standingDumbbellShoulderPress/review.md) |
+| 31 | `forearmPlank` · [/plank](http://127.0.0.1:5173/plank) | Forearm plank | Time | [Technique and evidence](../src/exercises/library/forearmPlank/review.md) |
 
-All twenty-eight await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
-
-## Second expansion • 3 candidates
-
-| # | Scope | Load | Capability to reuse or introduce |
-| --- | --- | --- | --- |
-| 29 | Standing straight-bar biceps curl | Bar | Shared grip constraint |
-| 30 | Standing dumbbell overhead press | Each | Standing overhead reach |
-| 31 | Forearm plank on floor | Time | Static support, optional setup motion |
+All thirty-one await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
 
 ## Third expansion • 15 candidates
 

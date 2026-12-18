@@ -1,3 +1,4 @@
+import { plankSolids } from "./plank";
 import { splitBench } from "./splitBench";
 import { seatedCurlStation } from "./seatedCurlStation";
 import { getBicepsDynamics } from "../domain/bicepsDynamics";
@@ -106,15 +107,18 @@ export function buildSolids<T extends ModelPose>(
       }),
     ];
   }
-  if ("hammer" in f) {
-    const { center, left, right, progress } = f.hammer;
+  if ("plank" in f) return plankSolids(f.plank, woman);
+  if ("hammer" in f || "barCurl" in f) {
+    const curl = "barCurl" in f ? f.barCurl : f.hammer;
+    const { center, left, right, progress } = curl;
     const shape = getBicepsDynamics({ ...right, progress }, false);
     return [
       ...torso(center, 0, woman, "standing"),
       ...limbs(left, woman, -1, false, "grip", shape),
       ...limbs(right, woman, 1, false, "grip", shape),
-      ...handWeight(left),
-      ...handWeight(right),
+      ...("bar" in curl
+        ? barbell(curl.bar, curl.left.plate, curl.right.plate, 23)
+        : [...handWeight(curl.left), ...handWeight(curl.right)]),
     ];
   }
   if ("seatedCurl" in f) {
@@ -212,8 +216,9 @@ export function buildSolids<T extends ModelPose>(
       { ...cylinder(bar, 108, 11, "var(--rubber)"), group: "barbell" },
     ];
   }
-  if ("raise" in f || "press" in f) {
-    const { left, right, center, pitch } = "press" in f ? f.press : f.raise;
+  if ("raise" in f || "press" in f || "standingPress" in f) {
+    const { left, right, center, pitch } =
+      "press" in f ? f.press : "standingPress" in f ? f.standingPress : f.raise;
     const support = "press" in f ? { floorY: uprightBench.floorY } : undefined;
     return [
       ...(support ? uprightSeat() : []),
@@ -223,7 +228,7 @@ export function buildSolids<T extends ModelPose>(
       ...[left, right].flatMap((side) => {
         const parts = handWeight(side);
         // The right side is nearest throughout the 0–180° camera sweep.
-        return "press" in f && side === right
+        return !("raise" in f) && side === right
           ? parts.map((part) => ({ ...part, group: "near-dumbbell" }))
           : parts;
       }),

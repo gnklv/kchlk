@@ -18,6 +18,12 @@ it("shares geometry across display changes and resamples only when necessary", a
       demo.closeUp.value = !demo.closeUp.value;
       expect(demo.figure.value.solids).toBe(first.solids);
       expect(demo.figure.value.path).toBe(first.path);
+      if (demo.holding.value) {
+        expect(demo.figure.value.path).toEqual([]);
+        expect(demo.figure.value.trail).toBe(false);
+        demo.toggle();
+        expect(demo.playing.value).toBe(false);
+      }
       demo.cycle.value = 0.76;
       expect(demo.figure.value.solids).not.toBe(first.solids);
       expect(demo.figure.value.path).toBe(first.path);

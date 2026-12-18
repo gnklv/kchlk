@@ -2,6 +2,35 @@ import type { Camera } from "../presentation/projection";
 import type { Solid } from "./surface";
 import { projectMuscle, type MuscleLayer } from "./muscleSurface";
 
+// The lateral abdominal wall remains visible in a side view of the hold.
+export function projectPlankMuscles(
+  parts: Solid[],
+  camera: Camera,
+): MuscleLayer[] {
+  const abdomen = parts.find((part) => part.group === "torso")!;
+  const layers = projectAbdominals(parts, camera, 0.52);
+  for (const sign of [-1, 1] as const) {
+    layers.push({
+      key: "oblique" + sign,
+      groups: ["torso"],
+      opacity: 0.85,
+      torque: 0.56,
+      muscle: projectMuscle(
+        abdomen.rings,
+        0,
+        camera,
+        0.5,
+        (t, b) => ({
+          axis: sign * (0.78 + 0.57 * t),
+          halfWidth: 0.09 + 0.42 * b,
+        }),
+        { kind: "longitudinal", sign },
+      ),
+    });
+  }
+  return layers;
+}
+
 // Follow the paired rectus muscles from the waistband to the rib cage.
 // The chest sections rotate with the thoracic segment during the curl.
 export function projectAbdominals(

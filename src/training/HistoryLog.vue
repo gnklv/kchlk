@@ -43,7 +43,11 @@ const records = computed(() =>
       <strong v-else-if="!isExerciseId(entry.id)"
         >{{ t("Архив", "Archived") }} · {{ entry.id }}</strong
       >
-      <small v-if="repsOnly(entry.id)">{{ t("Повторы", "Reps") }}</small>
+      <small v-if="entry.sets[0]?.seconds !== undefined">{{
+        t("Удержание", "Hold")
+      }}</small><small v-else-if="repsOnly(entry.id)">{{
+        t("Повторы", "Reps")
+      }}</small>
       <small v-else
         ><template v-if="isExerciseId(entry.id) && requiresSide(entry.id)"
           >{{ sideLabel(entry.id) }} · </template
@@ -52,21 +56,25 @@ const records = computed(() =>
       >
       <div class="wrap">
         <strong v-for="(set, i) in entry.sets" :key="i"
-          ><template v-if="set.side || requiresSide(entry.id)"
-            >{{
-              set.side === "left"
-                ? t("Левая", "Left")
-                : set.side === "right"
-                  ? t("Правая", "Right")
-                  : t("Сторона неизвестна", "Unknown side")
-            }}
-            · </template
-          ><template v-if="!repsOnly(entry.id)"
-            >{{
-              set.weight.toLocaleString(locale, { maximumFractionDigits: 10 })
-            }}
-            × </template
-          >{{ set.reps }}</strong
+          ><template v-if="set.seconds !== undefined"
+            >{{ set.seconds }} {{ t("с", "s") }}</template
+          ><template v-else
+            ><template v-if="set.side || requiresSide(entry.id)"
+              >{{
+                set.side === "left"
+                  ? t("Левая", "Left")
+                  : set.side === "right"
+                    ? t("Правая", "Right")
+                    : t("Сторона неизвестна", "Unknown side")
+              }}
+              · </template
+            ><template v-if="!repsOnly(entry.id)"
+              >{{
+                set.weight.toLocaleString(locale, { maximumFractionDigits: 10 })
+              }}
+              × </template
+            >{{ set.reps }}</template
+          ></strong
         >
       </div>
     </div>

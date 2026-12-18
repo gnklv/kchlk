@@ -31,7 +31,7 @@ const ready = computed(() =>
 function remove(entry: Entry, index: number) {
   const set = entry.sets[index]!;
   if (
-    (set.done || set.weight || set.reps) &&
+    (set.done || set.seconds || set.weight || set.reps) &&
     !confirm(t("Удалить подход?", "Delete set?"))
   )
     return;
@@ -40,7 +40,7 @@ function remove(entry: Entry, index: number) {
 function complete() {
   if (
     journal.draft.some((e) =>
-      e.sets.some((s) => !s.done && (s.weight || s.reps)),
+      e.sets.some((s) => !s.done && (s.seconds || s.weight || s.reps)),
     ) &&
     !confirm(
       t(
@@ -96,25 +96,43 @@ function complete() {
             {{ side === "left" ? t("Левая", "Left") : t("Правая", "Right") }}
           </button>
         </div>
-        <div class="set" :class="{ 'reps-only': repsOnly(entry.id) }">
+        <div
+          class="set"
+          :class="{
+            'reps-only': s.seconds !== undefined || repsOnly(entry.id),
+          }"
+        >
           <UiField
-            v-if="!repsOnly(entry.id)"
+            v-if="s.seconds !== undefined"
             :label="weightLabel(entry.id)"
-            mode="decimal"
-            :model-value="s.weight"
+            mode="numeric"
+            :model-value="s.seconds"
             @update:model-value="
-              emit('update', entry.id, i, { weight: $event })
+              emit('update', entry.id, i, { seconds: $event })
             "
             :disabled="s.done"
           />
-          <UiField
-            :label="t('Повторы', 'Reps')"
-            mode="numeric"
-            :model-value="s.reps"
-            @update:model-value="emit('update', entry.id, i, { reps: $event })"
-            :disabled="s.done"
-          />
-          <button
+          <template v-else>
+            <UiField
+              v-if="!repsOnly(entry.id)"
+              :label="weightLabel(entry.id)"
+              mode="decimal"
+              :model-value="s.weight"
+              @update:model-value="
+                emit('update', entry.id, i, { weight: $event })
+              "
+              :disabled="s.done"
+            />
+            <UiField
+              :label="t('Повторы', 'Reps')"
+              mode="numeric"
+              :model-value="s.reps"
+              @update:model-value="
+                emit('update', entry.id, i, { reps: $event })
+              "
+              :disabled="s.done"
+            /> </template
+          ><button
             class="plain"
             :class="{ acid: s.done }"
             :disabled="!parseSet(entry.id, s)"
@@ -134,21 +152,27 @@ function complete() {
         </div>
         <small
           v-if="
-            (repsOnly(entry.id) || s.weight) && s.reps && !parseSet(entry.id, s)
+            (s.seconds || ((repsOnly(entry.id) || s.weight) && s.reps)) &&
+            !parseSet(entry.id, s)
           "
           role="alert"
           >{{
-            requiresSide(entry.id) && !s.side
-              ? t("Выберите сторону.", "Select a side.")
-              : repsOnly(entry.id)
-                ? t(
-                    "Введите целое число повторов от 1.",
-                    "Enter a positive whole number of reps.",
-                  )
-                : t(
-                    "Введите вес и целое число повторов от 1.",
-                    "Enter a weight and a positive whole number of reps.",
-                  )
+            s.seconds !== undefined
+              ? t(
+                  "Введите целое число секунд от 1.",
+                  "Enter a positive whole number of seconds.",
+                )
+              : requiresSide(entry.id) && !s.side
+                ? t("Выберите сторону.", "Select a side.")
+                : repsOnly(entry.id)
+                  ? t(
+                      "Введите целое число повторов от 1.",
+                      "Enter a positive whole number of reps.",
+                    )
+                  : t(
+                      "Введите вес и целое число повторов от 1.",
+                      "Enter a weight and a positive whole number of reps.",
+                    )
           }}</small
         >
       </div>

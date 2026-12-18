@@ -44,6 +44,7 @@ const loadLabels: Record<LoadBasis, [string, string]> = {
   perDumbbell: ["кг на гантель", "kg per dumbbell"],
   plates: ["кг дисков суммарно", "total plate kg"],
   bodyweight: ["Свой вес", "Bodyweight"],
+  duration: ["Секунды", "Seconds"],
   stack: ["кг на блоке", "stack kg"],
 };
 export function weightLabel(id: ExerciseId) {
