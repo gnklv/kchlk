@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { locale, t } from "../preferences";
 import { title, weightLabel } from "../catalog/catalog";
-import type { Session } from "./log";
+import { repsOnly, type Session } from "./log";
 import { isExerciseId, type ExerciseId } from "../exercises/library";
 import UiIcon from "../ui/UiIcon.vue";
 const props = defineProps<{ sessions: Session[]; only?: ExerciseId }>();
@@ -42,16 +42,20 @@ const records = computed(() =>
       </button>
       <strong v-else-if="!isExerciseId(entry.id)"
         >{{ t("Архив", "Archived") }} · {{ entry.id }}</strong
-      ><small
+      >
+      <small v-if="repsOnly(entry.id)">{{ t("Повторы", "Reps") }}</small>
+      <small v-else
         >{{ isExerciseId(entry.id) ? weightLabel(entry.id) : t("кг", "kg") }} ×
         {{ t("повторы", "reps") }}</small
       >
       <div class="wrap">
         <strong v-for="(set, i) in entry.sets" :key="i"
-          >{{
-            set.weight.toLocaleString(locale, { maximumFractionDigits: 10 })
-          }}
-          × {{ set.reps }}</strong
+          ><template v-if="!repsOnly(entry.id)"
+            >{{
+              set.weight.toLocaleString(locale, { maximumFractionDigits: 10 })
+            }}
+            × </template
+          >{{ set.reps }}</strong
         >
       </div>
     </div>

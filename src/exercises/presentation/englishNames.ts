@@ -22,6 +22,8 @@ export const englishNames: Record<MuscleId, string> = {
   gluteusMaximus: "Gluteus maximus",
   adductorMagnus: "Adductor magnus",
   erectorSpinae: "Erector spinae",
+  rectusAbdominis: "Rectus abdominis",
+  obliques: "Obliques",
   abdominals: "Abdominals",
   bicepsBrachii: "Biceps",
   brachialis: "Brachialis",

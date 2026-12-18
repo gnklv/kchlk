@@ -22,10 +22,11 @@ export function projectQuadriceps(
   camera: Camera,
   deep = false,
   dynamics?: SquatDynamics,
+  visibility = anteriorVisibility(camera.azimuthDeg),
 ): MuscleLayer[] {
   const result: MuscleLayer[] = [];
   for (const { quadriceps } of parts) {
-    if (!quadriceps || !anteriorVisibility(camera.azimuthDeg)) continue;
+    if (!quadriceps || !visibility) continue;
     const { belly, bend, sign } = quadriceps;
     // The same anterior and lateral fibres cross the hem. Keep their
     // position tied to the femur throughout the descent and ascent.
@@ -53,7 +54,7 @@ export function projectQuadriceps(
       torque: dynamics?.quadriceps.relativeTorque,
       groups: ["thigh" + sign, "shorts" + sign],
       muscle,
-      opacity: Math.min(1, span / 26) * anteriorVisibility(camera.azimuthDeg),
+      opacity: Math.min(1, span / 26) * visibility,
     });
   }
 

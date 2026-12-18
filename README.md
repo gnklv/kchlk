@@ -26,6 +26,10 @@ The viewer defaults to the selected profile sex or the male character for guests
 
 [Open the seated lat pulldown](http://127.0.0.1:5173/pulldown) or [inspect it in the camera lab](http://127.0.0.1:5173/lab?pulldown). The 165° view keeps both elbows and the latissimus fibres visible. Use the side view for the cable, weight stack and handle clearance. The tower fades near the front and rear views to keep the figure visible.
 
+[Open the 45° leg press](http://127.0.0.1:5173/leg-press) or [inspect the moving platform](http://127.0.0.1:5173/lab?leg-press). Enter the sum of plates added to both sides, excluding the empty carriage.
+
+[Open the floor crunch](http://127.0.0.1:5173/crunch) or [inspect the shoulder arc](http://127.0.0.1:5173/lab?crunch). Record repetitions only.
+
 [Open the lying leg curl](http://127.0.0.1:5173/leg-curl) or [inspect the hamstrings](http://127.0.0.1:5173/lab?leg-curl). Use 90° to follow the roller.
 
 [Open the standing calf raise](http://127.0.0.1:5173/calf-raise) or [inspect the calf layers](http://127.0.0.1:5173/lab?calf-raise). Compare heel travel at 90° with the two gastrocnemius heads at 180°.
@@ -73,7 +77,7 @@ pnpm dev
 
 ### Animation engine
 
-The fourteen exercises share a [typed exercise registry](src/exercises/library/index.ts). Each [variant](docs/exercise-library.md) owns a lightweight manifest and a lazy motion module. Each movement defines timing, pose and a single landmark for the equipment path. The demo computes one model per frame and shares it across cameras. Each camera resolves visibility independently. See the [engine guide](docs/animation-engine.md#adding-an-exercise) for the steps to add a movement.
+The sixteen exercises share a [typed exercise registry](src/exercises/library/index.ts). Each [variant](docs/exercise-library.md) owns a lightweight manifest and a lazy motion module. Each movement defines timing, pose and a single landmark for the equipment path. The demo computes one model per frame and shares it across cameras. Each camera resolves visibility independently. See the [engine guide](docs/animation-engine.md#adding-an-exercise) for the steps to add a movement.
 
 ### Camera lab
 

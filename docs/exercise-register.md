@@ -1,12 +1,12 @@
 # Exercise register
 
-Planning inventory, December 2026. The running app has fourteen demonstrations. The other 32 rows are candidate scopes for research. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
+Planning inventory, December 2026. The running app has sixteen demonstrations. The other 30 rows are candidate scopes for research. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
 
 [Architecture and migration](exercise-library.md) · [Variant brief](exercise-brief.md) · [Evidence policy](methodology.md)
 
 ## Reading the register
 
-- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. The first fourteen load labels describe current logging. Later rows propose semantics to validate.
+- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. The first sixteen load labels describe current logging. Later rows propose semantics to validate.
 - **Bar** means total including the bar. **Each** means per dumbbell. **Stack** means the displayed setting on an identified machine. **Plates** means plates added to an identified machine, excluding its sled. **BW** means reps without an external load field. **Assist** records positive assistance separately. **Time** means elapsed seconds. **Side** requires left and right results. Side tracking and new measurement modes are pending.
 - Equipment lists are planning notes. The production manifest must distinguish all required items, optional items and alternative setups. A supported machine configuration is one item with a specific equipment identity.
 - No candidate is approved for automatic programs. Each source is a starting point for the stated question. It does not settle the entire technique, camera, muscle map or suitability for a particular user. Stay in research until the exact setup has been checked.
@@ -29,17 +29,10 @@ Planning inventory, December 2026. The running app has fourteen demonstrations. 
 | 12 | `seatedMachineLegExtension` · [/leg-extension](http://127.0.0.1:5173/leg-extension) | Seated bilateral knee extension | Stack | [Lever and quadriceps layers](../src/exercises/library/seatedMachineLegExtension/review.md) |
 | 13 | `lyingMachineLegCurl` · [/leg-curl](http://127.0.0.1:5173/leg-curl) | Prone bilateral leg curl | Stack | [Roller and hamstrings](../src/exercises/library/lyingMachineLegCurl/review.md) |
 | 14 | `standingMachineCalfRaise` · [/calf-raise](http://127.0.0.1:5173/calf-raise) | Standing bilateral calf raise | Stack | [Step and shoulder pads](../src/exercises/library/standingMachineCalfRaise/review.md) |
+| 15 | `inclineSledLegPress` · [/leg-press](http://127.0.0.1:5173/leg-press) | Bilateral 45° sled press | Plates | [Rails and footplate](../src/exercises/library/inclineSledLegPress/review.md) |
+| 16 | `floorCrunch` · [/crunch](http://127.0.0.1:5173/crunch) | Bent-knee floor crunch with forward reach | BW | [Segmental flexion](../src/exercises/library/floorCrunch/review.md) |
 
-All fourteen await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
-
-## First expansion • 2 research briefs
-
-| # | Candidate ID | Scope and equipment | Load | First engineering and research question |
-| --- | --- | --- | --- | --- |
-| 15 | `inclineSledLegPress` | Bilateral 45-degree plate-loaded sled press | Plates | Model rails and a moving footplate. Verify the exact sled separately. [Multi-joint comparison](https://pubmed.ncbi.nlm.nih.gov/41630124/) |
-| 16 | `floorCrunch` | Supine bent-knee crunch on a stable floor | BW | Validate changing back contact and segmental flexion. [Stable and labile curl-ups](https://pubmed.ncbi.nlm.nih.gov/10842409/) |
-
-Pair #07 with the first migration. Use #08 to test hardware reuse. Prototype #12 and a timed hold as contract fixtures early, before committing to a common timeline. For each paper check the population, apparatus and range against the proposed variant. Acute activation, joint kinetics and training outcomes answer different questions.
+All sixteen await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
 
 ## Second expansion • 15 candidates
 

@@ -50,23 +50,27 @@ const bufferMode = computed(() =>
       ? cable.value.station === "low"
         ? "row"
         : "cablePull"
-      : "legCurl" in props.figure
-        ? "row"
-        : "legExtension" in props.figure ||
-            "thrust" in props.figure ||
-            "bench" in props.figure ||
-            "raise" in props.figure
-          ? "wide"
-          : "standard",
+      : "sled" in props.figure
+        ? "sled"
+        : "crunch" in props.figure || "legCurl" in props.figure
+          ? "row"
+          : "legExtension" in props.figure ||
+              "thrust" in props.figure ||
+              "bench" in props.figure ||
+              "raise" in props.figure
+            ? "wide"
+            : "standard",
 );
 const illustrate = computed(() =>
   bufferMode.value === "overhead"
     ? createIllustrator(184, -302)
-    : bufferMode.value === "row"
-      ? createIllustrator(258)
-      : bufferMode.value === "cablePull"
-        ? createIllustrator(184, -330)
-        : createIllustrator(bufferMode.value === "wide" ? 224 : 184),
+    : bufferMode.value === "sled"
+      ? createIllustrator(260, -285)
+      : bufferMode.value === "row"
+        ? createIllustrator(258)
+        : bufferMode.value === "cablePull"
+          ? createIllustrator(184, -330)
+          : createIllustrator(bufferMode.value === "wide" ? 224 : 184),
 );
 const solids = computed(() =>
   "physique" in props.figure ? standingBody(props.figure) : props.figure.solids,
@@ -320,6 +324,8 @@ const trail = computed(() => {
             v-if="
               !figure.woman &&
               head.back &&
+              !('crunch' in figure) &&
+              !('sled' in figure) &&
               !('deadlift' in figure) &&
               !('thrust' in figure)
             "

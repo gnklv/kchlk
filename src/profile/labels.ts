@@ -20,6 +20,8 @@ const labels: Record<Key, [string, string]> = {
   shoulders: ["Плечи", "Shoulders"],
   arms: ["Руки", "Arms"],
   glutes: ["Ягодицы", "Glutes"],
+  core: ["Пресс", "Abs"],
+  bodyweight: ["Свой вес", "Bodyweight"],
   legs: ["Ноги", "Legs"],
   bar: ["Штанга", "Barbell"],
   dumbbell: ["Гантели", "Dumbbells"],

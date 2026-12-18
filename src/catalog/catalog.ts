@@ -15,9 +15,11 @@ export const groups = {
   legs: ["Ноги", "Legs"],
   back: ["Спина", "Back"],
   shoulders: ["Плечи", "Shoulders"],
+  core: ["Пресс", "Abs"],
   arms: ["Руки", "Arms"],
 } as const satisfies Record<Group, readonly [string, string]>;
 export const gear = {
+  bodyweight: ["Свой вес", "Bodyweight"],
   bar: ["Штанга", "Barbell"],
   dumbbell: ["Гантели", "Dumbbells"],
   machine: ["Тренажёр", "Machine"],
@@ -34,6 +36,8 @@ export function subtitle(id: ExerciseId) {
 const loadLabels: Record<LoadBasis, [string, string]> = {
   totalBarbell: ["кг с грифом", "kg incl. bar"],
   perDumbbell: ["кг на гантель", "kg per dumbbell"],
+  plates: ["кг дисков суммарно", "total plate kg"],
+  bodyweight: ["Свой вес", "Bodyweight"],
   stack: ["кг на блоке", "stack kg"],
 };
 export function weightLabel(id: ExerciseId) {

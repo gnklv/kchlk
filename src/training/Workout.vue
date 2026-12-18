@@ -7,7 +7,13 @@ import { title, weightLabel } from "../catalog/catalog";
 import UiIcon from "../ui/UiIcon.vue";
 import UiField from "../ui/UiField.vue";
 import UiButton from "../ui/UiButton.vue";
-import { parseSet, type Journal, type Entry, type DraftSet } from "./log";
+import {
+  repsOnly,
+  parseSet,
+  type Journal,
+  type Entry,
+  type DraftSet,
+} from "./log";
 const { journal } = defineProps<{ journal: Journal; woman: boolean }>();
 const emit = defineEmits<{
   catalog: [];
@@ -69,8 +75,9 @@ function complete() {
         ><UiIcon name="right" />
       </button>
       <div v-for="(s, i) in entry.sets" :key="i">
-        <div class="set">
+        <div class="set" :class="{ 'reps-only': repsOnly(entry.id) }">
           <UiField
+            v-if="!repsOnly(entry.id)"
             :label="weightLabel(entry.id)"
             mode="decimal"
             :model-value="s.weight"
@@ -89,7 +96,7 @@ function complete() {
           <button
             class="plain"
             :class="{ acid: s.done }"
-            :disabled="!parseSet(s)"
+            :disabled="!parseSet(entry.id, s)"
             :aria-pressed="s.done"
             :aria-label="t('Подход выполнен', 'Set complete') + ' ' + (i + 1)"
             @click="emit('update', entry.id, i, { done: !s.done })"
@@ -104,12 +111,23 @@ function complete() {
             <UiIcon name="remove" />
           </button>
         </div>
-        <small v-if="s.weight && s.reps && !parseSet(s)" role="alert">{{
-          t(
-            "Введите вес и целое число повторов от 1.",
-            "Enter a weight and a positive whole number of reps.",
-          )
-        }}</small>
+        <small
+          v-if="
+            (repsOnly(entry.id) || s.weight) && s.reps && !parseSet(entry.id, s)
+          "
+          role="alert"
+          >{{
+            repsOnly(entry.id)
+              ? t(
+                  "Введите целое число повторов от 1.",
+                  "Enter a positive whole number of reps.",
+                )
+              : t(
+                  "Введите вес и целое число повторов от 1.",
+                  "Enter a weight and a positive whole number of reps.",
+                )
+          }}</small
+        >
       </div>
       <UiButton
         variant="secondary"
@@ -166,6 +184,9 @@ small {
   grid-template-columns: 1.15fr 1fr 44px 44px;
   gap: 7px;
   align-items: end;
+}
+.set.reps-only {
+  grid-template-columns: 1fr 44px 44px;
 }
 .set button {
   height: 48px;

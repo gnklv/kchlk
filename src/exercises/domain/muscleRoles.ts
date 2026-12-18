@@ -25,6 +25,8 @@ export const muscleNames = {
   gluteusMaximus: "Большая ягодичная",
   adductorMagnus: "Большая приводящая",
   erectorSpinae: "Разгибатели позвоночника",
+  rectusAbdominis: "Прямая мышца живота",
+  obliques: "Косые мышцы живота",
   abdominals: "Мышцы живота",
   bicepsBrachii: "Бицепс",
   brachialis: "Плечевая мышца",

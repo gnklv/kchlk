@@ -12,6 +12,7 @@ const views = [
       ["chest", 50, 26],
       ["shoulders", 65, 22],
       ["arms", 69, 36],
+      ["core", 50, 39],
       ["legs", 43, 63],
     ],
   },

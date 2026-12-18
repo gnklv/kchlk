@@ -6,6 +6,8 @@ import {
   deadliftPlateRadius,
   benchFloorZ,
 } from "../equipment/dimensions";
+import { crunchMat } from "./crunchMat";
+import { sledStation } from "./sledStation";
 import { calfStation } from "./calfStation";
 import { curlStation } from "./curlStation";
 import { kneeMachine } from "./legStation";
@@ -111,6 +113,25 @@ export function buildSolids<T extends ModelPose>(
           ? parts.map((part) => ({ ...part, group: "near-dumbbell" }))
           : parts;
       }),
+    ];
+  }
+  if ("crunch" in f) {
+    const { center, pitch, extension, left, right, floorY } = f.crunch;
+    return [
+      ...crunchMat(floorY),
+      ...torso(center, pitch, woman, "crunch", extension),
+      ...limbs(left, woman, -1, false, "relaxed", undefined, { floorY }),
+      ...limbs(right, woman, 1, false, "relaxed", undefined, { floorY }),
+    ];
+  }
+  if ("sled" in f) {
+    const { center, pitch, left, right, shoeAngle } = f.sled;
+    const shape = hipExtensionShape(f.sled);
+    return [
+      ...sledStation(f.sled),
+      ...torso(center, pitch, woman, "deadlift"),
+      ...limbs(left, woman, -1, true, "grip", shape, { shoeAngle }),
+      ...limbs(right, woman, 1, true, "grip", shape, { shoeAngle }),
     ];
   }
   if ("legCurl" in f || "calfRaise" in f) {

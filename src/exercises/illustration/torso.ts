@@ -9,10 +9,13 @@ const shorts = "var(--fabric)";
 
 type Frame = ReturnType<typeof createTorso>;
 
-export function headFrame(trunk: Frame, deadlift: boolean) {
+type Posture = "default" | "standing" | "supine" | "deadlift" | "crunch";
+export function headFrame(trunk: Frame, posture: Posture) {
   return createTorso(
     trunk.point(0, 142, 3),
-    trunk.chestPitch * (deadlift ? 0.72 : 0.36),
+    posture === "crunch"
+      ? trunk.chestPitch + Math.PI / 36
+      : trunk.chestPitch * (posture === "deadlift" ? 0.72 : 0.36),
     0,
   );
 }
@@ -128,7 +131,7 @@ export function torso(
   center: Point3,
   pitch: number,
   woman: boolean,
-  posture: "default" | "standing" | "supine" | "deadlift" = "default",
+  posture: Posture = "default",
   extension = 0,
 ): Solid[] {
   const { shoulderOffset, waist } = getFigureProportions(woman);
@@ -199,7 +202,7 @@ export function torso(
       };
 
   // Pivot at the base of the skull to keep the head closer to upright.
-  const head = headFrame(trunk, posture === "deadlift");
+  const head = headFrame(trunk, posture);
   const skull = sections(head);
   const face: Solid = {
     group: "face",
@@ -238,7 +241,7 @@ export function torso(
         skull(53, 4, 5),
       ],
     });
-  } else if (posture === "supine") {
+  } else if (posture === "supine" || posture === "crunch") {
     parts.push({
       color: "var(--hair)",
       rings: [

@@ -59,7 +59,7 @@ export function getInspectionPose(
   function angle(name: string, a: Point3, point: Point3, b: Point3) {
     result.angles.push({ name, point, degrees: 180 * flexion(a, point, b) });
   }
-  if ("cablePull" in frame) {
+  if ("crunch" in frame || "cablePull" in frame) {
     const pivot = torso.point(0, thoracicBase, 0);
     bone("Нижняя часть корпуса", center, pivot, thoracicBase);
     bone("Грудной отдел", pivot, chest, lengths.torso - thoracicBase);

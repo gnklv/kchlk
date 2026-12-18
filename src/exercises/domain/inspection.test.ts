@@ -3,6 +3,8 @@ import { exerciseIds, type ExerciseId } from "./movements";
 import { getInspectionPose } from "./inspection";
 
 const contactCounts: Partial<Record<ExerciseId, number>> = {
+  floorCrunch: 3,
+  inclineSledLegPress: 6,
   lyingMachineLegCurl: 7,
   seatedMachineLegExtension: 8,
   dumbbellBicepsCurl: 3,
@@ -21,7 +23,9 @@ for (const exercise of exerciseIds) {
       for (const t of [0, 0.2, 0.5, 0.75, 1]) {
         const pose = getInspectionPose(exercise, woman, t);
         expect(pose.bones).toHaveLength(
-          ["latPulldown", "seatedCableRow"].includes(exercise) ? 16 : 15,
+          ["latPulldown", "seatedCableRow", "floorCrunch"].includes(exercise)
+            ? 16
+            : 15,
         );
         expect(pose.lengths).toHaveLength(pose.bones.length);
         expect(pose.angles).toHaveLength(8);

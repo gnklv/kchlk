@@ -11,6 +11,8 @@ import { validJournal } from "../training/log";
 // Frozen release fixtures. Do not derive these IDs or routes from today's registry.
 // When a variant retires, assert its historical resolver and legacy route here.
 const shipped = [
+  ["floorCrunch", "crunch", "bodyweight"],
+  ["inclineSledLegPress", "leg-press", "machine"],
   ["lyingMachineLegCurl", "leg-curl", "machine"],
   ["standingMachineCalfRaise", "calf-raise", "machine"],
   ["barbellBenchPress", "bench", "bar"],
@@ -39,11 +41,27 @@ it.each(shipped)(
       validJournal({
         layout: "tiles",
         favorites: [id],
-        draft: [{ id, sets: [{ weight: "12,5", reps: "8", done: true }] }],
+        draft: [
+          {
+            id,
+            sets: [
+              {
+                weight: gear === "bodyweight" ? "" : "12,5",
+                reps: "8",
+                done: true,
+              },
+            ],
+          },
+        ],
         sessions: [
           {
             finishedAt: 100,
-            entries: [{ id, sets: [{ weight: 12.5, reps: 8 }] }],
+            entries: [
+              {
+                id,
+                sets: [{ weight: gear === "bodyweight" ? 0 : 12.5, reps: 8 }],
+              },
+            ],
           },
         ],
       }),

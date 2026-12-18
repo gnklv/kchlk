@@ -37,7 +37,7 @@ it.each([
   ["11", "1.1"],
   ["10", "1e2"],
 ])("rejects invalid %s × %s", (weight, reps) => {
-  expect(parseSet({ weight, reps, done: false })).toBeNull();
+  expect(parseSet("barbellSquat", { weight, reps, done: false })).toBeNull();
 });
 it("detects malformed saved records", () => {
   const journal = emptyJournal();
@@ -60,4 +60,24 @@ it("retains finished sets when a variant is unavailable, but rejects invalid ref
   expect(validJournal(journal)).toBe(true);
   journal.sessions = [session(" ")];
   expect(validJournal(journal)).toBe(false);
+});
+
+it("keeps reps-only work and total added plates separate in the same workout", () => {
+  const journal = emptyJournal();
+  addExercise(journal, "inclineSledLegPress");
+  addExercise(journal, "floorCrunch");
+  const crunch = { weight: "", reps: "15", done: true };
+  journal.draft[0]!.sets[0] = crunch;
+  journal.draft[1]!.sets[0] = { weight: "62,5", reps: "8", done: true };
+  expect(validJournal(journal)).toBe(true);
+  expect(parseSet("inclineSledLegPress", crunch)).toBeNull();
+  expect(parseSet("floorCrunch", { ...crunch, weight: "3" })).toBeNull();
+  for (const reps of ["", "0", "-2", "1.5", "2e3"])
+    expect(parseSet("floorCrunch", { ...crunch, reps })).toBeNull();
+  expect(finish(journal, 100)).toBe(true);
+  expect(journal.sessions[0]!.entries).toEqual([
+    { id: "floorCrunch", sets: [{ weight: 0, reps: 15 }] },
+    { id: "inclineSledLegPress", sets: [{ weight: 62.5, reps: 8 }] },
+  ]);
+  expect(validJournal(JSON.parse(JSON.stringify(journal)))).toBe(true);
 });

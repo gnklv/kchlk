@@ -15,6 +15,8 @@ import seatedMachineLegExtension from "./seatedMachineLegExtension/manifest";
 import lyingMachineLegCurl from "./lyingMachineLegCurl/manifest";
 import standingMachineCalfRaise from "./standingMachineCalfRaise/manifest";
 
+import inclineSledLegPress from "./inclineSledLegPress/manifest";
+import floorCrunch from "./floorCrunch/manifest";
 type Registration = {
   manifest: Manifest;
   load: () => Promise<{ default: ReturnType<typeof defineMovement> }>;
@@ -77,6 +79,14 @@ export const library = {
   standingMachineCalfRaise: {
     manifest: standingMachineCalfRaise,
     load: () => import("./standingMachineCalfRaise/motion"),
+  },
+  inclineSledLegPress: {
+    manifest: inclineSledLegPress,
+    load: () => import("./inclineSledLegPress/motion"),
+  },
+  floorCrunch: {
+    manifest: floorCrunch,
+    load: () => import("./floorCrunch/motion"),
   },
 } as const satisfies Record<string, Registration>;
 
