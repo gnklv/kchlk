@@ -14,7 +14,7 @@ type Support = "flat" | "incline";
 
 // Bench axes stay fixed to the floor. +Y points to the head, +Z is vertical.
 // Only the upper body and the back pad rotate about the hip line.
-function setup({ hipOffset, shoulderOffset }: Shape, support: Support) {
+export function setup({ hipOffset, shoulderOffset }: Shape, support: Support) {
   const center: Point3 = [0, 0, 0];
   const pitch = support === "incline" ? Math.PI / 6 : 0;
   const torso = createTorso(center, pitch, shoulderOffset);

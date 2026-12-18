@@ -8,6 +8,7 @@ import UiIcon from "../ui/UiIcon.vue";
 import UiField from "../ui/UiField.vue";
 import UiButton from "../ui/UiButton.vue";
 import {
+  assisted,
   requiresSide,
   sides,
   repsOnly,
@@ -76,6 +77,12 @@ function complete() {
           }}<small>{{ t("Техника", "Technique") }} →</small></span
         ><UiIcon name="right" />
       </button>
+      <small v-if="assisted(entry.id)">{{
+        t(
+          "Чем больше противовес, тем легче подтягиваться.",
+          "More assistance makes each pull-up easier.",
+        )
+      }}</small>
       <div v-for="(s, i) in entry.sets" :key="i">
         <small v-if="requiresSide(entry.id)">{{ sideLabel(entry.id) }}</small>
         <div

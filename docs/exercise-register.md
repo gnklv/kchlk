@@ -1,12 +1,12 @@
 # Exercise register
 
-Planning inventory, December 2026. The running app has thirty-one demonstrations. The other 15 rows are candidate scopes for research. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
+Planning inventory, December 2026. The running app has thirty-seven demonstrations. The other 9 rows are candidate scopes for research. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
 
 [Architecture and migration](exercise-library.md) · [Variant brief](exercise-brief.md) · [Evidence policy](methodology.md)
 
 ## Reading the register
 
-- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. The first thirty-one load labels describe current logging. Later rows propose semantics to validate.
+- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. The first thirty-seven load labels describe current logging. Later rows propose semantics to validate.
 - **Bar** means total including the bar. **Each** means per dumbbell. **Stack** means the displayed setting on an identified machine. **Plates** means plates added to an identified machine, excluding its sled. **BW** means reps without an external load field. **Assist** records positive assistance separately. **Time** means elapsed seconds. **Side** requires left and right results. Record the working arm for single-arm rows and the planted front leg for reverse lunges.
 - Equipment lists are planning notes. The production manifest must distinguish all required items, optional items and alternative setups. A supported machine configuration is one item with a specific equipment identity.
 - No candidate is approved for automatic programs. Each source is a starting point for the stated question. It does not settle the entire technique, camera, muscle map or suitability for a particular user. Stay in research until the exact setup has been checked.
@@ -46,19 +46,19 @@ Planning inventory, December 2026. The running app has thirty-one demonstrations
 | 29 | `standingBarbellBicepsCurl` · [/barbell-curl](http://127.0.0.1:5173/barbell-curl) | Standing straight-bar biceps curl | Bar | [Technique and evidence](../src/exercises/library/standingBarbellBicepsCurl/review.md) |
 | 30 | `standingDumbbellShoulderPress` · [/standing-shoulder-press](http://127.0.0.1:5173/standing-shoulder-press) | Standing dumbbell shoulder press | Each | [Technique and evidence](../src/exercises/library/standingDumbbellShoulderPress/review.md) |
 | 31 | `forearmPlank` · [/plank](http://127.0.0.1:5173/plank) | Forearm plank | Time | [Technique and evidence](../src/exercises/library/forearmPlank/review.md) |
+| 32 | `flatDumbbellFly` · [/dumbbell-fly](http://127.0.0.1:5173/dumbbell-fly) | Flat dumbbell fly | Each | [Technique and evidence](../src/exercises/library/flatDumbbellFly/review.md) |
+| 33 | `seatedMachineChestFly` · [/machine-fly](http://127.0.0.1:5173/machine-fly) | Seated machine chest fly | Stack | [Technique and evidence](../src/exercises/library/seatedMachineChestFly/review.md) |
+| 34 | `assistedNeutralPullUp` · [/assisted-pull-up](http://127.0.0.1:5173/assisted-pull-up) | Assisted neutral-grip pull-up | Assist | [Technique and evidence](../src/exercises/library/assistedNeutralPullUp/review.md) |
+| 35 | `straightArmCablePulldown` · [/straight-arm-pulldown](http://127.0.0.1:5173/straight-arm-pulldown) | Straight-arm cable pulldown | Stack | [Technique and evidence](../src/exercises/library/straightArmCablePulldown/review.md) |
+| 36 | `plateLoadedHackSquat` · [/hack-squat](http://127.0.0.1:5173/hack-squat) | Plate-loaded hack squat | Plates | [Technique and evidence](../src/exercises/library/plateLoadedHackSquat/review.md) |
+| 37 | `barbellGluteBridge` · [/glute-bridge](http://127.0.0.1:5173/glute-bridge) | Barbell glute bridge from floor | Bar | [Technique and evidence](../src/exercises/library/barbellGluteBridge/review.md) |
 
-All thirty-one await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
+All thirty-seven await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
 
-## Third expansion • 15 candidates
+## Third expansion • 9 candidates
 
 | # | Scope | Load | Capability to reuse or introduce |
 | --- | --- | --- | --- |
-| 32 | Flat dumbbell fly | Each | Supine wide arc |
-| 33 | Seated machine chest fly with hand grips | Stack | Paired machine levers |
-| 34 | Neutral-grip assisted pull-up with knee pad | Assist | Counterweight direction |
-| 35 | Straight-arm high cable pulldown | Stack | Cable and shoulder arc |
-| 36 | Plate-loaded hack squat | Plates | Sled and shoulder support |
-| 37 | Barbell glute bridge from floor | Bar | Floor support |
 | 38 | Standing cable hip abduction with ankle cuff | Stack, side | Ankle attachment |
 | 39 | Dumbbell Romanian deadlift | Each | Hinge with free grips |
 | 40 | Seated plate-loaded calf raise | Plates | Knee pad and forefoot pivot |

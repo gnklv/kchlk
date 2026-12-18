@@ -13,7 +13,7 @@ const tower = computed(() => {
   const p = createProjection(props.camera);
   const [, y, z] = props.pose.pulley;
   const low = props.pose.station === "low";
-  const towerZ = low ? 278 : 191;
+  const towerZ = low ? 278 : Math.max(191, z + 41);
   const { floorY, stackLift } = props.pose;
   const side = Math.sin((props.camera.azimuthDeg * Math.PI) / 180);
 

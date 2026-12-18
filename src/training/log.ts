@@ -7,7 +7,15 @@ type Measurement<T> =
   | { seconds: T; weight?: never; reps?: never; side?: never };
 export type DraftSet = Measurement<string> & { done: boolean };
 export type Entry = { id: ExerciseId; sets: DraftSet[] };
-export type Result = Measurement<number>;
+export type Result =
+  | (Measurement<number> & { assistanceKg?: never })
+  | {
+      assistanceKg: number;
+      reps: number;
+      weight?: never;
+      side?: never;
+      seconds?: never;
+    };
 export type Session = {
   id?: string;
   finishedAt: number;
@@ -22,6 +30,9 @@ export type Journal = {
 };
 export function emptyJournal(): Journal {
   return { favorites: [], layout: "tiles", draft: [], sessions: [] };
+}
+export function assisted(id: string) {
+  return isExerciseId(id) && manifests[id].load === "assistance";
 }
 export function timed(id: string) {
   return isExerciseId(id) && manifests[id].load === "duration";
@@ -74,6 +85,7 @@ export function parseSet(id: ExerciseId, set: DraftSet): Result | null {
     reps < 1
   )
     return null;
+  if (assisted(id)) return { assistanceKg: weight, reps };
   return set.side ? { weight, reps, side: set.side } : { weight, reps };
 }
 export function finish(journal: Journal, finishedAt: number) {
@@ -93,6 +105,35 @@ export function finish(journal: Journal, finishedAt: number) {
   journal.sessions.unshift({ finishedAt, entries });
   journal.draft = [];
   return true;
+}
+function validResult(id: string, s: Result) {
+  if (!s || !validSide(id, s.side)) return false;
+  const archived = !isExerciseId(id);
+  if (s.seconds !== undefined)
+    return (
+      (archived || timed(id)) &&
+      Number.isSafeInteger(s.seconds) &&
+      s.seconds > 0 &&
+      s.weight === undefined &&
+      s.reps === undefined &&
+      s.side === undefined &&
+      s.assistanceKg === undefined
+    );
+  if (timed(id) || !Number.isSafeInteger(s.reps) || s.reps < 1) return false;
+  if (s.assistanceKg !== undefined)
+    return (
+      (archived || assisted(id)) &&
+      Number.isFinite(s.assistanceKg) &&
+      s.assistanceKg >= 0 &&
+      s.weight === undefined &&
+      s.side === undefined
+    );
+  return (
+    !assisted(id) &&
+    Number.isFinite(s.weight) &&
+    s.weight >= 0 &&
+    (!repsOnly(id) || s.weight === 0)
+  );
 }
 export function validJournal(value: unknown): value is Journal {
   if (!value || typeof value !== "object") return false;
@@ -137,24 +178,7 @@ export function validJournal(value: unknown): value is Journal {
             typeof e.id === "string" &&
             e.id.trim().length > 0 &&
             Array.isArray(e.sets) &&
-            e.sets.every(
-              (s) =>
-                s &&
-                validSide(e.id, s.side) &&
-                (s.seconds !== undefined
-                  ? (!isExerciseId(e.id) || timed(e.id)) &&
-                    Number.isSafeInteger(s.seconds) &&
-                    s.seconds > 0 &&
-                    s.weight === undefined &&
-                    s.reps === undefined &&
-                    s.side === undefined
-                  : !timed(e.id) &&
-                    Number.isFinite(s.weight) &&
-                    s.weight >= 0 &&
-                    (!repsOnly(e.id) || s.weight === 0) &&
-                    Number.isSafeInteger(s.reps) &&
-                    s.reps > 0),
-            ),
+            e.sets.every((s) => validResult(e.id, s)),
         ),
     )
   );

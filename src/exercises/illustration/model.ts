@@ -1,12 +1,16 @@
+import { chestFlySolids } from "./chestFly";
+import { assistedPullUpSolids } from "./assistedPullUp";
+import { straightArmSolids } from "./straightArm";
+import { hackSquatSolids } from "./hackSquat";
 import { plankSolids } from "./plank";
 import { splitBench } from "./splitBench";
 import { seatedCurlStation } from "./seatedCurlStation";
 import { getBicepsDynamics } from "../domain/bicepsDynamics";
-import type { dumbbell } from "../equipment/dumbbell";
+import { cylinder, plate, handWeight } from "./handWeight";
 import { pullUpBar } from "./pullUpBar";
 import { proneBench } from "./proneBench";
 import { rowBench, supportPalm } from "./rowBench";
-import { handleRing } from "./handle";
+
 import { straightBar, cableStation } from "./cableStation";
 import {
   uprightBench,
@@ -40,40 +44,6 @@ export type Figure = ModelPose & {
   dynamics?: Dynamics;
 };
 
-function cylinder(
-  center: Point3,
-  length: number,
-  radius: number,
-  color: string,
-  axis?: Point3,
-): Solid {
-  const ring = handleRing(center, axis);
-  return {
-    color,
-    rings: [ring(-length / 2, radius), ring(length / 2, radius)],
-  };
-}
-function plate(center: Point3, width: number, r: number, axis?: Point3) {
-  return [
-    cylinder(center, width, r, "var(--plate)", axis),
-    cylinder(center, width + 1, r * 0.81, "var(--rubber)", axis),
-    cylinder(center, width + 2, r * 0.42, "var(--hub)", axis),
-    cylinder(center, width + 3, r * 0.2, "var(--chrome)", axis),
-  ];
-}
-
-function handWeight({
-  grip,
-  axis,
-  frontPlate,
-  rearPlate,
-}: ReturnType<typeof dumbbell>) {
-  return [
-    cylinder(grip, 40, 3.5, "var(--steel)", axis),
-    ...plate(frontPlate, 8, 15, axis),
-    ...plate(rearPlate, 8, 15, axis),
-  ];
-}
 function barbell(
   bar: Point3,
   left: Point3,
@@ -94,6 +64,10 @@ export function buildSolids<T extends ModelPose>(
   hidePlates = false,
 ): Solid[] {
   const { woman } = f;
+  if ("fly" in f) return chestFlySolids(f.fly, woman);
+  if ("assisted" in f) return assistedPullUpSolids(f.assisted, woman);
+  if ("straightArm" in f) return straightArmSolids(f.straightArm, woman);
+  if ("hack" in f) return hackSquatSolids(f.hack, woman);
   if ("pullUp" in f) {
     const { center, pitch, left, right } = f.pullUp;
     return [
@@ -197,20 +171,34 @@ export function buildSolids<T extends ModelPose>(
       ...barbell(row.bar, row.left.plate, row.right.plate, hidePlates ? 0 : 33),
     ];
   }
-  if ("thrust" in f) {
-    const { left, right, bar, center, pitch } = f.thrust;
-    const motion = hipExtensionShape(f.thrust);
-    const trunk = torso(center, pitch, woman, "deadlift");
+  if ("thrust" in f || "bridge" in f) {
+    const pose = "bridge" in f ? f.bridge : f.thrust;
+    const floorY = "bridge" in f ? f.bridge.floorY : thrustSupport.floorY;
+    const { left, right, bar, center, pitch } = pose;
+    const motion = hipExtensionShape(pose);
+    const trunk = torso(
+      center,
+      pitch,
+      woman,
+      "bridge" in f ? "bridge" : "deadlift",
+    );
     const pelvis = trunk.find((s) => s.group === "waist")!;
     pelvis.rings = gluteSections(pelvis.rings, motion);
+    if ("bridge" in f) {
+      // Compress the underside against the mat while retaining the upper contour.
+      pelvis.rings = pelvis.rings.map(([c, w, d]) => {
+        const shift = Math.max(0, floorY - c[1] + d[1]) / 2;
+        return [[c[0], c[1] + shift, c[2]], w, [d[0], d[1] - shift, d[2]]];
+      });
+    }
     return [
-      ...thrustBench(),
+      ...("bridge" in f ? crunchMat(floorY) : thrustBench()),
       ...trunk,
       ...limbs(left, woman, -1, true, "grip", motion, {
-        floorY: thrustSupport.floorY,
+        floorY,
       }),
       ...limbs(right, woman, 1, true, "grip", motion, {
-        floorY: thrustSupport.floorY,
+        floorY,
       }),
       ...barbell(bar, left.plate, right.plate, hidePlates ? 0 : 39),
       { ...cylinder(bar, 108, 11, "var(--rubber)"), group: "barbell" },

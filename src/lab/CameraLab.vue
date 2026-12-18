@@ -501,7 +501,7 @@ function reset() {
           </p>
         </div>
       </template>
-      <template v-else-if="'thrust' in figure"
+      <template v-else-if="'thrust' in figure || 'bridge' in figure"
         ><div>
           <strong>{{ t("Большая ягодичная мышца", "Gluteus maximus") }}</strong>
           <p>
@@ -648,6 +648,33 @@ function reset() {
           </button>
         </div>
       </template>
+      <div v-else-if="'fly' in figure">
+        <strong>{{ t("Большая грудная мышца", "Pectoralis major") }}</strong>
+        <p>
+          {{
+            t(
+              "Сводите руки по дуге, сохраняя небольшой сгиб в локтях.",
+              "Bring your arms together in an arc with a slight, steady elbow bend.",
+            )
+          }}
+        </p>
+      </div>
+      <div v-else-if="'assisted' in figure || 'straightArm' in figure">
+        <strong>{{ t("Широчайшие мышцы спины", "Latissimus dorsi") }}</strong>
+        <p>
+          {{
+            "assisted" in figure
+              ? t(
+                  "Ладони обращены друг к другу. Платформа под коленями поднимается вместе с корпусом.",
+                  "Palms face each other. The knee pad rises with the torso.",
+                )
+              : t(
+                  "Ведите рукоять к бёдрам, сохраняя угол в локтях.",
+                  "Sweep the bar toward your thighs with a steady elbow angle.",
+                )
+          }}
+        </p>
+      </div>
       <div v-else-if="'pullUp' in figure">
         <strong>{{ t("Широчайшие мышцы спины", "Latissimus dorsi") }}</strong>
         <p>
@@ -685,6 +712,7 @@ function reset() {
       </div>
       <template
         v-else-if="
+          'hack' in figure ||
           'goblet' in figure ||
           'splitSquat' in figure ||
           'lunge' in figure ||
@@ -764,10 +792,15 @@ function reset() {
     <InspectionPanel
       :holding
       :overhead="'standingPress' in figure"
-      :pull-up="'pullUp' in figure"
+      :pull-up="'pullUp' in figure || 'assisted' in figure"
       :lunge="'lunge' in figure || 'splitSquat' in figure"
-      :sled="'sled' in figure"
-      :horizontal="'legCurl' in figure || 'crunch' in figure"
+      :sled="'sled' in figure || 'hack' in figure"
+      :horizontal="
+        'bridge' in figure ||
+        'fly' in figure ||
+        'legCurl' in figure ||
+        'crunch' in figure
+      "
       :leg-extension="'legExtension' in figure || 'seatedCurl' in figure"
       :raise
       :pulldown

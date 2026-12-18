@@ -6,6 +6,22 @@ import {
   finish,
   validJournal,
 } from "./log";
+it("keeps counterweight separate from external load, even for retired variants", () => {
+  const journal = emptyJournal();
+  addExercise(journal, "assistedNeutralPullUp");
+  journal.draft[0]!.sets = [{ weight: "22,5", reps: "7", done: true }];
+  expect(finish(journal, 11)).toBe(true);
+  const entry = journal.sessions[0]!.entries[0]!;
+  expect(entry.sets).toEqual([{ assistanceKg: 22.5, reps: 7 }]);
+  expect(validJournal(journal)).toBe(true);
+  entry.id = "retiredAssisted";
+  expect(validJournal(journal)).toBe(true);
+  entry.id = "latPulldown";
+  expect(validJournal(journal)).toBe(false);
+  entry.id = "assistedNeutralPullUp";
+  entry.sets = [{ weight: 22.5, reps: 7 }];
+  expect(validJournal(journal)).toBe(false);
+});
 it("persists holds as seconds and rejects ambiguous measurements", () => {
   const journal = emptyJournal();
   addExercise(journal, "forearmPlank");

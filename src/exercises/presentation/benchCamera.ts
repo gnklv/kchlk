@@ -27,7 +27,12 @@ export function benchElevation(azimuth: number) {
     : 12 * Math.sin(Math.PI * t) + 32 * Math.max(0, 2 * t - 1) ** 2;
 }
 
-export function benchFrame(view: Camera, close: boolean, pitch = 0) {
+export function benchFrame(
+  view: Camera,
+  close: boolean,
+  pitch = 0,
+  fly = false,
+) {
   const project = createProjection(view);
   if (pitch && !close) {
     // Fit the whole repetition, including the far plate at lockout and
@@ -56,6 +61,13 @@ export function benchFrame(view: Camera, close: boolean, pitch = 0) {
   );
   if (close && view.elevationDeg < 0) center.y += view.elevationDeg * 0.85;
   const side = Math.sin((view.azimuthDeg * Math.PI) / 180);
+  if (fly) {
+    const width = 440,
+      height = close ? 278 : 440;
+    return [center.x - width / 2, center.y - height / 2, width, height].join(
+      " ",
+    );
+  }
   const width = close
     ? 352 - 68 * side
     : 376 + 66 * Math.sin(Math.PI * side) + 44 * side;

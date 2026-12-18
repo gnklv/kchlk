@@ -37,6 +37,13 @@ import standingBarbellBicepsCurl from "./standingBarbellBicepsCurl/manifest";
 import standingDumbbellShoulderPress from "./standingDumbbellShoulderPress/manifest";
 import forearmPlank from "./forearmPlank/manifest";
 
+import flatDumbbellFly from "./flatDumbbellFly/manifest";
+import seatedMachineChestFly from "./seatedMachineChestFly/manifest";
+import assistedNeutralPullUp from "./assistedNeutralPullUp/manifest";
+import straightArmCablePulldown from "./straightArmCablePulldown/manifest";
+import plateLoadedHackSquat from "./plateLoadedHackSquat/manifest";
+import barbellGluteBridge from "./barbellGluteBridge/manifest";
+
 type Registration = {
   manifest: Manifest;
   load: () => Promise<{ default: ReturnType<typeof defineMovement> }>;
@@ -167,6 +174,30 @@ export const library = {
   forearmPlank: {
     manifest: forearmPlank,
     load: () => import("./forearmPlank/motion"),
+  },
+  flatDumbbellFly: {
+    manifest: flatDumbbellFly,
+    load: () => import("./flatDumbbellFly/motion"),
+  },
+  seatedMachineChestFly: {
+    manifest: seatedMachineChestFly,
+    load: () => import("./seatedMachineChestFly/motion"),
+  },
+  assistedNeutralPullUp: {
+    manifest: assistedNeutralPullUp,
+    load: () => import("./assistedNeutralPullUp/motion"),
+  },
+  straightArmCablePulldown: {
+    manifest: straightArmCablePulldown,
+    load: () => import("./straightArmCablePulldown/motion"),
+  },
+  plateLoadedHackSquat: {
+    manifest: plateLoadedHackSquat,
+    load: () => import("./plateLoadedHackSquat/motion"),
+  },
+  barbellGluteBridge: {
+    manifest: barbellGluteBridge,
+    load: () => import("./barbellGluteBridge/motion"),
   },
 } as const satisfies Record<string, Registration>;
 

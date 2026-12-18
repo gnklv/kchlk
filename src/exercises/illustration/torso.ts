@@ -9,8 +9,10 @@ const shorts = "var(--fabric)";
 
 type Frame = ReturnType<typeof createTorso>;
 
-type Posture = "default" | "standing" | "supine" | "deadlift" | "crunch";
+type Posture =
+  "bridge" | "default" | "standing" | "supine" | "deadlift" | "crunch";
 export function headFrame(trunk: Frame, posture: Posture) {
+  if (posture === "bridge") return createTorso([0, -3, -142], -Math.PI / 2, 0);
   return createTorso(
     trunk.point(0, 142, 3),
     posture === "supine"
@@ -160,6 +162,16 @@ export function torso(
       ring(151, 13, 13, 3),
     ],
   };
+  if (posture === "bridge") {
+    // Blend the last neck sections into the stationary head on the mat.
+    const flat = sections(createTorso([0, 0, 0], -Math.PI / 2, 0));
+    neck.rings = [
+      ...neck.rings.slice(0, 5),
+      flat(132, 13, 13, 1),
+      flat(145, 11, 13, 2),
+      flat(151, 13, 12, 2),
+    ];
+  }
   const chest: Solid = woman
     ? {
         color: fabric,
@@ -243,7 +255,11 @@ export function torso(
         skull(53, 4, 5),
       ],
     });
-  } else if (posture === "supine" || posture === "crunch") {
+  } else if (
+    posture === "bridge" ||
+    posture === "supine" ||
+    posture === "crunch"
+  ) {
     parts.push({
       color: "var(--hair)",
       rings: [

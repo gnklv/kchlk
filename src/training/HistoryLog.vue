@@ -51,8 +51,14 @@ const records = computed(() =>
       <small v-else
         ><template v-if="isExerciseId(entry.id) && requiresSide(entry.id)"
           >{{ sideLabel(entry.id) }} · </template
-        >{{ isExerciseId(entry.id) ? weightLabel(entry.id) : t("кг", "kg") }} ×
-        {{ t("повторы", "reps") }}</small
+        >{{
+          isExerciseId(entry.id)
+            ? weightLabel(entry.id)
+            : entry.sets[0]?.assistanceKg !== undefined
+              ? t("Противовес, кг", "Assistance, kg")
+              : t("кг", "kg")
+        }}
+        × {{ t("повторы", "reps") }}</small
       >
       <div class="wrap">
         <strong v-for="(set, i) in entry.sets" :key="i"
@@ -70,7 +76,9 @@ const records = computed(() =>
               · </template
             ><template v-if="!repsOnly(entry.id)"
               >{{
-                set.weight.toLocaleString(locale, { maximumFractionDigits: 10 })
+                (set.assistanceKg ?? set.weight).toLocaleString(locale, {
+                  maximumFractionDigits: 10,
+                })
               }}
               × </template
             >{{ set.reps }}</template

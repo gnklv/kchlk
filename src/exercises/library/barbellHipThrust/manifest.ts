@@ -10,7 +10,7 @@ export default {
   priorities: ["legs", "glutes"],
   load: "totalBarbell",
   labels: {
-    name: ["Ягодичный мост со штангой", "Barbell hip thrust"],
+    name: ["Ягодичный мост со штангой на скамье", "Barbell hip thrust"],
     phases: [
       ["Подъём таза", "Hip extension"],
       ["Опускание", "Lowering"],

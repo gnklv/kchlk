@@ -1,6 +1,6 @@
 # KCHLK exercise animation engine
 
-Thirty-one exercises share the same 3D kinematics and flat SVG illustrations. The main screen and camera lab use a single movement registry.
+Thirty-seven exercises share the same 3D kinematics and flat SVG illustrations. The main screen and camera lab use a single movement registry.
 
 ## Core design
 
@@ -123,6 +123,12 @@ The table uses gym coordinates. Screen horizontal points right and vertical poin
 | Standing barbell curl | 55° | 90° for the bar path and 0° for grip width |
 | Standing shoulder press | 15° | 90° for overhead alignment |
 | Forearm plank | 80° | 90° for trunk alignment and 0° for forearm spacing |
+| Flat dumbbell fly | 155° | 0° for the wide arc and 90° for elbow height |
+| Seated machine chest fly | 35° | 90° for lever travel |
+| Assisted pull-up | 145° | 90° for pad and counterweight direction |
+| Straight-arm pulldown | 125° | 90° for the cable and elbow angle |
+| Hack squat | 72° | 90° for sled travel |
+| Floor glute bridge | 117° | 90° for hip alignment with plates hidden in the lab |
 | Seated cable row | 125° | 90° for handle clearance and 180° for scapular motion |
 | Lat pulldown | 165° | 90° for the cable and weight stack |
 | Dumbbell lateral raise | 20° | 0° to compare elbow heights |
@@ -158,7 +164,7 @@ Frame data form the first boundary. A common graphics API and a second full rend
 
 **When to revisit this choice.** Test one view, two views and rapid scrubbing in a production build on a physical phone. At 60 Hz the entire frame has a budget of about 16.7 ms. Check dropped frames and touch latency. Profile calculations, DOM updates and painting. If rendering takes most of the time, compare SVG and Canvas 2D using the same pose sequence, image size and pixel density. Visually compare the extreme and intermediate frames. We have no such measurements yet.
 
-## Validation across thirty-one exercises
+## Validation across thirty-seven exercises
 
 | Exercise | Motion input | What to verify | Views |
 | --- | --- | --- | --- |
@@ -190,6 +196,12 @@ Frame data form the first boundary. A common graphics API and a second full rend
 | `StandingBarbellBicepsCurl` | Shared straight bar | Fixed elbows and grip width | Front, side |
 | `StandingDumbbellShoulderPress` | Standing overhead reach | Planted feet, synchronized weights | Front, side |
 | `ForearmPlank` | Static hold | Fixed elbows, palms and toes | Side, head end |
+| `FlatDumbbellFly` | Horizontal adduction | Fixed elbow bend and dumbbell clearance | Overhead, oblique |
+| `SeatedMachineChestFly` | Paired levers | Hands stay on the grips | Front, side |
+| `AssistedNeutralPullUp` | Counterbalanced ascent | Fixed grips and supported knees | Rear, side |
+| `StraightArmCablePulldown` | Shoulder extension | Stable elbow bend and taut cable | Side, rear |
+| `PlateLoadedHackSquat` | Guided squat | Feet stay on platform and shoulders follow pads | Side, front |
+| `BarbellGluteBridge` | Floor hip extension | Fixed shoulder axis and planted feet | Side, oblique |
 | `SeatedCableRow` | Close neutral handle with a low pulley | Fixed pelvis, footplate contact, elbows behind the trunk at the finish, stack follows cable travel | Side, rear oblique |
 | `LatPulldown` | Handle path relative to the pulley | Cable stays attached to the handle, grip stays fixed, supports remain visible | Side, rear |
 | `DumbbellLateralRaise` | Shoulder and elbow motion on both sides | Both dumbbells follow the hands, left and right sides stay coordinated | Front, rear |

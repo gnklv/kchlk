@@ -66,7 +66,7 @@ export function projectPressMuscles(
   highlights: {
     incline?: number;
     pectoral?: number;
-    triceps: number;
+    triceps?: number;
     deltoid?: number;
   },
   deep = false,
@@ -167,6 +167,8 @@ export function projectPressMuscles(
         [-0.77, -0.44, -0.11, 0.22, 0.73],
       );
     }
+    if (highlights.triceps === undefined && highlights.deltoid === undefined)
+      continue;
     const group = "upper-arm" + side;
     const arm = parts.find((p) => p.group === group && p.rings.length >= 9);
     const forearm = parts.find((p) => p.group === "forearm" + side);
@@ -246,6 +248,7 @@ export function projectPressMuscles(
           highlights.deltoid,
         );
     }
+    if (highlights.triceps === undefined) continue;
     const posterior = anterior + Math.PI;
     if (deep) {
       region(

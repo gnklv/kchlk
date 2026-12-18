@@ -44,7 +44,9 @@ export function getInspectionPose(
     center,
     pitch,
     shoulderOffset,
-    "extension" in pose ? pose.extension : 0,
+    "extension" in pose && typeof pose.extension === "number"
+      ? pose.extension
+      : 0,
   );
   const chest = torso.point(0, lengths.torso, 0);
   const result: InspectionPose = {
@@ -207,7 +209,7 @@ export function getInspectionPose(
       target: edge,
     });
   }
-  if ("bench" in frame) {
+  if ("bench" in frame || ("fly" in frame && frame.fly.kind === "flat")) {
     const world = ([x, y, z]: Point3): Point3 => [x, z, -y];
     result.bones = result.bones.map(([a, b]) => [world(a), world(b)]);
     result.lengths = result.lengths.map((l) => ({

@@ -11,6 +11,12 @@ import { validJournal } from "../training/log";
 // Frozen release fixtures. Do not derive these IDs or routes from today's registry.
 // When a variant retires, assert its historical resolver and legacy route here.
 const shipped = [
+  ["flatDumbbellFly", "dumbbell-fly", "dumbbell"],
+  ["seatedMachineChestFly", "machine-fly", "machine"],
+  ["assistedNeutralPullUp", "assisted-pull-up", "machine"],
+  ["straightArmCablePulldown", "straight-arm-pulldown", "cable"],
+  ["plateLoadedHackSquat", "hack-squat", "machine"],
+  ["barbellGluteBridge", "glute-bridge", "bar"],
   ["standingBarbellBicepsCurl", "barbell-curl", "bar"],
   ["standingDumbbellShoulderPress", "standing-shoulder-press", "dumbbell"],
   ["forearmPlank", "plank", "bodyweight"],
@@ -87,13 +93,15 @@ it.each(shipped)(
                 sets: [
                   id === "forearmPlank"
                     ? { seconds: 30 }
-                    : {
-                        weight:
-                          gear === "bodyweight" || gear === "pullUpBar"
-                            ? 0
-                            : 12.5,
-                        reps: 8,
-                      },
+                    : id === "assistedNeutralPullUp"
+                      ? { assistanceKg: 12.5, reps: 8 }
+                      : {
+                          weight:
+                            gear === "bodyweight" || gear === "pullUpBar"
+                              ? 0
+                              : 12.5,
+                          reps: 8,
+                        },
                 ],
               },
             ],

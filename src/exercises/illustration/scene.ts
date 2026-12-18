@@ -38,6 +38,21 @@ export function muscleLayers(
 ): MuscleLayer[] {
   if ("physique" in f || !f.muscle || "arm" in f) return [];
   const { solids, dynamics } = f;
+  if ("fly" in f)
+    return projectPressMuscles(solids, camera, f.progress, {
+      pectoral:
+        f.fly.kind === "flat"
+          ? 0.86 - 0.38 * f.progress
+          : 0.52 + 0.28 * f.progress,
+    });
+  if ("assisted" in f) return projectPullMuscles(f.assisted, camera, solids);
+  if ("straightArm" in f)
+    return projectPullMuscles(f.straightArm, camera, solids);
+  if ("hack" in f)
+    return projectSquatMuscles(solids, camera, deep).map((layer) => ({
+      ...layer,
+      torque: 0.34 + 0.46 * f.progress,
+    }));
   if ("pullUp" in f) return projectPullMuscles(f.pullUp, camera, solids);
   if ("plank" in f) return projectPlankMuscles(solids, camera);
   if ("hammer" in f || "barCurl" in f)
@@ -81,10 +96,10 @@ export function muscleLayers(
       ...layer,
       torque: 0.38 + 0.43 * f.legExtension.progress,
     }));
-  if ("thrust" in f)
+  if ("bridge" in f || "thrust" in f)
     return projectGlutes(solids, camera).map((layer) => ({
       ...layer,
-      torque: 0.38 + 0.44 * f.thrust.progress,
+      torque: 0.38 + 0.44 * f.progress,
     }));
   if ("pushdown" in f)
     return projectPressMuscles(
@@ -122,6 +137,25 @@ export function muscleLayers(
 }
 
 export function frameBounds(f: Subject, camera: Camera) {
+  const lateral = Math.sin((camera.azimuthDeg * Math.PI) / 180);
+  if ("fly" in f) {
+    if (f.fly.kind === "flat") return benchFrame(camera, f.closeUp, 0, true);
+    return f.closeUp
+      ? [52 * lateral - 202, -191, 404, 226].join(" ")
+      : [36 * lateral - 210, -238, 420, 430].join(" ");
+  }
+  if ("assisted" in f)
+    return f.closeUp ? "-155 -308 310 340" : "-182 -316 364 545";
+  if ("straightArm" in f)
+    return f.closeUp
+      ? [94 * lateral - 145, -201, 290, 272].join(" ")
+      : [108 * lateral - 201, -268, 402, 510].join(" ");
+  if ("hack" in f)
+    return f.closeUp
+      ? [-121 + 54 * lateral, -112, 295, 286].join(" ")
+      : [24 * lateral - 245, -222, 490, 468].join(" ");
+  if ("bridge" in f)
+    return f.closeUp ? "-187 -148 374 224" : "-236 -174 442 322";
   if ("pullUp" in f)
     return f.closeUp ? "-156 -320 312 342" : "-182 -324 364 605";
   if ("goblet" in f) return squatFrame(camera, f.closeUp);
@@ -206,7 +240,9 @@ export function figureTrunk(f: Subject) {
     pose.center,
     pose.pitch,
     0,
-    "extension" in pose ? pose.extension : 0,
+    "extension" in pose && typeof pose.extension === "number"
+      ? pose.extension
+      : 0,
   );
 }
 export function projectHead(
@@ -216,17 +252,23 @@ export function projectHead(
 ) {
   const local = headFrame(
     trunk,
-    "bench" in f || "plank" in f
-      ? "supine"
-      : "crunch" in f
-        ? "crunch"
-        : "freeRow" in f ||
-            "sled" in f ||
-            "legCurl" in f ||
-            "deadlift" in f ||
-            "thrust" in f
-          ? "deadlift"
-          : "default",
+    "bridge" in f
+      ? "bridge"
+      : "bench" in f ||
+          ("fly" in f && f.fly.kind === "flat") ||
+          "hack" in f ||
+          "plank" in f
+        ? "supine"
+        : "crunch" in f
+          ? "crunch"
+          : "straightArm" in f ||
+              "freeRow" in f ||
+              "sled" in f ||
+              "legCurl" in f ||
+              "deadlift" in f ||
+              "thrust" in f
+            ? "deadlift"
+            : "default",
   );
   const p = createProjection(camera);
   const view = hairView(p, local);
@@ -245,7 +287,16 @@ export function projectHead(
 }
 
 export function projectShadows(f: Subject, camera: Camera) {
-  if ("pullUp" in f || "plank" in f || "seatedCurl" in f) return [];
+  if (
+    "fly" in f ||
+    "hack" in f ||
+    "bridge" in f ||
+    "assisted" in f ||
+    "pullUp" in f ||
+    "plank" in f ||
+    "seatedCurl" in f
+  )
+    return [];
   if ("splitSquat" in f) {
     const { right, floorY } = f.splitSquat;
     return [

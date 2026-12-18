@@ -9,6 +9,7 @@ export type LoadBasis =
   | "stack"
   | "plates"
   | "bodyweight"
+  | "assistance"
   | "duration";
 export type Translation = readonly [ru: string, en: string];
 export type ViewPreset = { azimuthDeg: number; label: Translation };
@@ -41,6 +42,9 @@ export type Manifest = {
   group: Group;
   gear: Gear;
   supports: readonly (
+    | "chestFlyStation"
+    | "assistedPullUpStation"
+    | "hackSquatStation"
     | "pullUpBar"
     | "sledStation"
     | "curlStation"

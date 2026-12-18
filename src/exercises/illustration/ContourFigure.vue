@@ -28,25 +28,32 @@ const props = defineProps<{
   figure: Figure | StandingFigure;
 }>();
 const benchView = computed(() =>
-  "bench" in props.figure ? benchCamera(props.camera) : undefined,
+  "bench" in props.figure ||
+  ("fly" in props.figure && props.figure.fly.kind === "flat")
+    ? benchCamera(props.camera)
+    : undefined,
 );
 const camera = computed(() => benchView.value?.camera ?? props.camera);
 const pressForeground = ["upper-arm1", "forearm1", "hand1", "near-dumbbell"];
 const cable = computed(() =>
   "cablePull" in props.figure
     ? props.figure.cablePull
-    : "pushdown" in props.figure
-      ? props.figure.pushdown
-      : undefined,
+    : "straightArm" in props.figure
+      ? props.figure.straightArm
+      : "pushdown" in props.figure
+        ? props.figure.pushdown
+        : undefined,
 );
 const equipmentOverHair = computed(
   () =>
     !!benchView.value ||
-    ("pullUp" in props.figure && camera.value.azimuthDeg < 90) ||
+    (("pullUp" in props.figure || "assisted" in props.figure) &&
+      camera.value.azimuthDeg < 90) ||
     (!!cable.value && camera.value.azimuthDeg < 90),
 );
 // Keep the depth buffer alive across frames with the same framing.
 const bufferSizes = {
+  straightArm: [272, -300],
   pullUp: [184, -330, 292],
   lunge: [245, -236, 303],
   overhead: [184, -302],
@@ -58,7 +65,10 @@ const bufferSizes = {
 } as const;
 const bufferMode = computed(() => {
   const f = props.figure;
-  if ("pullUp" in f) return "pullUp";
+  if ("straightArm" in f) return "straightArm";
+  if ("bridge" in f || "hack" in f) return "row";
+  if ("fly" in f) return "large";
+  if ("assisted" in f || "pullUp" in f) return "pullUp";
   if ("lunge" in f || "splitSquat" in f) return "lunge";
   if ("press" in f || "standingPress" in f) return "overhead";
   if (cable.value) return cable.value.station === "low" ? "row" : "cablePull";
@@ -171,7 +181,7 @@ const trail = computed(() => {
         fill="var(--ground)"
       />
       <Ponytail
-        v-if="figure.woman"
+        v-if="figure.woman && !('bridge' in figure)"
         :root="head.tie"
         :side="head.detail.side"
         :tilt="head.detail.tilt"
@@ -346,6 +356,9 @@ const trail = computed(() => {
               !('sled' in figure) &&
               !('freeRow' in figure) &&
               !('deadlift' in figure) &&
+              !('bridge' in figure) &&
+              !('hack' in figure) &&
+              !('straightArm' in figure) &&
               !('thrust' in figure)
             "
             :transform="`translate(${head.base.x} ${head.base.y}) rotate(${head.detail.tilt}) scale(1 ${head.scale})`"
@@ -359,7 +372,7 @@ const trail = computed(() => {
           :outline="head.hair"
         />
         <Ponytail
-          v-if="figure.woman && head.back"
+          v-if="figure.woman && head.back && !('bridge' in figure)"
           :root="head.tie"
           :side="head.detail.side"
           :tilt="head.detail.tilt"
