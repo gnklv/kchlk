@@ -36,3 +36,20 @@ export function pulldownFrame(camera: Camera, closeUp: boolean) {
   );
   return [center - width / 2, -327 - extra, width, 482 + extra].join(" ");
 }
+
+export function lateralRaiseElevation(azimuthDeg: number) {
+  return 17 * Math.abs(Math.sin((azimuthDeg * Math.PI) / 90));
+}
+
+// Keep the full arc in view. The detail view follows the near arm's
+// workspace, with a fixed frame throughout the repetition.
+export function lateralRaiseFrame(camera: Camera, closeUp: boolean) {
+  const a = (camera.azimuthDeg * Math.PI) / 180;
+  const side = Math.sin(a);
+  if (!closeUp) {
+    const width = 438 - 176 * side ** 2;
+    return [46 * side - width / 2, -217, width, 456].join(" ");
+  }
+  const center = createProjection(camera)([95, 66, 28]);
+  return [center.x - 138, center.y - 140, 276, 280].join(" ");
+}

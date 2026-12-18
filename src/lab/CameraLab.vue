@@ -15,13 +15,15 @@ import DynamicsPanel from "./DynamicsPanel.vue";
 const params = new URLSearchParams(location.search);
 const proportions = params.has("proportions");
 const biceps =
+  !params.has("lateral-raise") &&
   !params.has("pulldown") &&
   !params.has("deadlift") &&
   !params.has("bench") &&
   !params.has("squat") &&
   (params.has("biceps") || params.has("dynamics"));
 const single = ref(
-  params.has("pulldown") ||
+  params.has("lateral-raise") ||
+    params.has("pulldown") ||
     params.has("deadlift") ||
     biceps ||
     params.has("squat") ||
@@ -57,6 +59,7 @@ function selectFrame(position: number) {
 const presets = [0, 45, 70, 90];
 const angles = ref([...presets]);
 const bench = computed(() => exerciseId.value === "barbellBenchPress");
+const raise = computed(() => exerciseId.value === "dumbbellLateralRaise");
 const pulldown = computed(() => exerciseId.value === "latPulldown");
 const deadlift = computed(
   () => exerciseId.value === "conventionalBarbellDeadlift",
@@ -66,7 +69,7 @@ const landmarks = computed(() =>
 );
 const elevation = ref(0);
 watch(
-  [bench, deadlift, pulldown],
+  [bench, deadlift, pulldown, raise],
   () => {
     deep.value = false;
     reset();
@@ -88,6 +91,7 @@ function openProportions() {
 }
 woman.value = params.has("woman");
 if (single.value) {
+  if (params.has("lateral-raise")) exerciseId.value = "dumbbellLateralRaise";
   if (params.has("pulldown")) exerciseId.value = "latPulldown";
   if (params.has("deadlift")) exerciseId.value = "conventionalBarbellDeadlift";
   if (params.has("bench")) exerciseId.value = "barbellBenchPress";
@@ -96,27 +100,31 @@ if (single.value) {
     angles.value[selected.value] = 105;
     elevation.value = -50;
   }
-  closeUp.value = !deadlift.value && !pulldown.value;
+  closeUp.value = !deadlift.value && !pulldown.value && !raise.value;
   trail.value = false;
 }
 function select(index: number) {
   if (!single.value) selected.value = index;
 }
 function reset() {
-  angles.value = pulldown.value
-    ? [0, 90, 165, 180]
-    : deadlift.value
-      ? [0, 90, 140, 180]
-      : bench.value
-        ? [0, 45, 135, 90]
-        : [...presets];
-  elevation.value = bench.value
-    ? 12
+  angles.value = raise.value
+    ? [0, 90, 20, 180]
     : pulldown.value
-      ? 7
+      ? [0, 90, 165, 180]
       : deadlift.value
-        ? 5
-        : 0;
+        ? [0, 90, 140, 180]
+        : bench.value
+          ? [0, 45, 135, 90]
+          : [...presets];
+  elevation.value = raise.value
+    ? 11
+    : bench.value
+      ? 12
+      : pulldown.value
+        ? 7
+        : deadlift.value
+          ? 5
+          : 0;
   selected.value = 2;
 }
 </script>
@@ -393,6 +401,15 @@ function reset() {
           </button>
         </div>
       </template>
+      <template v-else-if="'raise' in figure">
+        <div>
+          <strong>Средняя часть дельтовидной мышцы</strong>
+          <p>
+            Спереди сравните высоту локтей. Сбоку видно, как руки движутся чуть
+            впереди корпуса. Дуга показывает путь правой гантели.
+          </p>
+        </div>
+      </template>
       <template v-else-if="'pulldown' in figure">
         <div>
           <strong>Широчайшие мышцы спины</strong>
@@ -467,6 +484,7 @@ function reset() {
     </section>
     <MuscleRoles v-if="single && !inspecting" :roles="exercise.roles" :bench />
     <InspectionPanel
+      :raise
       :pulldown
       v-if="inspecting"
       :pose="current"

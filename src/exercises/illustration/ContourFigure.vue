@@ -10,6 +10,7 @@ import { createTorso } from "../domain/body";
 import MuscleLayer from "./MuscleLayer.vue";
 import { benchCamera, benchFrame } from "../presentation/benchCamera";
 import PulldownTower from "./PulldownTower.vue";
+import { projectLateralRaiseMuscles } from "./lateralRaiseMuscles";
 import { projectPulldownMuscles } from "./pulldownMuscles";
 import { projectDeadliftMuscles } from "./deadliftMuscles";
 import { projectBenchMuscles } from "./benchMuscles";
@@ -20,6 +21,7 @@ import { bodyDetails } from "./details";
 import { computed, useId } from "vue";
 import { createProjection, type Camera } from "../presentation/projection";
 import {
+  lateralRaiseFrame,
   pulldownFrame,
   deadliftFrame,
   squatFrame,
@@ -51,14 +53,14 @@ const equipmentOverHair = computed(
 const bufferMode = computed(() =>
   "pulldown" in props.figure
     ? "pulldown"
-    : "bench" in props.figure
-      ? "bench"
+    : "bench" in props.figure || "raise" in props.figure
+      ? "wide"
       : "standard",
 );
 const illustrate = computed(() =>
   bufferMode.value === "pulldown"
     ? createIllustrator(184, -330)
-    : createIllustrator(bufferMode.value === "bench" ? 224 : 184),
+    : createIllustrator(bufferMode.value === "wide" ? 224 : 184),
 );
 const solids = computed(() =>
   "physique" in props.figure
@@ -86,6 +88,8 @@ const skinLayers = [
 ];
 const surfaceLayers = computed(() => {
   const f = props.figure;
+  if ("raise" in f && f.muscle)
+    return projectLateralRaiseMuscles(solids.value, camera.value, f.raise);
   if ("pulldown" in f && f.muscle)
     return projectPulldownMuscles(
       f.pulldown,
@@ -128,6 +132,7 @@ const skinOutline = computed(
 );
 const viewBox = computed(() => {
   const f = props.figure;
+  if ("raise" in f) return lateralRaiseFrame(camera.value, f.closeUp);
   if ("pulldown" in f) return pulldownFrame(camera.value, f.closeUp);
   if ("deadlift" in f) return deadliftFrame(camera.value, f.closeUp);
   if ("bench" in f) return benchFrame(props.camera, f.closeUp);
@@ -198,16 +203,19 @@ const trail = computed(() => {
   const f = props.figure;
   if (!f.trail) return;
   const motion =
-    "pulldown" in f
-      ? f.pulldown
-      : "deadlift" in f
-        ? f.deadlift
-        : "bench" in f
-          ? f.bench
-          : "pose" in f
-            ? f.pose
-            : f.arm;
-  const position = "right" in motion ? motion.right.tip : motion.grip;
+    "raise" in f
+      ? f.raise
+      : "pulldown" in f
+        ? f.pulldown
+        : "deadlift" in f
+          ? f.deadlift
+          : "bench" in f
+            ? f.bench
+            : "pose" in f
+              ? f.pose
+              : f.arm;
+  const hand = "right" in motion ? motion.right : motion;
+  const position = "tip" in hand ? hand.tip : hand.grip;
   return {
     progress: motion.progress,
     points: f.path.map(project),

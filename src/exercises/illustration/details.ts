@@ -45,6 +45,19 @@ export function bodyDetails(
           ? Math.min(1, Math.max(0, front * 3))
           : 1
         : Math.max(0, front * 2 - 1);
+    if (front < 0 && "raise" in figure) {
+      // The inferior angle swings out as the arm rises.
+      const lift = figure.raise.progress;
+      const x = 16 + 11 * lift,
+        y = 84 + 9 * lift;
+      add(
+        figure.woman ? "top" : "torso",
+        `M${pt(32, 105 + 6 * lift, -19)} Q${pt(18 - 4 * lift, 106, -24)} ${pt(x - 2, y + 4, -28)} Q${pt(x, y - 2, -28)} ${pt(x + 5, y + 4, -25)}`,
+        -front * (figure.woman ? 0.25 : 0.55),
+        figure.woman ? "#708a7f" : ink,
+      );
+      continue;
+    }
     if (front < 0 && "pulldown" in figure) {
       // Shoulder blades move medially and down with the shoulder girdle.
       const t = figure.pulldown.progress;

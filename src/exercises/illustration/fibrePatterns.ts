@@ -3,6 +3,7 @@
 export type FibrePattern =
   | { kind: "biceps" }
   | { kind: "glute"; sign: 1 | -1 }
+  | { kind: "middleDeltoid"; sign: 1 | -1 }
   | { kind: "latissimus"; sign: 1 | -1 }
   | { kind: "longitudinal"; sign: 1 | -1 }
   | { kind: "quadriceps"; sign: 1 | -1; deep: boolean; stretchRatio: number };
@@ -29,6 +30,15 @@ export function fibrePattern(pattern: FibrePattern, ribbon: Ribbon) {
       ribbon(0.14, 0.21, 0.077, 0, 8),
       ribbon(0.58, 0.41, 0.072, 1, 7),
     );
+  } else if (pattern.kind === "middleDeltoid") {
+    // Short oblique bundles converge in pairs along the internal tendons.
+    for (const side of [-1, 1]) {
+      fibres.push(
+        ribbon(side * 0.88, side * 0.47, 0.1, 1, 5),
+        ribbon(side * 0.1, side * 0.47, 0.1, 1, 5),
+        ribbon(side * 0.8, side * 0.16, 0.11, 4, 8),
+      );
+    }
   } else if (pattern.kind === "latissimus") {
     // Inferior fibres climb steeply, upper thoracic fibres run more
     // transversely. Both converge at the posterior axillary fold.

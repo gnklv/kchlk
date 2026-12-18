@@ -1,3 +1,4 @@
+import { getDumbbellLateralRaisePose } from "./dumbbellLateralRaise";
 import { getLatPulldownPose } from "./latPulldown";
 import { getConventionalBarbellDeadliftPose } from "./conventionalBarbellDeadlift";
 import { getBarbellBenchPressPose } from "./barbellBenchPress";
@@ -26,6 +27,7 @@ export type InspectionPose = {
 
 export function getInspectionPose(
   exercise:
+    | "dumbbellLateralRaise"
     | "latPulldown"
     | "conventionalBarbellDeadlift"
     | "barbellBenchPress"
@@ -48,6 +50,10 @@ export function getInspectionPose(
       : null;
   const pulldown =
     exercise === "latPulldown" ? getLatPulldownPose(progress, shape) : null;
+  const raise =
+    exercise === "dumbbellLateralRaise"
+      ? getDumbbellLateralRaisePose(progress, shape)
+      : null;
   const stance = pulldown ?? deadlift ?? squat;
   const start = pulldown
     ? getLatPulldownPose(0, shape)
@@ -82,7 +88,7 @@ export function getInspectionPose(
   } else bone("Корпус", center, chest, lengths.torso);
   for (const sign of [-1, 1] as const) {
     const side = sign === 1 ? "справа" : "слева";
-    const half = (bench ?? stance)?.[sign === 1 ? "right" : "left"];
+    const half = (raise ?? bench ?? stance)?.[sign === 1 ? "right" : "left"];
     const { hip, knee, ankle } = half ?? standingLeg(sign, hipOffset);
     const girdle = half ?? torso.shoulderGirdle(sign);
     const { clavicle, shoulder } = girdle;
@@ -145,6 +151,14 @@ export function getInspectionPose(
           bar[1],
           bar[2],
         ],
+      });
+    } else if (raise) {
+      const { frontPlate: a, rearPlate: b } =
+        sign === 1 ? raise.right : raise.left;
+      result.contacts.push({
+        name: "Хват " + side,
+        point: grip,
+        target: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2],
       });
     } else if (sign === 1) {
       const { down, forward } = getDumbbellBicepsCurlPose(progress);

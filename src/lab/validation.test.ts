@@ -120,16 +120,18 @@ it("reports unreachable frames and continues sampling", () => {
   expect(() => validateCycle(pose, 0)).toThrow(RangeError);
 });
 
-it.each(["barbellSquat", "dumbbellBicepsCurl", "latPulldown"] as const)(
-  "validates both body shapes for %s",
-  (exercise) => {
-    for (const woman of [false, true]) {
-      const checks = validateCycle(
-        (cycle) =>
-          getInspectionPose(exercise, woman, 1 - Math.abs(2 * cycle - 1)),
-        100,
-      );
-      expect(checks.filter((c) => c.failed)).toEqual([]);
-    }
-  },
-);
+it.each([
+  "barbellSquat",
+  "dumbbellBicepsCurl",
+  "latPulldown",
+  "dumbbellLateralRaise",
+] as const)("validates both body shapes for %s", (exercise) => {
+  for (const woman of [false, true]) {
+    const checks = validateCycle(
+      (cycle) =>
+        getInspectionPose(exercise, woman, 1 - Math.abs(2 * cycle - 1)),
+      100,
+    );
+    expect(checks.filter((c) => c.failed)).toEqual([]);
+  }
+});

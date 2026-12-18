@@ -5,6 +5,7 @@ import type { InspectionPose } from "../exercises/domain/inspection";
 import type { validateCycle } from "./validation";
 import SkeletonLayer from "./SkeletonLayer.vue";
 const props = defineProps<{
+  raise?: boolean;
   pulldown?: boolean;
   pose: InspectionPose | null;
   camera: Camera;
@@ -60,7 +61,13 @@ const passed = computed(() => props.checks.filter((c) => !c.failed).length);
         @click="$emit('seek', item.index)"
       >
         <svg
-          :viewBox="pulldown ? '-180 -265 360 430' : '-180 -165 360 405'"
+          :viewBox="
+            raise
+              ? '-217 -190 434 434'
+              : pulldown
+                ? '-180 -265 360 430'
+                : '-180 -165 360 405'
+          "
           aria-hidden="true"
         >
           <SkeletonLayer v-if="item.pose" :pose="item.pose" :camera mini />

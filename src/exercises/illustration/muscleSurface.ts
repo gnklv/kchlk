@@ -39,7 +39,8 @@ export function projectMuscle(
   profile: Profile,
   pattern: FibrePattern,
 ) {
-  const throughFabric = pattern.kind !== "biceps";
+  const throughFabric =
+    pattern.kind !== "biceps" && pattern.kind !== "middleDeltoid";
   const project = createProjection(camera);
   const rows = rings
     .slice(start, start + 5)

@@ -6,6 +6,10 @@ import {
   getLatPulldownPose,
   latPulldownRepetition,
 } from "../domain/latPulldown";
+import {
+  getDumbbellLateralRaisePose,
+  dumbbellLateralRaiseRepetition,
+} from "../domain/dumbbellLateralRaise";
 import { muscleRoles } from "../domain/muscleRoles";
 import {
   getBarbellBenchPressPose,
@@ -55,6 +59,13 @@ export const exercises = {
     muscles: "Широчайшие",
     repetition: latPulldownRepetition,
   },
+  dumbbellLateralRaise: {
+    roles: muscleRoles.dumbbellLateralRaise,
+    name: "Разведение гантелей стоя",
+    phases: ["Подъём", "Опускание"],
+    muscles: "Средние дельты",
+    repetition: dumbbellLateralRaiseRepetition,
+  },
   dumbbellBicepsCurl: {
     roles: muscleRoles.dumbbellBicepsCurl,
     name: "Сгибание руки с гантелью",
@@ -84,6 +95,11 @@ export function useExerciseDemo() {
     const shape = proportions.value;
     if (exerciseId.value === "dumbbellBicepsCurl")
       return sampleDumbbellBicepsCurlPath(shape.shoulderOffset);
+    if (exerciseId.value === "dumbbellLateralRaise")
+      return Array.from(
+        { length: 51 },
+        (_, i) => getDumbbellLateralRaisePose(i / 50, shape).right.grip,
+      );
     const pose =
       exerciseId.value === "latPulldown"
         ? getLatPulldownPose
@@ -103,6 +119,11 @@ export function useExerciseDemo() {
       path: path.value,
     };
     const { progress } = player.movement.value;
+    if (exerciseId.value === "dumbbellLateralRaise")
+      return {
+        ...common,
+        raise: getDumbbellLateralRaisePose(progress, proportions.value),
+      };
     if (exerciseId.value === "latPulldown")
       return {
         ...common,
@@ -134,7 +155,8 @@ export function useExerciseDemo() {
   const dynamics = computed(() => {
     const f = figure.value;
     const { returning } = player.movement.value;
-    if ("pulldown" in f || "bench" in f || "deadlift" in f) return;
+    if ("raise" in f || "pulldown" in f || "bench" in f || "deadlift" in f)
+      return;
     return "pose" in f
       ? getSquatDynamics(f.pose, returning, proportions.value)
       : getBicepsDynamics(f.arm, returning);

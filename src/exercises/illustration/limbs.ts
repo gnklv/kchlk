@@ -1,7 +1,8 @@
+import { handleRing } from "./handle";
 import { thighSections, type LowerBodyShape } from "./lowerBodyShape";
 
 import type { BicepsDynamics } from "../domain/bicepsDynamics";
-import { flexion } from "../domain/body";
+import { flexion, lengths } from "../domain/body";
 import type { Point3 } from "../domain/geometry";
 import { getFigureProportions } from "../domain/proportions";
 import type { Solid, Ring } from "./surface";
@@ -13,6 +14,7 @@ export type SidePose = {
   shoulder: Point3;
   elbow: Point3;
   grip: Point3;
+  axis?: Point3;
   clavicle: Point3;
 };
 
@@ -128,7 +130,11 @@ export function limbs(
 ): Solid[] {
   const { armRadius: r, thighRadius } = getFigureProportions(woman);
   const workingArm =
-    floor === undefined && !squat && sign === 1 && hand === "grip";
+    !side.axis &&
+    floor === undefined &&
+    !squat &&
+    sign === 1 &&
+    hand === "grip";
   const skin = "#efac80";
   const fabric = "#386655";
   const result: Solid[] = [];
@@ -149,13 +155,18 @@ export function limbs(
     ],
   });
   const swell = squat ? 0 : flexion(shoulder, elbow, grip);
-  // The dynamic belly shortens along the humerus. Expand predominantly
-  // forward so the posterior upper arm and elbow keep their shape.
+  // Round the deltoid over the humerus as the arm rises.
+  const capScale = side.axis
+    ? 1 +
+      (0.1 * Math.hypot(elbow[0] - shoulder[0], elbow[2] - shoulder[2])) /
+        lengths.upperArm
+    : 1;
+  // Expand the biceps predominantly forward to preserve the elbow shape.
   const belly =
     dynamics && "lengthRatio" in dynamics
       ? dynamicSections(r, dynamics).map(upper)
       : [
-          upper([0.19, 0.94 * r, 0.96 * r]),
+          upper([0.19, 0.94 * r * capScale, 0.96 * r * capScale]),
           upper([0.33 - 0.05 * swell, 0.88 * r, r * (0.92 + 0.1 * swell), 1]),
           upper([
             0.51 - 0.09 * swell,
@@ -173,7 +184,7 @@ export function limbs(
     rings: [
       upper([-0.21, 3, 3]),
       upper([-0.13, 0.81 * r, 0.81 * r]),
-      upper([0.02, r, r]),
+      upper([0.02, r * capScale, r * capScale]),
       ...belly,
       upper([1, 9.5 * size, 9 * size]),
       upper([1.12, 4, 4]),
@@ -204,12 +215,9 @@ export function limbs(
       ],
     });
   } else {
-    // The fist wraps the bar, whose axis is world X.
-    const fist = (x: number, thickness: number): Ring => [
-      add(grip, [x * size, 0, 0]),
-      [0, thickness * size, 0],
-      [0, 0, thickness * 0.94 * size],
-    ];
+    const ring = handleRing(grip, side.axis);
+    const fist = (x: number, thickness: number) =>
+      ring(x * size, thickness * size, thickness * 0.94 * size);
     result.push({
       color: skin,
       group: "hand" + sign,

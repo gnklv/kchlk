@@ -1,3 +1,4 @@
+import { handleRing } from "./handle";
 import { pulldownStation } from "./pulldownStation";
 import { deadliftPlateRadius } from "../domain/conventionalBarbellDeadlift";
 import { flatBench } from "./bench";
@@ -15,26 +16,24 @@ import type { Solid } from "./surface";
 export type Figure = ReturnType<typeof useExerciseDemo>["figure"]["value"];
 
 function cylinder(
-  [x, y, z]: Point3,
+  center: Point3,
   length: number,
   radius: number,
   color: string,
+  axis?: Point3,
 ): Solid {
+  const ring = handleRing(center, axis);
   return {
     color,
-    rings: [-1, 1].map((sign) => [
-      [x + (sign * length) / 2, y, z],
-      [0, radius, 0],
-      [0, 0, radius],
-    ]),
+    rings: [ring(-length / 2, radius), ring(length / 2, radius)],
   };
 }
-function plate(center: Point3, width: number, r: number) {
+function plate(center: Point3, width: number, r: number, axis?: Point3) {
   return [
-    cylinder(center, width, r, "#1e312d"),
-    cylinder(center, width + 1, r * 0.81, "#405851"),
-    cylinder(center, width + 2, r * 0.42, "#253b34"),
-    cylinder(center, width + 3, r * 0.2, "#a2aea6"),
+    cylinder(center, width, r, "#1e312d", axis),
+    cylinder(center, width + 1, r * 0.81, "#405851", axis),
+    cylinder(center, width + 2, r * 0.42, "#253b34", axis),
+    cylinder(center, width + 3, r * 0.2, "#a2aea6", axis),
   ];
 }
 
@@ -58,6 +57,19 @@ export function buildSolids(
   hidePlates = false,
 ): Solid[] {
   const { woman } = f;
+  if ("raise" in f) {
+    const { left, right, center, pitch } = f.raise;
+    return [
+      ...torso(center, pitch, woman),
+      ...limbs(left, woman, -1, false, "grip"),
+      ...limbs(right, woman, 1, false, "grip"),
+      ...[left, right].flatMap(({ grip, axis, frontPlate, rearPlate }) => [
+        cylinder(grip, 40, 3.5, "#657870", axis),
+        ...plate(frontPlate, 8, 15, axis),
+        ...plate(rearPlate, 8, 15, axis),
+      ]),
+    ];
+  }
   if ("pulldown" in f) {
     const { left, right, center, pitch, floorY } = f.pulldown;
     return [
