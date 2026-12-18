@@ -1,5 +1,5 @@
 import { flexion } from "../domain/body";
-import type { getConventionalBarbellDeadliftPose } from "../domain/conventionalBarbellDeadlift";
+import type { HingePose } from "../families/barbellHinge";
 import type { Point3 } from "../domain/geometry";
 import type { Ring } from "./surface";
 
@@ -14,7 +14,7 @@ export type LowerBodyShape = {
 // Hip flexion lengthens the biarticular hamstrings, knee flexion offsets it.
 export function deadliftShape({
   right: { shoulder, hip, knee, ankle },
-}: ReturnType<typeof getConventionalBarbellDeadliftPose>): LowerBodyShape {
+}: HingePose): LowerBodyShape {
   const hipBend = flexion(shoulder, hip, knee);
   const kneeBend = flexion(hip, knee, ankle);
   const shape = (lengthRatio: number) => ({

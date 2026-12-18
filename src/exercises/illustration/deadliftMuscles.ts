@@ -1,11 +1,11 @@
-import type { getConventionalBarbellDeadliftPose } from "../domain/conventionalBarbellDeadlift";
+import type { HingePose } from "../families/barbellHinge";
 import { flexion } from "../domain/body";
 import { createProjection, type Camera } from "../presentation/projection";
 import { projectMuscle, type MuscleLayer } from "./muscleSurface";
 import { projectSquatMuscles } from "./squatMuscles";
 import type { Ring, Solid } from "./surface";
 
-type Pose = ReturnType<typeof getConventionalBarbellDeadliftPose>;
+type Pose = HingePose;
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
 // Independent teaching cues for the lift and its reverse. No EMG or force scale.
@@ -28,7 +28,9 @@ export function projectDeadliftMuscles(
   deep = false,
 ): MuscleLayer[] {
   const cue = highlights(pose);
-  const layers = projectSquatMuscles(parts, camera, deep);
+  const layers = projectSquatMuscles(parts, camera, deep).filter(
+    (layer) => pose.kneeDrive || layer.groups.includes("waist"),
+  );
   for (const layer of layers)
     layer.torque = layer.groups.includes("waist") ? cue.glutes : cue.quadriceps;
   const project = createProjection(camera);

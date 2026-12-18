@@ -1,23 +1,21 @@
 import { t } from "../preferences";
-import {
-  conventionalBarbellDeadliftRepetition as rep,
-  getConventionalBarbellDeadliftPose,
-} from "../exercises/domain/conventionalBarbellDeadlift";
+
+import type { Movement } from "../exercises/library";
 import { getFigureProportions } from "../exercises/domain/proportions";
 
-// Find the actual crossing on each phase's easing curve.
-export function deadliftFrames(woman: boolean) {
+export function deadliftFrames(woman: boolean, movement: Movement) {
   const shape = getFigureProportions(woman);
-  function crossing(returning: boolean) {
-    let lo = returning ? rep.turnaround : 0,
-      hi = returning ? 1 : rep.turnaround;
+  const { repetition: rep } = movement;
+  function height(cycle: number) {
+    const pose = movement.pose(rep.sample(cycle).progress, shape);
+    if (!("deadlift" in pose)) throw new Error("Expected barbell hinge");
+    return pose.deadlift.bar[1] - pose.deadlift.right.knee[1];
+  }
+  const startsHigh = height(0) > 0;
+  function crossing(lo: number, hi: number, rising: boolean) {
     for (let i = 0; i < 20; i++) {
       const mid = (lo + hi) / 2;
-      const pose = getConventionalBarbellDeadliftPose(
-        rep.sample(mid).progress,
-        shape,
-      );
-      if (pose.bar[1] < pose.right.knee[1] !== returning) lo = mid;
+      if (height(mid) < 0 === rising) lo = mid;
       else hi = mid;
     }
     return (lo + hi) / 2;
@@ -25,27 +23,27 @@ export function deadliftFrames(woman: boolean) {
   return [
     {
       get label() {
-        return t("На полу", "Floor");
+        return startsHigh ? t("Вверху", "Top") : t("На полу", "Floor");
       },
       cycle: 0,
     },
     {
       get label() {
-        return t("Колени ↑", "Knees ↑");
+        return startsHigh ? t("Колени ↓", "Knees ↓") : t("Колени ↑", "Knees ↑");
       },
-      cycle: crossing(false),
+      cycle: crossing(0, rep.turnaround, !startsHigh),
     },
     {
       get label() {
-        return t("Вверху", "Top");
+        return startsHigh ? t("Внизу", "Bottom") : t("Вверху", "Top");
       },
       cycle: rep.turnaround,
     },
     {
       get label() {
-        return t("Колени ↓", "Knees ↓");
+        return startsHigh ? t("Колени ↑", "Knees ↑") : t("Колени ↓", "Knees ↓");
       },
-      cycle: crossing(true),
+      cycle: crossing(rep.turnaround, 1, startsHigh),
     },
   ];
 }

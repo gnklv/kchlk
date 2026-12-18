@@ -1,4 +1,5 @@
 import { it, expect } from "vitest";
+import conventional from "../exercises/library/conventionalBarbellDeadlift/motion";
 import { locale } from "../preferences";
 import { deadliftFrames } from "./deadliftFrames";
 import {
@@ -11,7 +12,7 @@ import { validateCycle } from "./validation";
 it.each([false, true])(
   "locates knee crossings and validates deadlift contacts in both phases, woman=%s",
   (woman) => {
-    const marks = deadliftFrames(woman);
+    const marks = deadliftFrames(woman, conventional);
     expect(marks[0]!.cycle).toBe(0);
     expect(marks[2]!.cycle).toBe(rep.turnaround);
     for (const i of [1, 3]) {
@@ -40,7 +41,7 @@ it("translates existing landmarks without moving the selected frame", () => {
   const previous = locale.value;
   try {
     locale.value = "ru";
-    const marks = deadliftFrames(false);
+    const marks = deadliftFrames(false, conventional);
     const cycles = marks.map((mark) => mark.cycle);
     expect(marks[1]?.label).toBe("Колени ↑");
     locale.value = "en";

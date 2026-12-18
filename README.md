@@ -26,6 +26,8 @@ The viewer defaults to the selected profile sex or the male character for guests
 
 [Open the seated lat pulldown](http://127.0.0.1:5173/pulldown) or [inspect it in the camera lab](http://127.0.0.1:5173/lab?pulldown). The 165° view keeps both elbows and the latissimus fibres visible. Use the side view for the cable, weight stack and handle clearance. The tower fades near the front and rear views to keep the figure visible.
 
+[Open the Romanian deadlift](http://127.0.0.1:5173/romanian-deadlift) or [inspect both knee crossings](http://127.0.0.1:5173/lab?romanian-deadlift). The 115° view shows the hips and posterior thigh. Switch to 90° and hide the plates in the lab to inspect the reversal below the knee. See the [variant notes](src/exercises/library/romanianBarbellDeadlift/review.md).
+
 [Open the conventional deadlift](http://127.0.0.1:5173/deadlift). The 140° view shows the hip hinge, posterior thigh and bar path. Use 90° to inspect the side profile, 0° for hand placement and 180° for the back. The illustrative lift takes 2 seconds and the controlled return takes 2.4 seconds.
 
 [Open the flat barbell bench press](http://127.0.0.1:5173/bench). The camera follows an arc from overhead (0°) through profile (90°) to the head of the bench (180°). The default oblique view is 135°. Switch to **Overhead** to inspect the grip and elbows or **Side** to see bar travel.
@@ -57,7 +59,7 @@ pnpm dev
 
 ### Animation engine
 
-The six exercises share a [typed exercise registry](src/exercises/library/index.ts). Each [variant](docs/exercise-library.md) owns a lightweight manifest and a lazy motion module. Each movement defines timing, pose and a single landmark for the equipment path. The demo computes one model per frame and shares it across cameras. Each camera resolves visibility independently. See the [engine guide](docs/animation-engine.md#adding-an-exercise) for the steps to add a movement.
+The seven exercises share a [typed exercise registry](src/exercises/library/index.ts). Each [variant](docs/exercise-library.md) owns a lightweight manifest and a lazy motion module. Each movement defines timing, pose and a single landmark for the equipment path. The demo computes one model per frame and shares it across cameras. Each camera resolves visibility independently. See the [engine guide](docs/animation-engine.md#adding-an-exercise) for the steps to add a movement.
 
 ### Camera lab
 

@@ -1,16 +1,16 @@
 # Scaling the KCHLK exercise library
 
-The [registry](../src/exercises/library/index.ts) ships six demonstrations. Each variant owns a [manifest](../src/exercises/library/barbellSquat/manifest.ts) and a [motion module](../src/exercises/library/barbellSquat/motion.ts). The [register](exercise-register.md) is a research backlog. Use the [variant brief](exercise-brief.md) before implementation.
+The [registry](../src/exercises/library/index.ts) ships seven demonstrations. Each variant owns a [manifest](../src/exercises/library/barbellSquat/manifest.ts) and a [motion module](../src/exercises/library/barbellSquat/motion.ts). The [register](exercise-register.md) is a research backlog. Use the [variant brief](exercise-brief.md) before implementation.
 
 ## The acceptance test for this architecture
 
-A seventh variant of a supported movement should need one feature folder and one explicit registration. It should appear in search, profile ranking, the lab, a shareable link, the full viewer and workout preview. No edits to those screens or to journal validation. Existing IDs and recorded results survive. A new physical mechanism or log format can require deliberate extension of the engine.
+A new variant of a supported movement should need one feature folder and one explicit registration. It should appear in search, profile ranking, the lab, a shareable link, the full viewer and workout preview. No edits to those screens or to journal validation. Existing IDs and recorded results survive. A new physical mechanism or log format can require deliberate extension of the engine.
 
 ## Implemented boundaries
 
 - Register a stable key, a static manifest and a literal dynamic import in one place. Follow the [engine guide](animation-engine.md#adding-an-exercise). The key is the journal ID. The slug provides the public path and lab flag. Registry order controls the lab menu, `labOrder` resolves simultaneous flags and `catalogOrder` sets the default catalog order.
 - Search, profile ranking, load labels, cameras, lab controls and journal validation read metadata without running a solver. The public viewer loads the selected motion. The lab, component gallery and geometry tests use the eager [adapter](../src/exercises/domain/movements.ts).
-- The preview badge preserves existing UI behavior. Review is pending for all six. Neither catalog presence nor a missing badge qualifies a variant for automatic plans.
+- The preview badge preserves existing UI behavior. Review is pending for all seven. Neither catalog presence nor a missing badge qualifies a variant for automatic plans.
 - Completed legacy weight-and-repetition entries with unknown IDs display the stored ID and results read-only. Drafts and favorites still require active keys. Migrate these references before retiring any exercise. This change requires no IndexedDB schema migration.
 - Existing solvers remain in `domain`. New pose shapes may still need skeleton and illustration adapters. The sections below describe further work on rendering, planning and measurement.
 
@@ -107,7 +107,7 @@ These levels describe reuse after migration. The first inclined bench or hinge v
 2. Solve the skeleton and equipment once in world coordinates. Each constraint has one driver. For example, a bar can drive both hands, while a dumbbell can follow a grip. Never solve both directions in the same pass.
 3. Emit named landmarks, rigid transforms, active contacts, optional highlight dynamics and an optional tracking point. The same landmark drives marker and path. A plank can omit both. Do not force a stationary hold through a dummy repetition.
 4. Supply a drawing recipe for existing shared body parts, equipment and muscle layers. Add a specialized layer only for geometry the primitives cannot express. The generic projector never switches on an exercise ID. SVG stays the delivery format.
-5. Render and inspect the same solved frame. Declare fixed, sliding, pivoting and phase-limited contacts in support-local coordinates. Keep the current lab checks as regression fixtures for the six existing variants. Test the relevant constraints instead of asserting two fixed feet on every future variant.
+5. Render and inspect the same solved frame. Declare fixed, sliding, pivoting and phase-limited contacts in support-local coordinates. Keep the current lab checks as regression fixtures for existing variants. Test the relevant constraints instead of asserting two fixed feet on every future variant.
 
 Example of a useful counterexample: a sled press can preserve every limb length yet slide the feet through the plate. Check the feet in plate coordinates. In a pull-up the hands stay fixed in world space. In a crunch the back contact changes. A check that accepts all three based only on segment lengths provides false confidence.
 
@@ -125,7 +125,7 @@ A replacement must match the purpose of the planned slot, relevant movement patt
 
 ## 4. Historical compatibility before new load types
 
-Keep active IDs typed, but decode persisted references independently of the active animation map. Use a historical directory of immutable legacy meanings, including all six current IDs and their load conventions. Never recycle an ID. Keep deprecated routes as aliases when a name changes.
+Keep active IDs typed, but decode persisted references independently of the active animation map. Use a historical directory of immutable legacy meanings, including all seven current IDs and their load conventions. Never recycle an ID. Keep deprecated routes as aliases when a name changes.
 
 | Case | Expected behavior |
 | --- | --- |
@@ -169,7 +169,7 @@ Load motion by family or variant only when needed for a visible figure. A tracki
 1. Protect the six shipped IDs, routes, lab links, load conventions and both translations. Preserve representative legacy journal fixtures. Keep old reader APIs as adapters during migration.
 2. Extract the metadata directory and historical resolver. Move one existing exercise first, then the other five. No UI or projection changes. Remove duplicate sources once all consumers use projections. Test retirement and missing IDs before permitting deletion.
 3. Split static thumbnails from playback. Bound offscreen work and rerun the benchmark. Keep list/grid switching, favorites, filtering, model selection and focus intact.
-4. Extract one reusable solver and scene adapter from the conventional deadlift. Add the Romanian variant in the lab after its research brief. Compare both models, both phases and intermediate camera angles against captured baseline frames. No new ID checks in shared UI.
+4. The [barbell hinge](../src/exercises/families/barbellHinge.ts) now supports conventional and Romanian deadlifts. Both strategies share the drawing pipeline. Keep the full-cycle clearance checks and distinct reversal rules for future additions.
 5. Add the low row to prove cable reuse, then a lever fixture to test moving supports. Introduce measurement adapters before enabling machine-specific history, bodyweight, timed or sided variants. Keep legacy inputs functional after each migration.
 6. Test planning coverage against realistic inventories and rejected alternatives. Promote individual variants when their gates pass. A target count never grants automatic approval.
 
@@ -179,5 +179,5 @@ Load motion by family or variant only when needed for a visible figure. A tracki
 - Exact setup, references, muscle roles, limitations and decision history recorded. The [EMG interpretation paper](https://pubmed.ncbi.nlm.nih.gov/35006527/) explains why activation amplitude is not a validated predictor of growth.
 - Both models pass geometry, attachment and visibility checks. Sample the complete cycle including reversal or use hold-specific checks. Test seeking, looping, 0°, 90°, 180°, oblique views and the recommended views. Inspect both themes and any optional layers.
 - A valid set survives save, reload and history. Invalid input is rejected. No silent transfer of a load across different comparison keys. Free and planned work keep distinct entry identities.
-- Add at least one counterexample that the shared checks alone would miss. Verify the six existing variants and old logs before release.
+- Add at least one counterexample that the shared checks alone would miss. Verify existing variants and old logs before release.
 

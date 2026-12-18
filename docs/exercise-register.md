@@ -1,12 +1,12 @@
 # Exercise register
 
-Planning inventory, December 2026. The running app has six demonstrations. The other 40 rows are candidate scopes for research. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
+Planning inventory, December 2026. The running app has seven demonstrations. The other 39 rows are candidate scopes for research. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
 
 [Architecture and migration](exercise-library.md) · [Variant brief](exercise-brief.md) · [Evidence policy](methodology.md)
 
 ## Reading the register
 
-- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. The first six load labels describe current logging. Later rows propose semantics to validate.
+- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. The first seven load labels describe current logging. Later rows propose semantics to validate.
 - **Bar** means total including the bar. **Each** means per dumbbell. **Stack** means the displayed setting on an identified machine. **Plates** means plates added to an identified machine, excluding its sled. **BW** means reps without an external load field. **Assist** records positive assistance separately. **Time** means elapsed seconds. **Side** requires left and right results. Side tracking and new measurement modes are pending.
 - Equipment lists are planning notes. The production manifest must distinguish all required items, optional items and alternative setups. A supported machine configuration is one item with a specific equipment identity.
 - No candidate is approved for automatic programs. Each source is a starting point for the stated question. It does not settle the entire technique, camera, muscle map or suitability for a particular user. Stay in research until the exact setup has been checked.
@@ -21,14 +21,14 @@ Planning inventory, December 2026. The running app has six demonstrations. The o
 | 04 | `dumbbellLateralRaise` · [/lateral-raise](http://127.0.0.1:5173/lateral-raise) | Standing bilateral lateral raise | Each | Paired dumbbell grips |
 | 05 | `conventionalBarbellDeadlift` · [/deadlift](http://127.0.0.1:5173/deadlift) | Conventional deadlift from floor | Bar | Hinge with shared bar |
 | 06 | `dumbbellBicepsCurl` · [/biceps](http://127.0.0.1:5173/biceps) | Standing single-arm dumbbell curl | Each | Elbow flexion and stationary limb |
+| 07 | `romanianBarbellDeadlift` · [/romanian-deadlift](http://127.0.0.1:5173/romanian-deadlift) | Romanian deadlift from standing | Bar | [Hinge with suspended reversal](../src/exercises/library/romanianBarbellDeadlift/review.md) |
 
-All six await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
+All seven await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
 
-## First expansion • 10 research briefs
+## First expansion • 9 research briefs
 
 | # | Candidate ID | Scope and equipment | Load | First engineering and research question |
 | --- | --- | --- | --- | --- |
-| 07 | `romanianBarbellDeadlift` | Romanian deadlift from standing, barbell | Bar | Can we reuse the hinge while changing start, knee motion and reversal without enforcing floor contact? [Comparison of deadlift variants](https://pubmed.ncbi.nlm.nih.gov/30662500/) |
 | 08 | `seatedCableRow` | Seated low row, neutral close handle, footplates | Stack | Can one cable solver serve a low anchor and a different trunk constraint? [Row and pulldown study](https://pubmed.ncbi.nlm.nih.gov/15228624/) |
 | 09 | `barbellHipThrust` | Hip thrust with shoulders on bench, barbell and pad | Bar | Track bench edge, foot contacts and bar at pelvis. Keep floor bridge separate. [Hip extension exercise review](https://pubmed.ncbi.nlm.nih.gov/40276368/) |
 | 10 | `seatedDumbbellShoulderPress` | Bilateral seated press, dumbbells, upright backrest | Each | How do the backrest and two independent grips affect usable views? [Press positions and equipment](https://pubmed.ncbi.nlm.nih.gov/23096062/) |

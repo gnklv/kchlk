@@ -17,6 +17,7 @@ const shipped = [
   ["dumbbellLateralRaise", "lateral-raise", "dumbbell"],
   ["conventionalBarbellDeadlift", "deadlift", "bar"],
   ["dumbbellBicepsCurl", "biceps", "dumbbell"],
+  ["romanianBarbellDeadlift", "romanian-deadlift", "bar"],
 ] as const;
 
 it.each(shipped)(

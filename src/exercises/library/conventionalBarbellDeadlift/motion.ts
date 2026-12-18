@@ -1,12 +1,9 @@
-import { defineMovement } from "../../domain/defineMovement";
+import { barbellHingeMovement } from "../../families/barbellHinge";
 import {
   conventionalBarbellDeadliftRepetition,
   getConventionalBarbellDeadliftPose,
 } from "../../domain/conventionalBarbellDeadlift";
-export default defineMovement({
-  repetition: conventionalBarbellDeadliftRepetition,
-  pose: (t, shape) => ({
-    deadlift: getConventionalBarbellDeadliftPose(t, shape),
-  }),
-  track: ({ deadlift }) => deadlift.right.tip,
-});
+export default barbellHingeMovement(
+  conventionalBarbellDeadliftRepetition,
+  getConventionalBarbellDeadliftPose,
+);

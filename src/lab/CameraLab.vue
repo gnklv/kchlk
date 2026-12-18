@@ -61,7 +61,7 @@ const raise = computed(() => tools.value === "raise");
 const pulldown = computed(() => tools.value === "pulldown");
 const deadlift = computed(() => tools.value === "deadlift");
 const landmarks = computed(() =>
-  deadlift.value ? deadliftFrames(woman.value) : [],
+  deadlift.value ? deadliftFrames(woman.value, exercise.value.movement) : [],
 );
 const elevation = ref(lab.value.elevation);
 const selected = ref(2);
@@ -422,7 +422,9 @@ function reset() {
                   "Ягодицы · задняя поверхность бедра · спина",
                   "Glutes · hamstrings · back",
                 )
-              : t("Квадрицепсы · ягодицы", "Quads · glutes")
+              : figure.deadlift.kneeDrive
+                ? t("Квадрицепсы · ягодицы", "Quads · glutes")
+                : t("Ягодицы · задняя поверхность бедра", "Glutes · hamstrings")
           }}</strong>
           <p>
             {{
