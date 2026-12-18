@@ -17,7 +17,11 @@ for (const exercise of exerciseIds) {
         expect(pose.lengths).toHaveLength(pose.bones.length);
         expect(pose.angles).toHaveLength(8);
         expect(pose.contacts).toHaveLength(
-          exercise === "dumbbellBicepsCurl" ? 3 : 4,
+          exercise === "dumbbellBicepsCurl"
+            ? 3
+            : exercise === "barbellHipThrust"
+              ? 5
+              : 4,
         );
         expect(pose.contacts.filter((c) => c.name.startsWith("Опора"))).toEqual(
           feet,

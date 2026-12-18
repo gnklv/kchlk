@@ -39,7 +39,7 @@ export function useMotionPlayer(
     return buildSolids(
       { ...pose, woman: woman.value },
       dynamics,
-      "deadlift" in pose && !plates.value,
+      ("thrust" in pose || "deadlift" in pose) && !plates.value,
     );
   });
   const figure = computed<Figure>(() => ({

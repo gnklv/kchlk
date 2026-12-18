@@ -10,6 +10,7 @@ type Shape = ReturnType<typeof getFigureProportions>;
 export function fullPose(frame: MovementPose, shape: Shape) {
   if ("pose" in frame) return frame.pose;
   if ("bench" in frame) return frame.bench;
+  if ("thrust" in frame) return frame.thrust;
   if ("deadlift" in frame) return frame.deadlift;
   if ("cablePull" in frame) return frame.cablePull;
   if ("raise" in frame) return frame.raise;

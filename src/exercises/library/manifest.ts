@@ -5,7 +5,8 @@ export type Gear = "bar" | "dumbbell" | "cable";
 export type LoadBasis = "totalBarbell" | "perDumbbell" | "stack";
 export type Translation = readonly [ru: string, en: string];
 export type ViewPreset = { azimuthDeg: number; label: Translation };
-export type CameraProfile = "level" | "squat" | "bench" | "rear" | "raise";
+export type CameraProfile =
+  "level" | "squat" | "bench" | "rear" | "thrust" | "raise";
 export type LabSetup = {
   angles: readonly [number, number, number, number];
   elevation: number;
@@ -21,7 +22,7 @@ export type Manifest = {
   group: Group;
   gear: Gear;
   supports: readonly (
-    "flatBench" | "rack" | "pulldownStation" | "lowRowStation"
+    "barPad" | "flatBench" | "rack" | "pulldownStation" | "lowRowStation"
   )[];
   priorities: readonly (Group | "glutes")[];
   load: LoadBasis;
@@ -38,7 +39,7 @@ export type Manifest = {
     presets: readonly [ViewPreset, ...ViewPreset[]];
     curve: CameraProfile;
     lab: LabSetup;
-    tools?: "bench" | "deadlift" | "pulldown" | "row" | "raise";
+    tools?: "bench" | "thrust" | "deadlift" | "pulldown" | "row" | "raise";
   };
 };
 

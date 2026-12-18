@@ -47,6 +47,15 @@ export function projectSquatMuscles(
     });
   }
 
+  return result.concat(projectGlutes(parts, camera, dynamics));
+}
+
+export function projectGlutes(
+  parts: readonly Solid[],
+  camera: Camera,
+  dynamics?: SquatDynamics,
+): MuscleLayer[] {
+  const result: MuscleLayer[] = [];
   const pelvis = parts.find((p) => p.group === "waist");
   if (!pelvis) return result;
   const rings = [...pelvis.rings].reverse();

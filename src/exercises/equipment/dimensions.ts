@@ -1,4 +1,10 @@
 import type { Point3 } from "../domain/geometry";
+export const thrustSupport = {
+  edge: [0, -28, -86] as Point3,
+  backHeight: 86,
+  backDepth: 28,
+  floorY: -113,
+};
 export const deadliftPlateRadius = 49;
 // Bench coordinates use torso-local axes.
 export const benchFloorZ = -130;

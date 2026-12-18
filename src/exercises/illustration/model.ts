@@ -1,8 +1,12 @@
 import { handleRing } from "./handle";
 import { cableStation } from "./cableStation";
-import { deadliftPlateRadius, benchFloorZ } from "../equipment/dimensions";
-import { flatBench } from "./bench";
-import { deadliftShape, gluteSections } from "./lowerBodyShape";
+import {
+  thrustSupport,
+  deadliftPlateRadius,
+  benchFloorZ,
+} from "../equipment/dimensions";
+import { flatBench, thrustBench } from "./bench";
+import { hipExtensionShape, gluteSections } from "./lowerBodyShape";
 import type { MovementPose, Dynamics } from "../domain/movements";
 import type { Point3 } from "../domain/geometry";
 import { fullPose } from "../domain/skeleton";
@@ -64,6 +68,25 @@ export function buildSolids<T extends ModelPose>(
   hidePlates = false,
 ): Solid[] {
   const { woman } = f;
+  if ("thrust" in f) {
+    const { left, right, bar, center, pitch } = f.thrust;
+    const motion = hipExtensionShape(f.thrust);
+    const trunk = torso(center, pitch, woman, "deadlift");
+    const pelvis = trunk.find((s) => s.group === "waist")!;
+    pelvis.rings = gluteSections(pelvis.rings, motion);
+    return [
+      ...thrustBench(),
+      ...trunk,
+      ...limbs(left, woman, -1, true, "grip", motion, {
+        seated: thrustSupport.floorY,
+      }),
+      ...limbs(right, woman, 1, true, "grip", motion, {
+        seated: thrustSupport.floorY,
+      }),
+      ...barbell(bar, left.plate, right.plate, hidePlates ? 0 : 39),
+      { ...cylinder(bar, 108, 11, "var(--rubber)"), group: "barbell" },
+    ];
+  }
   if ("raise" in f) {
     const { left, right, center, pitch } = f.raise;
     return [
@@ -102,7 +125,7 @@ export function buildSolids<T extends ModelPose>(
       "deadlift" in f ? f.deadlift : f.pose;
     const motion =
       "deadlift" in f
-        ? deadliftShape(f.deadlift)
+        ? hipExtensionShape(f.deadlift)
         : dynamics && "glutes" in dynamics
           ? dynamics
           : undefined;

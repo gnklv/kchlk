@@ -42,7 +42,9 @@ const bufferMode = computed(() =>
     ? props.figure.cablePull.station === "low"
       ? "row"
       : "cablePull"
-    : "bench" in props.figure || "raise" in props.figure
+    : "thrust" in props.figure ||
+        "bench" in props.figure ||
+        "raise" in props.figure
       ? "wide"
       : "standard",
 );
@@ -282,7 +284,12 @@ const trail = computed(() => {
         <g fill="var(--hair)">
           <path :d="head.hair" />
           <path
-            v-if="!figure.woman && head.back && !('deadlift' in figure)"
+            v-if="
+              !figure.woman &&
+              head.back &&
+              !('deadlift' in figure) &&
+              !('thrust' in figure)
+            "
             :transform="`translate(${head.base.x} ${head.base.y}) rotate(${head.detail.tilt}) scale(1 ${head.scale})`"
             :d="`M-21 -30 Q-24 -46 0 -46 Q24 -46 21 -30 L18 ${-30 + head.back * 17} Q0 ${-27 + head.back * 25} -18 ${-30 + head.back * 17}Z`"
           />

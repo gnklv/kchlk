@@ -1,3 +1,4 @@
+import { thrustSupport } from "../equipment/dimensions";
 import { hairView, shortHair, sweptHair } from "../presentation/hair";
 import { headFrame } from "./torso";
 import { fullPose } from "../domain/skeleton";
@@ -7,7 +8,7 @@ import { projectLateralRaiseMuscles } from "./lateralRaiseMuscles";
 import { projectCableMuscles } from "./cableMuscles";
 import { projectDeadliftMuscles } from "./deadliftMuscles";
 import { projectBenchMuscles } from "./benchMuscles";
-import { projectSquatMuscles } from "./squatMuscles";
+import { projectGlutes, projectSquatMuscles } from "./squatMuscles";
 import { createProjection, type Camera } from "../presentation/projection";
 import {
   lateralRaiseFrame,
@@ -31,6 +32,11 @@ export function muscleLayers(
 ): MuscleLayer[] {
   if ("physique" in f || !f.muscle || "arm" in f) return [];
   const { solids, dynamics } = f;
+  if ("thrust" in f)
+    return projectGlutes(solids, camera).map((layer) => ({
+      ...layer,
+      torque: 0.38 + 0.44 * f.thrust.progress,
+    }));
   if ("raise" in f) return projectLateralRaiseMuscles(solids, camera, f.raise);
   if ("cablePull" in f)
     return projectCableMuscles(f.cablePull, f.woman, camera, solids);
@@ -48,6 +54,8 @@ export function muscleLayers(
 }
 
 export function frameBounds(f: Subject, camera: Camera) {
+  if ("thrust" in f)
+    return f.closeUp ? "-148 -114 296 234" : "-225 -153 425 335";
   if ("raise" in f) return lateralRaiseFrame(camera, f.closeUp);
   if ("cablePull" in f && f.cablePull.station === "low")
     return rowFrame(camera, f.closeUp);
@@ -76,7 +84,7 @@ export function projectHead(
   camera: Camera,
   trunk: ReturnType<typeof createTorso>,
 ) {
-  const local = headFrame(trunk, "deadlift" in f);
+  const local = headFrame(trunk, "deadlift" in f || "thrust" in f);
   const p = createProjection(camera);
   const view = hairView(p, local);
   return {
@@ -103,6 +111,10 @@ export function projectShadows(f: Subject, camera: Camera) {
       project([ankle[0], floorY, ankle[2] + 10]),
     );
   }
+  if ("thrust" in f)
+    return [f.thrust.left, f.thrust.right].map(({ ankle }) =>
+      project([ankle[0], thrustSupport.floorY, ankle[2] + 10]),
+    );
   const squat = "pose" in f;
   const foot =
     "deadlift" in f

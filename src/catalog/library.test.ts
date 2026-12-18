@@ -13,6 +13,7 @@ import { validJournal } from "../training/log";
 const shipped = [
   ["barbellBenchPress", "bench", "bar"],
   ["barbellSquat", "squat", "bar"],
+  ["barbellHipThrust", "hip-thrust", "bar"],
   ["seatedCableRow", "cable-row", "cable"],
   ["latPulldown", "pulldown", "cable"],
   ["dumbbellLateralRaise", "lateral-raise", "dumbbell"],

@@ -1,6 +1,45 @@
-import { benchPadZ, benchFloorZ } from "../equipment/dimensions";
+import { thrustSupport, benchPadZ, benchFloorZ } from "../equipment/dimensions";
 import type { Solid, Ring } from "./surface";
 
+export function thrustBench(): Solid[] {
+  const {
+    edge: [, height, z],
+    floorY,
+  } = thrustSupport;
+  const mid = z - 34;
+  const result: Solid[] = [
+    {
+      color: "var(--plate)",
+      // The top meridian passes through the same edge as the thoracic pivot.
+      rings: [-68, -64, -54, -34, -14, -4, 0].map((d) => [
+        [0, height - 10, z + d],
+        [118, 0, 0],
+        [0, 10, 0],
+      ]),
+    },
+  ];
+  for (const x of [-83, 83]) {
+    result.push(
+      {
+        color: "var(--steel)",
+        rings: [floorY + 5, height - 15].map((y) => [
+          [x, y, mid],
+          [8, 0, 0],
+          [0, 0, 10],
+        ]),
+      },
+      {
+        color: "var(--rubber)",
+        rings: [-34, 34].map((d) => [
+          [x, floorY + 5, mid + d],
+          [12, 0, 0],
+          [0, 5, 0],
+        ]),
+      },
+    );
+  }
+  return result;
+}
 // Rounded upholstery and steel supports share the body's depth buffer.
 export function flatBench(): Solid[] {
   function rail(

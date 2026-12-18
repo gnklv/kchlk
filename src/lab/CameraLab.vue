@@ -130,7 +130,7 @@ function reset() {
     <section class="intro">
       <ExerciseTitle v-model="exerciseId" />
 
-      <div class="tools" :class="{ deadlift }">
+      <div class="tools" :class="{ deadlift: deadlift || tools === 'thrust' }">
         <div class="pair">
           <button :aria-pressed="!woman" @click="woman = false">
             {{ t("Мужчина", "Male") }}
@@ -151,7 +151,7 @@ function reset() {
           <i />{{ exercise.muscles }}
         </button>
         <button
-          v-if="deadlift"
+          v-if="deadlift || tools === 'thrust'"
           :aria-pressed="plates"
           @click="plates = !plates"
         >
@@ -429,7 +429,19 @@ function reset() {
           </p>
         </div>
       </template>
-      <template v-else-if="'deadlift' in figure">
+      <template v-else-if="'thrust' in figure"
+        ><div>
+          <strong>{{ t("Большая ягодичная мышца", "Gluteus maximus") }}</strong>
+          <p>
+            {{
+              t(
+                "Сбоку проследите за подъёмом таза. В верхней точке плечи, таз и колени образуют одну линию. Скройте диски, чтобы увидеть движение бедра.",
+                "Watch the hips rise from the side. The shoulders, hips and knees line up at the top. Hide the plates to inspect hip motion.",
+              )
+            }}
+          </p>
+        </div></template
+      ><template v-else-if="'deadlift' in figure">
         <div>
           <strong>{{
             angles[selected]! >= 110
