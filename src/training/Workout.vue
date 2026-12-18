@@ -7,12 +7,15 @@ import { title, weightLabel } from "../catalog/catalog";
 import UiIcon from "../ui/UiIcon.vue";
 import UiField from "../ui/UiField.vue";
 import UiButton from "../ui/UiButton.vue";
-import { parseSet, newSet, finish, type Journal, type Entry } from "./log";
+import { parseSet, type Journal, type Entry, type DraftSet } from "./log";
 const { journal } = defineProps<{ journal: Journal }>();
 const emit = defineEmits<{
   catalog: [];
   open: [id: ExerciseId];
-  finished: [];
+  finish: [];
+  append: [id: ExerciseId];
+  remove: [id: ExerciseId, index: number];
+  update: [id: ExerciseId, index: number, patch: Partial<DraftSet>];
 }>();
 const ready = computed(() =>
   journal.draft.some((e) => e.sets.some((s) => s.done)),
@@ -24,8 +27,7 @@ function remove(entry: Entry, index: number) {
     !confirm(t("Удалить подход?", "Delete set?"))
   )
     return;
-  entry.sets.splice(index, 1);
-  if (!entry.sets.length) journal.draft.splice(journal.draft.indexOf(entry), 1);
+  emit("remove", entry.id, index);
 }
 function complete() {
   if (
@@ -40,7 +42,7 @@ function complete() {
     )
   )
     return;
-  if (finish(journal, Date.now())) emit("finished");
+  emit("finish");
 }
 </script>
 <template>
@@ -71,13 +73,17 @@ function complete() {
           <UiField
             :label="weightLabel(entry.id)"
             mode="decimal"
-            v-model="s.weight"
+            :model-value="s.weight"
+            @update:model-value="
+              emit('update', entry.id, i, { weight: $event })
+            "
             :disabled="s.done"
           />
           <UiField
             :label="t('Повторы', 'Reps')"
             mode="numeric"
-            v-model="s.reps"
+            :model-value="s.reps"
+            @update:model-value="emit('update', entry.id, i, { reps: $event })"
             :disabled="s.done"
           />
           <button
@@ -86,7 +92,7 @@ function complete() {
             :disabled="!parseSet(s)"
             :aria-pressed="s.done"
             :aria-label="t('Подход выполнен', 'Set complete') + ' ' + (i + 1)"
-            @click="s.done = !s.done"
+            @click="emit('update', entry.id, i, { done: !s.done })"
           >
             <UiIcon name="check" />
           </button>
@@ -108,7 +114,7 @@ function complete() {
       <UiButton
         variant="secondary"
         icon="plus"
-        @click="entry.sets.push(newSet())"
+        @click="emit('append', entry.id)"
         >{{ t("Подход", "Set") }}</UiButton
       >
     </article>

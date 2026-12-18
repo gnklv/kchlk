@@ -25,7 +25,7 @@ const records = computed(() =>
       )
     }}
   </p>
-  <section v-for="s in records" :key="s.finishedAt">
+  <section v-for="s in records" :key="s.id ?? s.finishedAt">
     <b>{{
       new Date(s.finishedAt).toLocaleString(locale, {
         dateStyle: "medium",

@@ -4,6 +4,7 @@ export type DraftSet = { weight: string; reps: string; done: boolean };
 export type Entry = { id: ExerciseId; sets: DraftSet[] };
 export type Result = { weight: number; reps: number };
 export type Session = {
+  id?: string;
   finishedAt: number;
   entries: { id: ExerciseId; sets: Result[] }[];
 };

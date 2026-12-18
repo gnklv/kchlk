@@ -1,0 +1,20 @@
+import type { ExerciseId } from "../exercises/domain/movements";
+import type { Journal, Session } from "./log";
+export type Snapshot = {
+  journal: Journal;
+  revision: number;
+  legacyChanged: boolean;
+};
+export type JournalWrite =
+  | { kind: "draft"; draft: Journal["draft"]; completed?: Session }
+  | { kind: "favorite"; id: ExerciseId; selected: boolean }
+  | { kind: "layout"; layout: Journal["layout"] };
+export interface JournalRepository {
+  read(): Promise<Snapshot>;
+  commit(write: JournalWrite, expectedRevision: number): Promise<void>;
+  subscribe(refresh: () => void): () => void;
+  close(): void;
+}
+export class DraftConflict extends Error {}
+export class InvalidLegacy extends Error {}
+export class UpgradeBlocked extends Error {}

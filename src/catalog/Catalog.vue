@@ -9,7 +9,11 @@ import ExerciseThumb from "./ExerciseThumb.vue";
 import UiIcon from "../ui/UiIcon.vue";
 import UiButton from "../ui/UiButton.vue";
 const props = defineProps<{ journal: Journal }>();
-defineEmits<{ open: [id: ExerciseId]; favorite: [id: ExerciseId] }>();
+defineEmits<{
+  layout: [mode: Journal["layout"]];
+  open: [id: ExerciseId];
+  favorite: [id: ExerciseId];
+}>();
 const starred = defineModel<boolean>("starred", { required: true });
 const filters = ref(emptyFilters());
 const results = computed(() =>
@@ -37,7 +41,7 @@ watch([results, () => props.journal.layout], () =>
           mode === 'tiles' ? t('Плитки', 'Grid') : t('Список', 'List')
         "
         :aria-pressed="journal.layout === mode"
-        @click="journal.layout = mode"
+        @click="$emit('layout', mode)"
       >
         <UiIcon :name="mode === 'tiles' ? 'exercises' : 'list'" />
       </button>

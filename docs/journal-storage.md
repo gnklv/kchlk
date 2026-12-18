@@ -1,0 +1,37 @@
+# Local workout journal
+
+The journal is local to one browser origin. There is no cloud sync. IndexedDB stores application data only. Offline loading of the application shell is a separate milestone.
+
+## Storage contract
+
+The application writes through JournalRepository. The Vue composable publishes optimistic draft input and queues immutable snapshots in order. It waits for earlier writes before finishing. A session appears in history only after the database transaction completes. An interrupted or failed finish leaves the last committed draft intact.
+
+Database `kchlk`, schema version 1
+
+| Store | Key | Data |
+| --- | --- | --- |
+| meta | legacyImport | Local workspace ID, source fingerprint if available and imported session count |
+| meta | Workspace ID | Favorites and catalog layout |
+| drafts | Workspace ID | One active draft and monotonic revision |
+| sessions | Auto-incremented sequence | Completed workout with stable random ID, workspace, original finish time and entries |
+
+The sequence preserves insertion order even when timestamps collide. Indexes support lookup by workspace and enforce unique session IDs within a workspace. The first version reads all history on open and refresh. Editing a set writes only the active draft. Theme and language remain in localStorage.
+
+Schema upgrades run in ascending order during versionchange. Add new steps to the migration list, never rewrite a shipped step. Old connections close when a new version is requested. If an upgrade is blocked, close other tabs and retry.
+
+## Import and recovery
+
+At first open, read and validate `kchlk.journal.v1`. Assign stable session IDs. Store preferences, raw draft strings, completed flags, history and the import marker in one readwrite transaction. Check the marker inside the transaction to serialize simultaneous first launches. Never update or delete the old key. The legacy copy is a snapshot, not a current backup. A later change to the original is flagged on reopening when SHA-256 is available. It is not imported twice.
+
+An unreadable source prevents automatic migration. Download the original when possible, correct the source and retry. A temporary session is an explicit opt-in and never writes to either journal. A JSON download is for recovery or inspection. In-app file restore is not available yet.
+
+Each draft write checks its expected revision inside the transaction. A conflict keeps unsaved input visible. Download a copy before choosing to discard edits and reload the saved version. Other write failures retain pending edits for retry. After a failed finish, retry storage and confirm the finish again. Independent favorite changes use a transactional read-modify-write. BroadcastChannel and focus events trigger refreshes. Notifications are not needed for revision checks.
+
+## Browser checks
+
+Use a disposable origin or browser profile and preserve real user data.
+
+1. Seed the legacy key with a decimal comma, a partially entered weight, checked and unchecked sets, two sessions sharing a timestamp, favorites and list layout. Open two tabs together. Verify order, unique IDs, unchanged source and a single import after refresh.
+2. Edit a draft, reload, finish and reload again. Verify a single new session with only checked sets and an empty draft.
+3. Submit two writes for the same draft revision. Exactly one should succeed. Force a duplicate session ID on completion. The unique index should abort both the insert and the draft clear.
+4. Try malformed legacy JSON and denied storage. Verify an explicit warning, recovery controls and access to temporary mode. Confirm the original stays unchanged.
