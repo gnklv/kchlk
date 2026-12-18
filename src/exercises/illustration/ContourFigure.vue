@@ -137,7 +137,7 @@ const trail = computed(() => {
         :cy="p.y"
         rx="47"
         ry="6"
-        fill="#d7d6c7"
+        fill="var(--ground)"
       />
       <Ponytail
         v-if="figure.woman"
@@ -150,7 +150,7 @@ const trail = computed(() => {
           v-for="{ color, path } in image.paths"
           :key="color"
           :d="path"
-          :fill="color"
+          :fill="color === '#386655' ? 'var(--fabric)' : color"
           :stroke="
             color === '#fffef7' || color === '#faf9ee' ? '#244239' : color
           "

@@ -1,25 +1,74 @@
 <script setup lang="ts">
-import { muscleNames, type MuscleRoles } from "../domain/muscleRoles";
+import { t } from "../../preferences";
+import {
+  muscleNames,
+  type MuscleId,
+  type MuscleRoles,
+} from "../domain/muscleRoles";
 defineProps<{ roles: MuscleRoles; bench: boolean }>();
+const englishNames: Record<MuscleId, string> = {
+  middleDeltoid: "Middle deltoid",
+  supraspinatus: "Supraspinatus",
+  serratusAnterior: "Serratus anterior",
+  trapezius: "Trapezius",
+  remainingCuff: "Infraspinatus, teres minor and subscapularis",
+  latissimusDorsi: "Latissimus dorsi",
+  teresMajor: "Teres major",
+  posteriorDeltoid: "Posterior deltoid",
+  middleTrapezius: "Middle trapezius",
+  pectoralisMajor: "Pectoralis major",
+  tricepsBrachii: "Triceps",
+  anteriorDeltoid: "Anterior deltoid",
+  rotatorCuff: "Rotator cuff",
+  hamstrings: "Hamstrings",
+  quadriceps: "Quadriceps",
+  gluteusMaximus: "Gluteus maximus",
+  adductorMagnus: "Adductor magnus",
+  erectorSpinae: "Erector spinae",
+  abdominals: "Abdominals",
+  bicepsBrachii: "Biceps",
+  brachialis: "Brachialis",
+  brachioradialis: "Brachioradialis",
+};
+function muscleName(id: MuscleId) {
+  return t(muscleNames[id], englishNames[id]);
+}
 const groups = [
-  ["primary", "Основные"],
-  ["secondary", "Вспомогательные"],
-  ["stabilizers", "Стабилизаторы"],
+  ["primary", "Основные", "Primary muscles"],
+  ["secondary", "Вспомогательные", "Secondary muscles"],
+  ["stabilizers", "Стабилизаторы", "Stabilizers"],
 ] as const;
 </script>
 <template>
   <details class="muscle-roles">
-    <summary>Какие мышцы работают</summary>
+    <summary>{{ t("Какие мышцы работают", "Muscles worked") }}</summary>
     <dl>
-      <div v-for="[key, title] in groups" :key="key">
-        <dt>{{ title }}</dt>
-        <dd>{{ roles[key].map((id) => muscleNames[id]).join(" · ") }}</dd>
+      <div v-for="[key, ru, en] in groups" :key="key">
+        <dt>{{ t(ru, en) }}</dt>
+        <dd>{{ roles[key].map(muscleName).join(" · ") }}</dd>
       </div>
     </dl>
     <p>
-      На модели подсвечена часть мышц.
-      {{ bench ? "Цвет помогает проследить движение плеча и локтя." : "" }}
-      Яркость не измеряет активность мышц.
+      {{
+        t(
+          "На модели подсвечена часть мышц.",
+          "The model highlights selected muscles.",
+        )
+      }}
+      {{
+        bench
+          ? t(
+              "Цвет помогает проследить движение плеча и локтя.",
+              "Color helps you follow shoulder and elbow movement.",
+            )
+          : ""
+      }}
+      {{
+        t(
+          "Яркость не измеряет активность мышц.",
+          "Brightness does not indicate muscle activity.",
+        )
+      }}
     </p>
   </details>
 </template>
@@ -45,7 +94,7 @@ dl div {
 dt,
 p {
   font-size: 13px;
-  color: #52695f;
+  color: var(--muted);
 }
 dd {
   margin: 1px 0;

@@ -4,7 +4,7 @@ Forma is a mobile-first web app for strength training. It helps people see how a
 
 ## Current demo
 
-The app interface is in Russian. This guide uses English translations of the control labels.
+Open Settings in the header to switch between Russian (default) and English or choose System (default), Light, or Dark. System follows changes to the device theme immediately. The exercise viewer and camera lab share these preferences in local storage. If storage is unavailable, changes last until the page reloads.
 
 Select the exercise title to switch between the high-bar back squat, flat barbell bench press, conventional barbell deadlift, seated lat pulldown, standing dumbbell lateral raise and standing dumbbell biceps curl. The demo opens on the squat with the male character selected. Drag horizontally across the figure or use the rotation slider to move from the front (0°) through the side (90°) to the back (180°). The main squat view lifts the camera slightly near the front to keep the knees and hips visible. You can switch between oblique (70°), side, front and rear views without losing your place, zoom in on the working area, choose a male or female character, toggle the muscle highlight and equipment path, and scrub through a repetition. The percentage below the figure tracks the full repetition, including the return to the starting position.
 

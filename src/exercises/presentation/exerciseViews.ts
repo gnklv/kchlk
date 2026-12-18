@@ -1,3 +1,4 @@
+import { t } from "../../preferences";
 import type { ExerciseId } from "../domain/movements";
 import { benchElevation } from "./benchCamera";
 import { lateralRaiseElevation } from "./framing";
@@ -20,16 +21,25 @@ type ExerciseViews = {
   lab: LabSetup;
 };
 
+function preset(azimuthDeg: number, ru: string, en: string): Preset {
+  return {
+    azimuthDeg,
+    get label() {
+      return t(ru, en);
+    },
+  };
+}
+
 function presets(
   angle: number,
-  back = "Сзади",
-  front = "Спереди",
+  back = preset(180, "Сзади", "Rear"),
+  front = preset(0, "Спереди", "Front"),
 ): ExerciseViews["presets"] {
   return [
-    { label: "Под углом", azimuthDeg: angle },
-    { label: "Сбоку", azimuthDeg: 90 },
-    { label: front, azimuthDeg: 0 },
-    { label: back, azimuthDeg: 180 },
+    preset(angle, "Под углом", "Angled"),
+    preset(90, "Сбоку", "Side"),
+    front,
+    back,
   ];
 }
 
@@ -51,7 +61,11 @@ export const exerciseViews: Record<ExerciseId, ExerciseViews> = {
     path: "/bench",
     labParam: "bench",
     labHref: "/lab",
-    presets: presets(135, "От головы", "Сверху"),
+    presets: presets(
+      135,
+      preset(180, "От головы", "Head end"),
+      preset(0, "Сверху", "Overhead"),
+    ),
     elevation: benchElevation,
     lab: {
       ...standardLab,
@@ -66,7 +80,7 @@ export const exerciseViews: Record<ExerciseId, ExerciseViews> = {
     path: "/deadlift",
     labParam: "deadlift",
     labHref: "/lab?deadlift",
-    presets: presets(140, "Со спины"),
+    presets: presets(140, preset(180, "Со спины", "Rear")),
     elevation: rearElevation,
     lab: {
       ...standardLab,
@@ -81,7 +95,7 @@ export const exerciseViews: Record<ExerciseId, ExerciseViews> = {
     path: "/pulldown",
     labParam: "pulldown",
     labHref: "/lab?pulldown",
-    presets: presets(165, "Со спины"),
+    presets: presets(165, preset(180, "Со спины", "Rear")),
     elevation: rearElevation,
     lab: {
       ...standardLab,
@@ -123,11 +137,9 @@ export const exerciseViews: Record<ExerciseId, ExerciseViews> = {
   },
 };
 
-export const benchLabViews = [
-  { label: "Сверху", azimuthDeg: 0, elevationDeg: 90 },
-  { label: "Под углом", azimuthDeg: 135, elevationDeg: 12 },
-  { label: "Сбоку", azimuthDeg: 90, elevationDeg: 0 },
-];
+export const benchLabViews = [0, 135, 90].map((angle) =>
+  cameraAt("barbellBenchPress", angle),
+);
 export const tricepsView = { azimuthDeg: 105, elevationDeg: -50 };
 const ids = Object.keys(exerciseViews) as ExerciseId[];
 export function exerciseFromPath(path: string) {
@@ -146,8 +158,11 @@ export function cameraAt(id: ExerciseId, azimuthDeg: number) {
   return {
     azimuthDeg,
     elevationDeg: elevation(azimuthDeg),
-    label:
-      presets.find((p) => p.azimuthDeg === azimuthDeg)?.label ??
-      azimuthDeg + "°",
+    get label() {
+      return (
+        presets.find((p) => p.azimuthDeg === azimuthDeg)?.label ??
+        azimuthDeg + "°"
+      );
+    },
   };
 }

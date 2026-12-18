@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../../preferences";
 import { exerciseIds, type ExerciseId } from "../domain/movements";
 import { exercises } from "./exercises";
 import { watchEffect } from "vue";
@@ -6,13 +7,13 @@ const exerciseId = defineModel<ExerciseId>({ required: true });
 watchEffect(() => {
   document.title =
     "Forma · " +
-    exercises[exerciseId.value].name +
-    (location.pathname.startsWith("/lab") ? " · Лаборатория" : "");
+    t(...exercises[exerciseId.value].name) +
+    (location.pathname.startsWith("/lab") ? t(" · Лаборатория", " · Lab") : "");
 });
 </script>
 <template>
   <h1 class="exercise-title">
-    <span>{{ exercises[exerciseId].name }}</span><svg
+    <span>{{ t(...exercises[exerciseId].name) }}</span><svg
       width="20"
       height="20"
       viewBox="0 0 20 20"
@@ -27,9 +28,9 @@ watchEffect(() => {
         stroke-linejoin="round"
       />
     </svg>
-    <select v-model="exerciseId" aria-label="Упражнение">
+    <select v-model="exerciseId" :aria-label="t('Упражнение', 'Exercise')">
       <option v-for="id in exerciseIds" :key="id" :value="id">
-        {{ exercises[id].name }}
+        {{ t(...exercises[id].name) }}
       </option>
     </select>
   </h1>
@@ -57,7 +58,7 @@ watchEffect(() => {
   font: 16px Arial;
 }
 .exercise-title:focus-within {
-  outline: 2px solid #386655;
+  outline: 2px solid currentColor;
   outline-offset: 4px;
 }
 </style>

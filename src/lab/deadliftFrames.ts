@@ -1,3 +1,4 @@
+import { t } from "../preferences";
 import {
   conventionalBarbellDeadliftRepetition as rep,
   getConventionalBarbellDeadliftPose,
@@ -22,9 +23,29 @@ export function deadliftFrames(woman: boolean) {
     return (lo + hi) / 2;
   }
   return [
-    { label: "На полу", cycle: 0 },
-    { label: "Колени ↑", cycle: crossing(false) },
-    { label: "Вверху", cycle: rep.turnaround },
-    { label: "Колени ↓", cycle: crossing(true) },
+    {
+      get label() {
+        return t("На полу", "Floor");
+      },
+      cycle: 0,
+    },
+    {
+      get label() {
+        return t("Колени ↑", "Knees ↑");
+      },
+      cycle: crossing(false),
+    },
+    {
+      get label() {
+        return t("Вверху", "Top");
+      },
+      cycle: rep.turnaround,
+    },
+    {
+      get label() {
+        return t("Колени ↓", "Knees ↓");
+      },
+      cycle: crossing(true),
+    },
   ];
 }

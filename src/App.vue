@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PreferencesMenu from "./PreferencesMenu.vue";
+import { t } from "./preferences";
 import MuscleRoles from "./exercises/presentation/MuscleRoles.vue";
 import ExerciseTitle from "./exercises/presentation/ExerciseTitle.vue";
 import "./style.css";
@@ -51,43 +53,58 @@ function rotate(angle: number) {
     >
       <path d="M1 28 11 4H31L28 11H16L9 28ZM14 23 17 16H26L23 23Z" /></svg
     >Forma
-    <a v-if="development" :href="setup.labHref">Лаборатория ракурсов</a>
+    <div class="actions">
+      <a v-if="development" :href="setup.labHref">{{
+        t("Лаборатория ракурсов", "Camera lab")
+      }}</a
+      ><PreferencesMenu />
+    </div>
   </header>
   <main>
     <section>
       <small>{{
         setup.preliminary
-          ? "Предварительная демонстрация"
-          : "Техника упражнения"
+          ? t("Предварительная демонстрация", "Preview")
+          : t("Техника упражнения", "Exercise technique")
       }}</small>
       <ExerciseTitle v-model="exerciseId" />
 
-      <div class="pair views" role="group" aria-label="Ракурс">
+      <div
+        class="pair views"
+        role="group"
+        :aria-label="t('Ракурс', 'Camera angle')"
+      >
         <button
           v-for="camera in views"
-          :key="camera.label"
-          :aria-pressed="view.label === camera.label"
+          :key="camera.azimuthDeg"
+          :aria-pressed="azimuth === camera.azimuthDeg"
           @click="rotate(camera.azimuthDeg)"
         >
           {{ camera.label }}
         </button>
       </div>
-      <div class="pair" role="group" aria-label="Персонаж">
-        <button :aria-pressed="!woman" @click="woman = false">Мужчина</button>
-        <button :aria-pressed="woman" @click="woman = true">Женщина</button>
-      </div>
-      <div class="pair" role="group" aria-label="Масштаб">
-        <button :aria-pressed="!closeUp" @click="closeUp = false">
-          Весь рост
+      <div class="pair" role="group" :aria-label="t('Персонаж', 'Model')">
+        <button :aria-pressed="!woman" @click="woman = false">
+          {{ t("Мужчина", "Male") }}
         </button>
-        <button :aria-pressed="closeUp" @click="closeUp = true">Крупно</button>
+        <button :aria-pressed="woman" @click="woman = true">
+          {{ t("Женщина", "Female") }}
+        </button>
+      </div>
+      <div class="pair" role="group" :aria-label="t('Масштаб', 'Zoom')">
+        <button :aria-pressed="!closeUp" @click="closeUp = false">
+          {{ t("Весь рост", "Full body") }}
+        </button>
+        <button :aria-pressed="closeUp" @click="closeUp = true">
+          {{ t("Крупно", "Close-up") }}
+        </button>
       </div>
       <div class="layers">
         <button :aria-pressed="muscle" @click="muscle = !muscle">
           <i />{{ exercise.muscles }}
         </button>
         <button :aria-pressed="trail" @click="trail = !trail">
-          <i />Траектория
+          <i />{{ t("Траектория", "Path") }}
         </button>
       </div>
       <MuscleRoles :roles="exercise.roles" :bench />
@@ -102,23 +119,25 @@ function rotate(angle: number) {
         <ContourFigure
           :figure
           :camera="view"
-          :description="`${exercise.name}, ${view.label.toLowerCase()}${closeUp ? ', крупно' : ''}`"
+          :description="`${exercise.name}, ${view.label.toLowerCase()}${closeUp ? t(', крупно', ', close-up') : ''}`"
         />
       </div>
       <label class="rotation"
-        ><span>Поворот</span
+        ><span>{{ t("Поворот", "Rotation") }}</span
         ><input
           type="range"
           min="0"
           max="180"
-          aria-label="Поворот"
+          :aria-label="t('Поворот', 'Rotation')"
           v-model.number="azimuth"
         /><span>{{ azimuth }}°</span></label
       >
       <footer>
         <button
           class="play"
-          :aria-label="playing ? 'Пауза' : 'Воспроизвести'"
+          :aria-label="
+            playing ? t('Пауза', 'Pause') : t('Воспроизвести', 'Play')
+          "
           @click="toggle"
         >
           <svg width="20" height="20" fill="currentColor" aria-hidden="true">
@@ -133,7 +152,7 @@ function rotate(angle: number) {
             <output>{{ Math.round(cycle * 100) }}%</output>
           </div>
           <input
-            aria-label="Ход повторения"
+            :aria-label="t('Ход повторения', 'Rep progress')"
             type="range"
             min="0"
             max="1"
@@ -145,7 +164,7 @@ function rotate(angle: number) {
         </div>
         <button
           class="rate"
-          aria-label="Скорость воспроизведения"
+          :aria-label="t('Скорость воспроизведения', 'Playback speed')"
           @click="speed = speed === 1 ? 0.5 : 1"
         >
           {{ speed }}×
@@ -156,10 +175,16 @@ function rotate(angle: number) {
 </template>
 
 <style scoped>
-header a {
+.actions {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 3vw, 20px);
+}
+header a {
+  text-align: right;
   color: inherit;
-  font: 600 14px Arial;
+  font: 600 clamp(12px, 3.5vw, 14px) Arial;
   letter-spacing: 0;
 }
 </style>

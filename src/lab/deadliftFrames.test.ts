@@ -1,4 +1,5 @@
 import { it, expect } from "vitest";
+import { locale } from "../preferences";
 import { deadliftFrames } from "./deadliftFrames";
 import {
   conventionalBarbellDeadliftRepetition as rep,
@@ -34,3 +35,23 @@ it.each([false, true])(
     expect(checks.every((c) => !c.failed)).toBe(true);
   },
 );
+
+it("translates existing landmarks without moving the selected frame", () => {
+  const previous = locale.value;
+  try {
+    locale.value = "ru";
+    const marks = deadliftFrames(false);
+    const cycles = marks.map((mark) => mark.cycle);
+    expect(marks[1]?.label).toBe("Колени ↑");
+    locale.value = "en";
+    expect(marks.map((mark) => mark.label)).toEqual([
+      "Floor",
+      "Knees ↑",
+      "Top",
+      "Knees ↓",
+    ]);
+    expect(marks.map((mark) => mark.cycle)).toEqual(cycles);
+  } finally {
+    locale.value = previous;
+  }
+});

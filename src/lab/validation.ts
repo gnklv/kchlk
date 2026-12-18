@@ -8,8 +8,8 @@ function distance(a: Point3, b: Point3) {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
-function check(label: string) {
-  return { label, error: 0, frame: 0, name: "", failed: false };
+function check(id: "lengths" | "contacts" | "closure" | "finite") {
+  return { id, error: 0, frame: 0, name: "", failed: false };
 }
 
 function record(
@@ -34,10 +34,10 @@ export function validateCycle(
   if (!Number.isSafeInteger(frameCount) || frameCount < 1) {
     throw new RangeError("Expected a positive number of frame intervals");
   }
-  const lengths = check("Длины");
-  const contacts = check("Контакты");
-  const closure = check("Замыкание цикла");
-  const finite = check("Расчёт позы");
+  const lengths = check("lengths");
+  const contacts = check("contacts");
+  const closure = check("closure");
+  const finite = check("finite");
   const start: Point3[] = [];
 
   for (let frame = 0; frame <= frameCount; frame++) {

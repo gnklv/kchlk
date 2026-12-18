@@ -22,11 +22,11 @@ const ends = computed(() => [
   <g stroke-linecap="round" stroke-linejoin="round" fill="none">
     <path
       :d="trace"
-      stroke="#94531c"
+      stroke="var(--trail-guide)"
       stroke-dasharray="1 6"
       stroke-width="2.2"
     />
-    <path :d="covered" stroke="#ce7720" stroke-width="3" />
+    <path :d="covered" stroke="var(--trail)" stroke-width="3" />
     <circle
       v-for="(point, i) in ends"
       :key="i"
@@ -34,7 +34,7 @@ const ends = computed(() => [
       :cy="point.y"
       r="4"
       fill="#fff8de"
-      stroke="#a95a14"
+      stroke="var(--trail-end)"
       stroke-width="2.3"
     />
   </g>

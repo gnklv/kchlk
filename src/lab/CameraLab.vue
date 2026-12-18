@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from "../preferences";
+import PreferencesMenu from "../PreferencesMenu.vue";
 import {
   exerciseViews,
   exerciseFromLab,
@@ -116,21 +118,22 @@ function reset() {
         <path d="M1 28 11 4H31L28 11H16L9 28ZM14 23 17 16H26L23 23Z" /></svg
       >Forma</a
     >
-    <span>Лаборатория ракурсов</span>
+    <span>{{ t("Лаборатория ракурсов", "Camera lab") }}</span>
     <div
       v-if="!proportions"
       class="pair modes"
       role="group"
-      aria-label="Режим лаборатории"
+      :aria-label="t('Режим лаборатории', 'Lab mode')"
     >
       <button :aria-pressed="!inspecting" @click="inspecting = false">
-        Просмотр
+        {{ t("Просмотр", "Preview") }}
       </button>
       <button :aria-pressed="inspecting" @click="inspecting = true">
-        Проверка
+        {{ t("Проверка", "Inspect") }}
       </button>
     </div>
-    <a class="back" href="/">← К упражнению</a>
+    <a class="back" href="/">{{ t("← К упражнению", "← Back to exercise") }}</a>
+    <PreferencesMenu />
   </header>
   <ProportionsLab v-if="proportions" v-model:woman="woman" />
   <main v-else>
@@ -139,15 +142,19 @@ function reset() {
 
       <div class="tools" :class="{ deadlift }">
         <div class="pair">
-          <button :aria-pressed="!woman" @click="woman = false">Мужчина</button>
-          <button :aria-pressed="woman" @click="woman = true">Женщина</button>
+          <button :aria-pressed="!woman" @click="woman = false">
+            {{ t("Мужчина", "Male") }}
+          </button>
+          <button :aria-pressed="woman" @click="woman = true">
+            {{ t("Женщина", "Female") }}
+          </button>
         </div>
-        <div class="pair" role="group" aria-label="Масштаб">
+        <div class="pair" role="group" :aria-label="t('Масштаб', 'Zoom')">
           <button :aria-pressed="!closeUp" @click="closeUp = false">
-            Весь рост
+            {{ t("Весь рост", "Full body") }}
           </button>
           <button :aria-pressed="closeUp" @click="closeUp = true">
-            Крупно
+            {{ t("Крупно", "Close-up") }}
           </button>
         </div>
         <button :aria-pressed="muscle" @click="muscle = !muscle">
@@ -158,24 +165,34 @@ function reset() {
           :aria-pressed="plates"
           @click="plates = !plates"
         >
-          <i class="dash" />Диски
+          <i class="dash" />{{ t("Диски", "Plates") }}
         </button>
         <button :aria-pressed="trail" @click="trail = !trail">
-          <i class="dash" />Траектория
+          <i class="dash" />{{ t("Траектория", "Path") }}
         </button>
       </div>
     </section>
     <div class="layout-switch">
-      <div class="pair" role="group" aria-label="Вид лаборатории">
-        <button :aria-pressed="!single" @click="single = false">Ракурсы</button>
-        <button :aria-pressed="single" @click="single = true">Динамика</button>
-        <button @click="openProportions">Пропорции</button>
+      <div
+        class="pair"
+        role="group"
+        :aria-label="t('Вид лаборатории', 'Lab view')"
+      >
+        <button :aria-pressed="!single" @click="single = false">
+          {{ t("Ракурсы", "Views") }}
+        </button>
+        <button :aria-pressed="single" @click="single = true">
+          {{ t("Динамика", "Dynamics") }}
+        </button>
+        <button @click="openProportions">
+          {{ t("Пропорции", "Proportions") }}
+        </button>
       </div>
       <div
         v-if="single && !bench"
         class="quick-views"
         role="group"
-        aria-label="Ракурс"
+        :aria-label="t('Ракурс', 'View')"
       >
         <button
           v-for="angle in lab.quick"
@@ -191,11 +208,11 @@ function reset() {
       v-if="bench"
       class="quick-views bench-views"
       role="group"
-      aria-label="Ракурсы жима"
+      :aria-label="t('Ракурсы жима', 'Bench press views')"
     >
       <button
         v-for="v in benchLabViews"
-        :key="v.label"
+        :key="v.azimuthDeg + '/' + v.elevationDeg"
         :aria-pressed="
           angles[selected] === v.azimuthDeg && elevation === v.elevationDeg
         "
@@ -203,19 +220,23 @@ function reset() {
       >
         {{ v.label }}
       </button>
-      <button v-if="single" @click="selectFrame(0)">Вверху</button
-      ><button
+      <button v-if="single" @click="selectFrame(0)">
+        {{ t("Вверху", "Top") }}</button><button
         v-if="single"
         @click="selectFrame(exercise.repetition.turnaround)"
       >
-        Внизу
+        {{ t("Внизу", "Bottom") }}
       </button>
     </div>
     <div
       class="stage"
       :class="{ focused: closeUp, inspecting, single }"
       role="group"
-      :aria-label="single ? 'Ракурс' : 'Выберите ракурс для настройки'"
+      :aria-label="
+        single
+          ? t('Ракурс', 'View')
+          : t('Выберите ракурс для настройки', 'Select a view to adjust')
+      "
     >
       <button
         v-for="(camera, i) in panels"
@@ -223,8 +244,8 @@ function reset() {
         :aria-pressed="single ? undefined : selected === i"
         :aria-label="
           single
-            ? 'Поворот, ' + camera.azimuthDeg + '°'
-            : `Камера ${i + 1}, ${camera.azimuthDeg}°`
+            ? t('Поворот, ', 'Rotation, ') + camera.azimuthDeg + '°'
+            : `${t('Камера', 'Camera')} ${i + 1}, ${camera.azimuthDeg}°`
         "
         @click="select(i)"
         @pointerdown="drag.start($event, camera.azimuthDeg)"
@@ -263,9 +284,9 @@ function reset() {
             fill="currentColor"
           />
         </svg>
-        <span v-if="inspecting && !current" class="figure"
-          >Поза недостижима</span
-        >
+        <span v-if="inspecting && !current" class="figure">{{
+          t("Поза недостижима", "Pose unreachable")
+        }}</span>
         <ContourFigure
           v-else
           class="figure"
@@ -280,7 +301,7 @@ function reset() {
     <div class="player">
       <button
         class="play"
-        :aria-label="playing ? 'Пауза' : 'Воспроизвести'"
+        :aria-label="playing ? t('Пауза', 'Pause') : t('Воспроизвести', 'Play')"
         @click="toggle"
       >
         <svg width="22" height="22" viewBox="0 0 20 20" fill="currentColor">
@@ -293,7 +314,7 @@ function reset() {
         {{ phase }}
       </div>
       <input
-        aria-label="Ход повторения"
+        :aria-label="t('Ход повторения', 'Rep progress')"
         type="range"
         min="0"
         max="1"
@@ -305,7 +326,7 @@ function reset() {
       <span class="value">{{ Math.round(cycle * 100) }}%</span>
       <button
         class="rate"
-        aria-label="Скорость воспроизведения"
+        :aria-label="t('Скорость воспроизведения', 'Playback speed')"
         @click="speed = speed === 1 ? 0.5 : 1"
       >
         {{ speed }}×
@@ -315,11 +336,11 @@ function reset() {
       v-if="deadlift && single && !inspecting"
       class="pair deadlift-frames"
       role="group"
-      aria-label="Точки повторения"
+      :aria-label="t('Точки повторения', 'Key positions')"
     >
       <button
         v-for="mark in landmarks"
-        :key="mark.label"
+        :key="mark.cycle"
         :aria-pressed="
           Math.abs(mark.cycle - cycle) < 0.001 ||
           (cycle === 1 && mark.cycle === 0)
@@ -338,16 +359,26 @@ function reset() {
     <section class="anatomy" v-if="single && muscle && !inspecting">
       <template v-if="'bench' in figure">
         <div>
-          <strong>Трицепс · 3 головки</strong>
+          <strong>{{ t("Трицепс · 3 головки", "Triceps · 3 heads") }}</strong>
           <p>
             {{
               deepTriceps
-                ? "Медиальная головка под длинной и латеральной."
-                : "Длинная и латеральная головки идут к локтю по задней стороне руки."
+                ? t(
+                    "Медиальная головка под длинной и латеральной.",
+                    "The medial head lies beneath the long and lateral heads.",
+                  )
+                : t(
+                    "Длинная и латеральная головки идут к локтю по задней стороне руки.",
+                    "The long and lateral heads run down the back of the arm toward the elbow.",
+                  )
             }}
           </p>
         </div>
-        <div class="pair" role="group" aria-label="Слой трицепса">
+        <div
+          class="pair"
+          role="group"
+          :aria-label="t('Слой трицепса', 'Triceps layer')"
+        >
           <button
             :aria-pressed="
               angles[selected] === tricepsView.azimuthDeg &&
@@ -355,31 +386,41 @@ function reset() {
             "
             @click="selectView(tricepsView)"
           >
-            Вид снизу
+            {{ t("Вид снизу", "From below") }}
           </button>
           <button :aria-pressed="!deepTriceps" @click="deepTriceps = false">
-            Поверхность
+            {{ t("Поверхность", "Surface") }}
           </button>
           <button :aria-pressed="deepTriceps" @click="deepTriceps = true">
-            Глубокий слой
+            {{ t("Глубокий слой", "Deep layer") }}
           </button>
         </div>
       </template>
       <template v-else-if="'raise' in figure">
         <div>
-          <strong>Средняя часть дельтовидной мышцы</strong>
+          <strong>{{
+            t("Средняя часть дельтовидной мышцы", "Lateral deltoid")
+          }}</strong>
           <p>
-            Спереди сравните высоту локтей. Сбоку видно, как руки движутся чуть
-            впереди корпуса. Дуга показывает путь правой гантели.
+            {{
+              t(
+                "Спереди сравните высоту локтей. Сбоку видно, как руки движутся чуть впереди корпуса. Дуга показывает путь правой гантели.",
+                "Compare elbow height from the front. From the side, notice how the arms move slightly in front of the torso. The arc traces the right dumbbell.",
+              )
+            }}
           </p>
         </div>
       </template>
       <template v-else-if="'pulldown' in figure">
         <div>
-          <strong>Широчайшие мышцы спины</strong>
+          <strong>{{ t("Широчайшие мышцы спины", "Latissimus dorsi") }}</strong>
           <p>
-            Сзади видно движение плеч и локтей. Сбоку проследите путь рукояти
-            перед лицом к верхней части груди.
+            {{
+              t(
+                "Сзади видно движение плеч и локтей. Сбоку проследите путь рукояти перед лицом к верхней части груди.",
+                "Watch the shoulders and elbows from behind. From the side, follow the bar as it passes in front of the face toward the upper chest.",
+              )
+            }}
           </p>
         </div>
       </template>
@@ -387,61 +428,102 @@ function reset() {
         <div>
           <strong>{{
             angles[selected]! >= 110
-              ? "Ягодицы · задняя поверхность бедра · спина"
-              : "Квадрицепсы · ягодицы"
+              ? t(
+                  "Ягодицы · задняя поверхность бедра · спина",
+                  "Glutes · hamstrings · back",
+                )
+              : t("Квадрицепсы · ягодицы", "Quads · glutes")
           }}</strong>
           <p>
             {{
               angles[selected]! >= 110
                 ? deep
-                  ? "Под полусухожильной видна полуперепончатая мышца."
-                  : "Снаружи — двуглавая мышца бедра, ближе к центру — полусухожильная."
-                : "Поверните к 140°, чтобы увидеть заднюю поверхность бедра и разгибатели спины."
+                  ? t(
+                      "Под полусухожильной видна полуперепончатая мышца.",
+                      "The semimembranosus is visible beneath the semitendinosus.",
+                    )
+                  : t(
+                      "Снаружи — двуглавая мышца бедра, ближе к центру — полусухожильная.",
+                      "The biceps femoris lies on the outside, the semitendinosus closer to the midline.",
+                    )
+                : t(
+                    "Поверните к 140°, чтобы увидеть заднюю поверхность бедра и разгибатели спины.",
+                    "Rotate to 140° to see the hamstrings and spinal erectors.",
+                  )
             }}
           </p>
         </div>
-        <div class="pair" role="group" aria-label="Слой бедра">
+        <div
+          class="pair"
+          role="group"
+          :aria-label="t('Слой бедра', 'Thigh layer')"
+        >
           <button :aria-pressed="!deep" @click="deep = false">
-            Поверхность
+            {{ t("Поверхность", "Surface") }}
           </button>
           <button :aria-pressed="deep" @click="deep = true">
-            Глубокий слой
+            {{ t("Глубокий слой", "Deep layer") }}
           </button>
         </div>
       </template>
       <template v-else-if="'pose' in figure">
         <template v-if="angles[selected]! < 110">
           <div>
-            <strong>Квадрицепс · 4 головки</strong>
+            <strong>{{
+              t("Квадрицепс · 4 головки", "Quadriceps · 4 heads")
+            }}</strong>
             <p>
               {{
                 deep
-                  ? "Под прямой мышцей видна промежуточная широкая."
-                  : "В центре прямая мышца, по бокам — медиальная и латеральная широкие."
+                  ? t(
+                      "Под прямой мышцей видна промежуточная широкая.",
+                      "The vastus intermedius is visible beneath the rectus femoris.",
+                    )
+                  : t(
+                      "В центре прямая мышца, по бокам — медиальная и латеральная широкие.",
+                      "The rectus femoris lies between the vastus medialis and vastus lateralis.",
+                    )
               }}
             </p>
           </div>
-          <div class="pair" role="group" aria-label="Слой квадрицепса">
+          <div
+            class="pair"
+            role="group"
+            :aria-label="t('Слой квадрицепса', 'Quadriceps layer')"
+          >
             <button :aria-pressed="!deep" @click="deep = false">
-              Поверхность
+              {{ t("Поверхность", "Surface") }}
             </button>
             <button :aria-pressed="deep" @click="deep = true">
-              Глубокий слой
+              {{ t("Глубокий слой", "Deep layer") }}
             </button>
           </div>
         </template>
         <div v-else>
-          <strong>Большая ягодичная мышца</strong>
-          <p>Волокна идут от таза вниз и наружу к бедру.</p>
+          <strong>{{ t("Большая ягодичная мышца", "Gluteus maximus") }}</strong>
+          <p>
+            {{
+              t(
+                "Волокна идут от таза вниз и наружу к бедру.",
+                "The fibers run down and outward from the pelvis to the thigh.",
+              )
+            }}
+          </p>
         </div>
       </template>
       <div v-else>
-        <strong>Бицепс · 2 головки</strong>
+        <strong>{{ t("Бицепс · 2 головки", "Biceps · 2 heads") }}</strong>
         <p>
           {{
             angles[selected]! >= 110
-              ? "Поверните модель к 0°, чтобы увидеть обе головки."
-              : "Длинная головка снаружи, короткая — ближе к корпусу."
+              ? t(
+                  "Поверните модель к 0°, чтобы увидеть обе головки.",
+                  "Rotate the model to 0° to see both heads.",
+                )
+              : t(
+                  "Длинная головка снаружи, короткая — ближе к корпусу.",
+                  "The long head is on the outside, the short head closer to the torso.",
+                )
           }}
         </p>
       </div>
@@ -461,35 +543,42 @@ function reset() {
     />
     <section class="settings">
       <div>
-        <h2 v-if="single">Камера</h2>
-        <h2 v-else>Камера {{ selected + 1 }}</h2>
+        <h2 v-if="single">{{ t("Камера", "Camera") }}</h2>
+        <h2 v-else>{{ t("Камера", "Camera") }} {{ selected + 1 }}</h2>
         <p>
           {{
             single
-              ? "Потяните за фигуру для поворота"
-              : "Выберите фигуру для настройки"
+              ? t(
+                  "Потяните за фигуру для поворота",
+                  "Drag the figure to rotate",
+                )
+              : t("Выберите фигуру для настройки", "Select a figure to adjust")
           }}
         </p>
       </div>
       <label
-        >Азимут <span class="value">{{ angles[selected] }}°</span>
+        >{{ t("Азимут", "Azimuth") }}
+        <span class="value">{{ angles[selected] }}°</span>
         <input
-          aria-label="Азимут"
+          :aria-label="t('Азимут', 'Azimuth')"
           type="range"
           min="0"
           max="180"
           v-model.number="angles[selected]"
       /></label>
       <label
-        >Подъём всех камер <span class="value">{{ elevation }}°</span>
+        >{{ t("Подъём всех камер", "All camera elevations") }}
+        <span class="value">{{ elevation }}°</span>
         <input
-          aria-label="Подъём всех камер"
+          :aria-label="t('Подъём всех камер', 'All camera elevations')"
           type="range"
           :min="lab.range[0]"
           :max="lab.range[1]"
           v-model.number="elevation"
       /></label>
-      <button class="reset" @click="reset">↺ Сбросить ракурсы</button>
+      <button class="reset" @click="reset">
+        {{ t("↺ Сбросить ракурсы", "↺ Reset views") }}
+      </button>
     </section>
   </main>
 </template>

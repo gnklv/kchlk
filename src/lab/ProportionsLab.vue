@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../preferences";
 import { computed, ref } from "vue";
 import { useCameraDrag } from "../exercises/presentation/useCameraDrag";
 import ContourFigure from "../exercises/illustration/ContourFigure.vue";
@@ -19,11 +20,11 @@ const figure = computed<StandingFigure>(() => ({
   physique: profile.value,
   trail: false,
 }));
-const controls = {
-  upper: "Плечи и грудь",
-  waist: "Сужение талии",
-  lower: "Бёдра и ягодицы",
-};
+const controls = computed(() => ({
+  upper: t("Плечи и грудь", "Shoulders and chest"),
+  waist: t("Сужение талии", "Waist taper"),
+  lower: t("Бёдра и ягодицы", "Hips and glutes"),
+}));
 function activate(event: MouseEvent) {
   if (event.detail === 0)
     angle.value = angle.value >= 180 ? 0 : Math.min(180, angle.value + 45);
@@ -36,20 +37,26 @@ function reset() {
 <template>
   <main class="proportions">
     <section class="intro">
-      <h1>Пропорции тела</h1>
+      <h1>{{ t("Пропорции тела", "Body proportions") }}</h1>
       <div class="tools">
         <div class="pair">
-          <button :aria-pressed="!woman" @click="woman = false">Мужчина</button>
-          <button :aria-pressed="woman" @click="woman = true">Женщина</button>
+          <button :aria-pressed="!woman" @click="woman = false">
+            {{ t("Мужчина", "Male") }}
+          </button>
+          <button :aria-pressed="woman" @click="woman = true">
+            {{ t("Женщина", "Female") }}
+          </button>
         </div>
         <button :aria-pressed="guides" @click="guides = !guides">
-          <i class="dash" />Ориентиры
+          <i class="dash" />{{ t("Ориентиры", "Guides") }}
         </button>
       </div>
     </section>
     <div class="layout-switch">
-      <a :href="woman ? '/lab?woman' : '/lab'">← К упражнениям</a>
-      <div class="quick-views" role="group" aria-label="Ракурс">
+      <a :href="woman ? '/lab?woman' : '/lab'">{{
+        t("← К упражнениям", "← Back to exercises")
+      }}</a>
+      <div class="quick-views" role="group" :aria-label="t('Ракурс', 'View')">
         <button
           v-for="a in [0, 20, 45, 70, 90, 135, 180]"
           :key="a"
@@ -62,7 +69,7 @@ function reset() {
     </div>
     <div class="stage single">
       <button
-        :aria-label="'Поворот модели, ' + angle + '°'"
+        :aria-label="t('Поворот модели, ', 'Model rotation, ') + angle + '°'"
         @pointerdown="drag.start($event, angle)"
         @pointermove="drag.move($event, (a) => (angle = a))"
         @lostpointercapture="drag.finish"
@@ -74,7 +81,7 @@ function reset() {
         <ContourFigure class="figure" :figure :camera>
           <g
             v-if="guides"
-            stroke="#235646"
+            stroke="var(--accent)"
             stroke-opacity=".5"
             stroke-width=".85"
             stroke-dasharray="4 4"
@@ -90,9 +97,9 @@ function reset() {
       </button>
     </div>
     <div class="player">
-      <span>Поворот</span>
+      <span>{{ t("Поворот", "Rotation") }}</span>
       <input
-        aria-label="Поворот"
+        :aria-label="t('Поворот', 'Rotation')"
         type="range"
         min="0"
         max="180"
@@ -102,8 +109,12 @@ function reset() {
     </div>
     <section class="settings">
       <div>
-        <h2>Атлетичная модель</h2>
-        <p>0% — базовая · 100% — атлетичная</p>
+        <h2>{{ t("Атлетичная модель", "Athletic build") }}</h2>
+        <p>
+          {{
+            t("0% — базовая · 100% — атлетичная", "0% baseline · 100% athletic")
+          }}
+        </p>
       </div>
       <label v-for="(name, key) in controls" :key="key"
         >{{ name }}
@@ -116,7 +127,9 @@ function reset() {
           step=".05"
           v-model.number="profile[key]"
       /></label>
-      <button class="reset" @click="reset">↺ Сбросить</button>
+      <button class="reset" @click="reset">
+        {{ t("↺ Сбросить", "↺ Reset") }}
+      </button>
     </section>
   </main>
 </template>

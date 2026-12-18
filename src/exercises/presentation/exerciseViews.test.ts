@@ -1,5 +1,9 @@
+import { effectScope, nextTick } from "vue";
+import { locale } from "../../preferences";
+import { useExerciseDemo } from "./useExerciseDemo";
 import { expect, it } from "vitest";
 import {
+  benchLabViews,
   cameraAt,
   exerciseViews,
   exerciseFromLab,
@@ -57,4 +61,34 @@ it("keeps shared presets stable when switching between squat and curl", () => {
   const { barbellSquat, dumbbellBicepsCurl } = exerciseViews;
   expect(barbellSquat.lab).toBe(dumbbellBicepsCurl.lab);
   expect(barbellSquat.presets).toBe(dumbbellBicepsCurl.presets);
+});
+
+it("updates labels without rebuilding geometry or restarting playback", async () => {
+  const scope = effectScope();
+  const demo = scope.run(useExerciseDemo)!;
+  const previous = locale.value;
+  try {
+    locale.value = "ru";
+    demo.cycle.value = 0.24;
+    const figure = demo.figure.value;
+    const camera = cameraAt("barbellSquat", 90);
+    expect(demo.phase.value).toBe("Опускание");
+    expect(camera.label).toBe("Сбоку");
+    locale.value = "en";
+    await nextTick();
+    expect(demo.exercise.value.name).toBe("Barbell squat");
+    expect(demo.exercise.value.muscles).toBe("Thighs and glutes");
+    expect(demo.phase.value).toBe("Lowering");
+    expect(camera.label).toBe("Side");
+    expect(benchLabViews.map((view) => view.label)).toEqual([
+      "Overhead",
+      "Angled",
+      "Side",
+    ]);
+    expect(demo.cycle.value).toBe(0.24);
+    expect(demo.figure.value).toBe(figure);
+  } finally {
+    scope.stop();
+    locale.value = previous;
+  }
 });
