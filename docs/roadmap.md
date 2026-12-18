@@ -4,6 +4,8 @@ KCHLK currently demonstrates six exercises using the same model in the main app 
 
 The curl opens at 70° so the biceps and dumbbell path are both visible. The 90° profile shows the full arc without foreshortening. The front view at 0° shows the grip. The bench press also has an overhead view. Expert review of exercise technique is still pending.
 
+The [exercise library design](exercise-library.md) covers safe expansion, the [variant register](exercise-register.md) lists the six demonstrations and 40 research candidates, and the [brief](exercise-brief.md) records each review.
+
 ## What we want to learn
 
 **First demo.** Can someone open an exercise on a phone and tell within a few seconds what moves, where the movement starts and ends, and which muscle is highlighted? Ask them to show both endpoints, identify the highlighted area and choose a view that shows the hand. Let them try without coaching from the developer. Record where they need help.

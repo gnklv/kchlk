@@ -34,6 +34,10 @@ Open **Muscles worked** for primary movers, assisting muscles and stabilizers in
 
 The illustrations use simple, faceless silhouettes. The anatomy and movement paths are schematic and still need expert review.
 
+## Extending the exercise library
+
+Start with the [library design](docs/exercise-library.md), [variant register](docs/exercise-register.md) and [review template](docs/exercise-brief.md). The register includes research candidates outside the shipping catalog.
+
 ## Roadmap
 
 - Choose views for each exercise based on what they reveal, such as grip width, elbow position, or the path of the weight.

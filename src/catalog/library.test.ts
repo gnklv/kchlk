@@ -1,0 +1,65 @@
+import { expect, it } from "vitest";
+import { catalog, catalogIds, emptyFilters, search } from "./catalog";
+import { exercises } from "../exercises/presentation/exercises";
+import {
+  exerciseFromLab,
+  exerciseViews,
+} from "../exercises/presentation/exerciseViews";
+import { readRoute } from "../navigation";
+import { validJournal } from "../training/log";
+
+// Frozen release fixtures. Do not derive these IDs or routes from today's registry.
+// When a variant retires, assert its historical resolver and legacy route here.
+const shipped = [
+  ["barbellBenchPress", "bench", "bar"],
+  ["barbellSquat", "squat", "bar"],
+  ["latPulldown", "pulldown", "cable"],
+  ["dumbbellLateralRaise", "lateral-raise", "dumbbell"],
+  ["conventionalBarbellDeadlift", "deadlift", "bar"],
+  ["dumbbellBicepsCurl", "biceps", "dumbbell"],
+] as const;
+
+it.each(shipped)(
+  "keeps the published identity and load category for %s",
+  (id, slug, gear) => {
+    expect(readRoute(new URL("/" + slug, "https://example.org")).exercise).toBe(
+      id,
+    );
+    expect(exerciseFromLab(new URLSearchParams(slug))).toBe(id);
+    expect(catalog[id].gear).toBe(gear);
+    expect(
+      validJournal({
+        layout: "tiles",
+        favorites: [id],
+        draft: [{ id, sets: [{ weight: "12,5", reps: "8", done: true }] }],
+        sessions: [
+          {
+            finishedAt: 100,
+            entries: [{ id, sets: [{ weight: 12.5, reps: 8 }] }],
+          },
+        ],
+      }),
+    ).toBe(true);
+  },
+);
+
+it.each(catalogIds)(
+  "finds %s by both published names and resolves the lab selector",
+  (id) => {
+    const labels = exercises[id];
+    for (const pair of [labels.name, labels.muscles, ...labels.phases]) {
+      for (const label of pair) expect(label.trim()).not.toBe("");
+    }
+    for (const query of labels.name)
+      expect(search({ ...emptyFilters(), query }, [])).toContain(id);
+    const { labParam, path } = exerciseViews[id];
+    expect([
+      "/lab",
+      "/design-system",
+      "/history",
+      "/workout",
+      "/",
+    ]).not.toContain(path);
+    expect(exerciseFromLab(new URLSearchParams(labParam))).toBe(id);
+  },
+);
