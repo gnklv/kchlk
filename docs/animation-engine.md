@@ -1,4 +1,4 @@
-# Forma exercise animation engine
+# KCHLK exercise animation engine
 
 Six exercises share the same 3D kinematics and flat SVG illustrations. The main screen and camera lab use a single movement registry.
 

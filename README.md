@@ -1,6 +1,6 @@
-# Forma
+# KCHLK
 
-Forma is a mobile-first web app for strength training. It helps people see how an exercise moves, how far the equipment travels, and which muscles are involved.
+KCHLK is a mobile-first web app for strength training. It helps people see how an exercise moves, how far the equipment travels, and which muscles are involved.
 
 ## Current demo
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandLogo from "./BrandLogo.vue";
 import PreferencesMenu from "./PreferencesMenu.vue";
 import { t } from "./preferences";
 import MuscleRoles from "./exercises/presentation/MuscleRoles.vue";
@@ -44,20 +45,11 @@ function rotate(angle: number) {
 </script>
 <template>
   <header>
-    <svg
-      width="32"
-      height="32"
-      viewBox="0 0 32 32"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <path d="M1 28 11 4H31L28 11H16L9 28ZM14 23 17 16H26L23 23Z" /></svg
-    >Forma
+    <BrandLogo />
     <div class="actions">
       <a v-if="development" :href="setup.labHref">{{
         t("Лаборатория ракурсов", "Camera lab")
-      }}</a
-      ><PreferencesMenu />
+      }}</a><PreferencesMenu />
     </div>
   </header>
   <main>

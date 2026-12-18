@@ -34,7 +34,7 @@ it("follows system changes only when system mode is selected", () => {
 it("restores settings and persists explicit changes", () => {
   const setItem = vi.fn();
   const root = setup({
-    getItem: (key) => (key === "forma.locale" ? "en" : "light"),
+    getItem: (key) => (key === "kchlk.locale" ? "en" : "light"),
     setItem,
   });
   expect(root.lang).toBe("en");
@@ -43,8 +43,8 @@ it("restores settings and persists explicit changes", () => {
   locale.value = "ru";
   theme.value = "dark";
   expect(root.lang).toBe("ru");
-  expect(setItem).toHaveBeenCalledWith("forma.locale", "ru");
-  expect(setItem).toHaveBeenCalledWith("forma.theme", "dark");
+  expect(setItem).toHaveBeenCalledWith("kchlk.locale", "ru");
+  expect(setItem).toHaveBeenCalledWith("kchlk.theme", "dark");
 });
 it.each(["invalid", "blocked"])(
   "uses defaults and allows changes when storage is %s",
@@ -62,3 +62,20 @@ it.each(["invalid", "blocked"])(
     expect(root.dataset.theme).toBe("light");
   },
 );
+it("copies legacy settings without overriding newer preferences", () => {
+  const values = new Map([
+    ["forma.theme", "light"],
+    ["forma.locale", "en"],
+    ["kchlk.theme", "dark"],
+  ]);
+  const root = setup({
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => {
+      values.set(key, value);
+    },
+  });
+  expect(root.lang).toBe("en");
+  expect(theme.value).toBe("dark");
+  expect(values.get("kchlk.locale")).toBe("en");
+  expect(values.get("kchlk.theme")).toBe("dark");
+});

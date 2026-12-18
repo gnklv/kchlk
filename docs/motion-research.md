@@ -1,10 +1,10 @@
-# Preparing motion for Forma
+# Preparing motion for KCHLK
 
 Research notes from December 17, 2026. After comparing SVG with a volumetric model, we chose 2D rendering with 3D motion calculations. We imported no third-party models or motion recordings into the project.
 
 ## Ideas to reuse
 
-| Source | What to try in Forma | Limits |
+| Source | What to try in KCHLK | Limits |
 | --- | --- | --- |
 | [Rigify](https://docs.blender.org/manual/en/4.5/addons/rigging/rigify/rig_features.html) | Use separate pole targets to steer elbows and knees. Disable limb stretching | The animator needs the rig controls. The player only needs the resulting poses |
 | [Cascadeur fixing tools](https://cascadeur.com/help/tools/animation_tools/fixing_tools) and [object constraints](https://cascadeur.com/help/tools/animation_tools/constraints_alpha) | Attach the hands to the bar or anchor a foot to a support for a specified interval | Each constraint acts in one direction. If the bar drives the hands, the hands cannot also drive the bar in the same calculation |

@@ -1,6 +1,6 @@
-# Forma roadmap
+# KCHLK roadmap
 
-Forma currently demonstrates six exercises using the same model in the main app and the camera lab. They are the standing dumbbell biceps curl, barbell back squat, flat barbell bench press, conventional barbell deadlift, seated lat pulldown and standing dumbbell lateral raise. The [animation engine guide](animation-engine.md) describes the shared movement contract.
+KCHLK currently demonstrates six exercises using the same model in the main app and the camera lab. They are the standing dumbbell biceps curl, barbell back squat, flat barbell bench press, conventional barbell deadlift, seated lat pulldown and standing dumbbell lateral raise. The [animation engine guide](animation-engine.md) describes the shared movement contract.
 
 The curl opens at 70° so the biceps and dumbbell path are both visible. The 90° profile shows the full arc without foreshortening. The front view at 0° shows the grip. The bench press also has an overhead view. Expert review of exercise technique is still pending.
 

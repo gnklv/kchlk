@@ -1,4 +1,4 @@
-# Forma methodology
+# KCHLK methodology
 
 Working draft. The first review covers healthy adults who train with weights in a gym. The choice of this audience for initial testing is a hypothesis. Applying these findings to rehabilitation, medical conditions, pregnancy or adolescents requires a separate review.
 
@@ -14,7 +14,7 @@ Each adopted rule needs an example, a counterexample and a test. It must be poss
 
 This preliminary list draws on available excerpts, abstracts and reviews. We have yet to review some papers in full. Use the links below as starting points.
 
-| Question | Evidence and sources | Implications for Forma |
+| Question | Evidence and sources | Implications for KCHLK |
 |---|---|---|
 | How should we choose a goal? | The [2026 ACSM position stand](https://pubmed.ncbi.nlm.nih.gov/41843416/) and [ACSM summary](https://acsm.org/resistance-training-guidelines-update-2026/) distinguish strength, hypertrophy and power. A [network meta-analysis by Currier et al.](https://pubmed.ncbi.nlm.nih.gov/37414459/) compares combinations of load, set count and frequency. | Choose a separate outcome measure for each goal. Increased volume load alone cannot establish muscle growth. |
 | How should we count volume? | [Pelland et al.](https://pubmed.ncbi.nlm.nih.gov/41343037/) compare methods for counting direct and indirect sets in a meta-regression. | Store muscle roles separately from set counts. Avoid assigning the same weight to indirect sets for everyone. |
@@ -104,7 +104,7 @@ The planner must account for the populations in which each rule has been tested.
 1. For each rule, document participants’ sex, experience, goal, exercises and follow-up duration. Note whether the study directly compared groups. A study involving only men or only women cannot by itself establish a need for different programmes.
 2. Ask about goals, priority movements or muscle groups, experience, schedule and equipment. Make all training priorities available to everyone. Prefer comparable logged sets over group averages. With no history, leave the working load blank and invite the user to log a first result.
 3. Assess progress for each exercise, completed sets and subjective RIR separately. Consider recovery data when revising the plan if available. Missing ratings remain unknown.
-4. Introduce sex-specific parameters only for a particular task after reviewing direct evidence and obtaining specialist agreement. Record the rationale, limits of applicability and fallback when sex is unknown. Forma currently has no such rules.
+4. Introduce sex-specific parameters only for a particular task after reviewing direct evidence and obtaining specialist agreement. Record the rationale, limits of applicability and fallback when sex is unknown. KCHLK currently has no such rules.
 
 ### Validation scenarios
 

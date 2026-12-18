@@ -6,7 +6,7 @@ import { watchEffect } from "vue";
 const exerciseId = defineModel<ExerciseId>({ required: true });
 watchEffect(() => {
   document.title =
-    "Forma · " +
+    "KCHLK · " +
     t(...exercises[exerciseId.value].name) +
     (location.pathname.startsWith("/lab") ? t(" · Лаборатория", " · Lab") : "");
 });

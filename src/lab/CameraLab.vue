@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { t } from "../preferences";
+import BrandLogo from "../BrandLogo.vue";
 import PreferencesMenu from "../PreferencesMenu.vue";
 import {
   exerciseViews,
@@ -107,17 +108,7 @@ function reset() {
 </script>
 <template>
   <header>
-    <a href="/"
-      ><svg
-        width="29"
-        height="29"
-        viewBox="0 0 32 32"
-        fill="currentColor"
-        aria-hidden="true"
-      >
-        <path d="M1 28 11 4H31L28 11H16L9 28ZM14 23 17 16H26L23 23Z" /></svg
-      >Forma</a
-    >
+    <a href="/"><BrandLogo /></a>
     <span>{{ t("Лаборатория ракурсов", "Camera lab") }}</span>
     <div
       v-if="!proportions"
