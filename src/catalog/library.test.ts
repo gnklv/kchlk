@@ -11,6 +11,9 @@ import { validJournal } from "../training/log";
 // Frozen release fixtures. Do not derive these IDs or routes from today's registry.
 // When a variant retires, assert its historical resolver and legacy route here.
 const shipped = [
+  ["standingOverheadRopeExtension", "overhead-rope-extension", "cable"],
+  ["lyingEzBarTricepsExtension", "french-press", "bar"],
+  ["forearmSidePlank", "side-plank", "bodyweight"],
   ["standingCableHipAbduction", "cable-hip-abduction", "cable"],
   ["dumbbellRomanianDeadlift", "dumbbell-rdl", "dumbbell"],
   ["seatedPlateLoadedCalfRaise", "seated-calf-raise", "machine"],
@@ -74,21 +77,23 @@ it.each(shipped)(
             sets: [
               id === "forearmPlank"
                 ? { seconds: "30", done: true }
-                : {
-                    weight:
-                      gear === "bodyweight" || gear === "pullUpBar"
-                        ? ""
-                        : "12,5",
-                    reps: "8",
-                    done: true,
-                    ...(id === "singleArmCableLateralRaise" ||
-                    id === "standingCableHipAbduction" ||
-                    id === "singleArmDumbbellRow" ||
-                    id === "dumbbellReverseLunge" ||
-                    id === "dumbbellBulgarianSplitSquat"
-                      ? { side: "right" }
-                      : {}),
-                  },
+                : id === "forearmSidePlank"
+                  ? { seconds: "30", side: "right", done: true }
+                  : {
+                      weight:
+                        gear === "bodyweight" || gear === "pullUpBar"
+                          ? ""
+                          : "12,5",
+                      reps: "8",
+                      done: true,
+                      ...(id === "singleArmCableLateralRaise" ||
+                      id === "standingCableHipAbduction" ||
+                      id === "singleArmDumbbellRow" ||
+                      id === "dumbbellReverseLunge" ||
+                      id === "dumbbellBulgarianSplitSquat"
+                        ? { side: "right" }
+                        : {}),
+                    },
             ],
           },
         ],
@@ -101,15 +106,17 @@ it.each(shipped)(
                 sets: [
                   id === "forearmPlank"
                     ? { seconds: 30 }
-                    : id === "assistedNeutralPullUp"
-                      ? { assistanceKg: 12.5, reps: 8 }
-                      : {
-                          weight:
-                            gear === "bodyweight" || gear === "pullUpBar"
-                              ? 0
-                              : 12.5,
-                          reps: 8,
-                        },
+                    : id === "forearmSidePlank"
+                      ? { seconds: 30, side: "right" }
+                      : id === "assistedNeutralPullUp"
+                        ? { assistanceKg: 12.5, reps: 8 }
+                        : {
+                            weight:
+                              gear === "bodyweight" || gear === "pullUpBar"
+                                ? 0
+                                : 12.5,
+                            reps: 8,
+                          },
                 ],
               },
             ],

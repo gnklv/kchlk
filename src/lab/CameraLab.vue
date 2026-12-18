@@ -390,9 +390,19 @@ function reset() {
       </template>
       <template
         v-else-if="
-          'press' in figure || 'standingPress' in figure || 'pushdown' in figure
+          'press' in figure ||
+          'standingPress' in figure ||
+          'pushdown' in figure ||
+          'ezExtension' in figure ||
+          'ropeExtension' in figure
         "
-        ><div v-if="'pushdown' in figure">
+        ><div
+          v-if="
+            'pushdown' in figure ||
+            'ezExtension' in figure ||
+            'ropeExtension' in figure
+          "
+        >
           <strong>{{
             deep
               ? t("Медиальная головка трицепса", "Medial triceps head")
@@ -403,10 +413,20 @@ function reset() {
           }}</strong>
           <p>
             {{
-              t(
-                "Сбоку проследите за локтями. Они остаются у корпуса, пока предплечья поворачиваются. Сзади лучше видны головки трицепса.",
-                "From the side, watch the elbows stay by the torso as the forearms rotate. Turn to the rear to inspect the triceps heads.",
-              )
+              "ezExtension" in figure
+                ? t(
+                    "Сбоку видно, как гриф опускается ко лбу без касания. Плечи остаются неподвижными, движение происходит в локтях.",
+                    "From the side, watch the bar stop just short of the forehead. Keep the upper arms still and bend at the elbows.",
+                  )
+                : "ropeExtension" in figure
+                  ? t(
+                      "Держите плечи рядом с головой. При разгибании локтей концы каната слегка расходятся.",
+                      "Keep the upper arms alongside the head. The rope ends separate slightly as the elbows extend.",
+                    )
+                  : t(
+                      "Сбоку проследите за локтями. Они остаются у корпуса, пока предплечья поворачиваются. Сзади лучше видны головки трицепса.",
+                      "From the side, watch the elbows stay by the torso as the forearms rotate. Turn to the rear to inspect the triceps heads.",
+                    )
             }}
           </p>
         </div>
@@ -736,6 +756,17 @@ function reset() {
           }}
         </p>
       </div>
+      <div v-else-if="'sidePlank' in figure">
+        <strong>{{ t("Косые мышцы живота", "Obliques") }}</strong>
+        <p>
+          {{
+            t(
+              "Опора на правое предплечье. Косые мышцы помогают удерживать таз на линии корпуса.",
+              "Supported on the right forearm. The obliques help keep the hips in line with the torso.",
+            )
+          }}
+        </p>
+      </div>
       <div v-else-if="holding">
         <strong>{{
           t("Прямая и косые мышцы живота", "Rectus abdominis and obliques")
@@ -846,6 +877,8 @@ function reset() {
       :lunge="'lunge' in figure || 'splitSquat' in figure"
       :sled="'sled' in figure || 'hack' in figure"
       :horizontal="
+        'sidePlank' in figure ||
+        'ezExtension' in figure ||
         'bridge' in figure ||
         'inclineCurl' in figure ||
         'reverseFly' in figure ||

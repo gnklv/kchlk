@@ -67,6 +67,7 @@ export function projectPressMuscles(
     incline?: number;
     pectoral?: number;
     triceps?: number;
+    flexionAxis?: Point3;
     deltoid?: number;
   },
   deep = false,
@@ -178,10 +179,14 @@ export function projectPressMuscles(
     const [, w, d] = arm.rings[3]!;
     const [a] = forearm.rings[0]!,
       [b] = forearm.rings.at(-1)!;
+    // A fixed bend direction keeps the triceps stable near lockout.
     const along = (v: Point3) =>
-      v.reduce((sum, k, i) => sum + k * (b[i]! - a[i]!), 0) / Math.hypot(...v);
+      v.reduce(
+        (sum, k, i) => sum + k * (highlights.flexionAxis?.[i] ?? b[i]! - a[i]!),
+        0,
+      ) / Math.hypot(...v);
     const anterior =
-      highlights.pectoral === undefined
+      highlights.pectoral === undefined && !highlights.flexionAxis
         ? Math.atan2(w[2] / Math.hypot(...w), d[2] / Math.hypot(...d))
         : Math.atan2(along(w), along(d));
     const view = Math.atan2(

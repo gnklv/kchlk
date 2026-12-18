@@ -51,6 +51,10 @@ import seatedMachineReverseFly from "./seatedMachineReverseFly/manifest";
 import singleArmCableLateralRaise from "./singleArmCableLateralRaise/manifest";
 import inclineDumbbellBicepsCurl from "./inclineDumbbellBicepsCurl/manifest";
 
+import standingOverheadRopeExtension from "./standingOverheadRopeExtension/manifest";
+import lyingEzBarTricepsExtension from "./lyingEzBarTricepsExtension/manifest";
+import forearmSidePlank from "./forearmSidePlank/manifest";
+
 type Registration = {
   manifest: Manifest;
   load: () => Promise<{ default: ReturnType<typeof defineMovement> }>;
@@ -229,6 +233,18 @@ export const library = {
   inclineDumbbellBicepsCurl: {
     manifest: inclineDumbbellBicepsCurl,
     load: () => import("./inclineDumbbellBicepsCurl/motion"),
+  },
+  standingOverheadRopeExtension: {
+    manifest: standingOverheadRopeExtension,
+    load: () => import("./standingOverheadRopeExtension/motion"),
+  },
+  lyingEzBarTricepsExtension: {
+    manifest: lyingEzBarTricepsExtension,
+    load: () => import("./lyingEzBarTricepsExtension/motion"),
+  },
+  forearmSidePlank: {
+    manifest: forearmSidePlank,
+    load: () => import("./forearmSidePlank/motion"),
   },
 } as const satisfies Record<string, Registration>;
 

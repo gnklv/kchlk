@@ -142,10 +142,15 @@ onBeforeUnmount(() => {
           >
         </div>
         <small v-if="holding">{{
-          t(
-            "Локти под плечами. Удерживайте корпус на одной линии с ногами и дышите ровно.",
-            "Keep elbows under shoulders and your torso in line with your legs. Breathe steadily.",
-          )
+          id === "forearmSidePlank"
+            ? t(
+                "Показана опора на правое предплечье. Держите локоть под плечом, таз на линии корпуса. Дышите ровно. Повторите на другой стороне.",
+                "Shown on the right forearm. Keep the elbow under the shoulder and the hips in line with the torso. Breathe steadily. Repeat on the other side.",
+              )
+            : t(
+                "Локти под плечами. Удерживайте корпус на одной линии с ногами и дышите ровно.",
+                "Keep elbows under shoulders and your torso in line with your legs. Breathe steadily.",
+              )
         }}</small>
         <div class="wrap">
           <button class="pill" :aria-pressed="muscle" @click="muscle = !muscle">

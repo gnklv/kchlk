@@ -4,7 +4,7 @@ export const sides = ["left", "right"] as const;
 export type SetSide = (typeof sides)[number];
 type Measurement<T> =
   | { side?: SetSide; weight: T; reps: T; seconds?: never }
-  | { seconds: T; weight?: never; reps?: never; side?: never };
+  | { seconds: T; weight?: never; reps?: never; side?: SetSide };
 export type DraftSet = Measurement<string> & { done: boolean };
 export type Entry = { id: ExerciseId; sets: DraftSet[] };
 export type Result =
@@ -58,17 +58,18 @@ function validSide(id: string, side: SetSide | undefined) {
   );
 }
 export function parseSet(id: ExerciseId, set: DraftSet): Result | null {
+  if (!validSide(id, set.side) || (requiresSide(id) && !set.side)) return null;
   if (timed(id)) {
     if (
       typeof set.seconds !== "string" ||
       !/^\d+$/.test(set.seconds) ||
       set.weight !== undefined ||
-      set.reps !== undefined ||
-      set.side !== undefined
+      set.reps !== undefined
     )
       return null;
     const seconds = Number(set.seconds);
-    return Number.isSafeInteger(seconds) && seconds > 0 ? { seconds } : null;
+    if (!Number.isSafeInteger(seconds) || seconds < 1) return null;
+    return set.side ? { seconds, side: set.side } : { seconds };
   }
   if (set.seconds !== undefined) return null;
   // Keep the stored numeric field as zero added load for reps-only work.
@@ -76,8 +77,6 @@ export function parseSet(id: ExerciseId, set: DraftSet): Result | null {
   const weight = Number(set.weight.replace(",", ".")),
     reps = Number(set.reps);
   if (
-    !validSide(id, set.side) ||
-    (requiresSide(id) && !set.side) ||
     (bodyweight ? set.weight !== "" : !/^\d+([.,]\d+)?$/.test(set.weight)) ||
     !Number.isFinite(weight) ||
     !/^\d+$/.test(set.reps) ||
@@ -116,7 +115,7 @@ function validResult(id: string, s: Result) {
       s.seconds > 0 &&
       s.weight === undefined &&
       s.reps === undefined &&
-      s.side === undefined &&
+      (!requiresSide(id) || s.side !== undefined) &&
       s.assistanceKg === undefined
     );
   if (timed(id) || !Number.isSafeInteger(s.reps) || s.reps < 1) return false;

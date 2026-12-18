@@ -14,8 +14,8 @@ export function shoe(
   sign: -1 | 1,
   squat: boolean,
   floor = squat ? -210 : -211,
+  yaw = sign * (squat ? 0.33 : 0.27),
 ): Solid[] {
-  const yaw = sign * (squat ? 0.33 : 0.27);
   const sin = Math.sin(yaw),
     cos = Math.cos(yaw);
   const ankleHeight = ankle[1] - floor;

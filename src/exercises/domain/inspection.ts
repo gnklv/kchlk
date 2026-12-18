@@ -1,3 +1,4 @@
+import { sidePlankTrunk } from "../library/forearmSidePlank/frames";
 import { legStation } from "../equipment/lever";
 import { uprightBench, thrustSupport } from "../equipment/dimensions";
 import { fullPose } from "./skeleton";
@@ -40,14 +41,17 @@ export function getInspectionPose(
     "cablePull" in frame
       ? fullPose(sample(0, shape), shape)
       : undefined;
-  const torso = createTorso(
-    center,
-    pitch,
-    shoulderOffset,
-    "extension" in pose && typeof pose.extension === "number"
-      ? pose.extension
-      : 0,
-  );
+  const torso =
+    "sidePlank" in frame
+      ? sidePlankTrunk(frame.sidePlank)
+      : createTorso(
+          center,
+          pitch,
+          shoulderOffset,
+          "extension" in pose && typeof pose.extension === "number"
+            ? pose.extension
+            : 0,
+        );
   const chest = torso.point(0, lengths.torso, 0);
   const result: InspectionPose = {
     bones: [],
@@ -209,7 +213,11 @@ export function getInspectionPose(
       target: edge,
     });
   }
-  if ("bench" in frame || ("fly" in frame && frame.fly.kind === "flat")) {
+  if (
+    "ezExtension" in frame ||
+    "bench" in frame ||
+    ("fly" in frame && frame.fly.kind === "flat")
+  ) {
     const world = ([x, y, z]: Point3): Point3 => [x, z, -y];
     result.bones = result.bones.map(([a, b]) => [world(a), world(b)]);
     result.lengths = result.lengths.map((l) => ({

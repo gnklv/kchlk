@@ -24,11 +24,13 @@ it("matches Russian and English terms, including muscle roles", () => {
   expect(results(" лежА   жим ")).toEqual([
     "barbellBenchPress",
     "dumbbellBenchPress",
+    "lyingEzBarTricepsExtension",
   ]);
   for (const query of ["Трицепс штанга", "barbell triceps"])
     expect(results(query)).toEqual([
       "barbellBenchPress",
       "inclineBarbellBenchPress",
+      "lyingEzBarTricepsExtension",
     ]);
   expect(results("rotator cuff bench")).toEqual([
     "barbellBenchPress",

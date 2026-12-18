@@ -1,6 +1,6 @@
 # KCHLK exercise animation engine
 
-Forty-three exercises share the same 3D kinematics and flat SVG illustrations. The main screen and camera lab use a single movement registry.
+Forty-six exercises share the same 3D kinematics and flat SVG illustrations. The main screen and camera lab use a single movement registry.
 
 ## Core design
 
@@ -134,6 +134,9 @@ The table uses gym coordinates. Screen horizontal points right and vertical poin
 | Seated calf raise | 125° | 90° for the heel arc and 155° for the soleus |
 | Seated reverse fly | 145° | 180° for the posterior deltoids and middle trapezius |
 | Cable lateral raise | 25° | 0° for the cross-body cable path |
+| Overhead rope extension | 55° | 90° for cable travel and 0° for rope separation |
+| Lying EZ-bar extension | 60° | 90° for the bar arc and 0° for grip spacing |
+| Side plank | 75° | 90° for alignment and 180° for the supporting forearm |
 | Incline dumbbell curl | 62° | 90° for upper arm position |
 | Seated cable row | 125° | 90° for handle clearance and 180° for scapular motion |
 | Lat pulldown | 165° | 90° for the cable and weight stack |
@@ -170,7 +173,7 @@ Frame data form the first boundary. A common graphics API and a second full rend
 
 **When to revisit this choice.** Test one view, two views and rapid scrubbing in a production build on a physical phone. At 60 Hz the entire frame has a budget of about 16.7 ms. Check dropped frames and touch latency. Profile calculations, DOM updates and painting. If rendering takes most of the time, compare SVG and Canvas 2D using the same pose sequence, image size and pixel density. Visually compare the extreme and intermediate frames. We have no such measurements yet.
 
-## Validation across forty-three exercises
+## Validation across forty-six exercises
 
 | Exercise | Motion input | What to verify | Views |
 | --- | --- | --- | --- |
@@ -214,6 +217,9 @@ Frame data form the first boundary. A common graphics API and a second full rend
 | `SeatedMachineReverseFly` | Reverse levers | Chest support and stable elbow bend | Rear, side |
 | `SingleArmCableLateralRaise` | Low pulley and handle | Cable crosses in front of the torso | Front, oblique |
 | `InclineDumbbellBicepsCurl` | Supported elbow flexion | Upper arms stay fixed and plates clear seat | Side, front |
+| `StandingOverheadRopeExtension` | Split rope | Fixed branch lengths and low pulley behind the body | Side, front |
+| `LyingEzBarTricepsExtension` | Angled grips | Rigid bar follows forearms as elbows flex | Side, overhead |
+| `ForearmSidePlank` | Static lateral support | Stacked feet and right forearm on mat | Front, head end |
 | `SeatedCableRow` | Close neutral handle with a low pulley | Fixed pelvis, footplate contact, elbows behind the trunk at the finish, stack follows cable travel | Side, rear oblique |
 | `LatPulldown` | Handle path relative to the pulley | Cable stays attached to the handle, grip stays fixed, supports remain visible | Side, rear |
 | `DumbbellLateralRaise` | Shoulder and elbow motion on both sides | Both dumbbells follow the hands, left and right sides stay coordinated | Front, rear |

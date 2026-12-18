@@ -156,3 +156,30 @@ it("retains a checked draft when one row is missing its side", () => {
   expect(journal.sessions).toHaveLength(0);
   expect(journal.draft[0]!.sets).toHaveLength(2);
 });
+it("records the support side for each timed side plank", () => {
+  const journal = emptyJournal();
+  const id = "forearmSidePlank";
+  addExercise(journal, id);
+  const sets = journal.draft[0]!.sets;
+  expect(validJournal(journal)).toBe(true);
+  sets[0] = { seconds: "30", done: true };
+  expect(validJournal(journal)).toBe(false);
+  expect(finish(journal, 10)).toBe(false);
+  sets[0].side = "right";
+  sets.push({ seconds: "25", side: "left", done: true });
+  expect(parseSet("forearmPlank", sets[0])).toBeNull();
+  expect(finish(journal, 11)).toBe(true);
+  const entry = journal.sessions[0]!.entries[0]!;
+  expect(entry.sets).toEqual([
+    { seconds: 30, side: "right" },
+    { seconds: 25, side: "left" },
+  ]);
+  expect(validJournal(journal)).toBe(true);
+  entry.id = "forearmPlank";
+  expect(validJournal(journal)).toBe(false);
+  entry.id = "retiredSideHold";
+  expect(validJournal(journal)).toBe(true);
+  entry.id = id;
+  delete entry.sets[0]!.side;
+  expect(validJournal(journal)).toBe(false);
+});

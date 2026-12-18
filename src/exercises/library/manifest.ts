@@ -61,13 +61,15 @@ export type Manifest = {
     | "uprightBench"
     | "barPad"
     | "inclineBench"
+    | "rope"
+    | "ezBar"
     | "flatBench"
     | "rack"
     | "pulldownStation"
     | "lowRowStation"
   )[];
   priorities: readonly (Group | "glutes")[];
-  sideBasis?: "arm" | "frontLeg" | "leg";
+  sideBasis?: "supportSide" | "arm" | "frontLeg" | "leg";
   load: LoadBasis;
   labels: {
     name: Translation;

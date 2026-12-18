@@ -7,8 +7,15 @@ export function projectPlankMuscles(
   parts: Solid[],
   camera: Camera,
 ): MuscleLayer[] {
+  return [
+    ...projectAbdominals(parts, camera, 0.52),
+    ...projectObliques(parts, camera),
+  ];
+}
+
+export function projectObliques(parts: Solid[], camera: Camera): MuscleLayer[] {
   const abdomen = parts.find((part) => part.group === "torso")!;
-  const layers = projectAbdominals(parts, camera, 0.52);
+  const layers: MuscleLayer[] = [];
   for (const sign of [-1, 1] as const) {
     layers.push({
       key: "oblique" + sign,

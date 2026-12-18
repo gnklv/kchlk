@@ -1,3 +1,8 @@
+import {
+  sidePlankTrunk,
+  sidePlankHead,
+} from "../library/forearmSidePlank/frames";
+import { projectSidePlankMuscles } from "./sidePlank";
 import { projectHipAbductors } from "./hipAbductors";
 import { projectCurlMuscles } from "./biceps";
 import { uprightBench, thrustSupport } from "../equipment/dimensions";
@@ -43,6 +48,21 @@ export function muscleLayers(
 ): MuscleLayer[] {
   if ("physique" in f || !f.muscle || "arm" in f) return [];
   const { solids, dynamics } = f;
+  if ("sidePlank" in f) return projectSidePlankMuscles(solids, camera);
+  if ("ezExtension" in f || "ropeExtension" in f) {
+    const lying = "ezExtension" in f;
+    const extension = lying ? 1 - f.progress : f.progress;
+    return projectPressMuscles(
+      solids,
+      camera,
+      extension,
+      {
+        triceps: 0.36 + 0.45 * extension,
+        flexionAxis: lying ? [0, 1, 0] : [0, 0, -1],
+      },
+      deep,
+    );
+  }
   if ("lowCable" in f)
     return f.lowCable.kind === "arm"
       ? projectLateralRaiseMuscles(solids, camera, f.lowCable, "right")
@@ -167,6 +187,29 @@ export function muscleLayers(
 
 export function frameBounds(f: Subject, camera: Camera) {
   const lateral = Math.sin((camera.azimuthDeg * Math.PI) / 180);
+  if ("sidePlank" in f) {
+    if (f.closeUp) return "-125 -98 250 195";
+    // Fit the long mat even when the camera looks down from either end.
+    const end = Math.abs(Math.cos((camera.azimuthDeg * Math.PI) / 180));
+    const elevation = (camera.elevationDeg * Math.PI) / 180;
+    const width = Math.max(
+      300 + 180 * lateral,
+      2 * (220 * lateral + 105 * end) + 16,
+    );
+    const height = Math.max(
+      390 - 110 * lateral,
+      2 *
+        ((220 * end + 105 * lateral) * Math.sin(elevation) +
+          91 * Math.cos(elevation)) +
+        16,
+    );
+    return [-width / 2, -height / 2, width, height].join(" ");
+  }
+  if ("ezExtension" in f) return benchFrame(camera, f.closeUp, 0, true);
+  if ("ropeExtension" in f)
+    return f.closeUp
+      ? "-156 -287 312 260"
+      : [-105 * lateral - 207, -295, 414, 537].join(" ");
   if ("lowCable" in f) {
     if (!f.closeUp) return "-232 -229 460 480";
     const offset = Math.cos((camera.azimuthDeg * Math.PI) / 180) * 48;
@@ -281,6 +324,7 @@ export function frameBounds(f: Subject, camera: Camera) {
 // Head, hair and skin details must follow the same trunk transform.
 export function figureTrunk(f: Subject) {
   if ("physique" in f || "arm" in f) return createTorso([0, 0, 0], 0, 0);
+  if ("sidePlank" in f) return sidePlankTrunk(f.sidePlank);
   const pose = fullPose(f, getFigureProportions(f.woman));
   return createTorso(
     pose.center,
@@ -296,28 +340,32 @@ export function projectHead(
   camera: Camera,
   trunk: ReturnType<typeof createTorso>,
 ) {
-  const local = headFrame(
-    trunk,
-    "bridge" in f
-      ? "bridge"
-      : "inclineCurl" in f ||
-          "bench" in f ||
-          ("fly" in f && f.fly.kind === "flat") ||
-          "hack" in f ||
-          "plank" in f
-        ? "supine"
-        : "crunch" in f
-          ? "crunch"
-          : "dumbbellHinge" in f ||
-              "straightArm" in f ||
-              "freeRow" in f ||
-              "sled" in f ||
-              "legCurl" in f ||
-              "deadlift" in f ||
-              "thrust" in f
-            ? "deadlift"
-            : "default",
-  );
+  const local =
+    "sidePlank" in f
+      ? sidePlankHead(f.sidePlank)
+      : headFrame(
+          trunk,
+          "bridge" in f
+            ? "bridge"
+            : "inclineCurl" in f ||
+                "ezExtension" in f ||
+                "bench" in f ||
+                ("fly" in f && f.fly.kind === "flat") ||
+                "hack" in f ||
+                "plank" in f
+              ? "supine"
+              : "crunch" in f
+                ? "crunch"
+                : "dumbbellHinge" in f ||
+                    "straightArm" in f ||
+                    "freeRow" in f ||
+                    "sled" in f ||
+                    "legCurl" in f ||
+                    "deadlift" in f ||
+                    "thrust" in f
+                  ? "deadlift"
+                  : "default",
+        );
   const p = createProjection(camera);
   const view = hairView(p, local);
   return {
@@ -335,6 +383,7 @@ export function projectHead(
 }
 
 export function projectShadows(f: Subject, camera: Camera) {
+  if ("sidePlank" in f || "ezExtension" in f) return [];
   if ("lowCable" in f) {
     const { kind, left, right, floorY } = f.lowCable;
     const project = createProjection(camera);

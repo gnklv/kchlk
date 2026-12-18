@@ -27,6 +27,9 @@ export function fullPose(frame: MovementPose, shape: Shape) {
   if ("inclineCurl" in frame) return frame.inclineCurl;
   if ("seatedCalf" in frame) return frame.seatedCalf;
   if ("reverseFly" in frame) return frame.reverseFly;
+  if ("sidePlank" in frame) return frame.sidePlank;
+  if ("ezExtension" in frame) return frame.ezExtension;
+  if ("ropeExtension" in frame) return frame.ropeExtension;
   if ("freeRow" in frame) return frame.freeRow;
   if ("sled" in frame) return frame.sled;
   if ("crunch" in frame) return frame.crunch;

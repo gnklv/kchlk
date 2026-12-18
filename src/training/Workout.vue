@@ -164,13 +164,13 @@ function complete() {
           "
           role="alert"
           >{{
-            s.seconds !== undefined
-              ? t(
-                  "Введите целое число секунд от 1.",
-                  "Enter a positive whole number of seconds.",
-                )
-              : requiresSide(entry.id) && !s.side
-                ? t("Выберите сторону.", "Select a side.")
+            requiresSide(entry.id) && !s.side
+              ? t("Выберите сторону.", "Select a side.")
+              : s.seconds !== undefined
+                ? t(
+                    "Введите целое число секунд от 1.",
+                    "Enter a positive whole number of seconds.",
+                  )
                 : repsOnly(entry.id)
                   ? t(
                       "Введите целое число повторов от 1.",

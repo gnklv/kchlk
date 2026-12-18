@@ -13,12 +13,13 @@ const tower = computed(() => {
   const p = createProjection(props.camera);
   const [, y, z] = props.pose.pulley;
   const low = props.pose.station === "low";
-  const towerZ = low ? 278 : Math.max(191, z + 41);
+  const direction = z < 0 ? -1 : 1;
+  const towerZ = low ? direction * 278 : Math.max(191, z + 41);
   const { floorY, stackLift } = props.pose;
   const side = Math.sin((props.camera.azimuthDeg * Math.PI) / 180);
 
   const near = p([0, y, z + (low ? 0 : 10)]),
-    far = p([0, low ? 178 : y, towerZ - 10]);
+    far = p([0, low ? 178 : y, towerZ - direction * 10]);
   const base = p([0, floorY + 5, towerZ]);
   // Four moving plates rest one unit above the six fixed plates.
   const weight = {

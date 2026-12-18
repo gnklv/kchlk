@@ -1,13 +1,13 @@
 # Exercise register
 
-Planning inventory, December 2026. The running app has forty-three demonstrations. The other 3 rows are candidate scopes for research. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
+Planning inventory, December 2026. The running app has forty-six demonstrations. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
 
 [Architecture and migration](exercise-library.md) · [Variant brief](exercise-brief.md) · [Evidence policy](methodology.md)
 
 ## Reading the register
 
-- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. The first forty-three load labels describe current logging. Later rows propose semantics to validate.
-- **Bar** means total including the bar. **Each** means per dumbbell. **Stack** means the displayed setting on an identified machine. **Plates** means plates added to an identified machine, excluding its sled. **BW** means reps without an external load field. **Assist** records positive assistance separately. **Time** means elapsed seconds. **Side** requires left and right results. Record the working arm for single-arm rows and the planted front leg for reverse lunges.
+- A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. Load labels describe current logging.
+- **Bar** means total including the bar. **Each** means per dumbbell. **Stack** means the displayed setting on an identified machine. **Plates** means plates added to an identified machine, excluding its sled. **BW** means reps without an external load field. **Assist** records positive assistance separately. **Time** means elapsed seconds. **Side** records the chosen side per set. For a side plank, select the supporting forearm. Record the working arm for single-arm rows and the planted front leg for reverse lunges.
 - Equipment lists are planning notes. The production manifest must distinguish all required items, optional items and alternative setups. A supported machine configuration is one item with a specific equipment identity.
 - No candidate is approved for automatic programs. Each source is a starting point for the stated question. It does not settle the entire technique, camera, muscle map or suitability for a particular user. Stay in research until the exact setup has been checked.
 
@@ -58,16 +58,11 @@ Planning inventory, December 2026. The running app has forty-three demonstration
 | 41 | `seatedMachineReverseFly` · [/reverse-fly](http://127.0.0.1:5173/reverse-fly) | Seated machine reverse fly | Stack | [Technique and evidence](../src/exercises/library/seatedMachineReverseFly/review.md) |
 | 42 | `singleArmCableLateralRaise` · [/cable-lateral-raise](http://127.0.0.1:5173/cable-lateral-raise) | Single-arm cable lateral raise | Stack, side | [Technique and evidence](../src/exercises/library/singleArmCableLateralRaise/review.md) |
 | 43 | `inclineDumbbellBicepsCurl` · [/incline-curl](http://127.0.0.1:5173/incline-curl) | Incline bilateral dumbbell curl | Each | [Technique and evidence](../src/exercises/library/inclineDumbbellBicepsCurl/review.md) |
+| 44 | `standingOverheadRopeExtension` · [/overhead-rope-extension](http://127.0.0.1:5173/overhead-rope-extension) | Standing overhead rope cable extension | Stack | [Technique and evidence](../src/exercises/library/standingOverheadRopeExtension/review.md) |
+| 45 | `lyingEzBarTricepsExtension` · [/french-press](http://127.0.0.1:5173/french-press) | Lying EZ-bar triceps extension on flat bench | Bar | [Technique and evidence](../src/exercises/library/lyingEzBarTricepsExtension/review.md) |
+| 46 | `forearmSidePlank` · [/side-plank](http://127.0.0.1:5173/side-plank) | Forearm side plank on floor | Time, side | [Technique and evidence](../src/exercises/library/forearmSidePlank/review.md) |
 
-All forty-three await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
-
-## Third expansion • 3 candidates
-
-| # | Scope | Load | Capability to reuse or introduce |
-| --- | --- | --- | --- |
-| 44 | Standing overhead rope cable extension | Stack | Flexible split attachment |
-| 45 | Lying EZ-bar triceps extension on flat bench | Bar | Shared bent bar |
-| 46 | Forearm side plank on floor | Time, side | Lateral support and two timers |
+All forty-six await specialist review. Do not infer approval from the current preview flag. Historical single-arm sets lack a side field. Leave the side unknown.
 
 ## When to start testing programs
 

@@ -36,6 +36,8 @@ The [flat dumbbell fly](http://127.0.0.1:5173/dumbbell-fly) and [machine chest f
 
 For [cable hip abduction](http://127.0.0.1:5173/cable-hip-abduction), select the leg wearing the cuff. For the [single-arm cable lateral raise](http://127.0.0.1:5173/cable-lateral-raise), select the arm holding the handle. Both demonstrations show the right side. The [dumbbell Romanian deadlift](http://127.0.0.1:5173/dumbbell-rdl) and [incline curl](http://127.0.0.1:5173/incline-curl) record one dumbbell's mass. Log total added plates for [seated calf raises](http://127.0.0.1:5173/seated-calf-raise) and the stack setting for the [reverse fly](http://127.0.0.1:5173/reverse-fly).
 
+Log the stack setting for the [overhead rope extension](http://127.0.0.1:5173/overhead-rope-extension) and total weight including the EZ bar for the [lying triceps extension](http://127.0.0.1:5173/french-press). The [side plank](http://127.0.0.1:5173/side-plank) demonstrates right forearm support. Record each hold separately with its support side and whole seconds.
+
 Compare the [chest-supported dumbbell row](http://127.0.0.1:5173/chest-supported-row), [single-arm dumbbell row](http://127.0.0.1:5173/single-arm-row) and [bent-over barbell row](http://127.0.0.1:5173/barbell-row). The single-arm demo shows the right arm. Select the working side on each set. Use one dumbbell's weight or the total loaded barbell weight.
 
 [Open the 45° leg press](http://127.0.0.1:5173/leg-press) or [inspect the moving platform](http://127.0.0.1:5173/lab?leg-press). Enter the sum of plates added to both sides, excluding the empty carriage.
@@ -91,7 +93,7 @@ pnpm dev
 
 ### Animation engine
 
-The forty-three exercises share a [typed exercise registry](src/exercises/library/index.ts). Each [variant](docs/exercise-library.md) owns a lightweight manifest and a lazy motion module. Each dynamic movement defines timing, pose and a single landmark for the equipment path. The demo computes one model per frame and shares it across cameras. Each camera resolves visibility independently. See the [engine guide](docs/animation-engine.md#adding-an-exercise) for the steps to add a movement.
+The forty-six exercises share a [typed exercise registry](src/exercises/library/index.ts). Each [variant](docs/exercise-library.md) owns a lightweight manifest and a lazy motion module. Each dynamic movement defines timing, pose and a single landmark for the equipment path. The demo computes one model per frame and shares it across cameras. Each camera resolves visibility independently. See the [engine guide](docs/animation-engine.md#adding-an-exercise) for the steps to add a movement.
 
 ### Camera lab
 

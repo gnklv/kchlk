@@ -32,12 +32,24 @@ const props = withDefaults(
 );
 const benchView = computed(() =>
   "bench" in props.figure ||
+  "ezExtension" in props.figure ||
   ("fly" in props.figure && props.figure.fly.kind === "flat")
     ? benchCamera(props.camera)
     : undefined,
 );
 const camera = computed(() => benchView.value?.camera ?? props.camera);
-const pressForeground = ["upper-arm1", "forearm1", "hand1", "near-dumbbell"];
+// All supported views rotate through the model's right side. Use only
+// visible surfaces from the depth buffer so the far arm stays behind hair.
+const nearArm = ["upper-arm1", "forearm1", "hand1"];
+const hairForeground = computed(() => {
+  const f = props.figure;
+  if ("press" in f || "standingPress" in f)
+    return [...nearArm, "near-dumbbell"];
+  if ("ezExtension" in f) return [...nearArm, "barbell"];
+  if ("ropeExtension" in f)
+    return camera.value.azimuthDeg >= 90 ? [...nearArm, "rope"] : nearArm;
+  return undefined;
+});
 const cable = computed(() =>
   "cablePull" in props.figure
     ? props.figure.cablePull
@@ -45,17 +57,20 @@ const cable = computed(() =>
       ? props.figure.straightArm
       : "pushdown" in props.figure
         ? props.figure.pushdown
-        : undefined,
+        : "ropeExtension" in props.figure
+          ? props.figure.ropeExtension
+          : undefined,
 );
 const equipmentOverHair = computed(
   () =>
-    !!benchView.value ||
+    (!!benchView.value && !("ezExtension" in props.figure)) ||
     (("pullUp" in props.figure || "assisted" in props.figure) &&
       camera.value.azimuthDeg < 90) ||
     (!!cable.value && camera.value.azimuthDeg < 90),
 );
 // Keep the depth buffer alive across frames with the same framing.
 const bufferSizes = {
+  ropeExtension: [300, -310],
   straightArm: [272, -300],
   pullUp: [184, -330, 292],
   lunge: [245, -236, 303],
@@ -69,6 +84,8 @@ const bufferSizes = {
 const bufferMode = computed(() => {
   const f = props.figure;
   if ("lowCable" in f || "seatedCalf" in f || "inclineCurl" in f) return "row";
+  if ("ropeExtension" in f) return "ropeExtension";
+  if ("sidePlank" in f || "ezExtension" in f) return "large";
   if ("straightArm" in f) return "straightArm";
   if ("bridge" in f || "hack" in f) return "row";
   if ("fly" in f || "reverseFly" in f) return "large";
@@ -241,7 +258,7 @@ const trail = computed(() => {
           />
         </clipPath>
         <mask
-          v-if="'press' in figure || 'standingPress' in figure"
+          v-if="hairForeground"
           :id="id + '-press-hair'"
           maskUnits="userSpaceOnUse"
           x="-184"
@@ -251,7 +268,7 @@ const trail = computed(() => {
         >
           <rect x="-184" y="-302" width="368" height="554" fill="white" />
           <path
-            v-for="group in pressForeground"
+            v-for="group in hairForeground"
             :key="group"
             :d="image.masks.get(group)"
             fill="black"
@@ -293,9 +310,7 @@ const trail = computed(() => {
       </g>
       <g :clip-path="`url(#${id}-skin)`">
         <g
-          v-for="surface in 'press' in figure || 'standingPress' in figure
-            ? ['torso', 'face']
-            : ['torso']"
+          v-for="surface in hairForeground ? ['torso', 'face'] : ['torso']"
           :key="surface"
           v-show="!('pose' in figure) && image.masks.has(surface)"
           :opacity="0.33 * head.detail.side ** 2"
@@ -348,11 +363,7 @@ const trail = computed(() => {
         :clip-path="`url(#${id}-surface-${layer.key})`"
       />
       <g
-        :mask="
-          'press' in figure || 'standingPress' in figure
-            ? `url(#${id}-press-hair)`
-            : undefined
-        "
+        :mask="hairForeground ? `url(#${id}-press-hair)` : undefined"
         :clip-path="equipmentOverHair ? `url(#${id}-hair-visible)` : undefined"
       >
         <g fill="var(--hair)">

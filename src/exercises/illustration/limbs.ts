@@ -95,7 +95,7 @@ export function limbs(
   floor?:
     | number
     | { floorY: number; footplate?: boolean }
-    | { shoeAngle: number; calfProgress?: number },
+    | { shoeAngle: number; shoeYaw?: number; calfProgress?: number },
 ): Solid[] {
   const { armRadius: r, thighRadius } = getFigureProportions(woman);
   const workingArm =
@@ -296,7 +296,13 @@ export function limbs(
       y * c + z * s,
       z * c - y * s,
     ];
-    for (const part of shoe([0, 0, 0], sign, false, -17)) {
+    for (const part of shoe(
+      [0, 0, 0],
+      sign,
+      false,
+      -17,
+      "shoeAngle" in floor ? floor.shoeYaw : undefined,
+    )) {
       result.push({
         ...part,
         rings: part.rings.map(([p, w, d]) => {

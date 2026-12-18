@@ -1,3 +1,6 @@
+import { sidePlankSolids } from "./sidePlank";
+import { ezExtensionSolids } from "./ezExtension";
+import { ropeExtensionSolids } from "./ropeExtension";
 import { chestFlySolids } from "./chestFly";
 import { assistedPullUpSolids } from "./assistedPullUp";
 import { straightArmSolids } from "./straightArm";
@@ -72,6 +75,9 @@ export function buildSolids<T extends ModelPose>(
   if ("dumbbellHinge" in f) return dumbbellHingeSolids(f.dumbbellHinge, woman);
   if ("inclineCurl" in f) return inclineCurlSolids(f.inclineCurl, woman);
   if ("seatedCalf" in f) return seatedCalfSolids(f.seatedCalf, woman);
+  if ("sidePlank" in f) return sidePlankSolids(f.sidePlank, woman);
+  if ("ezExtension" in f) return ezExtensionSolids(f.ezExtension, woman);
+  if ("ropeExtension" in f) return ropeExtensionSolids(f.ropeExtension, woman);
   if ("reverseFly" in f) return reverseFlySolids(f.reverseFly, woman);
   if ("fly" in f) return chestFlySolids(f.fly, woman);
   if ("assisted" in f) return assistedPullUpSolids(f.assisted, woman);
