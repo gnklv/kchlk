@@ -1,29 +1,33 @@
-import { createProjection, type Camera, type Point3 } from "./projection";
+import type { createTorso } from "../domain/body";
+import type { createProjection } from "./projection";
 
-// Paired frontal and profile controls for a swept forelock and short temples.
-// The part travels with the head, while the outer contour keeps its fullness.
-function hairProjection(
-  camera: Camera,
-  origin: Point3,
-  pitch: number,
-  rearView = false,
+// Resolve the camera in skull coordinates so the fringe, crown and
+// strand details all follow the same projected axis through a hinge.
+export function hairView(
+  project: ReturnType<typeof createProjection>,
+  head: ReturnType<typeof createTorso>,
 ) {
-  const project = createProjection(camera);
-  const azimuth = (camera.azimuthDeg * Math.PI) / 180;
-  const side = Math.sin(azimuth);
+  const anchor = project(head.point(0, 25, 0));
+  const up = project(head.direction(0, 1, 0));
+  const forward = project(head.direction(0, 0, 1));
+  const right = project(head.direction(1, 0, 0));
+  const verticalScale = Math.hypot(up.x, up.y);
+  const azimuth = Math.atan2(right.depth, forward.depth);
+  return {
+    anchor,
+    tilt: Math.atan2(up.x, -up.y),
+    side: Math.sin(azimuth),
+    back: Math.max(0, -Math.cos(azimuth)),
+    verticalScale,
+    depthScale: up.depth,
+  };
+}
+
+type HairView = ReturnType<typeof hairView>;
+
+function hairProjection(view: HairView, rearView = false) {
+  const { anchor, side, tilt, verticalScale, depthScale } = view;
   const profile = rearView ? side ** 4 : side;
-  const elevation = (camera.elevationDeg * Math.PI) / 180;
-  const tilt = Math.atan2(
-    Math.sin(pitch) * side,
-    Math.cos(pitch) * Math.cos(elevation) -
-      Math.sin(pitch) * Math.cos(azimuth) * Math.sin(elevation),
-  );
-  const point = (h: number): Point3 => [
-    origin[0],
-    origin[1] + h * Math.cos(pitch),
-    origin[2] + h * Math.sin(pitch),
-  ];
-  const anchor = project(point(25));
   const at = (
     x: number,
     y: number,
@@ -33,8 +37,7 @@ function hairProjection(
   ) => {
     const u = x + (profileX - x) * profile;
     const v =
-      (167 - y + (y - profileY) * profile) * Math.cos(elevation) +
-      depth * Math.sin(elevation);
+      (167 - y + (y - profileY) * profile) * verticalScale + depth * depthScale;
     return [
       anchor.x + u * Math.cos(tilt) - v * Math.sin(tilt),
       anchor.y + v * Math.cos(tilt) + u * Math.sin(tilt),
@@ -43,8 +46,8 @@ function hairProjection(
   return at;
 }
 
-export function shortHair(camera: Camera, origin: Point3, pitch = 0) {
-  const at = hairProjection(camera, origin, pitch);
+export function shortHair(view: HairView) {
+  const at = hairProjection(view);
   return [
     `M${at(-22, 163, -17, 148)}`,
     `C${at(-24, 171, -25, 153)} ${at(-26, 187, -29, 179)} ${at(-17, 190, -18, 188)}`,
@@ -66,9 +69,9 @@ export function shortHair(camera: Camera, origin: Point3, pitch = 0) {
 }
 
 // Match the forehead, temple, ear and nape across front, profile and rear views.
-export function sweptHair(camera: Camera, origin: Point3, pitch = 0) {
-  const rear = camera.azimuthDeg > 90;
-  const project = hairProjection(camera, origin, pitch, rear);
+export function sweptHair(view: HairView) {
+  const rear = view.back > 0;
+  const project = hairProjection(view, rear);
   const at = (
     x: number,
     y: number,

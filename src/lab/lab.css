@@ -642,3 +642,33 @@ p {
     font-size: 12px;
   }
 }
+
+.deadlift-frames {
+  margin-top: 14px;
+  display: flex;
+  max-width: 520px;
+}
+.deadlift-frames button {
+  flex: 1;
+  font-size: clamp(12px, 2vw, 14px);
+  padding-inline: 4px;
+}
+
+@media (max-width: 700px) {
+  .tools.deadlift {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .tools.deadlift .pair {
+    grid-column: span 3;
+    width: fit-content;
+  }
+  .tools.deadlift .pair:nth-child(2) {
+    justify-self: end;
+  }
+  .tools.deadlift > button {
+    grid-column: span 2;
+  }
+  .tools.deadlift button {
+    padding-inline: 4px;
+  }
+}

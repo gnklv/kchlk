@@ -5,6 +5,7 @@ export const muscleNames = {
   tricepsBrachii: "Трицепс",
   anteriorDeltoid: "Передняя дельта",
   rotatorCuff: "Вращательная манжета плеча",
+  hamstrings: "Задняя группа мышц бедра",
   quadriceps: "Квадрицепс",
   gluteusMaximus: "Большая ягодичная",
   adductorMagnus: "Большая приводящая",
@@ -24,6 +25,11 @@ export const muscleRoles = {
     primary: ["pectoralisMajor", "tricepsBrachii"],
     secondary: ["anteriorDeltoid"],
     stabilizers: ["rotatorCuff"],
+  },
+  conventionalBarbellDeadlift: {
+    primary: ["gluteusMaximus", "quadriceps", "hamstrings"],
+    secondary: ["adductorMagnus"],
+    stabilizers: ["erectorSpinae", "abdominals"],
   },
   barbellSquat: {
     primary: ["quadriceps", "gluteusMaximus"],

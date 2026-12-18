@@ -3,11 +3,13 @@ import type { SquatDynamics } from "../domain/squatDynamics";
 import type { BicepsDynamics } from "../domain/bicepsDynamics";
 import Ponytail from "../presentation/Ponytail.vue";
 import HairDetail from "../presentation/HairDetail.vue";
-import { shortHair, sweptHair } from "../presentation/hair";
+import { hairView, shortHair, sweptHair } from "../presentation/hair";
 import { anteriorVisibility } from "./muscleSurface";
+import { headFrame } from "./torso";
 import { createTorso } from "../domain/body";
 import MuscleLayer from "./MuscleLayer.vue";
 import { benchCamera, benchFrame } from "../presentation/benchCamera";
+import { projectDeadliftMuscles } from "./deadliftMuscles";
 import { projectBenchMuscles } from "./benchMuscles";
 import { projectSquatMuscles } from "./squatMuscles";
 import { projectBiceps } from "./biceps";
@@ -15,7 +17,7 @@ import { fabricFolds, fabricStripes } from "./fabric";
 import { bodyDetails } from "./details";
 import { computed, useId } from "vue";
 import { createProjection, type Camera } from "../presentation/projection";
-import { squatFrame, curlFrame } from "../presentation/framing";
+import { deadliftFrame, squatFrame, curlFrame } from "../presentation/framing";
 import MovementTrail from "../presentation/MovementTrail.vue";
 import { buildSolids, type Figure } from "./model";
 import { standingBody, type StandingFigure } from "./physique";
@@ -25,6 +27,7 @@ const props = defineProps<{
   camera: Camera;
   description?: string;
   deep?: boolean;
+  hidePlates?: boolean;
   dynamics?: BicepsDynamics | SquatDynamics;
   figure: Figure | StandingFigure;
 }>();
@@ -39,7 +42,7 @@ const illustrate = computed(() =>
 const solids = computed(() =>
   "physique" in props.figure
     ? standingBody(props.figure)
-    : buildSolids(props.figure, props.dynamics),
+    : buildSolids(props.figure, props.dynamics, props.hidePlates),
 );
 const image = computed(() => illustrate.value(solids.value, camera.value));
 const id = useId();
@@ -62,6 +65,13 @@ const skinLayers = [
 ];
 const surfaceLayers = computed(() => {
   const f = props.figure;
+  if ("deadlift" in f && f.muscle)
+    return projectDeadliftMuscles(
+      solids.value,
+      camera.value,
+      f.deadlift,
+      !!props.deep,
+    ).filter(({ groups }) => groups.some((g) => image.value.masks.has(g)));
   if ("bench" in f && f.muscle)
     return projectBenchMuscles(solids.value, camera.value, f.bench, props.deep);
   if (!("pose" in f) || !f.muscle) return [];
@@ -90,6 +100,7 @@ const skinOutline = computed(
 );
 const viewBox = computed(() => {
   const f = props.figure;
+  if ("deadlift" in f) return deadliftFrame(camera.value, f.closeUp);
   if ("bench" in f) return benchFrame(props.camera, f.closeUp);
   if ("physique" in f) return "-103 -220 206 450";
   return "pose" in f
@@ -99,23 +110,23 @@ const viewBox = computed(() => {
 const head = computed(() => {
   const f = props.figure;
 
-  const pitch = "pose" in f ? f.pose.pitch : 0;
-  const trunk = createTorso("pose" in f ? f.pose.center : [0, 0, 0], pitch, 0);
-  const base = trunk.point(0, 142, 3);
-  const turn = pitch * 0.36;
-  const local = createTorso(base, turn, 0);
+  const pose = "deadlift" in f ? f.deadlift : "pose" in f ? f.pose : undefined;
+  const pitch = pose?.pitch ?? 0;
+  const trunk = createTorso(pose?.center ?? [0, 0, 0], pitch, 0);
+  const local = headFrame(trunk, pitch, "deadlift" in f);
   const p = createProjection(camera.value);
-  const side = Math.sin((camera.value.azimuthDeg * Math.PI) / 180);
+  const view = hairView(p, local);
   return {
-    back: Math.max(0, -Math.cos((camera.value.azimuthDeg * Math.PI) / 180)),
-    base: p(base),
-    hair: (f.woman ? sweptHair : shortHair)(camera.value, base, turn),
+    back: view.back,
+    base: p(local.point(0, 0, 0)),
+    scale: view.verticalScale,
+    hair: (f.woman ? sweptHair : shortHair)(view),
     tie: p(local.point(0, 45, -20)),
     detail: {
       center: p(local.point(0, 40, 0)),
 
-      side,
-      tilt: (turn * side * 180) / Math.PI,
+      side: view.side,
+      tilt: (view.tilt * 180) / Math.PI,
     },
   };
 });
@@ -123,11 +134,13 @@ const shadows = computed(() => {
   if (benchView.value) return [];
   const squat = "pose" in props.figure;
   const foot =
-    "physique" in props.figure
-      ? getFigureProportions(props.figure.woman).hipOffset + 10
-      : squat
-        ? 55
-        : 45;
+    "deadlift" in props.figure
+      ? 36
+      : "physique" in props.figure
+        ? getFigureProportions(props.figure.woman).hipOffset + 10
+        : squat
+          ? 55
+          : 45;
   const project = createProjection(camera.value);
   return [-1, 1].map((sign) =>
     project([sign * foot, squat ? -211 : -210, squat ? 12 : 10]),
@@ -137,7 +150,14 @@ const trail = computed(() => {
   const project = createProjection(camera.value);
   const f = props.figure;
   if (!f.trail) return;
-  const motion = "bench" in f ? f.bench : "pose" in f ? f.pose : f.arm;
+  const motion =
+    "deadlift" in f
+      ? f.deadlift
+      : "bench" in f
+        ? f.bench
+        : "pose" in f
+          ? f.pose
+          : f.arm;
   const position = "right" in motion ? motion.right.tip : motion.grip;
   return {
     progress: motion.progress,
@@ -296,8 +316,8 @@ const trail = computed(() => {
         <g fill="#20372e">
           <path :d="head.hair" />
           <path
-            v-if="!figure.woman && head.back"
-            :transform="`translate(${head.base.x} ${head.base.y})`"
+            v-if="!figure.woman && head.back && !('deadlift' in figure)"
+            :transform="`translate(${head.base.x} ${head.base.y}) rotate(${head.detail.tilt}) scale(1 ${head.scale})`"
             :d="`M-21 -30 Q-24 -46 0 -46 Q24 -46 21 -30 L18 ${-30 + head.back * 17} Q0 ${-27 + head.back * 25} -18 ${-30 + head.back * 17}Z`"
           />
         </g>
@@ -311,6 +331,7 @@ const trail = computed(() => {
           v-if="figure.woman && head.back"
           :root="head.tie"
           :side="head.detail.side"
+          :tilt="head.detail.tilt"
           :opacity="Math.min(1, head.back * 2)"
         />
       </g>

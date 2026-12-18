@@ -14,12 +14,14 @@ export function bodyDetails(
 ) {
   const result: Detail[] = [];
   const p = createProjection(camera);
-  const squat = "pose" in figure;
-  const t = createTorso(
-    squat ? figure.pose.center : [0, 0, 0],
-    squat ? figure.pose.pitch : 0,
-    0,
-  );
+  const motion =
+    "deadlift" in figure
+      ? figure.deadlift
+      : "pose" in figure
+        ? figure.pose
+        : undefined;
+  const lowerBody = "pose" in figure || "deadlift" in figure;
+  const t = createTorso(motion?.center ?? [0, 0, 0], motion?.pitch ?? 0, 0);
   const at = (x: number, y: number, z: number) => {
     const v = p(t.point(x, y, z));
     return [v.x, v.y];
@@ -101,7 +103,11 @@ export function bodyDetails(
       add(group, `M${pos(0.18, 5)} Q${pos(0.33, 8)} ${pos(0.65, 2)}`, 0.56);
     } else if (
       group.startsWith("thigh") &&
-      !(squat && figure.muscle && anteriorVisibility(camera.azimuthDeg))
+      !(
+        lowerBody &&
+        figure.muscle &&
+        ("deadlift" in figure || anteriorVisibility(camera.azimuthDeg))
+      )
     ) {
       add(
         group,
@@ -110,7 +116,7 @@ export function bodyDetails(
       );
     } else if (group.startsWith("shin")) {
       add(group, `M${pos(0.18, 4)} Q${pos(0.36, 10)} ${pos(0.6, 3)}`, 0.47);
-    } else if (group.startsWith("hand") && squat) {
+    } else if (group.startsWith("hand") && lowerBody) {
       add(
         group,
         [-0.22, 0, 0.22]

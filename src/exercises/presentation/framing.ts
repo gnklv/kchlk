@@ -13,3 +13,12 @@ export function curlFrame(camera: Camera, closeUp: boolean, elbow: Point3) {
     200,
   ].join(" ");
 }
+
+export function deadliftFrame(camera: Camera, closeUp: boolean) {
+  const side = Math.sin((camera.azimuthDeg * Math.PI) / 180);
+  const width = closeUp ? 374 - 104 * side ** 2 : 392 - 76 * side ** 2;
+  const clearance = Math.max(0, camera.elevationDeg - 9) * 1.35;
+  return closeUp
+    ? [-width / 2, -104, width, 344 + clearance].join(" ")
+    : [-width / 2, -226, width, 474 + clearance].join(" ");
+}

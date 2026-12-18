@@ -9,6 +9,14 @@ const shorts = "#386655";
 
 type Frame = ReturnType<typeof createTorso>;
 
+export function headFrame(trunk: Frame, pitch: number, deadlift: boolean) {
+  return createTorso(
+    trunk.point(0, 142, 3),
+    pitch * (deadlift ? 0.72 : 0.36),
+    0,
+  );
+}
+
 // Rise slopes the neckline, jaw and hairline toward the front of the body.
 function sections(frame: Frame) {
   return (
@@ -120,7 +128,7 @@ export function torso(
   center: Point3,
   pitch: number,
   woman: boolean,
-  posture: "default" | "standing" | "supine" = "default",
+  posture: "default" | "standing" | "supine" | "deadlift" = "default",
 ): Solid[] {
   const { shoulderOffset, waist } = getFigureProportions(woman);
   const trunk = createTorso(center, pitch, shoulderOffset);
@@ -190,11 +198,7 @@ export function torso(
       };
 
   // Pivot at the base of the skull to keep the head closer to upright.
-  const head = createTorso(
-    trunk.point(0, 142, 3),
-    pitch * 0.36,
-    shoulderOffset,
-  );
+  const head = headFrame(trunk, pitch, posture === "deadlift");
   const skull = sections(head);
   const face: Solid = {
     color: skin,
@@ -217,9 +221,22 @@ export function torso(
     oval(head, skin, [-21, 17, 0], [3.5, 6, 4]),
     oval(head, skin, [21, 17, 0], [3.5, 6, 4]),
   ];
-  // Looking down the length of the bench exposes the crown behind the
-  // drawn fringe. Keep this volume in the same depth pass as the skull.
-  if (posture === "supine") {
+  // Cover the crown and back of the tilted head while leaving the
+  // temple outlines to the drawn strands.
+  if (posture === "deadlift") {
+    parts.push({
+      color: "#20372e",
+      rings: [
+        skull(12, 10, 5, -18, 3),
+        skull(22, 17, 10, -15, 6),
+        skull(31, 21, 17, -8, 7),
+        skull(38, 22, 23, -2, 5),
+        skull(44, 19, 21, 0, 3),
+        skull(50, 12, 14, 0, 2),
+        skull(53, 4, 5),
+      ],
+    });
+  } else if (posture === "supine") {
     parts.push({
       color: "#20372e",
       rings: [

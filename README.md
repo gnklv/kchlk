@@ -4,7 +4,9 @@ Forma is a mobile-first web app for strength training. It helps people see how a
 
 ## Current demo
 
-Select the exercise title to switch between the high-bar back squat, flat barbell bench press and standing dumbbell biceps curl. The demo opens on the squat with the male character selected. Drag horizontally across the figure or use the rotation slider to move from the front (0°) through the side (90°) to the back (180°). The main squat view lifts the camera slightly near the front to keep the knees and hips visible. You can switch between oblique (70°), side, front and rear views without losing your place, zoom in on the working area, choose a male or female character, toggle the muscle highlight and equipment path, and scrub through a repetition. The percentage below the figure tracks the full repetition, including the return to the starting position.
+Select the exercise title to switch between the high-bar back squat, flat barbell bench press, conventional barbell deadlift and standing dumbbell biceps curl. The demo opens on the squat with the male character selected. Drag horizontally across the figure or use the rotation slider to move from the front (0°) through the side (90°) to the back (180°). The main squat view lifts the camera slightly near the front to keep the knees and hips visible. You can switch between oblique (70°), side, front and rear views without losing your place, zoom in on the working area, choose a male or female character, toggle the muscle highlight and equipment path, and scrub through a repetition. The percentage below the figure tracks the full repetition, including the return to the starting position.
+
+[Open the conventional deadlift](http://127.0.0.1:5173/deadlift). The 140° view shows the hip hinge, posterior thigh and bar path. Use 90° to inspect the side profile, 0° for hand placement and 180° for the back. The illustrative lift takes 2 seconds and the controlled return takes 2.4 seconds.
 
 [Open the flat barbell bench press](http://127.0.0.1:5173/bench). The camera follows an arc from overhead (0°) through profile (90°) to the head of the bench (180°). The default oblique view is 135°. Switch to **Сверху** to inspect the grip and elbows or **Сбоку** to see bar travel.
 
@@ -14,7 +16,7 @@ The illustrations use simple, faceless silhouettes. The anatomy and movement pat
 
 ## Roadmap
 
-- Add the conventional barbell deadlift, lat pulldown, and dumbbell lateral raise.
+- Add the lat pulldown and dumbbell lateral raise.
 - Choose views for each exercise based on what they reveal, such as grip width, elbow position, or the path of the weight.
 - Support installation as a progressive web app and offline use.
 - Plan workouts and log sets. Adapt training loads to goals, experience, available equipment, and training history. Consider sex when assessing how research applies to an individual. Character selection only affects the illustration.
@@ -41,6 +43,8 @@ The main demo and the lab share the same 2.5D figure. A depth buffer determines 
 [Inspect the squat](http://127.0.0.1:5173/lab?squat) at 70°. Knee and hip flexion drive the shape of the thighs and glutes. The illustrative length increases at full depth are 18% for the vasti, 5% for the rectus femoris and 20% for the glutes. Colour follows the barbell’s gravitational moment about each joint, scaled to that joint’s own peak over the repetition. At 0°, switch between **Поверхность** and **Глубокий слой** to reveal the vastus intermedius beneath the rectus femoris. At 180° both glutes are visible. Toggle **Бёдра и ягодицы** to inspect the contours alone.
 
 The squat and curl illustrations omit body weight and inertia. The percentages describe external moments only. They cannot measure muscle activation or compare forces between muscles. Add `&woman` to either exercise link to open the female character.
+
+[Inspect the deadlift](http://127.0.0.1:5173/lab?deadlift) at lift-off, knee passage on the ascent, lockout and knee passage on the descent. Both crossings are found from the moving knee and bar. At 90° toggle **Диски** off to see the shaft clear the leg. At 140° or 180° switch to **Глубокий слой** to see the semimembranosus beneath the semitendinosus. The colour and shape cues use joint angles and torso inclination. The return retraces the same poses with its own timing.
 
 [Inspect the bench press](http://127.0.0.1:5173/lab?bench) with independently adjustable azimuth and elevation. Use **Вверху** and **Внизу** to inspect the endpoints. The descent lasts 2.2 seconds and the press lasts 1.6 seconds. [Inspect the triceps from below](http://127.0.0.1:5173/lab?bench&triceps) and toggle **Глубокий слой** to reveal the medial head beneath the long and lateral heads. The chest, triceps and anterior deltoid use separate illustrative colour curves based on upper arm position, elbow bend and bar descent. These curves do not measure activation. The model uses a fixed shoulder girdle and schematic chest contact. Technique review is pending.
 

@@ -26,6 +26,11 @@ const {
 } = useExerciseDemo();
 const development = import.meta.env.DEV;
 const bench = computed(() => exerciseId.value === "barbellBenchPress");
+const deadlift = computed(
+  () => exerciseId.value === "conventionalBarbellDeadlift",
+);
+if (location.pathname === "/deadlift")
+  exerciseId.value = "conventionalBarbellDeadlift";
 if (location.pathname === "/bench") exerciseId.value = "barbellBenchPress";
 const views = computed(() =>
   bench.value
@@ -35,23 +40,32 @@ const views = computed(() =>
         { label: "Сверху", azimuthDeg: 0 },
         { label: "От головы", azimuthDeg: 180 },
       ]
-    : [
-        { label: "Под углом", azimuthDeg: 70 },
-        { label: "Сбоку", azimuthDeg: 90 },
-        { label: "Спереди", azimuthDeg: 0 },
-        { label: "Сзади", azimuthDeg: 180 },
-      ],
+    : deadlift.value
+      ? [
+          { label: "Под углом", azimuthDeg: 140 },
+          { label: "Сбоку", azimuthDeg: 90 },
+          { label: "Спереди", azimuthDeg: 0 },
+          { label: "Со спины", azimuthDeg: 180 },
+        ]
+      : [
+          { label: "Под углом", azimuthDeg: 70 },
+          { label: "Сбоку", azimuthDeg: 90 },
+          { label: "Спереди", azimuthDeg: 0 },
+          { label: "Сзади", azimuthDeg: 180 },
+        ],
 );
-const azimuth = ref(bench.value ? 135 : 70);
-watch(bench, (active) => rotate(active ? 135 : 70));
+const azimuth = ref(views.value[0]!.azimuthDeg);
+watch(views, (next) => rotate(next[0]!.azimuthDeg));
 const drag = useCameraDrag(180);
 const view = computed(() => ({
   azimuthDeg: azimuth.value,
   elevationDeg: bench.value
     ? benchElevation(azimuth.value)
-    : exerciseId.value === "barbellSquat"
-      ? 12 * Math.max(0, 1 - azimuth.value / 45)
-      : 0,
+    : deadlift.value
+      ? 9 * Math.abs(Math.cos((azimuth.value * Math.PI) / 180))
+      : exerciseId.value === "barbellSquat"
+        ? 12 * Math.max(0, 1 - azimuth.value / 45)
+        : 0,
   label:
     views.value.find((v) => v.azimuthDeg === azimuth.value)?.label ??
     azimuth.value + "°",
@@ -70,12 +84,17 @@ function rotate(angle: number) {
       aria-hidden="true"
     >
       <path d="M1 28 11 4H31L28 11H16L9 28ZM14 23 17 16H26L23 23Z" /></svg
-    >Forma <a v-if="development" href="/lab">Лаборатория ракурсов</a>
+    >Forma
+    <a v-if="development" :href="deadlift ? '/lab?deadlift' : '/lab'"
+      >Лаборатория ракурсов</a
+    >
   </header>
   <main>
     <section>
       <small>{{
-        bench ? "Предварительная демонстрация" : "Техника упражнения"
+        bench || deadlift
+          ? "Предварительная демонстрация"
+          : "Техника упражнения"
       }}</small>
       <ExerciseTitle v-model="exerciseId" />
 

@@ -1,3 +1,4 @@
+import { getConventionalBarbellDeadliftPose } from "./conventionalBarbellDeadlift";
 import { getBarbellBenchPressPose } from "./barbellBenchPress";
 import { getBarbellSquatPose } from "./barbellSquat";
 import {
@@ -22,7 +23,11 @@ export type InspectionPose = {
 };
 
 export function getInspectionPose(
-  exercise: "barbellBenchPress" | "barbellSquat" | "dumbbellBicepsCurl",
+  exercise:
+    | "conventionalBarbellDeadlift"
+    | "barbellBenchPress"
+    | "barbellSquat"
+    | "dumbbellBicepsCurl",
   woman: boolean,
   progress: number,
 ): InspectionPose {
@@ -34,9 +39,14 @@ export function getInspectionPose(
     exercise === "barbellBenchPress"
       ? getBarbellBenchPressPose(progress, shape)
       : null;
+  const deadlift =
+    exercise === "conventionalBarbellDeadlift"
+      ? getConventionalBarbellDeadliftPose(progress, shape)
+      : null;
+  const stance = deadlift ?? squat;
   const start = bench ? getBarbellBenchPressPose(0, shape) : null;
-  const center: Point3 = squat?.center ?? [0, 0, 0];
-  const torso = createTorso(center, squat?.pitch ?? 0, shoulderOffset);
+  const center: Point3 = stance?.center ?? [0, 0, 0];
+  const torso = createTorso(center, stance?.pitch ?? 0, shoulderOffset);
   const chest = torso.point(0, lengths.torso, 0);
   const result: InspectionPose = {
     bones: [],
@@ -54,7 +64,7 @@ export function getInspectionPose(
   bone("Корпус", center, chest, lengths.torso);
   for (const sign of [-1, 1] as const) {
     const side = sign === 1 ? "справа" : "слева";
-    const half = (bench ?? squat)?.[sign === 1 ? "right" : "left"];
+    const half = (bench ?? stance)?.[sign === 1 ? "right" : "left"];
     const { hip, knee, ankle } = half ?? standingLeg(sign, hipOffset);
     const girdle = half ?? torso.shoulderGirdle(sign);
     const { clavicle, shoulder } = girdle;
@@ -94,20 +104,27 @@ export function getInspectionPose(
     // Feet are anchored at the ankles in the current skeleton.
     const anchor: Point3 = start
       ? start[sign === 1 ? "right" : "left"].ankle
-      : squat
-        ? [sign * 49, -193, 0]
-        : standingLeg(sign, hipOffset).ankle;
+      : deadlift
+        ? [sign * 32, -193, 0]
+        : squat
+          ? [sign * 49, -193, 0]
+          : standingLeg(sign, hipOffset).ankle;
     result.contacts.push({
       name: "Опора " + side,
       point: ankle,
       target: anchor,
     });
-    if (bench || squat) {
-      const bar = (bench ?? squat)!.bar;
+    const loaded = bench ?? stance;
+    if (loaded) {
+      const { bar } = loaded;
       result.contacts.push({
         name: "Хват " + side,
         point: grip,
-        target: [sign * (bench?.halfGrip ?? 99), bar[1], bar[2]],
+        target: [
+          sign * (bench?.halfGrip ?? deadlift?.halfGrip ?? 99),
+          bar[1],
+          bar[2],
+        ],
       });
     } else if (sign === 1) {
       const { down, forward } = getDumbbellBicepsCurlPose(progress);

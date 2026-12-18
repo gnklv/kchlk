@@ -1,5 +1,5 @@
-import { thighSections } from "./squatShape";
-import type { SquatDynamics } from "../domain/squatDynamics";
+import { thighSections, type LowerBodyShape } from "./lowerBodyShape";
+
 import type { BicepsDynamics } from "../domain/bicepsDynamics";
 import { flexion } from "../domain/body";
 import type { Point3 } from "../domain/geometry";
@@ -123,7 +123,7 @@ export function limbs(
   sign: -1 | 1,
   squat: boolean,
   hand: "relaxed" | "grip" = squat || sign === 1 ? "grip" : "relaxed",
-  dynamics?: BicepsDynamics | SquatDynamics,
+  dynamics?: BicepsDynamics | LowerBodyShape,
   floor?: number,
 ): Solid[] {
   const { armRadius: r, thighRadius } = getFigureProportions(woman);

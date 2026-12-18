@@ -3,6 +3,7 @@
 export type FibrePattern =
   | { kind: "biceps" }
   | { kind: "glute"; sign: 1 | -1 }
+  | { kind: "longitudinal"; sign: 1 | -1 }
   | { kind: "quadriceps"; sign: 1 | -1; deep: boolean; stretchRatio: number };
 
 type Ribbon = (

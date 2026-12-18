@@ -1,3 +1,7 @@
+import {
+  conventionalBarbellDeadliftRepetition,
+  getConventionalBarbellDeadliftPose,
+} from "../domain/conventionalBarbellDeadlift";
 import { muscleRoles } from "../domain/muscleRoles";
 import {
   getBarbellBenchPressPose,
@@ -33,6 +37,13 @@ export const exercises = {
     muscles: "Грудь и трицепс",
     repetition: barbellBenchPressRepetition,
   },
+  conventionalBarbellDeadlift: {
+    roles: muscleRoles.conventionalBarbellDeadlift,
+    name: "Классическая становая тяга",
+    phases: ["Подъём", "Опускание"],
+    muscles: "Ноги и спина",
+    repetition: conventionalBarbellDeadliftRepetition,
+  },
   dumbbellBicepsCurl: {
     roles: muscleRoles.dumbbellBicepsCurl,
     name: "Сгибание руки с гантелью",
@@ -51,6 +62,9 @@ export function useExerciseDemo() {
     closeUp = ref(false);
   const proportions = computed(() => getFigureProportions(woman.value));
   const bench = computed(() => exerciseId.value === "barbellBenchPress");
+  const deadlift = computed(
+    () => exerciseId.value === "conventionalBarbellDeadlift",
+  );
   const squat = computed(() => exerciseId.value === "barbellSquat");
   const phase = computed(
     () => exercise.value.phases[player.movement.value.returning ? 1 : 0],
@@ -59,7 +73,11 @@ export function useExerciseDemo() {
     const shape = proportions.value;
     if (exerciseId.value === "dumbbellBicepsCurl")
       return sampleDumbbellBicepsCurlPath(shape.shoulderOffset);
-    const pose = bench.value ? getBarbellBenchPressPose : getBarbellSquatPose;
+    const pose = deadlift.value
+      ? getConventionalBarbellDeadliftPose
+      : bench.value
+        ? getBarbellBenchPressPose
+        : getBarbellSquatPose;
     return Array.from({ length: 51 }, (_, i) => pose(i / 50, shape).right.tip);
   });
   const figure = computed(() => {
@@ -71,6 +89,14 @@ export function useExerciseDemo() {
       path: path.value,
     };
     const { progress } = player.movement.value;
+    if (deadlift.value)
+      return {
+        ...common,
+        deadlift: getConventionalBarbellDeadliftPose(
+          progress,
+          proportions.value,
+        ),
+      };
     if (bench.value)
       return {
         ...common,
@@ -89,14 +115,15 @@ export function useExerciseDemo() {
   const dynamics = computed(() => {
     const f = figure.value;
     const { returning } = player.movement.value;
-    if ("bench" in f) return;
+    if ("bench" in f || "deadlift" in f) return;
     return "pose" in f
       ? getSquatDynamics(f.pose, returning, proportions.value)
       : getBicepsDynamics(f.arm, returning);
   });
   watch(exerciseId, () => {
     player.pause();
-    player.cycle.value = exercise.value.repetition.turnaround * 0.64;
+    player.cycle.value =
+      exercise.value.repetition.turnaround * (deadlift.value ? 0.32 : 0.64);
   });
   return {
     ...player,

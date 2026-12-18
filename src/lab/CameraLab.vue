@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { deadliftFrames } from "./deadliftFrames";
 import MuscleRoles from "../exercises/presentation/MuscleRoles.vue";
 import ExerciseTitle from "../exercises/presentation/ExerciseTitle.vue";
 import { computed, ref, watch } from "vue";
@@ -14,11 +15,18 @@ import DynamicsPanel from "./DynamicsPanel.vue";
 const params = new URLSearchParams(location.search);
 const proportions = params.has("proportions");
 const biceps =
+  !params.has("deadlift") &&
   !params.has("bench") &&
   !params.has("squat") &&
   (params.has("biceps") || params.has("dynamics"));
-const single = ref(biceps || params.has("squat") || params.has("bench"));
+const single = ref(
+  params.has("deadlift") ||
+    biceps ||
+    params.has("squat") ||
+    params.has("bench"),
+);
 const deep = ref(false);
+const plates = ref(true);
 const deepTriceps = ref(false);
 const demo = useExerciseDemo();
 const { inspecting, current, checks, frame, frameCount, strip, seek } =
@@ -47,10 +55,17 @@ function selectFrame(position: number) {
 const presets = [0, 45, 70, 90];
 const angles = ref([...presets]);
 const bench = computed(() => exerciseId.value === "barbellBenchPress");
+const deadlift = computed(
+  () => exerciseId.value === "conventionalBarbellDeadlift",
+);
+const landmarks = computed(() =>
+  deadlift.value ? deadliftFrames(woman.value) : [],
+);
 const elevation = ref(0);
 watch(
-  bench,
+  [bench, deadlift],
   () => {
+    deep.value = false;
     reset();
   },
   { flush: "sync" },
@@ -70,21 +85,26 @@ function openProportions() {
 }
 woman.value = params.has("woman");
 if (single.value) {
+  if (params.has("deadlift")) exerciseId.value = "conventionalBarbellDeadlift";
   if (params.has("bench")) exerciseId.value = "barbellBenchPress";
   if (biceps) exerciseId.value = "dumbbellBicepsCurl";
   if (bench.value && params.has("triceps")) {
     angles.value[selected.value] = 105;
     elevation.value = -50;
   }
-  closeUp.value = true;
+  closeUp.value = !deadlift.value;
   trail.value = false;
 }
 function select(index: number) {
   if (!single.value) selected.value = index;
 }
 function reset() {
-  angles.value = bench.value ? [0, 45, 135, 90] : [...presets];
-  elevation.value = bench.value ? 12 : 0;
+  angles.value = deadlift.value
+    ? [0, 90, 140, 180]
+    : bench.value
+      ? [0, 45, 135, 90]
+      : [...presets];
+  elevation.value = bench.value ? 12 : deadlift.value ? 5 : 0;
   selected.value = 2;
 }
 </script>
@@ -122,7 +142,7 @@ function reset() {
     <section class="intro">
       <ExerciseTitle v-model="exerciseId" />
 
-      <div class="tools">
+      <div class="tools" :class="{ deadlift }">
         <div class="pair">
           <button :aria-pressed="!woman" @click="woman = false">Мужчина</button>
           <button :aria-pressed="woman" @click="woman = true">Женщина</button>
@@ -137,6 +157,13 @@ function reset() {
         </div>
         <button :aria-pressed="muscle" @click="muscle = !muscle">
           <i />{{ exercise.muscles }}
+        </button>
+        <button
+          v-if="deadlift"
+          :aria-pressed="plates"
+          @click="plates = !plates"
+        >
+          <i class="dash" />Диски
         </button>
         <button :aria-pressed="trail" @click="trail = !trail">
           <i class="dash" />Траектория
@@ -156,7 +183,9 @@ function reset() {
         aria-label="Ракурс"
       >
         <button
-          v-for="angle in [0, 20, 45, 70, 90, 135, 180]"
+          v-for="angle in deadlift
+            ? [0, 35, 55, 90, 115, 140, 180]
+            : [0, 20, 45, 70, 90, 135, 180]"
           :key="angle"
           :aria-pressed="angles[selected] === angle"
           @click="angles[selected] = angle"
@@ -252,6 +281,7 @@ function reset() {
         <ContourFigure
           v-else
           class="figure"
+          :hide-plates="deadlift && !plates"
           :deep="bench ? deepTriceps : deep"
           :dynamics
           :figure
@@ -295,6 +325,24 @@ function reset() {
         {{ speed }}×
       </button>
     </div>
+    <div
+      v-if="deadlift && single && !inspecting"
+      class="pair deadlift-frames"
+      role="group"
+      aria-label="Точки повторения"
+    >
+      <button
+        v-for="mark in landmarks"
+        :key="mark.label"
+        :aria-pressed="
+          Math.abs(mark.cycle - cycle) < 0.001 ||
+          (cycle === 1 && mark.cycle === 0)
+        "
+        @click="selectFrame(mark.cycle)"
+      >
+        {{ mark.label }}
+      </button>
+    </div>
     <DynamicsPanel
       v-if="single && !inspecting && dynamics"
       :state="dynamics"
@@ -327,6 +375,32 @@ function reset() {
             Поверхность
           </button>
           <button :aria-pressed="deepTriceps" @click="deepTriceps = true">
+            Глубокий слой
+          </button>
+        </div>
+      </template>
+      <template v-else-if="'deadlift' in figure">
+        <div>
+          <strong>{{
+            angles[selected]! >= 110
+              ? "Ягодицы · задняя поверхность бедра · спина"
+              : "Квадрицепсы · ягодицы"
+          }}</strong>
+          <p>
+            {{
+              angles[selected]! >= 110
+                ? deep
+                  ? "Под полусухожильной видна полуперепончатая мышца."
+                  : "Снаружи — двуглавая мышца бедра, ближе к центру — полусухожильная."
+                : "Поверните к 140°, чтобы увидеть заднюю поверхность бедра и разгибатели спины."
+            }}
+          </p>
+        </div>
+        <div class="pair" role="group" aria-label="Слой бедра">
+          <button :aria-pressed="!deep" @click="deep = false">
+            Поверхность
+          </button>
+          <button :aria-pressed="deep" @click="deep = true">
             Глубокий слой
           </button>
         </div>

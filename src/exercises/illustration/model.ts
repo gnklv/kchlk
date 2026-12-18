@@ -1,6 +1,7 @@
+import { deadliftPlateRadius } from "../domain/conventionalBarbellDeadlift";
 import { flatBench } from "./bench";
 import { benchFloorZ } from "../domain/barbellBenchPress";
-import { gluteSections } from "./squatShape";
+import { deadliftShape, gluteSections } from "./lowerBodyShape";
 import type { SquatDynamics } from "../domain/squatDynamics";
 import type { BicepsDynamics } from "../domain/bicepsDynamics";
 import type { Point3 } from "../domain/geometry";
@@ -36,17 +37,24 @@ function plate(center: Point3, width: number, r: number) {
   ];
 }
 
-function barbell(bar: Point3, left: Point3, right: Point3): Solid[] {
+function barbell(
+  bar: Point3,
+  left: Point3,
+  right: Point3,
+  radius = 31,
+): Solid[] {
   return [
     cylinder(bar, 332, 3.5, "#72817b"),
-    ...plate(left, 10, 31),
-    ...plate(right, 10, 31),
+    ...(radius > 0
+      ? [...plate(left, 10, radius), ...plate(right, 10, radius)]
+      : []),
   ].map((part) => ({ ...part, group: "barbell" }));
 }
 
 export function buildSolids(
   f: Figure,
   dynamics?: BicepsDynamics | SquatDynamics,
+  hidePlates = false,
 ): Solid[] {
   const { woman } = f;
   if ("bench" in f) {
@@ -59,17 +67,33 @@ export function buildSolids(
       ...barbell(bar, left.plate, right.plate),
     ];
   }
-  if ("pose" in f) {
-    const { left, right, center, pitch, bar } = f.pose;
-    const motion = dynamics && "glutes" in dynamics ? dynamics : undefined;
-    const trunk = torso(center, pitch, woman);
+  if ("pose" in f || "deadlift" in f) {
+    const { left, right, center, pitch, bar } =
+      "deadlift" in f ? f.deadlift : f.pose;
+    const motion =
+      "deadlift" in f
+        ? deadliftShape(f.deadlift)
+        : dynamics && "glutes" in dynamics
+          ? dynamics
+          : undefined;
+    const trunk = torso(
+      center,
+      pitch,
+      woman,
+      "deadlift" in f ? "deadlift" : "default",
+    );
     const pelvis = trunk.find((s) => s.group === "waist");
     if (motion && pelvis) pelvis.rings = gluteSections(pelvis.rings, motion);
     return [
       ...trunk,
       ...limbs(left, woman, -1, true, "grip", motion),
       ...limbs(right, woman, 1, true, "grip", motion),
-      ...barbell(bar, left.plate, right.plate),
+      ...barbell(
+        bar,
+        left.plate,
+        right.plate,
+        "deadlift" in f ? (hidePlates ? 0 : deadliftPlateRadius) : 31,
+      ),
     ];
   }
   const { hipOffset, shoulderOffset, thighRadius } =
