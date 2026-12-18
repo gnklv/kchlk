@@ -3,6 +3,7 @@ import { exerciseIds, type ExerciseId } from "./movements";
 import { getInspectionPose } from "./inspection";
 
 const contactCounts: Partial<Record<ExerciseId, number>> = {
+  lyingMachineLegCurl: 7,
   seatedMachineLegExtension: 8,
   dumbbellBicepsCurl: 3,
   barbellHipThrust: 5,
@@ -25,9 +26,11 @@ for (const exercise of exerciseIds) {
         expect(pose.lengths).toHaveLength(pose.bones.length);
         expect(pose.angles).toHaveLength(8);
         expect(pose.contacts).toHaveLength(contactCounts[exercise] ?? 4);
-        expect(pose.contacts.filter((c) => c.name.startsWith("Опора"))).toEqual(
-          fixedSupports,
-        );
+        // Contact travels over the rounded step as the foot rotates.
+        if (exercise !== "standingMachineCalfRaise")
+          expect(
+            pose.contacts.filter((c) => c.name.startsWith("Опора")),
+          ).toEqual(fixedSupports);
         for (const { a, b, expected } of pose.lengths) {
           expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeCloseTo(
             expected,

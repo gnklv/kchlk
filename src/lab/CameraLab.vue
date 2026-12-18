@@ -529,6 +529,56 @@ function reset() {
           </button>
         </div>
       </template>
+      <template v-else-if="'legCurl' in figure || 'calfRaise' in figure">
+        <div v-if="'legCurl' in figure">
+          <strong>{{ t("Задняя поверхность бедра", "Hamstrings") }}</strong>
+          <p>
+            {{
+              deep
+                ? t(
+                    "Под полусухожильной видна полуперепончатая мышца.",
+                    "The semimembranosus lies beneath the semitendinosus.",
+                  )
+                : t(
+                    "Снаружи — двуглавая мышца бедра, изнутри — полусухожильная.",
+                    "The biceps femoris lies laterally and the semitendinosus medially.",
+                  )
+            }}
+          </p>
+        </div>
+        <div v-else>
+          <strong>{{
+            deep
+              ? t("Камбаловидная мышца", "Soleus")
+              : t("Икроножная мышца", "Gastrocnemius")
+          }}</strong>
+          <p>
+            {{
+              deep
+                ? t(
+                    "Камбаловидная мышца лежит под икроножной.",
+                    "The soleus lies beneath the gastrocnemius.",
+                  )
+                : t(
+                    "Сзади видны обе головки икроножной мышцы.",
+                    "Both heads of the gastrocnemius are visible from the rear.",
+                  )
+            }}
+          </p>
+        </div>
+        <div
+          class="pair"
+          role="group"
+          :aria-label="t('Слой мышц', 'Muscle layer')"
+        >
+          <button :aria-pressed="!deep" @click="deep = false">
+            {{ t("Поверхность", "Surface") }}
+          </button>
+          <button :aria-pressed="deep" @click="deep = true">
+            {{ t("Глубокий слой", "Deep layer") }}
+          </button>
+        </div>
+      </template>
       <template v-else-if="'pose' in figure || 'legExtension' in figure">
         <template v-if="'legExtension' in figure || angles[selected]! < 110">
           <div>
@@ -593,6 +643,7 @@ function reset() {
     </section>
     <MuscleRoles v-if="single && !inspecting" :roles="exercise.roles" :bench />
     <InspectionPanel
+      :leg-curl="'legCurl' in figure"
       :leg-extension="'legExtension' in figure"
       :raise
       :pulldown

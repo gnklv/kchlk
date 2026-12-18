@@ -93,7 +93,9 @@ export function limbs(
   hand: "relaxed" | "grip" = squat || sign === 1 ? "grip" : "relaxed",
   dynamics?: BicepsDynamics | LowerBodyShape,
   floor?:
-    number | { floorY: number; footplate?: boolean } | { shoeAngle: number },
+    | number
+    | { floorY: number; footplate?: boolean }
+    | { shoeAngle: number; calfProgress?: number },
 ): Solid[] {
   const { armRadius: r, thighRadius } = getFigureProportions(woman);
   const workingArm =
@@ -255,15 +257,29 @@ export function limbs(
       thigh([1.14, 3, 3]),
     ],
   });
+  const swellCalf =
+    typeof floor === "object" && "shoeAngle" in floor
+      ? (floor.calfProgress ?? 0)
+      : 0;
   result.push({
     color: skin,
     group: "shin" + sign,
     rings: [
       shin([-0.1, 8, 8]),
       shin([0, 14, 14]),
-      shin([0.17, 14, 14, -1.5]),
-      shin([0.34, 15, 15.6, -3]),
-      shin([0.56, 12.4, 12.8, -2]),
+      shin([
+        0.17,
+        14 + swellCalf * 0.5,
+        14 + swellCalf * 0.5,
+        -1.5 - swellCalf * 0.5,
+      ]),
+      shin([
+        0.34 - swellCalf * 0.03,
+        15 + swellCalf,
+        15.6 + swellCalf,
+        -3 - swellCalf,
+      ]),
+      shin([0.56 - swellCalf * 0.04, 12.4, 12.8, -2]),
       shin([0.82, 8, 8.8, -0.6]),
       shin([1, 7.7, 8.4]),
       shin([1.07, 5, 6]),

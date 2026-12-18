@@ -1,6 +1,6 @@
 # KCHLK exercise animation engine
 
-Twelve exercises share the same 3D kinematics and flat SVG illustrations. The main screen and camera lab use a single movement registry.
+Fourteen exercises share the same 3D kinematics and flat SVG illustrations. The main screen and camera lab use a single movement registry.
 
 ## Core design
 
@@ -100,6 +100,8 @@ The table uses gym coordinates. Screen horizontal points right and vertical poin
 | Bench press | 135° | 0° overhead for grip and elbows |
 | Romanian deadlift | 115° | 90° for the reversal below the knee |
 | Conventional deadlift | 140° | 90° for bar travel |
+| Lying leg curl | 115° | 90° for the roller and 145° for the posterior thigh |
+| Standing calf raise | 135° | 90° for heel travel and 180° for the calf layers |
 | Seated leg extension | 60° | 90° for lever travel and 35° for the quadriceps |
 | Straight-bar cable pushdown | 120° | 90° for the elbow pivot and 165° for triceps layers |
 | Seated dumbbell shoulder press | 15° | 90° for the backrest and 150° for triceps layers |
@@ -139,7 +141,7 @@ Frame data form the first boundary. A common graphics API and a second full rend
 
 **When to revisit this choice.** Test one view, two views and rapid scrubbing in a production build on a physical phone. At 60 Hz the entire frame has a budget of about 16.7 ms. Check dropped frames and touch latency. Profile calculations, DOM updates and painting. If rendering takes most of the time, compare SVG and Canvas 2D using the same pose sequence, image size and pixel density. Visually compare the extreme and intermediate frames. We have no such measurements yet.
 
-## Validation across twelve exercises
+## Validation across fourteen exercises
 
 | Exercise | Motion input | What to verify | Views |
 | --- | --- | --- | --- |
@@ -148,6 +150,8 @@ Frame data form the first boundary. A common graphics API and a second full rend
 | `BarbellBenchPress` | One 3D bar path and grip points | Both hands stay on the bar, shoulders stay on the bench, elbows move smoothly between poses | Side, overhead |
 | `RomanianBarbellDeadlift` | Hip hinge from standing | Soft knees, plates stay off the floor, shaft clears both legs, no quadriceps overlay | Side, rear oblique |
 | `ConventionalBarbellDeadlift` | Hip and knee motion with a fixed grip | Feet stay on the floor, plates lift off together, bar clears the knees | Side, oblique |
+| `LyingMachineLegCurl` | Shins rotate around fixed knee pivots | Posterior rollers, grips and pelvis remain in contact | Elevated oblique, side |
+| `StandingMachineCalfRaise` | Heels rise with nearly straight knees | Soles remain tangent to the step and the shoulder carriage travels vertically | Rear, side |
 | `SeatedMachineLegExtension` | Both knees extend around a fixed axis | Rollers track the lower shins, hands hold the grips and feet clear the floor | Side, front oblique |
 | `StraightBarCablePushdown` | Forearms rotate around fixed elbows | Both hands follow the straight bar, the bar clears the thighs and stack travel matches the cable | Side, rear oblique |
 | `SeatedDumbbellShoulderPress` | Bilateral press in a forward-angled plane | Feet, seat and back stay fixed. Each handle stays perpendicular to its forearm. Inside plates clear the head. | Front, side, rear oblique |

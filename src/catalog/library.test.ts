@@ -11,6 +11,8 @@ import { validJournal } from "../training/log";
 // Frozen release fixtures. Do not derive these IDs or routes from today's registry.
 // When a variant retires, assert its historical resolver and legacy route here.
 const shipped = [
+  ["lyingMachineLegCurl", "leg-curl", "machine"],
+  ["standingMachineCalfRaise", "calf-raise", "machine"],
   ["barbellBenchPress", "bench", "bar"],
   ["barbellSquat", "squat", "bar"],
   ["seatedMachineLegExtension", "leg-extension", "machine"],

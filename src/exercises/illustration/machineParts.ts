@@ -16,3 +16,17 @@ export function axle(
     ]),
   };
 }
+
+export function rail(x: number, a: Point3, b: Point3, r: number): Solid {
+  const dy = b[1] - a[1],
+    dz = b[2] - a[2],
+    scale = r / Math.hypot(dy, dz);
+  return {
+    color: "var(--steel)",
+    rings: [a, b].map((p) => [
+      [x, p[1], p[2]],
+      [r, 0, 0],
+      [0, dz * scale, -dy * scale],
+    ]),
+  };
+}

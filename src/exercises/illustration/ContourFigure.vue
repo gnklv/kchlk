@@ -50,12 +50,14 @@ const bufferMode = computed(() =>
       ? cable.value.station === "low"
         ? "row"
         : "cablePull"
-      : "legExtension" in props.figure ||
-          "thrust" in props.figure ||
-          "bench" in props.figure ||
-          "raise" in props.figure
-        ? "wide"
-        : "standard",
+      : "legCurl" in props.figure
+        ? "row"
+        : "legExtension" in props.figure ||
+            "thrust" in props.figure ||
+            "bench" in props.figure ||
+            "raise" in props.figure
+          ? "wide"
+          : "standard",
 );
 const illustrate = computed(() =>
   bufferMode.value === "overhead"

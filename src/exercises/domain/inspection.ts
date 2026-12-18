@@ -98,6 +98,10 @@ export function getInspectionPose(
       elbow,
     );
     angle("Локоть " + side, shoulder, elbow, grip);
+    if ("contacts" in pose) {
+      if (sign === 1) result.contacts.push(...pose.contacts);
+      continue;
+    }
     if ("legExtension" in frame) {
       const { pivot, roller } = frame.legExtension;
       const {

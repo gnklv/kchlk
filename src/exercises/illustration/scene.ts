@@ -6,7 +6,7 @@ import { createTorso } from "../domain/body";
 import { benchFrame } from "../presentation/benchCamera";
 import { projectLateralRaiseMuscles } from "./lateralRaiseMuscles";
 import { projectCableMuscles } from "./cableMuscles";
-import { projectDeadliftMuscles } from "./deadliftMuscles";
+import { projectDeadliftMuscles, projectPosterior } from "./deadliftMuscles";
 import { projectPressMuscles, projectBenchMuscles } from "./benchMuscles";
 import {
   projectQuadriceps,
@@ -36,6 +36,14 @@ export function muscleLayers(
 ): MuscleLayer[] {
   if ("physique" in f || !f.muscle || "arm" in f) return [];
   const { solids, dynamics } = f;
+  if ("legCurl" in f)
+    return projectPosterior(solids, camera, deep, {
+      hamstrings: 0.38 + 0.44 * f.legCurl.progress,
+    });
+  if ("calfRaise" in f)
+    return projectPosterior(solids, camera, deep, {
+      calf: 0.38 + 0.44 * f.calfRaise.progress,
+    });
   if ("legExtension" in f)
     return projectQuadriceps(solids, camera, deep).map((layer) => ({
       ...layer,
@@ -91,6 +99,14 @@ export function frameBounds(f: Subject, camera: Camera) {
     if (f.closeUp) return [46 * side - 130, -153, 260, 234].join(" ");
     return [78 * side - 174, -266, 348, 512].join(" ");
   }
+  if ("calfRaise" in f)
+    return f.closeUp ? "-102 40 244 225" : "-154 -232 365 500";
+  if ("legCurl" in f) {
+    const side = Math.sin((camera.azimuthDeg * Math.PI) / 180);
+    if (f.closeUp) return [-105 * side - 140, -144, 280, 244].join(" ");
+    const width = 300 + 160 * side;
+    return [-width / 2, -172, width, 355].join(" ");
+  }
   if ("legExtension" in f) {
     const side = Math.sin((camera.azimuthDeg * Math.PI) / 180);
     if (f.closeUp) return [82 * side - 152, -118, 304, 268].join(" ");
@@ -124,7 +140,10 @@ export function projectHead(
   camera: Camera,
   trunk: ReturnType<typeof createTorso>,
 ) {
-  const local = headFrame(trunk, "deadlift" in f || "thrust" in f);
+  const local = headFrame(
+    trunk,
+    "legCurl" in f || "deadlift" in f || "thrust" in f,
+  );
   const p = createProjection(camera);
   const view = hairView(p, local);
   return {
@@ -142,7 +161,8 @@ export function projectHead(
 }
 
 export function projectShadows(f: Subject, camera: Camera) {
-  if ("bench" in f || "legExtension" in f) return [];
+  if ("legCurl" in f || "calfRaise" in f || "bench" in f || "legExtension" in f)
+    return [];
   const project = createProjection(camera);
   if ("press" in f)
     return [f.press.left, f.press.right].map(({ ankle }) =>

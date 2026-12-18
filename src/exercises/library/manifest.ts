@@ -6,7 +6,14 @@ export type LoadBasis = "totalBarbell" | "perDumbbell" | "stack";
 export type Translation = readonly [ru: string, en: string];
 export type ViewPreset = { azimuthDeg: number; label: Translation };
 export type CameraProfile =
-  "legExtension" | "level" | "squat" | "bench" | "rear" | "thrust" | "raise";
+  | "legCurl"
+  | "legExtension"
+  | "level"
+  | "squat"
+  | "bench"
+  | "rear"
+  | "thrust"
+  | "raise";
 export type LabSetup = {
   angles: readonly [number, number, number, number];
   elevation: number;
@@ -22,6 +29,8 @@ export type Manifest = {
   group: Group;
   gear: Gear;
   supports: readonly (
+    | "curlStation"
+    | "calfStation"
     | "legExtensionStation"
     | "highPulley"
     | "straightBar"

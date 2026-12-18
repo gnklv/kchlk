@@ -5,7 +5,7 @@ import { getFigureProportions } from "./proportions";
 
 for (const id of exerciseIds) {
   it.each([false, true])(
-    `${id} keeps the equipment on the same path during playback and seeking, woman=%s`,
+    `${id} keeps the tracked landmark on the same path during playback and seeking, woman=%s`,
     (woman) => {
       const shape = getFigureProportions(woman);
       const { path, frame, repetition } = movements[id];
@@ -17,7 +17,9 @@ for (const id of exerciseIds) {
       for (let i = 0; i <= 100; i++) {
         const { progress, pose, marker } = at(i / 100);
         const body = fullPose(pose, shape).right;
-        expect(marker).toEqual("tip" in body ? body.tip : body.grip);
+        expect(marker).toEqual(
+          "heel" in body ? body.heel : "tip" in body ? body.tip : body.grip,
+        );
         const cursor = progress * (points.length - 1);
         const index = Math.min(Math.floor(cursor), points.length - 2);
         const a = points[index]!,

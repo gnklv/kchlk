@@ -26,6 +26,10 @@ The viewer defaults to the selected profile sex or the male character for guests
 
 [Open the seated lat pulldown](http://127.0.0.1:5173/pulldown) or [inspect it in the camera lab](http://127.0.0.1:5173/lab?pulldown). The 165° view keeps both elbows and the latissimus fibres visible. Use the side view for the cable, weight stack and handle clearance. The tower fades near the front and rear views to keep the figure visible.
 
+[Open the lying leg curl](http://127.0.0.1:5173/leg-curl) or [inspect the hamstrings](http://127.0.0.1:5173/lab?leg-curl). Use 90° to follow the roller.
+
+[Open the standing calf raise](http://127.0.0.1:5173/calf-raise) or [inspect the calf layers](http://127.0.0.1:5173/lab?calf-raise). Compare heel travel at 90° with the two gastrocnemius heads at 180°.
+
 [Open the seated leg extension](http://127.0.0.1:5173/leg-extension) or [inspect the lever and quadriceps](http://127.0.0.1:5173/lab?leg-extension). Check the pad travel at 90° and the thigh layers at 35°. Log the displayed stack weight.
 
 [Open the straight-bar cable pushdown](http://127.0.0.1:5173/triceps-pushdown) or [inspect its triceps layers](http://127.0.0.1:5173/lab?triceps-pushdown). Compare the fixed elbows at 90° and the posterior arm at 120°. Log the displayed stack weight.
@@ -69,7 +73,7 @@ pnpm dev
 
 ### Animation engine
 
-The twelve exercises share a [typed exercise registry](src/exercises/library/index.ts). Each [variant](docs/exercise-library.md) owns a lightweight manifest and a lazy motion module. Each movement defines timing, pose and a single landmark for the equipment path. The demo computes one model per frame and shares it across cameras. Each camera resolves visibility independently. See the [engine guide](docs/animation-engine.md#adding-an-exercise) for the steps to add a movement.
+The fourteen exercises share a [typed exercise registry](src/exercises/library/index.ts). Each [variant](docs/exercise-library.md) owns a lightweight manifest and a lazy motion module. Each movement defines timing, pose and a single landmark for the equipment path. The demo computes one model per frame and shares it across cameras. Each camera resolves visibility independently. See the [engine guide](docs/animation-engine.md#adding-an-exercise) for the steps to add a movement.
 
 ### Camera lab
 

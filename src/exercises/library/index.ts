@@ -12,6 +12,8 @@ import barbellHipThrust from "./barbellHipThrust/manifest";
 import seatedDumbbellShoulderPress from "./seatedDumbbellShoulderPress/manifest";
 import straightBarCablePushdown from "./straightBarCablePushdown/manifest";
 import seatedMachineLegExtension from "./seatedMachineLegExtension/manifest";
+import lyingMachineLegCurl from "./lyingMachineLegCurl/manifest";
+import standingMachineCalfRaise from "./standingMachineCalfRaise/manifest";
 
 type Registration = {
   manifest: Manifest;
@@ -67,6 +69,14 @@ export const library = {
   seatedMachineLegExtension: {
     manifest: seatedMachineLegExtension,
     load: () => import("./seatedMachineLegExtension/motion"),
+  },
+  lyingMachineLegCurl: {
+    manifest: lyingMachineLegCurl,
+    load: () => import("./lyingMachineLegCurl/motion"),
+  },
+  standingMachineCalfRaise: {
+    manifest: standingMachineCalfRaise,
+    load: () => import("./standingMachineCalfRaise/motion"),
   },
 } as const satisfies Record<string, Registration>;
 

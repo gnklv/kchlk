@@ -15,6 +15,8 @@ export const englishNames: Record<MuscleId, string> = {
   tricepsBrachii: "Triceps",
   anteriorDeltoid: "Anterior deltoid",
   rotatorCuff: "Rotator cuff",
+  gastrocnemius: "Gastrocnemius",
+  soleus: "Soleus",
   hamstrings: "Hamstrings",
   quadriceps: "Quadriceps",
   gluteusMaximus: "Gluteus maximus",

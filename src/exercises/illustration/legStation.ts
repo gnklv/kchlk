@@ -1,4 +1,4 @@
-import { axle } from "./machineParts";
+import { axle, rail } from "./machineParts";
 import { legStation } from "../equipment/lever";
 import type { Point3 } from "../domain/geometry";
 import type { Solid } from "./surface";
@@ -6,19 +6,6 @@ import { uprightSeat } from "./bench";
 const steel = "var(--steel)",
   rubber = "var(--rubber)",
   pad = "var(--plate)";
-function rail(x: number, a: Point3, b: Point3, r: number): Solid {
-  const dy = b[1] - a[1],
-    dz = b[2] - a[2],
-    scale = r / Math.hypot(dy, dz);
-  return {
-    color: steel,
-    rings: [a, b].map((p) => [
-      [x, p[1], p[2]],
-      [r, 0, 0],
-      [0, dz * scale, -dy * scale],
-    ]),
-  };
-}
 export function kneeMachine({
   pivot,
   roller,

@@ -33,6 +33,16 @@ export function projectDeadliftMuscles(
   );
   for (const layer of layers)
     layer.torque = layer.groups.includes("waist") ? cue.glutes : cue.quadriceps;
+  return projectPosterior(parts, camera, deep, cue, layers);
+}
+
+export function projectPosterior(
+  parts: Solid[],
+  camera: Camera,
+  deep: boolean,
+  cue: { hamstrings?: number; back?: number; calf?: number },
+  layers: MuscleLayer[] = [],
+) {
   const project = createProjection(camera);
 
   // Each column follows five cross sections. The posterior normal turns with
@@ -79,51 +89,95 @@ export function projectDeadliftMuscles(
     });
   }
 
-  for (const { quadriceps } of parts) {
-    if (!quadriceps) continue;
-    const { sign, belly } = quadriceps;
-    const groups = ["shorts" + sign, "thigh" + sign];
-    // The long head tracks laterally to the fibula. The two medial
-    // muscles pass towards the tibia, with semimembranosus deeper.
-    column(
-      "biceps-femoris",
-      sign,
-      groups,
-      belly,
-      0.17,
-      0.91,
-      0.6,
-      cue.hamstrings,
-      0.93,
-    );
-    if (deep)
-      column(
-        "semimembranosus",
-        sign,
-        groups,
-        belly,
-        -0.21,
-        -0.69,
-        0.57,
-        cue.hamstrings,
-        0.96,
-      );
-    else
-      column(
-        "semitendinosus",
-        sign,
-        groups,
-        belly,
-        -0.14,
-        -0.57,
-        0.44,
-        cue.hamstrings,
-        0.9,
-      );
+  if (cue.calf !== undefined) {
+    for (const sign of [-1, 1] as const) {
+      const group = "shin" + sign;
+      const rings = parts.find((p) => p.group === group)?.rings;
+      if (!rings) continue;
+      if (deep) {
+        column(
+          "soleus",
+          sign,
+          [group],
+          rings.slice(2, 7),
+          0.1,
+          0,
+          1.22,
+          cue.calf,
+          0.94,
+        );
+      } else {
+        column(
+          "gastrocnemius-lateral",
+          sign,
+          [group],
+          rings.slice(1, 6),
+          0.84,
+          0.23,
+          0.58,
+          cue.calf,
+          0.94,
+        );
+        column(
+          "gastrocnemius-medial",
+          sign,
+          [group],
+          rings.slice(1, 6),
+          -0.76,
+          -0.36,
+          0.65,
+          cue.calf,
+          0.95,
+        );
+      }
+    }
   }
+  if (cue.hamstrings !== undefined)
+    for (const { quadriceps } of parts) {
+      if (!quadriceps) continue;
+      const { sign, belly } = quadriceps;
+      const groups = ["shorts" + sign, "thigh" + sign];
+      // The long head tracks laterally to the fibula. The two medial
+      // muscles pass towards the tibia, with semimembranosus deeper.
+      column(
+        "biceps-femoris",
+        sign,
+        groups,
+        belly,
+        0.17,
+        0.91,
+        0.6,
+        cue.hamstrings,
+        0.93,
+      );
+      if (deep)
+        column(
+          "semimembranosus",
+          sign,
+          groups,
+          belly,
+          -0.21,
+          -0.69,
+          0.57,
+          cue.hamstrings,
+          0.96,
+        );
+      else
+        column(
+          "semitendinosus",
+          sign,
+          groups,
+          belly,
+          -0.14,
+          -0.57,
+          0.44,
+          cue.hamstrings,
+          0.9,
+        );
+    }
   const torso = parts.find((p) => p.group === "torso")?.rings;
   const top = parts.find((p) => p.group === "top")?.rings;
-  if (torso) {
+  if (torso && cue.back !== undefined) {
     // Continue the lumbar columns across the lower edge of the sports top.
     const back = top
       ? [torso[1]!, torso[2]!, top[0]!, top[4]!, top[8]!]

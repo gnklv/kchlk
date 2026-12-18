@@ -18,6 +18,8 @@ export const muscleNames = {
   tricepsBrachii: "Трицепс",
   anteriorDeltoid: "Передняя дельта",
   rotatorCuff: "Вращательная манжета плеча",
+  gastrocnemius: "Икроножная",
+  soleus: "Камбаловидная",
   hamstrings: "Задняя группа мышц бедра",
   quadriceps: "Квадрицепс",
   gluteusMaximus: "Большая ягодичная",
