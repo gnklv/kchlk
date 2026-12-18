@@ -124,6 +124,7 @@ it.each([
   "barbellSquat",
   "dumbbellBicepsCurl",
   "latPulldown",
+  "seatedCableRow",
   "dumbbellLateralRaise",
 ] as const)("validates both body shapes for %s", (exercise) => {
   for (const woman of [false, true]) {

@@ -23,6 +23,21 @@ export function deadliftFrame(camera: Camera, closeUp: boolean) {
     : [-width / 2, -226, width, 474 + clearance].join(" ");
 }
 
+export function rowFrame(camera: Camera, closeUp: boolean) {
+  const side = Math.sin((camera.azimuthDeg * Math.PI) / 180);
+  if (closeUp) return [54 * side - 132, -208, 264, 255].join(" ");
+  const width = 245 + 178 * side;
+  const extra =
+    Math.sin((camera.elevationDeg * Math.PI) / 180) *
+    Math.cos((camera.azimuthDeg * Math.PI) / 180) *
+    284;
+  return [
+    108 * side - width / 2,
+    -220 + Math.min(0, extra),
+    width,
+    344 + Math.abs(extra),
+  ].join(" ");
+}
 export function pulldownFrame(camera: Camera, closeUp: boolean) {
   const side = Math.sin((camera.azimuthDeg * Math.PI) / 180);
   if (closeUp) return "-132 -266 264 298";

@@ -401,7 +401,22 @@ function reset() {
           </p>
         </div>
       </template>
-      <template v-else-if="'pulldown' in figure">
+      <template
+        v-else-if="'cablePull' in figure && figure.cablePull.station === 'low'"
+        ><div>
+          <strong>{{
+            t("Широчайшие и середина спины", "Lats and mid-back")
+          }}</strong>
+          <p>
+            {{
+              t(
+                "Сбоку видно, как рукоять идёт к животу. Сзади проследите за сведением лопаток и движением локтей вдоль корпуса.",
+                "From the side, follow the handle toward the abdomen. From behind, watch the shoulder blades draw together and the elbows travel close to the body.",
+              )
+            }}
+          </p>
+        </div></template
+      ><template v-else-if="'cablePull' in figure">
         <div>
           <strong>{{ t("Широчайшие мышцы спины", "Latissimus dorsi") }}</strong>
           <p>

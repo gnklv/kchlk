@@ -11,6 +11,7 @@ export const muscleNames = {
   latissimusDorsi: "Широчайшая мышца спины",
   teresMajor: "Большая круглая",
   posteriorDeltoid: "Задняя дельта",
+  rhomboids: "Ромбовидные мышцы",
   middleTrapezius: "Средняя часть трапециевидной",
   pectoralisMajor: "Большая грудная",
   tricepsBrachii: "Трицепс",

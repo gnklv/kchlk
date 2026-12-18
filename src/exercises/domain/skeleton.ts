@@ -11,7 +11,7 @@ export function fullPose(frame: MovementPose, shape: Shape) {
   if ("pose" in frame) return frame.pose;
   if ("bench" in frame) return frame.bench;
   if ("deadlift" in frame) return frame.deadlift;
-  if ("pulldown" in frame) return frame.pulldown;
+  if ("cablePull" in frame) return frame.cablePull;
   if ("raise" in frame) return frame.raise;
 
   const center: Point3 = [0, 0, 0];

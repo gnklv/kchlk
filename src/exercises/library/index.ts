@@ -7,6 +7,7 @@ import latPulldown from "./latPulldown/manifest";
 import dumbbellLateralRaise from "./dumbbellLateralRaise/manifest";
 import dumbbellBicepsCurl from "./dumbbellBicepsCurl/manifest";
 import romanianBarbellDeadlift from "./romanianBarbellDeadlift/manifest";
+import seatedCableRow from "./seatedCableRow/manifest";
 
 type Registration = {
   manifest: Manifest;
@@ -42,6 +43,10 @@ export const library = {
   romanianBarbellDeadlift: {
     manifest: romanianBarbellDeadlift,
     load: () => import("./romanianBarbellDeadlift/motion"),
+  },
+  seatedCableRow: {
+    manifest: seatedCableRow,
+    load: () => import("./seatedCableRow/motion"),
   },
 } as const satisfies Record<string, Registration>;
 

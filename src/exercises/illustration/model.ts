@@ -1,5 +1,5 @@
 import { handleRing } from "./handle";
-import { pulldownStation } from "./pulldownStation";
+import { cableStation } from "./cableStation";
 import { deadliftPlateRadius, benchFloorZ } from "../equipment/dimensions";
 import { flatBench } from "./bench";
 import { deadliftShape, gluteSections } from "./lowerBodyShape";
@@ -77,13 +77,14 @@ export function buildSolids<T extends ModelPose>(
       ]),
     ];
   }
-  if ("pulldown" in f) {
-    const { left, right, center, pitch, floorY } = f.pulldown;
+  if ("cablePull" in f) {
+    const { left, right, center, pitch, floorY, station } = f.cablePull;
+    const support = { seated: floorY, footplate: station === "low" };
     return [
-      ...pulldownStation(f.pulldown),
-      ...torso(center, pitch, woman, "default", f.pulldown.extension),
-      ...limbs(left, woman, -1, false, "grip", undefined, { seated: floorY }),
-      ...limbs(right, woman, 1, false, "grip", undefined, { seated: floorY }),
+      ...cableStation(f.cablePull),
+      ...torso(center, pitch, woman, "default", f.cablePull.extension),
+      ...limbs(left, woman, -1, false, "grip", undefined, support),
+      ...limbs(right, woman, 1, false, "grip", undefined, support),
     ];
   }
   if ("bench" in f) {

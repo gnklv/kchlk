@@ -1,3 +1,4 @@
+import { footplateAngle } from "../equipment/dimensions";
 import { shoe } from "./shoe";
 import { handleRing } from "./handle";
 import { thighSections, type LowerBodyShape } from "./lowerBodyShape";
@@ -91,7 +92,7 @@ export function limbs(
   squat: boolean,
   hand: "relaxed" | "grip" = squat || sign === 1 ? "grip" : "relaxed",
   dynamics?: BicepsDynamics | LowerBodyShape,
-  floor?: number | { seated: number },
+  floor?: number | { seated: number; footplate?: boolean },
 ): Solid[] {
   const { armRadius: r, thighRadius } = getFigureProportions(woman);
   const workingArm =
@@ -267,7 +268,28 @@ export function limbs(
       shin([1.07, 5, 6]),
     ],
   });
-  if (typeof floor !== "number")
+  if (typeof floor === "object" && floor.footplate) {
+    const c = Math.cos(footplateAngle),
+      s = Math.sin(footplateAngle);
+    const rotate = ([x, y, z]: Point3): Point3 => [
+      x,
+      y * c + z * s,
+      z * c - y * s,
+    ];
+    for (const part of shoe([0, 0, 0], sign, false, -17)) {
+      result.push({
+        ...part,
+        rings: part.rings.map(([p, w, d]) => {
+          const [x, y, z] = rotate(p);
+          return [
+            [ankle[0] + x, ankle[1] + y, ankle[2] + z],
+            rotate(w),
+            rotate(d),
+          ];
+        }),
+      });
+    }
+  } else if (typeof floor !== "number")
     result.push(...shoe(ankle, sign, squat, floor?.seated));
   else {
     const local = ([x, y, z]: Point3): Point3 => [x, -z, y];

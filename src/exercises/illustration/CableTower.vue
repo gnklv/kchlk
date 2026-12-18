@@ -1,23 +1,25 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { pulldownPulley } from "../equipment/dimensions";
-import type { getLatPulldownPose } from "../domain/latPulldown";
+
+import type { CablePose } from "../families/seatedCablePull";
 import { createProjection, type Camera } from "../presentation/projection";
 const props = defineProps<{
   camera: Camera;
-  pose: ReturnType<typeof getLatPulldownPose>;
+  pose: CablePose;
 }>();
 // Draw the tower as a muted cutaway behind the moving figure. In the
 // end-on views the uprights would otherwise obscure the spine or face.
 const tower = computed(() => {
   const p = createProjection(props.camera);
-  const [, y, z] = pulldownPulley;
+  const [, y, z] = props.pose.pulley;
+  const low = props.pose.station === "low";
+  const towerZ = low ? 278 : 191;
   const { floorY, stackLift } = props.pose;
   const side = Math.sin((props.camera.azimuthDeg * Math.PI) / 180);
 
-  const near = p([0, y, z + 10]),
-    far = p([0, y, 181]);
-  const base = p([0, floorY + 5, 191]);
+  const near = p([0, y, z + (low ? 0 : 10)]),
+    far = p([0, low ? 178 : y, towerZ - 10]);
+  const base = p([0, floorY + 5, towerZ]);
   // Four moving plates rest one unit above the six fixed plates.
   const weight = {
     x: base.x,
@@ -27,6 +29,8 @@ const tower = computed(() => {
       stackLift * Math.cos((props.camera.elevationDeg * Math.PI) / 180),
   };
   return {
+    frame: low ? `V${far.y} H${far.x}` : `L${far.x} ${far.y}`,
+    cable: low ? `V${far.y - 10} H${far.x}` : `L${far.x} ${far.y - 10}`,
     near,
     far,
     base,
@@ -40,12 +44,12 @@ const tower = computed(() => {
   <g stroke-linecap="round" stroke-linejoin="round" fill="none">
     <g :opacity="tower.opacity">
       <path
-        :d="`M${tower.near.x} ${tower.near.y} L${tower.far.x} ${tower.far.y} H${tower.base.x + 20} V${tower.base.y} h-42`"
+        :d="`M${tower.near.x} ${tower.near.y} ${tower.frame} H${tower.base.x + 20} V${tower.base.y} h-42`"
         stroke="var(--frame)"
         stroke-width="9"
       />
       <path
-        :d="`M${tower.near.x} ${tower.near.y - 10} L${tower.far.x} ${tower.far.y - 10} Q${tower.base.x} ${tower.far.y - 10} ${tower.base.x} ${tower.far.y} V${tower.weight.y}`"
+        :d="`M${tower.near.x} ${tower.near.y - 10} ${tower.cable} Q${tower.base.x} ${tower.far.y - 10} ${tower.base.x} ${tower.far.y} V${tower.weight.y}`"
         stroke="var(--steel-shadow)"
         stroke-width="2"
       />

@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
 import { getLatPulldownPose } from "../domain/latPulldown";
 import { getFigureProportions } from "../domain/proportions";
-import { projectPulldownMuscles } from "./pulldownMuscles";
+import { projectCableMuscles } from "./cableMuscles";
 
 function scene(woman: boolean, progress: number) {
   const pose = getLatPulldownPose(progress, getFigureProportions(woman));
   return (azimuthDeg: number, elevationDeg = 0) =>
-    projectPulldownMuscles(pose, woman, { azimuthDeg, elevationDeg });
+    projectCableMuscles(pose, woman, { azimuthDeg, elevationDeg });
 }
 
 it.each([false, true])(

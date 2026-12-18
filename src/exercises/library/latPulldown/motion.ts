@@ -1,10 +1,6 @@
-import { defineMovement } from "../../domain/defineMovement";
+import { cableMovement } from "../../families/seatedCablePull";
 import {
   getLatPulldownPose,
   latPulldownRepetition,
 } from "../../domain/latPulldown";
-export default defineMovement({
-  repetition: latPulldownRepetition,
-  pose: (t, shape) => ({ pulldown: getLatPulldownPose(t, shape) }),
-  track: ({ pulldown }) => pulldown.right.tip,
-});
+export default cableMovement(latPulldownRepetition, getLatPulldownPose);

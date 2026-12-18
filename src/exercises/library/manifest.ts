@@ -20,7 +20,9 @@ export type Manifest = {
   family: string;
   group: Group;
   gear: Gear;
-  supports: readonly ("flatBench" | "rack" | "pulldownStation")[];
+  supports: readonly (
+    "flatBench" | "rack" | "pulldownStation" | "lowRowStation"
+  )[];
   priorities: readonly (Group | "glutes")[];
   load: LoadBasis;
   labels: {
@@ -36,7 +38,7 @@ export type Manifest = {
     presets: readonly [ViewPreset, ...ViewPreset[]];
     curve: CameraProfile;
     lab: LabSetup;
-    tools?: "bench" | "deadlift" | "pulldown" | "raise";
+    tools?: "bench" | "deadlift" | "pulldown" | "row" | "raise";
   };
 };
 

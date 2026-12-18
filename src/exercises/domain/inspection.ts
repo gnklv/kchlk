@@ -31,7 +31,7 @@ export function getInspectionPose(
   const { center, pitch } = pose;
   // Machine and bench foot positions depend on the setup of the model.
   const start =
-    "bench" in frame || "pulldown" in frame
+    "bench" in frame || "cablePull" in frame
       ? fullPose(sample(0, shape), shape)
       : undefined;
   const torso = createTorso(
@@ -54,7 +54,7 @@ export function getInspectionPose(
   function angle(name: string, a: Point3, point: Point3, b: Point3) {
     result.angles.push({ name, point, degrees: 180 * flexion(a, point, b) });
   }
-  if ("pulldown" in frame) {
+  if ("cablePull" in frame) {
     const pivot = torso.point(0, thoracicBase, 0);
     bone("Нижняя часть корпуса", center, pivot, thoracicBase);
     bone("Грудной отдел", pivot, chest, lengths.torso - thoracicBase);

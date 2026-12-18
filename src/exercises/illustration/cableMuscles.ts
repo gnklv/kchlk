@@ -1,5 +1,5 @@
 import { flexion } from "../domain/body";
-import type { getLatPulldownPose } from "../domain/latPulldown";
+import type { CablePose } from "../families/seatedCablePull";
 import {
   createProjection,
   type Camera,
@@ -8,8 +8,6 @@ import {
 import { projectMuscle, type MuscleLayer } from "./muscleSurface";
 import type { Ring, Solid } from "./surface";
 import { torso } from "./torso";
-
-type Pose = ReturnType<typeof getLatPulldownPose>;
 
 // Slide the visible fold down the rib cage as the upper arm descends.
 function fold(high: Ring, low: Ring, t: number): Ring {
@@ -25,8 +23,8 @@ function fold(high: Ring, low: Ring, t: number): Ring {
   return [blend(0), blend(1), blend(2)];
 }
 
-export function projectPulldownMuscles(
-  pose: Pose,
+export function projectCableMuscles(
+  pose: CablePose,
   woman: boolean,
   camera: Camera,
   parts: readonly Solid[] = torso(
@@ -51,8 +49,11 @@ export function projectPulldownMuscles(
     const opacity = 0.94 * Math.min(1, Math.max(0, (facing + 0.25) * 1.65));
     if (!opacity) continue;
     const { hip, shoulder, elbow } = sign === 1 ? pose.right : pose.left;
-    // The arm angle controls shortening and colour, not a force estimate.
-    const shortening = flexion(hip, shoulder, elbow);
+    // The row follows handle travel and the pulldown follows arm angle.
+    const shortening =
+      pose.station === "low"
+        ? 0.45 + 0.49 * pose.progress
+        : flexion(hip, shoulder, elbow);
     const rings = top
       ? [
           base[0]!,
@@ -86,6 +87,32 @@ export function projectPulldownMuscles(
       opacity,
       torque: 0.31 + 0.52 * shortening,
     });
+    if (pose.station === "low") {
+      const back = Math.max(0, -project(depth).depth / Math.hypot(...depth));
+      if (back > 0) {
+        const rings = top
+          ? [top[4]!, top[6]!, top[8]!, top[10]!, top[11]!]
+          : [base[6]!, base[8]!, base[10]!, base[11]!, base[12]!];
+        const muscle = projectMuscle(
+          rings,
+          0,
+          camera,
+          pose.progress,
+          (t, bulge) => ({
+            axis: sign * (Math.PI - 0.13 - (0.78 - 0.18 * pose.progress) * t),
+            halfWidth: 0.23 * bulge,
+          }),
+          { kind: "longitudinal", sign },
+        );
+        layers.push({
+          key: "middle-trapezius" + sign,
+          groups: top ? ["top"] : ["torso"],
+          muscle,
+          opacity: 0.85 * back,
+          torque: 0.32 + 0.48 * pose.progress,
+        });
+      }
+    }
   }
   return layers;
 }

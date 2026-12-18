@@ -6,7 +6,7 @@ import MovementTrail from "../presentation/MovementTrail.vue";
 import { benchCamera } from "../presentation/benchCamera";
 import { createProjection, type Camera } from "../presentation/projection";
 import MuscleLayer from "./MuscleLayer.vue";
-import PulldownTower from "./PulldownTower.vue";
+import CableTower from "./CableTower.vue";
 import { anteriorVisibility } from "./muscleSurface";
 import { projectBiceps } from "./biceps";
 import { fabricFolds, fabricStripes } from "./fabric";
@@ -34,20 +34,24 @@ const camera = computed(() => benchView.value?.camera ?? props.camera);
 const equipmentOverHair = computed(
   () =>
     !!benchView.value ||
-    ("pulldown" in props.figure && camera.value.azimuthDeg < 90),
+    ("cablePull" in props.figure && camera.value.azimuthDeg < 90),
 );
 // Keep the depth buffer alive across frames with the same framing.
 const bufferMode = computed(() =>
-  "pulldown" in props.figure
-    ? "pulldown"
+  "cablePull" in props.figure
+    ? props.figure.cablePull.station === "low"
+      ? "row"
+      : "cablePull"
     : "bench" in props.figure || "raise" in props.figure
       ? "wide"
       : "standard",
 );
 const illustrate = computed(() =>
-  bufferMode.value === "pulldown"
-    ? createIllustrator(184, -330)
-    : createIllustrator(bufferMode.value === "wide" ? 224 : 184),
+  bufferMode.value === "row"
+    ? createIllustrator(258)
+    : bufferMode.value === "cablePull"
+      ? createIllustrator(184, -330)
+      : createIllustrator(bufferMode.value === "wide" ? 224 : 184),
 );
 const solids = computed(() =>
   "physique" in props.figure ? standingBody(props.figure) : props.figure.solids,
@@ -125,10 +129,10 @@ const trail = computed(() => {
     :role="description ? 'img' : undefined"
   >
     <g :transform="benchView ? `rotate(${benchView.roll})` : undefined">
-      <PulldownTower
-        v-if="'pulldown' in figure"
+      <CableTower
+        v-if="'cablePull' in figure"
         :camera
-        :pose="figure.pulldown"
+        :pose="figure.cablePull"
       />
       <ellipse
         v-for="(p, i) in shadows"

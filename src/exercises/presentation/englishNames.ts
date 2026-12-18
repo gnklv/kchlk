@@ -8,6 +8,7 @@ export const englishNames: Record<MuscleId, string> = {
   latissimusDorsi: "Latissimus dorsi",
   teresMajor: "Teres major",
   posteriorDeltoid: "Posterior deltoid",
+  rhomboids: "Rhomboids",
   middleTrapezius: "Middle trapezius",
   pectoralisMajor: "Pectoralis major",
   tricepsBrachii: "Triceps",

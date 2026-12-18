@@ -45,11 +45,11 @@ export function bodyDetails(
       );
       continue;
     }
-    if (front < 0 && "pulldown" in figure) {
+    if (front < 0 && "cablePull" in figure) {
       // Shoulder blades move medially and down with the shoulder girdle.
-      const t = figure.pulldown.progress;
+      const t = figure.cablePull.progress;
       const x = 20 - 7 * t,
-        y = 111 - 8 * t;
+        y = figure.cablePull.station === "low" ? 106 - 2 * t : 111 - 8 * t;
       add(
         figure.woman ? "top" : "torso",
         `M${pt(x + 11, y, -22)} Q${pt(x - 4, y - 2, -27)} ${pt(x, y - 19, -30)} Q${pt(x + 1, y - 23, -29)} ${pt(x + 5, y - 26, -28)}`,

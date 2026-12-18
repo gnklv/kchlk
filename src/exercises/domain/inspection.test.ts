@@ -11,7 +11,9 @@ for (const exercise of exerciseIds) {
       expect(feet).toHaveLength(2);
       for (const t of [0, 0.2, 0.5, 0.75, 1]) {
         const pose = getInspectionPose(exercise, woman, t);
-        expect(pose.bones).toHaveLength(exercise === "latPulldown" ? 16 : 15);
+        expect(pose.bones).toHaveLength(
+          ["latPulldown", "seatedCableRow"].includes(exercise) ? 16 : 15,
+        );
         expect(pose.lengths).toHaveLength(pose.bones.length);
         expect(pose.angles).toHaveLength(8);
         expect(pose.contacts).toHaveLength(
