@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, toRef } from "vue";
 import type { ExerciseId } from "../exercises/domain/movements";
 import { useExerciseDemo } from "../exercises/presentation/useExerciseDemo";
 import {
@@ -7,8 +7,8 @@ import {
   exerciseViews,
 } from "../exercises/presentation/exerciseViews";
 import ContourFigure from "../exercises/illustration/ContourFigure.vue";
-const props = defineProps<{ id: ExerciseId }>();
-const { figure, trail } = useExerciseDemo(props.id);
+const props = defineProps<{ id: ExerciseId; woman: boolean }>();
+const { figure, trail } = useExerciseDemo(props.id, toRef(props, "woman"));
 trail.value = false;
 const camera = computed(() =>
   cameraAt(props.id, exerciseViews[props.id].presets[0].azimuthDeg),

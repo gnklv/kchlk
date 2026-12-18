@@ -1,0 +1,23 @@
+import { expect, it } from "vitest";
+import { catalogIds } from "./catalog";
+import { prioritize } from "./personalization";
+import { emptyProfile } from "../profile/profile";
+it("keeps default order and all results for guests", () => {
+  expect(prioritize(catalogIds, emptyProfile().training)).toEqual(catalogIds);
+  expect(prioritize(catalogIds)).toEqual(catalogIds);
+});
+it("uses glute roles and ranks matching gear without hiding alternatives", () => {
+  const prefs = emptyProfile().training;
+  prefs.priority = "glutes";
+  const ordered = prioritize(catalogIds, prefs);
+  expect(ordered.slice(0, 2)).toEqual([
+    "barbellSquat",
+    "conventionalBarbellDeadlift",
+  ]);
+  prefs.gear = ["cable"];
+  const updated = prioritize(catalogIds, prefs);
+  expect(updated[0]).toBe("latPulldown");
+  expect(updated.slice(1, 3)).toEqual(ordered.slice(0, 2));
+  expect(new Set(updated)).toEqual(new Set(catalogIds));
+  expect(catalogIds[0]).toBe("barbellBenchPress");
+});

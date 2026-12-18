@@ -6,16 +6,19 @@ The journal is local to one browser origin. There is no cloud sync. IndexedDB st
 
 The application writes through JournalRepository. The Vue composable publishes optimistic draft input and queues immutable snapshots in order. It waits for earlier writes before finishing. A session appears in history only after the database transaction completes. An interrupted or failed finish leaves the last committed draft intact.
 
-Database `kchlk`, schema version 1
+Database `kchlk`, schema version 2
 
 | Store | Key | Data |
 | --- | --- | --- |
 | meta | legacyImport | Local workspace ID, source fingerprint if available and imported session count |
 | meta | Workspace ID | Favorites and catalog layout |
+| profiles | Workspace ID | Profile, training preferences, model override, dated body weights and independent revision (added in v2) |
 | drafts | Workspace ID | One active draft and monotonic revision |
 | sessions | Auto-incremented sequence | Completed workout with stable random ID, workspace, original finish time and entries |
 
 The sequence preserves insertion order even when timestamps collide. Indexes support lookup by workspace and enforce unique session IDs within a workspace. The first version reads all history on open and refresh. Editing a set writes only the active draft. Theme and language remain in localStorage.
+
+Version 2 adds only the profiles store. Existing session IDs, draft revisions and import markers remain untouched. Profile saves compare the expected profile revision and use a separate transaction and notification channel. Journal recovery downloads do not include profile data.
 
 Schema upgrades run in ascending order during versionchange. Add new steps to the migration list, never rewrite a shipped step. Old connections close when a new version is requested. If an upgrade is blocked, close other tabs and retry.
 

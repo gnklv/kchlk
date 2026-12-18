@@ -4,34 +4,15 @@ import {
   type JournalRepository,
   type JournalWrite,
 } from "../../training/journalRepository";
-import { openDatabase, result, stores, transaction } from "./database";
-import { initializeJournal } from "./migrateJournal";
+import { result, stores, transaction } from "./database";
+import { openWorkspace } from "./workspace";
 
 type Preferences = Pick<Journal, "layout" | "favorites">;
 type Draft = { revision: number; draft: Journal["draft"] };
 
-export function indexedJournal(): JournalRepository {
-  let connection: ReturnType<typeof connect> | undefined;
+export function indexedJournal(storage = openWorkspace()): JournalRepository {
   let channel: BroadcastChannel | undefined;
-  let notify = () => {};
-  async function connect() {
-    const db = await openDatabase(() => {
-      connection = undefined;
-      notify();
-    });
-    try {
-      return { db, ...(await initializeJournal(db)) };
-    } catch (e) {
-      db.close();
-      throw e;
-    }
-  }
-  function open() {
-    return (connection ??= connect().catch((e) => {
-      connection = undefined;
-      throw e;
-    }));
-  }
+  const { open, close } = storage;
   async function read() {
     const { db, workspace, legacyChanged } = await open();
     return transaction(db, stores, "readonly", async (tx) => {
@@ -93,7 +74,7 @@ export function indexedJournal(): JournalRepository {
     }
   }
   function subscribe(refresh: () => void) {
-    notify = refresh;
+    storage.onClose(refresh);
     try {
       channel = new BroadcastChannel("kchlk.journal");
       channel.onmessage = refresh;
@@ -107,12 +88,8 @@ export function indexedJournal(): JournalRepository {
       window.removeEventListener("pageshow", refresh);
       channel?.close();
       channel = undefined;
-      notify = () => {};
+      storage.onClose(() => {});
     };
-  }
-  function close() {
-    void connection?.then(({ db }) => db.close()).catch(() => {});
-    connection = undefined;
   }
   return { read, commit, subscribe, close };
 }

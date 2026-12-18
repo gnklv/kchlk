@@ -8,7 +8,7 @@ import UiIcon from "../ui/UiIcon.vue";
 import UiField from "../ui/UiField.vue";
 import UiButton from "../ui/UiButton.vue";
 import { parseSet, type Journal, type Entry, type DraftSet } from "./log";
-const { journal } = defineProps<{ journal: Journal }>();
+const { journal } = defineProps<{ journal: Journal; woman: boolean }>();
 const emit = defineEmits<{
   catalog: [];
   open: [id: ExerciseId];
@@ -63,7 +63,7 @@ function complete() {
       :data-entry="entry.id"
     >
       <button class="plain technique" @click="emit('open', entry.id)">
-        <ExerciseThumb :id="entry.id" /><span
+        <ExerciseThumb :woman :id="entry.id" /><span
           >{{ title(entry.id)
           }}<small>{{ t("Техника", "Technique") }} →</small></span
         ><UiIcon name="right" />

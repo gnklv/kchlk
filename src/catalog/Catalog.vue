@@ -8,7 +8,13 @@ import Favorite from "./Favorite.vue";
 import ExerciseThumb from "./ExerciseThumb.vue";
 import UiIcon from "../ui/UiIcon.vue";
 import UiButton from "../ui/UiButton.vue";
-const props = defineProps<{ journal: Journal }>();
+import { prioritize } from "./personalization";
+import type { TrainingPreferences } from "../profile/profile";
+const props = defineProps<{
+  journal: Journal;
+  woman: boolean;
+  preferences?: TrainingPreferences;
+}>();
 defineEmits<{
   layout: [mode: Journal["layout"]];
   open: [id: ExerciseId];
@@ -17,7 +23,13 @@ defineEmits<{
 const starred = defineModel<boolean>("starred", { required: true });
 const filters = ref(emptyFilters());
 const results = computed(() =>
-  search({ ...filters.value, starred: starred.value }, props.journal.favorites),
+  prioritize(
+    search(
+      { ...filters.value, starred: starred.value },
+      props.journal.favorites,
+    ),
+    props.preferences,
+  ),
 );
 const panel = ref<HTMLDialogElement>();
 const heading = ref<HTMLElement>();
@@ -91,7 +103,7 @@ watch([results, () => props.journal.layout], () =>
   <div :class="journal.layout">
     <div v-for="id in results" :key="id" class="card">
       <button class="plain exercise" @click="$emit('open', id)">
-        <ExerciseThumb :id
+        <ExerciseThumb :woman :id
           ><span
             class="added acid"
             v-if="journal.draft.some((e) => e.id === id)"

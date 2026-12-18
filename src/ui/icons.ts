@@ -1,4 +1,5 @@
 export const icons = {
+  person: "M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0",
   list: "M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12",
   back: "M20 12H4m7-7-7 7 7 7",
   close: "M5 5l14 14M5 19L19 5",

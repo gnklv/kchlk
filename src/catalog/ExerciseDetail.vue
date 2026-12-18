@@ -22,6 +22,8 @@ const props = defineProps<{
   id: ExerciseId;
   page: Page;
   journal: Journal;
+  profileError: boolean;
+  changing: boolean;
   positions: Map<ExerciseId, { angle: number; cycle: number }>;
 }>();
 const emit = defineEmits<{
@@ -204,11 +206,17 @@ function end(event: PointerEvent) {
                   @click="trail = !trail"
                 >
                   {{ t("Дуга", "Path") }}</button
-                ><button class="pill" @click="woman = !woman">
+                ><button
+                  class="pill"
+                  :disabled="changing"
+                  @click="woman = !woman"
+                >
                   {{ woman ? t("Женщина", "Female") : t("Мужчина", "Male") }} ⇄
                 </button>
               </div>
-              <label class="row note"
+              <small v-if="profileError" role="alert">{{
+                t("Не удалось сохранить модель", "Could not save model")
+              }}</small><label class="row note"
                 >{{ t("Поворот", "Rotation")
                 }}<input
                   type="range"

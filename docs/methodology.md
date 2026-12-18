@@ -91,7 +91,7 @@ Compare the profile and 70° views on both characters at the start, midway throu
 
 ## Sex and individual load selection
 
-The planner must account for the populations in which each rule has been tested. We propose storing optional self-reported sex separately from character preference. Users can skip the question about sex and still receive a plan. Character selection leaves profile data and workout history unchanged.
+The planner must account for the populations in which each rule has been tested. Profile setup requires an explicit selection of sex. Users can browse exercises and record a free workout without creating a profile. Character preference is stored separately. Character selection leaves profile data and workout history unchanged.
 
 ### Research findings
 

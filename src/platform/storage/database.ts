@@ -1,6 +1,6 @@
 import { UpgradeBlocked } from "../../training/journalRepository";
 export const stores = ["meta", "drafts", "sessions"] as const;
-type Store = (typeof stores)[number];
+type Store = (typeof stores)[number] | "profiles";
 const upgrades = [
   (db: IDBDatabase) => {
     db.createObjectStore("meta");
@@ -8,6 +8,9 @@ const upgrades = [
     const sessions = db.createObjectStore("sessions", { autoIncrement: true });
     sessions.createIndex("byWorkspace", "workspace");
     sessions.createIndex("byId", ["workspace", "id"], { unique: true });
+  },
+  (db: IDBDatabase) => {
+    db.createObjectStore("profiles");
   },
 ];
 export function openDatabase(onClose: () => void) {

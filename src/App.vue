@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, nextTick } from "vue";
+import { computed, ref, nextTick, watch } from "vue";
 import BrandLogo from "./BrandLogo.vue";
 import PreferencesMenu from "./PreferencesMenu.vue";
 import { t } from "./preferences";
@@ -17,6 +17,12 @@ import { legacyKey } from "./platform/storage/migrateJournal";
 import { useNavigation } from "./navigation";
 import type { ExerciseId } from "./exercises/domain/movements";
 import "./style.css";
+import ProfileDialog from "./profile/ProfileDialog.vue";
+import UiIcon from "./ui/UiIcon.vue";
+import { useProfile } from "./profile/useProfile";
+import { openWorkspace } from "./platform/storage/workspace";
+import { indexedProfile } from "./platform/storage/indexedProfile";
+const storage = openWorkspace();
 const { route, open, back, go } = useNavigation();
 const {
   journal,
@@ -36,7 +42,7 @@ const {
   reload,
   temporary,
   continueInMemory,
-} = useJournal(indexedJournal(), createId);
+} = useJournal(indexedJournal(storage), createId);
 const errorText = computed(() => ({
   conflict: t(
     "Тренировка изменена в другой вкладке. Ввод на этом экране не сохранён.",
@@ -89,7 +95,36 @@ async function finishWorkout() {
   if (await complete()) go("history");
 }
 const positions = new Map<ExerciseId, { angle: number; cycle: number }>();
-const woman = ref(false);
+const profileState = useProfile(indexedProfile(storage), loading, temporary);
+const { snapshot, woman, ready, busy, error: profileError } = profileState;
+const showProfile = ref(false);
+const first = ref(false);
+watch(
+  ready,
+  () => {
+    if (
+      profileError.value ||
+      temporary.value ||
+      snapshot.value.revision ||
+      route.value.exercise ||
+      route.value.page !== "exercises" ||
+      journal.value.draft.length
+    )
+      return;
+    first.value = true;
+    showProfile.value = true;
+  },
+  { once: true },
+);
+async function closeProfile() {
+  if (first.value && !snapshot.value.revision && !profileError.value)
+    await profileState.save(snapshot.value.profile, 0);
+  first.value = false;
+  showProfile.value = false;
+}
+watch(route, () => {
+  if (showProfile.value) void closeProfile();
+});
 const starred = ref(false);
 const workout = ref<HTMLElement>();
 const items = computed(
@@ -132,6 +167,15 @@ async function train(id: ExerciseId) {
         :label="t('Избранное', 'Favorites')"
         @click="starred = !starred"
       /><PreferencesMenu />
+      <button
+        class="round"
+        :aria-label="t('Профиль', 'Profile')"
+        aria-haspopup="dialog"
+        :disabled="!ready || busy || !!problem"
+        @click="showProfile = true"
+      >
+        <UiIcon name="person" />
+      </button>
     </header>
     <small v-if="problem" role="alert">
       {{ errorText[problem] }}
@@ -177,10 +221,31 @@ async function train(id: ExerciseId) {
         {{ t("Скачать оригинал", "Download original") }}
       </button></small
     >
-    <template v-if="!loading">
+    <small v-if="profileError && !showProfile" role="alert"
+      >{{
+        t(
+          "Ошибка профиля. Проверь сохранённые данные.",
+          "Profile error. Check the saved version.",
+        )
+      }}
+      <button class="plain" @click="profileState.reload">
+        {{ t("Обновить", "Refresh") }}
+      </button></small
+    >
+    <template v-if="!loading && ready">
+      <ProfileDialog
+        v-if="showProfile"
+        :state="profileState"
+        :first
+        @close="closeProfile"
+      />
       <main v-show="route.page === 'exercises'">
         <Catalog
           @layout="layout"
+          :woman
+          :preferences="
+            snapshot.profile.sex ? snapshot.profile.training : undefined
+          "
           :journal
           v-model:starred="starred"
           @open="open"
@@ -189,6 +254,7 @@ async function train(id: ExerciseId) {
       </main>
       <main v-show="route.page === 'workout'" ref="workout">
         <Workout
+          :woman
           :journal
           @open="open"
           @catalog="go('exercises')"
@@ -215,7 +281,9 @@ async function train(id: ExerciseId) {
       <ExerciseDetail
         v-model:woman="woman"
         :positions
-        v-if="route.exercise && !problem"
+        v-if="route.exercise && !problem && ready"
+        :profile-error="!!profileError"
+        :changing="busy"
         :key="route.exercise"
         :id="route.exercise"
         :page="route.page"
