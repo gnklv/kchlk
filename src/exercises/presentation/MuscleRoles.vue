@@ -5,31 +5,8 @@ import {
   type MuscleId,
   type MuscleRoles,
 } from "../domain/muscleRoles";
-defineProps<{ roles: MuscleRoles; bench: boolean }>();
-const englishNames: Record<MuscleId, string> = {
-  middleDeltoid: "Middle deltoid",
-  supraspinatus: "Supraspinatus",
-  serratusAnterior: "Serratus anterior",
-  trapezius: "Trapezius",
-  remainingCuff: "Infraspinatus, teres minor and subscapularis",
-  latissimusDorsi: "Latissimus dorsi",
-  teresMajor: "Teres major",
-  posteriorDeltoid: "Posterior deltoid",
-  middleTrapezius: "Middle trapezius",
-  pectoralisMajor: "Pectoralis major",
-  tricepsBrachii: "Triceps",
-  anteriorDeltoid: "Anterior deltoid",
-  rotatorCuff: "Rotator cuff",
-  hamstrings: "Hamstrings",
-  quadriceps: "Quadriceps",
-  gluteusMaximus: "Gluteus maximus",
-  adductorMagnus: "Adductor magnus",
-  erectorSpinae: "Erector spinae",
-  abdominals: "Abdominals",
-  bicepsBrachii: "Biceps",
-  brachialis: "Brachialis",
-  brachioradialis: "Brachioradialis",
-};
+defineProps<{ roles: MuscleRoles; bench: boolean; expanded?: boolean }>();
+import { englishNames } from "./englishNames";
 function muscleName(id: MuscleId) {
   return t(muscleNames[id], englishNames[id]);
 }
@@ -40,7 +17,7 @@ const groups = [
 ] as const;
 </script>
 <template>
-  <details class="muscle-roles">
+  <details :open="expanded" class="muscle-roles">
     <summary>{{ t("Какие мышцы работают", "Muscles worked") }}</summary>
     <dl>
       <div v-for="[key, ru, en] in groups" :key="key">

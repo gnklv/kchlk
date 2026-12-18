@@ -1,182 +1,115 @@
 <script setup lang="ts">
+import { computed, ref, nextTick } from "vue";
 import BrandLogo from "./BrandLogo.vue";
 import PreferencesMenu from "./PreferencesMenu.vue";
 import { t } from "./preferences";
-import MuscleRoles from "./exercises/presentation/MuscleRoles.vue";
-import ExerciseTitle from "./exercises/presentation/ExerciseTitle.vue";
+import UiNavigation from "./ui/UiNavigation.vue";
+import UiButton from "./ui/UiButton.vue";
+import Catalog from "./catalog/Catalog.vue";
+import ExerciseDetail from "./catalog/ExerciseDetail.vue";
+import Favorite from "./catalog/Favorite.vue";
+import Workout from "./training/Workout.vue";
+import HistoryLog from "./training/HistoryLog.vue";
+import { useJournal } from "./training/useJournal";
+import { addExercise } from "./training/log";
+import { useNavigation } from "./navigation";
+import type { ExerciseId } from "./exercises/domain/movements";
 import "./style.css";
-import {
-  cameraAt,
-  exerciseFromPath,
-  exerciseViews,
-} from "./exercises/presentation/exerciseViews";
-import { useCameraDrag } from "./exercises/presentation/useCameraDrag";
-import { computed, ref, watch } from "vue";
-import ContourFigure from "./exercises/illustration/ContourFigure.vue";
-import { useExerciseDemo } from "./exercises/presentation/useExerciseDemo";
-
-const {
-  cycle,
-  playing,
-  speed,
-  toggle,
-  pause,
-  woman,
-  trail,
-  muscle,
-  closeUp,
-  exercise,
-  exerciseId,
-  figure,
-  phase,
-} = useExerciseDemo();
-const development = import.meta.env.DEV;
-const bench = computed(() => exerciseId.value === "barbellBenchPress");
-exerciseId.value = exerciseFromPath(location.pathname) ?? exerciseId.value;
-const setup = computed(() => exerciseViews[exerciseId.value]);
-const views = computed(() => setup.value.presets);
-const azimuth = ref(views.value[0].azimuthDeg);
-watch(views, (next) => rotate(next[0].azimuthDeg));
-const drag = useCameraDrag(180);
-const view = computed(() => cameraAt(exerciseId.value, azimuth.value));
-function rotate(angle: number) {
-  azimuth.value = angle;
+const { route, open, back, go } = useNavigation();
+const { journal, unavailable } = useJournal();
+const positions = new Map<ExerciseId, { angle: number; cycle: number }>();
+const woman = ref(false);
+const starred = ref(false);
+const workout = ref<HTMLElement>();
+const items = computed(
+  () =>
+    [
+      {
+        id: "workout",
+        icon: "workout",
+        label: t("Тренировка", "Workout"),
+        count: journal.draft.length,
+      },
+      {
+        id: "exercises",
+        icon: "exercises",
+        label: t("Упражнения", "Exercises"),
+      },
+      { id: "history", icon: "history", label: t("История", "History") },
+    ] as const,
+);
+function favorite(id: ExerciseId) {
+  const i = journal.favorites.indexOf(id);
+  if (i < 0) journal.favorites.push(id);
+  else journal.favorites.splice(i, 1);
+}
+async function train(id: ExerciseId) {
+  addExercise(journal, id);
+  go("workout");
+  await nextTick();
+  workout.value
+    ?.querySelector<HTMLElement>('[data-entry="' + id + '"]')
+    ?.scrollIntoView({ block: "start" });
 }
 </script>
 <template>
-  <header>
-    <BrandLogo />
-    <div class="actions">
-      <a v-if="development" :href="setup.labHref">{{
-        t("Лаборатория ракурсов", "Camera lab")
-      }}</a><PreferencesMenu />
-    </div>
-  </header>
-  <main>
-    <section>
-      <small>{{
-        setup.preliminary
-          ? t("Предварительная демонстрация", "Preview")
-          : t("Техника упражнения", "Exercise technique")
-      }}</small>
-      <ExerciseTitle v-model="exerciseId" />
-
-      <div
-        class="pair views"
-        role="group"
-        :aria-label="t('Ракурс', 'Camera angle')"
+  <div class="shell">
+    <header class="row">
+      <BrandLogo /><Favorite
+        v-if="route.page === 'exercises'"
+        class="round"
+        :active="starred"
+        :label="t('Избранное', 'Favorites')"
+        @click="starred = !starred"
+      /><PreferencesMenu />
+    </header>
+    <small v-if="unavailable" role="alert">{{
+      t(
+        "Сохранение недоступно. Данные останутся только до перезагрузки.",
+        "Storage unavailable. Changes will be lost on reload.",
+      )
+    }}</small>
+    <main v-show="route.page === 'exercises'">
+      <Catalog
+        :journal
+        v-model:starred="starred"
+        @open="open"
+        @favorite="favorite"
+      />
+    </main>
+    <main v-show="route.page === 'workout'" ref="workout">
+      <Workout
+        :journal
+        @open="open"
+        @catalog="go('exercises')"
+        @finished="go('history')"
+      />
+    </main>
+    <main v-show="route.page === 'history'">
+      <h1>{{ t("История", "History") }}</h1>
+      <HistoryLog :sessions="journal.sessions" @open="open" /><UiButton
+        v-if="!journal.sessions.length"
+        @click="go('exercises')"
+        >{{ t("К упражнениям", "Browse exercises") }}</UiButton
       >
-        <button
-          v-for="camera in views"
-          :key="camera.azimuthDeg"
-          :aria-pressed="azimuth === camera.azimuthDeg"
-          @click="rotate(camera.azimuthDeg)"
-        >
-          {{ camera.label }}
-        </button>
-      </div>
-      <div class="pair" role="group" :aria-label="t('Персонаж', 'Model')">
-        <button :aria-pressed="!woman" @click="woman = false">
-          {{ t("Мужчина", "Male") }}
-        </button>
-        <button :aria-pressed="woman" @click="woman = true">
-          {{ t("Женщина", "Female") }}
-        </button>
-      </div>
-      <div class="pair" role="group" :aria-label="t('Масштаб', 'Zoom')">
-        <button :aria-pressed="!closeUp" @click="closeUp = false">
-          {{ t("Весь рост", "Full body") }}
-        </button>
-        <button :aria-pressed="closeUp" @click="closeUp = true">
-          {{ t("Крупно", "Close-up") }}
-        </button>
-      </div>
-      <div class="layers">
-        <button :aria-pressed="muscle" @click="muscle = !muscle">
-          <i />{{ exercise.muscles }}
-        </button>
-        <button :aria-pressed="trail" @click="trail = !trail">
-          <i />{{ t("Траектория", "Path") }}
-        </button>
-      </div>
-      <MuscleRoles :roles="exercise.roles" :bench />
-    </section>
-    <article>
-      <div
-        class="viewport"
-        @pointerdown="drag.start($event, azimuth)"
-        @pointermove="drag.move($event, rotate)"
-        @lostpointercapture="drag.finish"
-      >
-        <ContourFigure
-          :figure
-          :camera="view"
-          :description="`${exercise.name}, ${view.label.toLowerCase()}${closeUp ? t(', крупно', ', close-up') : ''}`"
-        />
-      </div>
-      <label class="rotation"
-        ><span>{{ t("Поворот", "Rotation") }}</span
-        ><input
-          type="range"
-          min="0"
-          max="180"
-          :aria-label="t('Поворот', 'Rotation')"
-          v-model.number="azimuth"
-        /><span>{{ azimuth }}°</span></label
-      >
-      <footer>
-        <button
-          class="play"
-          :aria-label="
-            playing ? t('Пауза', 'Pause') : t('Воспроизвести', 'Play')
-          "
-          @click="toggle"
-        >
-          <svg width="20" height="20" fill="currentColor" aria-hidden="true">
-            <path
-              :d="playing ? 'M4 2h4v16H4zM12 2h4v16h-4z' : 'M4 1 19 10 4 19Z'"
-            />
-          </svg>
-        </button>
-        <div class="progress">
-          <div>
-            {{ phase }}
-            <output>{{ Math.round(cycle * 100) }}%</output>
-          </div>
-          <input
-            :aria-label="t('Ход повторения', 'Rep progress')"
-            type="range"
-            min="0"
-            max="1"
-            step=".001"
-            v-model.number="cycle"
-            @pointerdown="pause"
-            @input="pause"
-          />
-        </div>
-        <button
-          class="rate"
-          :aria-label="t('Скорость воспроизведения', 'Playback speed')"
-          @click="speed = speed === 1 ? 0.5 : 1"
-        >
-          {{ speed }}×
-        </button>
-      </footer>
-    </article>
-  </main>
+    </main>
+    <UiNavigation
+      :label="t('Разделы', 'Navigation')"
+      :items
+      :model-value="route.page"
+      @update:model-value="go"
+    />
+    <ExerciseDetail
+      v-model:woman="woman"
+      :positions
+      v-if="route.exercise"
+      :key="route.exercise"
+      :id="route.exercise"
+      :page="route.page"
+      :journal
+      @back="back"
+      @favorite="favorite"
+      @train="train"
+    />
+  </div>
 </template>
-
-<style scoped>
-.actions {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: clamp(8px, 3vw, 20px);
-}
-header a {
-  text-align: right;
-  color: inherit;
-  font: 600 clamp(12px, 3.5vw, 14px) Arial;
-  letter-spacing: 0;
-}
-</style>

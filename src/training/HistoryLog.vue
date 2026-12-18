@@ -1,0 +1,70 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import { locale, t } from "../preferences";
+import { title, weightLabel } from "../catalog/catalog";
+import type { Session } from "./log";
+import type { ExerciseId } from "../exercises/domain/movements";
+import UiIcon from "../ui/UiIcon.vue";
+const props = defineProps<{ sessions: Session[]; only?: ExerciseId }>();
+defineEmits<{ open: [id: ExerciseId] }>();
+const records = computed(() =>
+  props.sessions
+    .map((s) => ({
+      ...s,
+      entries: s.entries.filter((e) => !props.only || props.only === e.id),
+    }))
+    .filter((s) => s.entries.length),
+);
+</script>
+<template>
+  <p v-if="!records.length">
+    {{
+      t(
+        "Здесь появятся результаты завершённых тренировок.",
+        "Completed workouts will appear here.",
+      )
+    }}
+  </p>
+  <section v-for="s in records" :key="s.finishedAt">
+    <b>{{
+      new Date(s.finishedAt).toLocaleString(locale, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      })
+    }}</b>
+    <div v-for="entry in s.entries" :key="entry.id">
+      <button class="plain" v-if="!only" @click="$emit('open', entry.id)">
+        {{ title(entry.id) }}<UiIcon name="right" />
+      </button>
+      <small>{{ weightLabel(entry.id) }} × {{ t("повторы", "reps") }}</small>
+      <div class="wrap">
+        <strong v-for="(set, i) in entry.sets" :key="i"
+          >{{
+            set.weight.toLocaleString(locale, { maximumFractionDigits: 10 })
+          }}
+          × {{ set.reps }}</strong
+        >
+      </div>
+    </div>
+  </section>
+</template>
+<style scoped>
+section,
+p {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+button {
+  text-align: left;
+}
+small {
+  display: block;
+  margin-block: 6px;
+}
+strong {
+  background: var(--panel);
+  padding: 7px 12px;
+  border-radius: 8px;
+}
+</style>

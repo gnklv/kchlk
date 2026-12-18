@@ -76,7 +76,9 @@ const labels = {
             {{ lang === "ru" ? "Русский" : "English" }}
           </button>
         </div>
-        <a v-if="gallery" :href="gallery.href">{{ gallery.label() }} ↗</a>
+        <a v-if="gallery" href="/lab"
+          >{{ t("Лаборатория ракурсов", "Camera lab") }} ↗</a
+        ><a v-if="gallery" :href="gallery.href">{{ gallery.label() }} ↗</a>
       </div>
     </dialog>
   </Teleport>

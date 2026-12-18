@@ -1,4 +1,12 @@
 export const icons = {
+  list: "M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12",
+  back: "M20 12H4m7-7-7 7 7 7",
+  close: "M5 5l14 14M5 19L19 5",
+  find: "M17 10A7 7 0 1 1 3 10a7 7 0 1 1 14 0m-2 5 6 6",
+  filter: "M3 7h5m4 0h9M3 17h10m4 0h4M8 4h4v6H8zM13 14h4v6h-4z",
+  right: "M9 5l7 7-7 7",
+  expand: "M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6",
+  remove: "M4 12h16",
   play: "M6 4l14 8-14 8Z",
   pause: "M8 5v14M16 5v14",
   check: "M4 12l5 5L20 6",

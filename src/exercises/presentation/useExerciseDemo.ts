@@ -5,15 +5,17 @@ import { getFigureProportions } from "../domain/proportions";
 import { exerciseDemo } from "./exercises";
 import { useExercisePlayer } from "./useExercisePlayer";
 
-export function useExerciseDemo() {
-  const exerciseId = ref<ExerciseId>("barbellSquat");
+export function useExerciseDemo(
+  initial: ExerciseId = "barbellSquat",
+  woman = ref(false),
+) {
+  const exerciseId = ref<ExerciseId>(initial);
   const exercise = computed(() => exerciseDemo(exerciseId.value));
   const player = useExercisePlayer(
     () => exercise.value.repetition,
     exercise.value.initialCycle,
   );
-  const woman = ref(false),
-    muscle = ref(true),
+  const muscle = ref(true),
     trail = ref(true),
     closeUp = ref(false);
   const proportions = computed(() => getFigureProportions(woman.value));

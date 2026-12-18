@@ -8,11 +8,15 @@ KCHLK pairs the forward-leaning KK monogram with KCHLK Display. Acid Yellow (`#F
 
 Open the [component gallery](http://127.0.0.1:5173/design-system) from Settings during development. The [design system guide](docs/design-system.md) covers the tokens, component APIs and interaction checks.
 
-## Current demo
+## Using KCHLK
 
 Open Settings in the header to switch between Russian (default) and English or choose System (default), Light, or Dark. System follows changes to the device theme immediately. The exercise viewer and camera lab share these preferences in local storage. If storage is unavailable, changes last until the page reloads.
 
-Select the exercise title to switch between the high-bar back squat, flat barbell bench press, conventional barbell deadlift, seated lat pulldown, standing dumbbell lateral raise and standing dumbbell biceps curl. The demo opens on the squat with the male character selected. Drag horizontally across the figure or use the rotation slider to move from the front (0°) through the side (90°) to the back (180°). The main squat view lifts the camera slightly near the front to keep the knees and hips visible. You can switch between oblique (70°), side, front and rear views without losing your place, zoom in on the working area, choose a male or female character, toggle the muscle highlight and equipment path, and scrub through a repetition. The percentage below the figure tracks the full repetition, including the return to the starting position.
+The app opens on the exercise catalog. Search by name, muscle or equipment in Russian or English. Combine filters, star favorites and switch between grid and list. Open any exercise for its full viewer, including the [squat](http://127.0.0.1:5173/squat) and [biceps curl](http://127.0.0.1:5173/biceps).
+
+Choose **Add to workout** to start a session. Tap an exercise in Workout for a quick technique preview. Record total barbell weight including the bar, weight per dumbbell or the selected cable stack weight in kilograms. Check each completed set. Uncheck a set to correct it before finishing. Only checked sets go into History. The catalog layout, favorites, unfinished workout and history live in this browser's local storage. Clearing site data removes them.
+
+The viewer starts with the male character selected. Drag horizontally across the figure or use the rotation slider to move from the front (0°) through the side (90°) to the back (180°). The main squat view lifts the camera slightly near the front to keep the knees and hips visible. You can switch between oblique (70°), side, front and rear views without losing your place, zoom in on the working area, choose a male or female character, toggle the muscle highlight and equipment path, and scrub through a repetition. The percentage below the figure tracks the full repetition, including the return to the starting position.
 
 [Open the standing dumbbell lateral raise](http://127.0.0.1:5173/lateral-raise) or [inspect both arms in the camera lab](http://127.0.0.1:5173/lab?lateral-raise). The initial 20° view shows the shoulder contours and one arc tracking the right grip. Compare elbow heights from the front and check forward travel in profile. The detail view keeps the right dumbbell and shoulder in frame throughout the repetition.
 
@@ -28,10 +32,9 @@ The illustrations use simple, faceless silhouettes. The anatomy and movement pat
 
 ## Roadmap
 
-- Organize the six demonstrations into a searchable exercise catalog.
 - Choose views for each exercise based on what they reveal, such as grip width, elbow position, or the path of the weight.
 - Support installation as a progressive web app and offline use.
-- Plan workouts and log sets. Adapt training loads to goals, experience, available equipment, and training history. Consider sex when assessing how research applies to an individual. Character selection only affects the illustration.
+- Add reusable workout plans. Adapt training loads to goals, experience, available equipment, and training history. Consider sex when assessing how research applies to an individual. Character selection only affects the illustration.
 
 See the [development plan and acceptance criteria](docs/roadmap.md) and the [research plan, sources, and validation scenarios](docs/methodology.md).
 

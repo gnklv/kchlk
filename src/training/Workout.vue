@@ -1,0 +1,178 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import { t } from "../preferences";
+import type { ExerciseId } from "../exercises/domain/movements";
+import ExerciseThumb from "../catalog/ExerciseThumb.vue";
+import { title, weightLabel } from "../catalog/catalog";
+import UiIcon from "../ui/UiIcon.vue";
+import UiField from "../ui/UiField.vue";
+import UiButton from "../ui/UiButton.vue";
+import { parseSet, newSet, finish, type Journal, type Entry } from "./log";
+const { journal } = defineProps<{ journal: Journal }>();
+const emit = defineEmits<{
+  catalog: [];
+  open: [id: ExerciseId];
+  finished: [];
+}>();
+const ready = computed(() =>
+  journal.draft.some((e) => e.sets.some((s) => s.done)),
+);
+function remove(entry: Entry, index: number) {
+  const set = entry.sets[index]!;
+  if (
+    (set.done || set.weight || set.reps) &&
+    !confirm(t("Удалить подход?", "Delete set?"))
+  )
+    return;
+  entry.sets.splice(index, 1);
+  if (!entry.sets.length) journal.draft.splice(journal.draft.indexOf(entry), 1);
+}
+function complete() {
+  if (
+    journal.draft.some((e) =>
+      e.sets.some((s) => !s.done && (s.weight || s.reps)),
+    ) &&
+    !confirm(
+      t(
+        "Сохранить только отмеченные подходы? Остальные будут удалены.",
+        "Save only checked sets and discard the others?",
+      ),
+    )
+  )
+    return;
+  if (finish(journal, Date.now())) emit("finished");
+}
+</script>
+<template>
+  <h1>{{ t("Тренировка", "Workout") }}</h1>
+  <div class="stack workout">
+    <p v-if="!journal.draft.length">
+      {{
+        t(
+          "Выберите первое упражнение в каталоге.",
+          "Choose your first exercise from the catalog.",
+        )
+      }}
+    </p>
+    <article
+      class="stack"
+      v-for="entry in journal.draft"
+      :key="entry.id"
+      :data-entry="entry.id"
+    >
+      <button class="plain technique" @click="emit('open', entry.id)">
+        <ExerciseThumb :id="entry.id" /><span
+          >{{ title(entry.id)
+          }}<small>{{ t("Техника", "Technique") }} →</small></span
+        ><UiIcon name="right" />
+      </button>
+      <div v-for="(s, i) in entry.sets" :key="i">
+        <div class="set">
+          <UiField
+            :label="weightLabel(entry.id)"
+            mode="decimal"
+            v-model="s.weight"
+            :disabled="s.done"
+          />
+          <UiField
+            :label="t('Повторы', 'Reps')"
+            mode="numeric"
+            v-model="s.reps"
+            :disabled="s.done"
+          />
+          <button
+            class="plain"
+            :class="{ acid: s.done }"
+            :disabled="!parseSet(s)"
+            :aria-pressed="s.done"
+            :aria-label="t('Подход выполнен', 'Set complete') + ' ' + (i + 1)"
+            @click="s.done = !s.done"
+          >
+            <UiIcon name="check" />
+          </button>
+          <button
+            class="plain"
+            :aria-label="t('Удалить подход', 'Remove set') + ' ' + (i + 1)"
+            @click="remove(entry, i)"
+          >
+            <UiIcon name="remove" />
+          </button>
+        </div>
+        <small v-if="s.weight && s.reps && !parseSet(s)" role="alert">{{
+          t(
+            "Введите вес и целое число повторов от 1.",
+            "Enter a weight and a positive whole number of reps.",
+          )
+        }}</small>
+      </div>
+      <UiButton
+        variant="secondary"
+        icon="plus"
+        @click="entry.sets.push(newSet())"
+        >{{ t("Подход", "Set") }}</UiButton
+      >
+    </article>
+    <UiButton
+      :variant="journal.draft.length ? 'ghost' : 'primary'"
+      icon="plus"
+      @click="emit('catalog')"
+      >{{ t("Добавить упражнение", "Add exercise") }}</UiButton
+    >
+    <template v-if="journal.draft.length">
+      <small>{{
+        t(
+          "В историю попадут только подходы с галочкой.",
+          "Only checked sets will appear in history.",
+        )
+      }}</small>
+      <UiButton :disabled="!ready" @click="complete">{{
+        t("Завершить тренировку", "Finish workout")
+      }}</UiButton>
+    </template>
+  </div>
+</template>
+<style scoped>
+.workout {
+  max-width: 640px;
+}
+article {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 18px;
+}
+.technique {
+  justify-content: start;
+  text-align: left;
+  gap: 12px;
+  font-size: 17px;
+  --thumb-width: 68px;
+  --thumb-height: 64px;
+}
+.technique svg {
+  margin-left: auto;
+  flex: none;
+}
+small {
+  display: block;
+  margin-top: 4px;
+}
+.set {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 44px 44px;
+  gap: 7px;
+  align-items: end;
+}
+.set button {
+  height: 48px;
+  border-radius: 10px;
+}
+.set button:not(.acid) {
+  background: var(--panel);
+}
+.set button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+[role="alert"] {
+  color: var(--error);
+}
+</style>

@@ -12,7 +12,7 @@ type LabSetup = {
   closeUp: boolean;
 };
 type ExerciseViews = {
-  path?: string;
+  path: string;
   preliminary: boolean;
   labParam: string;
   labHref: string;
@@ -120,6 +120,7 @@ export const exerciseViews: Record<ExerciseId, ExerciseViews> = {
     },
   },
   barbellSquat: {
+    path: "/squat",
     preliminary: false,
     labParam: "squat",
     labHref: "/lab",
@@ -128,6 +129,7 @@ export const exerciseViews: Record<ExerciseId, ExerciseViews> = {
     lab: standardLab,
   },
   dumbbellBicepsCurl: {
+    path: "/biceps",
     preliminary: false,
     labParam: "biceps",
     labHref: "/lab",
