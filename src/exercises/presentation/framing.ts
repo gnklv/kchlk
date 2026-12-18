@@ -22,3 +22,17 @@ export function deadliftFrame(camera: Camera, closeUp: boolean) {
     ? [-width / 2, -104, width, 344 + clearance].join(" ")
     : [-width / 2, -226, width, 474 + clearance].join(" ");
 }
+
+export function pulldownFrame(camera: Camera, closeUp: boolean) {
+  const side = Math.sin((camera.azimuthDeg * Math.PI) / 180);
+  if (closeUp) return "-132 -266 264 298";
+  const center = 76 * side ** 2;
+  const width = 310 + 34 * side;
+  const extra = Math.max(
+    0,
+    Math.sin((camera.elevationDeg * Math.PI) / 180) *
+      -Math.cos((camera.azimuthDeg * Math.PI) / 180) *
+      191,
+  );
+  return [center - width / 2, -327 - extra, width, 482 + extra].join(" ");
+}

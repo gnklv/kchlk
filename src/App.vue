@@ -29,6 +29,8 @@ const bench = computed(() => exerciseId.value === "barbellBenchPress");
 const deadlift = computed(
   () => exerciseId.value === "conventionalBarbellDeadlift",
 );
+const pulldown = computed(() => exerciseId.value === "latPulldown");
+if (location.pathname === "/pulldown") exerciseId.value = "latPulldown";
 if (location.pathname === "/deadlift")
   exerciseId.value = "conventionalBarbellDeadlift";
 if (location.pathname === "/bench") exerciseId.value = "barbellBenchPress";
@@ -40,9 +42,9 @@ const views = computed(() =>
         { label: "Сверху", azimuthDeg: 0 },
         { label: "От головы", azimuthDeg: 180 },
       ]
-    : deadlift.value
+    : deadlift.value || pulldown.value
       ? [
-          { label: "Под углом", azimuthDeg: 140 },
+          { label: "Под углом", azimuthDeg: pulldown.value ? 165 : 140 },
           { label: "Сбоку", azimuthDeg: 90 },
           { label: "Спереди", azimuthDeg: 0 },
           { label: "Со спины", azimuthDeg: 180 },
@@ -61,7 +63,7 @@ const view = computed(() => ({
   azimuthDeg: azimuth.value,
   elevationDeg: bench.value
     ? benchElevation(azimuth.value)
-    : deadlift.value
+    : deadlift.value || pulldown.value
       ? 9 * Math.abs(Math.cos((azimuth.value * Math.PI) / 180))
       : exerciseId.value === "barbellSquat"
         ? 12 * Math.max(0, 1 - azimuth.value / 45)
@@ -85,14 +87,16 @@ function rotate(angle: number) {
     >
       <path d="M1 28 11 4H31L28 11H16L9 28ZM14 23 17 16H26L23 23Z" /></svg
     >Forma
-    <a v-if="development" :href="deadlift ? '/lab?deadlift' : '/lab'"
+    <a
+      v-if="development"
+      :href="pulldown ? '/lab?pulldown' : deadlift ? '/lab?deadlift' : '/lab'"
       >Лаборатория ракурсов</a
     >
   </header>
   <main>
     <section>
       <small>{{
-        bench || deadlift
+        bench || deadlift || pulldown
           ? "Предварительная демонстрация"
           : "Техника упражнения"
       }}</small>

@@ -124,7 +124,7 @@ export function limbs(
   squat: boolean,
   hand: "relaxed" | "grip" = squat || sign === 1 ? "grip" : "relaxed",
   dynamics?: BicepsDynamics | LowerBodyShape,
-  floor?: number,
+  floor?: number | { seated: number },
 ): Solid[] {
   const { armRadius: r, thighRadius } = getFigureProportions(woman);
   const workingArm =
@@ -294,7 +294,8 @@ export function limbs(
       shin([1.07, 5, 6]),
     ],
   });
-  if (floor === undefined) result.push(...shoe(ankle, sign, squat));
+  if (typeof floor !== "number")
+    result.push(...shoe(ankle, sign, squat, floor?.seated));
   else {
     const local = ([x, y, z]: Point3): Point3 => [x, -z, y];
     for (const part of shoe(

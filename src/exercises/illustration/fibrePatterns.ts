@@ -3,6 +3,7 @@
 export type FibrePattern =
   | { kind: "biceps" }
   | { kind: "glute"; sign: 1 | -1 }
+  | { kind: "latissimus"; sign: 1 | -1 }
   | { kind: "longitudinal"; sign: 1 | -1 }
   | { kind: "quadriceps"; sign: 1 | -1; deep: boolean; stretchRatio: number };
 
@@ -27,6 +28,16 @@ export function fibrePattern(pattern: FibrePattern, ribbon: Ribbon) {
       ribbon(-0.42, -0.19, 0.06, 0, 7),
       ribbon(0.14, 0.21, 0.077, 0, 8),
       ribbon(0.58, 0.41, 0.072, 1, 7),
+    );
+  } else if (pattern.kind === "latissimus") {
+    // Inferior fibres climb steeply, upper thoracic fibres run more
+    // transversely. Both converge at the posterior axillary fold.
+    fibres.push(
+      ribbon(0.62, 0.54, 0.09, 0, 8),
+      ribbon(0.15, 0.29, 0.085, 0, 8),
+      ribbon(-0.58, 0.09, 0.082, 1, 8),
+      ribbon(-0.85, -0.08, 0.09, 3, 8),
+      ribbon(-0.91, -0.34, 0.09, 5, 8),
     );
   } else if (pattern.kind === "quadriceps") {
     const centre = -0.17;

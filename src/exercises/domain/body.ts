@@ -11,21 +11,34 @@ export const lengths = {
 
 export type Side = -1 | 1;
 
+export const thoracicBase = 55;
+
 export function createTorso(
   center: Point3,
   pitch: number,
   shoulderOffset: number,
+  extension = 0,
 ) {
+  const chestPitch = pitch - extension;
   const c = Math.cos(pitch),
     s = Math.sin(pitch);
-  const direction = (x: number, y: number, z: number): Point3 => [
-    x,
-    y * c - z * s,
-    y * s + z * c,
-  ];
+  const cc = Math.cos(chestPitch),
+    sc = Math.sin(chestPitch);
+  // Rotate the upper segment around the lower rib cage. Keep the original
+  // local height coordinates for skin, joint and clothing landmarks.
+  function direction(x: number, y: number, z: number, height = 0): Point3 {
+    if (extension && height > thoracicBase)
+      return [x, y * cc - z * sc, y * sc + z * cc];
+    return [x, y * c - z * s, y * s + z * c];
+  }
   function point(x: number, y: number, z: number): Point3 {
-    const [dx, dy, dz] = direction(x, y, z);
-    return [center[0] + dx, center[1] + dy, center[2] + dz];
+    const base = extension && y > thoracicBase ? thoracicBase : 0;
+    const [dx, dy, dz] = direction(x, y - base, z, y);
+    return [
+      center[0] + dx,
+      center[1] + base * c + dy,
+      center[2] + base * s + dz,
+    ];
   }
   function shoulderGirdle(side: Side) {
     return {
@@ -33,7 +46,7 @@ export function createTorso(
       shoulder: point(side * shoulderOffset, lengths.torso, 0),
     };
   }
-  return { point, direction, shoulderGirdle };
+  return { point, direction, shoulderGirdle, chestPitch };
 }
 
 // Normalized angular flexion for drawing. Straight = 0, folded back = 1.

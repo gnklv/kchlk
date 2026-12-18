@@ -9,6 +9,8 @@ import { headFrame } from "./torso";
 import { createTorso } from "../domain/body";
 import MuscleLayer from "./MuscleLayer.vue";
 import { benchCamera, benchFrame } from "../presentation/benchCamera";
+import PulldownTower from "./PulldownTower.vue";
+import { projectPulldownMuscles } from "./pulldownMuscles";
 import { projectDeadliftMuscles } from "./deadliftMuscles";
 import { projectBenchMuscles } from "./benchMuscles";
 import { projectSquatMuscles } from "./squatMuscles";
@@ -17,7 +19,12 @@ import { fabricFolds, fabricStripes } from "./fabric";
 import { bodyDetails } from "./details";
 import { computed, useId } from "vue";
 import { createProjection, type Camera } from "../presentation/projection";
-import { deadliftFrame, squatFrame, curlFrame } from "../presentation/framing";
+import {
+  pulldownFrame,
+  deadliftFrame,
+  squatFrame,
+  curlFrame,
+} from "../presentation/framing";
 import MovementTrail from "../presentation/MovementTrail.vue";
 import { buildSolids, type Figure } from "./model";
 import { standingBody, type StandingFigure } from "./physique";
@@ -35,9 +42,23 @@ const benchView = computed(() =>
   "bench" in props.figure ? benchCamera(props.camera) : undefined,
 );
 const camera = computed(() => benchView.value?.camera ?? props.camera);
-const benchMode = computed(() => "bench" in props.figure);
+const equipmentOverHair = computed(
+  () =>
+    !!benchView.value ||
+    ("pulldown" in props.figure && camera.value.azimuthDeg < 90),
+);
+// Keep the depth buffer alive across frames with the same framing.
+const bufferMode = computed(() =>
+  "pulldown" in props.figure
+    ? "pulldown"
+    : "bench" in props.figure
+      ? "bench"
+      : "standard",
+);
 const illustrate = computed(() =>
-  createIllustrator(benchMode.value ? 224 : 184),
+  bufferMode.value === "pulldown"
+    ? createIllustrator(184, -330)
+    : createIllustrator(bufferMode.value === "bench" ? 224 : 184),
 );
 const solids = computed(() =>
   "physique" in props.figure
@@ -65,6 +86,13 @@ const skinLayers = [
 ];
 const surfaceLayers = computed(() => {
   const f = props.figure;
+  if ("pulldown" in f && f.muscle)
+    return projectPulldownMuscles(
+      f.pulldown,
+      f.woman,
+      camera.value,
+      solids.value,
+    );
   if ("deadlift" in f && f.muscle)
     return projectDeadliftMuscles(
       solids.value,
@@ -100,6 +128,7 @@ const skinOutline = computed(
 );
 const viewBox = computed(() => {
   const f = props.figure;
+  if ("pulldown" in f) return pulldownFrame(camera.value, f.closeUp);
   if ("deadlift" in f) return deadliftFrame(camera.value, f.closeUp);
   if ("bench" in f) return benchFrame(props.camera, f.closeUp);
   if ("physique" in f) return "-103 -220 206 450";
@@ -110,10 +139,22 @@ const viewBox = computed(() => {
 const head = computed(() => {
   const f = props.figure;
 
-  const pose = "deadlift" in f ? f.deadlift : "pose" in f ? f.pose : undefined;
+  const pose =
+    "pulldown" in f
+      ? f.pulldown
+      : "deadlift" in f
+        ? f.deadlift
+        : "pose" in f
+          ? f.pose
+          : undefined;
   const pitch = pose?.pitch ?? 0;
-  const trunk = createTorso(pose?.center ?? [0, 0, 0], pitch, 0);
-  const local = headFrame(trunk, pitch, "deadlift" in f);
+  const trunk = createTorso(
+    pose?.center ?? [0, 0, 0],
+    pitch,
+    0,
+    "pulldown" in f ? f.pulldown.extension : 0,
+  );
+  const local = headFrame(trunk, "deadlift" in f);
   const p = createProjection(camera.value);
   const view = hairView(p, local);
   return {
@@ -132,6 +173,12 @@ const head = computed(() => {
 });
 const shadows = computed(() => {
   if (benchView.value) return [];
+  if ("pulldown" in props.figure) {
+    const { left, right, floorY } = props.figure.pulldown;
+    return [left, right].map(({ ankle }) =>
+      createProjection(camera.value)([ankle[0], floorY, ankle[2] + 10]),
+    );
+  }
   const squat = "pose" in props.figure;
   const foot =
     "deadlift" in props.figure
@@ -151,13 +198,15 @@ const trail = computed(() => {
   const f = props.figure;
   if (!f.trail) return;
   const motion =
-    "deadlift" in f
-      ? f.deadlift
-      : "bench" in f
-        ? f.bench
-        : "pose" in f
-          ? f.pose
-          : f.arm;
+    "pulldown" in f
+      ? f.pulldown
+      : "deadlift" in f
+        ? f.deadlift
+        : "bench" in f
+          ? f.bench
+          : "pose" in f
+            ? f.pose
+            : f.arm;
   const position = "right" in motion ? motion.right.tip : motion.grip;
   return {
     progress: motion.progress,
@@ -174,6 +223,11 @@ const trail = computed(() => {
     :role="description ? 'img' : undefined"
   >
     <g :transform="benchView ? `rotate(${benchView.roll})` : undefined">
+      <PulldownTower
+        v-if="'pulldown' in figure"
+        :camera
+        :pose="figure.pulldown"
+      />
       <ellipse
         v-for="(p, i) in shadows"
         :key="i"
@@ -226,10 +280,10 @@ const trail = computed(() => {
         >
           <path :d="path" clip-rule="evenodd" />
         </clipPath>
-        <clipPath v-if="benchView" :id="id + '-hair-visible'">
+        <clipPath v-if="equipmentOverHair" :id="id + '-hair-visible'">
           <path
             :d="
-              'M-240 -250H240V260H-240Z ' + (image.masks.get('barbell') ?? '')
+              'M-240 -340H240V260H-240Z ' + (image.masks.get('barbell') ?? '')
             "
             clip-rule="evenodd"
           />
@@ -312,7 +366,9 @@ const trail = computed(() => {
         :opacity="layer.opacity"
         :clip-path="`url(#${id}-surface-${layer.key})`"
       />
-      <g :clip-path="benchView ? `url(#${id}-hair-visible)` : undefined">
+      <g
+        :clip-path="equipmentOverHair ? `url(#${id}-hair-visible)` : undefined"
+      >
         <g fill="#20372e">
           <path :d="head.hair" />
           <path

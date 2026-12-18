@@ -4,7 +4,9 @@ Forma is a mobile-first web app for strength training. It helps people see how a
 
 ## Current demo
 
-Select the exercise title to switch between the high-bar back squat, flat barbell bench press, conventional barbell deadlift and standing dumbbell biceps curl. The demo opens on the squat with the male character selected. Drag horizontally across the figure or use the rotation slider to move from the front (0°) through the side (90°) to the back (180°). The main squat view lifts the camera slightly near the front to keep the knees and hips visible. You can switch between oblique (70°), side, front and rear views without losing your place, zoom in on the working area, choose a male or female character, toggle the muscle highlight and equipment path, and scrub through a repetition. The percentage below the figure tracks the full repetition, including the return to the starting position.
+Select the exercise title to switch between the high-bar back squat, flat barbell bench press, conventional barbell deadlift, seated lat pulldown and standing dumbbell biceps curl. The demo opens on the squat with the male character selected. Drag horizontally across the figure or use the rotation slider to move from the front (0°) through the side (90°) to the back (180°). The main squat view lifts the camera slightly near the front to keep the knees and hips visible. You can switch between oblique (70°), side, front and rear views without losing your place, zoom in on the working area, choose a male or female character, toggle the muscle highlight and equipment path, and scrub through a repetition. The percentage below the figure tracks the full repetition, including the return to the starting position.
+
+[Open the seated lat pulldown](http://127.0.0.1:5173/pulldown) or [inspect it in the camera lab](http://127.0.0.1:5173/lab?pulldown). The 165° view keeps both elbows and the latissimus fibres visible. Use the side view for the cable, weight stack and handle clearance. The tower fades near the front and rear views to keep the figure visible.
 
 [Open the conventional deadlift](http://127.0.0.1:5173/deadlift). The 140° view shows the hip hinge, posterior thigh and bar path. Use 90° to inspect the side profile, 0° for hand placement and 180° for the back. The illustrative lift takes 2 seconds and the controlled return takes 2.4 seconds.
 
@@ -16,7 +18,7 @@ The illustrations use simple, faceless silhouettes. The anatomy and movement pat
 
 ## Roadmap
 
-- Add the lat pulldown and dumbbell lateral raise.
+- Add the standing dumbbell lateral raise.
 - Choose views for each exercise based on what they reveal, such as grip width, elbow position, or the path of the weight.
 - Support installation as a progressive web app and offline use.
 - Plan workouts and log sets. Adapt training loads to goals, experience, available equipment, and training history. Consider sex when assessing how research applies to an individual. Character selection only affects the illustration.

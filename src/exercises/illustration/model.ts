@@ -1,3 +1,4 @@
+import { pulldownStation } from "./pulldownStation";
 import { deadliftPlateRadius } from "../domain/conventionalBarbellDeadlift";
 import { flatBench } from "./bench";
 import { benchFloorZ } from "../domain/barbellBenchPress";
@@ -57,6 +58,15 @@ export function buildSolids(
   hidePlates = false,
 ): Solid[] {
   const { woman } = f;
+  if ("pulldown" in f) {
+    const { left, right, center, pitch, floorY } = f.pulldown;
+    return [
+      ...pulldownStation(f.pulldown),
+      ...torso(center, pitch, woman, "default", f.pulldown.extension),
+      ...limbs(left, woman, -1, false, "grip", undefined, { seated: floorY }),
+      ...limbs(right, woman, 1, false, "grip", undefined, { seated: floorY }),
+    ];
+  }
   if ("bench" in f) {
     const { left, right, bar } = f.bench;
     return [

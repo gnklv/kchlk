@@ -1,6 +1,10 @@
 // Coaching roles for these specific variants. A muscle can have a different
 // role in another movement. Roles are not weights for counting sets.
 export const muscleNames = {
+  latissimusDorsi: "Широчайшая мышца спины",
+  teresMajor: "Большая круглая",
+  posteriorDeltoid: "Задняя дельта",
+  middleTrapezius: "Средняя часть трапециевидной",
   pectoralisMajor: "Большая грудная",
   tricepsBrachii: "Трицепс",
   anteriorDeltoid: "Передняя дельта",
@@ -21,6 +25,18 @@ export type MuscleRoles = Record<
   readonly MuscleId[]
 >;
 export const muscleRoles = {
+  latPulldown: {
+    primary: ["latissimusDorsi"],
+    secondary: [
+      "bicepsBrachii",
+      "brachialis",
+      "brachioradialis",
+      "teresMajor",
+      "posteriorDeltoid",
+      "middleTrapezius",
+    ],
+    stabilizers: ["rotatorCuff", "abdominals", "erectorSpinae"],
+  },
   barbellBenchPress: {
     primary: ["pectoralisMajor", "tricepsBrachii"],
     secondary: ["anteriorDeltoid"],

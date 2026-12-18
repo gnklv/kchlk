@@ -2,6 +2,10 @@ import {
   conventionalBarbellDeadliftRepetition,
   getConventionalBarbellDeadliftPose,
 } from "../domain/conventionalBarbellDeadlift";
+import {
+  getLatPulldownPose,
+  latPulldownRepetition,
+} from "../domain/latPulldown";
 import { muscleRoles } from "../domain/muscleRoles";
 import {
   getBarbellBenchPressPose,
@@ -44,6 +48,13 @@ export const exercises = {
     muscles: "Ноги и спина",
     repetition: conventionalBarbellDeadliftRepetition,
   },
+  latPulldown: {
+    roles: muscleRoles.latPulldown,
+    name: "Тяга верхнего блока",
+    phases: ["Тяга к груди", "Возврат"],
+    muscles: "Широчайшие",
+    repetition: latPulldownRepetition,
+  },
   dumbbellBicepsCurl: {
     roles: muscleRoles.dumbbellBicepsCurl,
     name: "Сгибание руки с гантелью",
@@ -73,11 +84,14 @@ export function useExerciseDemo() {
     const shape = proportions.value;
     if (exerciseId.value === "dumbbellBicepsCurl")
       return sampleDumbbellBicepsCurlPath(shape.shoulderOffset);
-    const pose = deadlift.value
-      ? getConventionalBarbellDeadliftPose
-      : bench.value
-        ? getBarbellBenchPressPose
-        : getBarbellSquatPose;
+    const pose =
+      exerciseId.value === "latPulldown"
+        ? getLatPulldownPose
+        : deadlift.value
+          ? getConventionalBarbellDeadliftPose
+          : bench.value
+            ? getBarbellBenchPressPose
+            : getBarbellSquatPose;
     return Array.from({ length: 51 }, (_, i) => pose(i / 50, shape).right.tip);
   });
   const figure = computed(() => {
@@ -89,6 +103,11 @@ export function useExerciseDemo() {
       path: path.value,
     };
     const { progress } = player.movement.value;
+    if (exerciseId.value === "latPulldown")
+      return {
+        ...common,
+        pulldown: getLatPulldownPose(progress, proportions.value),
+      };
     if (deadlift.value)
       return {
         ...common,
@@ -115,7 +134,7 @@ export function useExerciseDemo() {
   const dynamics = computed(() => {
     const f = figure.value;
     const { returning } = player.movement.value;
-    if ("bench" in f || "deadlift" in f) return;
+    if ("pulldown" in f || "bench" in f || "deadlift" in f) return;
     return "pose" in f
       ? getSquatDynamics(f.pose, returning, proportions.value)
       : getBicepsDynamics(f.arm, returning);

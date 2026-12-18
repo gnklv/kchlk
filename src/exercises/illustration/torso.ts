@@ -9,10 +9,10 @@ const shorts = "#386655";
 
 type Frame = ReturnType<typeof createTorso>;
 
-export function headFrame(trunk: Frame, pitch: number, deadlift: boolean) {
+export function headFrame(trunk: Frame, deadlift: boolean) {
   return createTorso(
     trunk.point(0, 142, 3),
-    pitch * (deadlift ? 0.72 : 0.36),
+    trunk.chestPitch * (deadlift ? 0.72 : 0.36),
     0,
   );
 }
@@ -29,7 +29,7 @@ function sections(frame: Frame) {
     [
       frame.point(0, height, forward),
       frame.direction(width, 0, 0),
-      frame.direction(0, rise, depth),
+      frame.direction(0, rise, depth, height),
     ] as const;
 }
 
@@ -129,9 +129,10 @@ export function torso(
   pitch: number,
   woman: boolean,
   posture: "default" | "standing" | "supine" | "deadlift" = "default",
+  extension = 0,
 ): Solid[] {
   const { shoulderOffset, waist } = getFigureProportions(woman);
-  const trunk = createTorso(center, pitch, shoulderOffset);
+  const trunk = createTorso(center, pitch, shoulderOffset, extension);
   const ring = sections(trunk);
   const pelvis: Solid = {
     color: shorts,
@@ -198,7 +199,7 @@ export function torso(
       };
 
   // Pivot at the base of the skull to keep the head closer to upright.
-  const head = headFrame(trunk, pitch, posture === "deadlift");
+  const head = headFrame(trunk, posture === "deadlift");
   const skull = sections(head);
   const face: Solid = {
     color: skin,
@@ -262,7 +263,7 @@ export function torso(
         [
           trunk.point(side * offset, height, 0),
           trunk.direction(radius, 0, 0),
-          trunk.direction(0, 0, depth),
+          trunk.direction(0, 0, depth, height),
         ] as const;
       parts.push({
         color: fabric,

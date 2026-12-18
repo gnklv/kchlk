@@ -15,13 +15,20 @@ export function bodyDetails(
   const result: Detail[] = [];
   const p = createProjection(camera);
   const motion =
-    "deadlift" in figure
-      ? figure.deadlift
-      : "pose" in figure
-        ? figure.pose
-        : undefined;
+    "pulldown" in figure
+      ? figure.pulldown
+      : "deadlift" in figure
+        ? figure.deadlift
+        : "pose" in figure
+          ? figure.pose
+          : undefined;
   const lowerBody = "pose" in figure || "deadlift" in figure;
-  const t = createTorso(motion?.center ?? [0, 0, 0], motion?.pitch ?? 0, 0);
+  const t = createTorso(
+    motion?.center ?? [0, 0, 0],
+    motion?.pitch ?? 0,
+    0,
+    "pulldown" in figure ? figure.pulldown.extension : 0,
+  );
   const at = (x: number, y: number, z: number) => {
     const v = p(t.point(x, y, z));
     return [v.x, v.y];
@@ -38,6 +45,19 @@ export function bodyDetails(
           ? Math.min(1, Math.max(0, front * 3))
           : 1
         : Math.max(0, front * 2 - 1);
+    if (front < 0 && "pulldown" in figure) {
+      // Shoulder blades move medially and down with the shoulder girdle.
+      const t = figure.pulldown.progress;
+      const x = 20 - 7 * t,
+        y = 111 - 8 * t;
+      add(
+        figure.woman ? "top" : "torso",
+        `M${pt(x + 11, y, -22)} Q${pt(x - 4, y - 2, -27)} ${pt(x, y - 19, -30)} Q${pt(x + 1, y - 23, -29)} ${pt(x + 5, y - 26, -28)}`,
+        -front * (figure.woman ? 0.25 : 0.55),
+        figure.woman ? "#708a7f" : ink,
+      );
+      continue;
+    }
     if (front < 0) {
       if (figure.woman) continue;
       const back = -front;
