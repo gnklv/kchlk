@@ -25,7 +25,7 @@ This preliminary list draws on available excerpts, abstracts and reviews. We hav
 
 ## Checking muscle roles before drawing
 
-First specify the exercise variation, grip, points of support and phases. Before coding, check muscle roles against research on that specific exercise. Consult an anatomy reference for the positions of muscle heads and fibre directions. Record sources, sample limitations and assumptions. Then assign roles in `muscleRoles.ts` and choose camera angles. Check visibility on both models at the endpoints and intermediate positions, including the return phase and deeper layers.
+First specify the exercise variation, grip, points of support and phases. Before coding, check muscle roles against research on that specific exercise. Consult an anatomy reference for the positions of muscle heads and fibre directions. Record sources, sample limitations and assumptions. Then assign roles in the variant's `manifest.ts` and choose camera angles. Check visibility on both models at the endpoints and intermediate positions, including the return phase and deeper layers.
 
 Roles are teaching aids specific to each variation. They cannot be converted into percentages of effort or weights for counting sets. The illustration highlights a subset of the muscles involved.
 

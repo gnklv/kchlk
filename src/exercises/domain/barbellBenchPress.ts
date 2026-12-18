@@ -1,3 +1,4 @@
+import { benchFloorZ } from "../equipment/dimensions";
 import { armToGrip, createTorso, lengths, type Side } from "./body";
 import type { Point3 } from "./geometry";
 import type { getFigureProportions } from "./proportions";
@@ -9,8 +10,7 @@ export const barbellBenchPressRepetition = createRepetition(
 );
 
 // Torso-local axes: +Y points to the head, +Z points away from the pad.
-export const benchFloorZ = -130;
-export const benchPadZ = -28;
+export { benchFloorZ, benchPadZ } from "../equipment/dimensions";
 
 export function getBarbellBenchPressPose(
   progress: number,

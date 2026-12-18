@@ -1,4 +1,4 @@
-import { benchPadZ, benchFloorZ } from "../domain/barbellBenchPress";
+import { benchPadZ, benchFloorZ } from "../equipment/dimensions";
 import type { Solid, Ring } from "./surface";
 
 // Rounded upholstery and steel supports share the body's depth buffer.

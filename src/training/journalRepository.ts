@@ -1,4 +1,4 @@
-import type { ExerciseId } from "../exercises/domain/movements";
+import type { ExerciseId } from "../exercises/library";
 import type { Journal, Session } from "./log";
 export type Snapshot = {
   journal: Journal;

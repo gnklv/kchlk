@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { pulldownPulley, type getLatPulldownPose } from "../domain/latPulldown";
+import { pulldownPulley } from "../equipment/dimensions";
+import type { getLatPulldownPose } from "../domain/latPulldown";
 import { createProjection, type Camera } from "../presentation/projection";
 const props = defineProps<{
   camera: Camera;

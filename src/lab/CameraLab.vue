@@ -55,12 +55,11 @@ function selectFrame(position: number) {
 }
 const lab = computed(() => exerciseViews[exerciseId.value].lab);
 const angles = ref<number[]>([...lab.value.angles]);
-const bench = computed(() => exerciseId.value === "barbellBenchPress");
-const raise = computed(() => exerciseId.value === "dumbbellLateralRaise");
-const pulldown = computed(() => exerciseId.value === "latPulldown");
-const deadlift = computed(
-  () => exerciseId.value === "conventionalBarbellDeadlift",
-);
+const tools = computed(() => exerciseViews[exerciseId.value].tools);
+const bench = computed(() => tools.value === "bench");
+const raise = computed(() => tools.value === "raise");
+const pulldown = computed(() => tools.value === "pulldown");
+const deadlift = computed(() => tools.value === "deadlift");
 const landmarks = computed(() =>
   deadlift.value ? deadliftFrames(woman.value) : [],
 );

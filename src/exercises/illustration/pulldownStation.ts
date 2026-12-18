@@ -1,4 +1,5 @@
-import { pulldownPulley, type getLatPulldownPose } from "../domain/latPulldown";
+import { pulldownPulley } from "../equipment/dimensions";
+import type { getLatPulldownPose } from "../domain/latPulldown";
 import type { Point3 } from "../domain/geometry";
 import type { Solid } from "./surface";
 

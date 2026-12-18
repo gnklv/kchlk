@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { t } from "../preferences";
-import type { ExerciseId } from "../exercises/domain/movements";
+import type { ExerciseId } from "../exercises/library";
 import type { Journal } from "../training/log";
 import { groups, gear, emptyFilters, title, subtitle, search } from "./catalog";
 import Favorite from "./Favorite.vue";

@@ -1,5 +1,5 @@
 import { ref, onScopeDispose } from "vue";
-import type { ExerciseId } from "./exercises/domain/movements";
+import type { ExerciseId } from "./exercises/library";
 import {
   exerciseViews,
   exerciseFromPath,

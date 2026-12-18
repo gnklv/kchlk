@@ -1,5 +1,5 @@
 import { ref, shallowRef, onScopeDispose } from "vue";
-import type { ExerciseId } from "../exercises/domain/movements";
+import type { ExerciseId } from "../exercises/library";
 import {
   emptyJournal,
   addExercise,

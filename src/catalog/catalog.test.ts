@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { emptyFilters, search, catalogIds } from "./catalog";
-import { exerciseIds } from "../exercises/domain/movements";
+import { exerciseIds } from "../exercises/library";
 import { readRoute } from "../navigation";
 import { exerciseViews } from "../exercises/presentation/exerciseViews";
 it("lists every movement with a unique direct link and a workout preview", () => {

@@ -1,0 +1,72 @@
+import type { Manifest } from "./manifest";
+import type { defineMovement } from "../domain/defineMovement";
+import barbellSquat from "./barbellSquat/manifest";
+import barbellBenchPress from "./barbellBenchPress/manifest";
+import conventionalBarbellDeadlift from "./conventionalBarbellDeadlift/manifest";
+import latPulldown from "./latPulldown/manifest";
+import dumbbellLateralRaise from "./dumbbellLateralRaise/manifest";
+import dumbbellBicepsCurl from "./dumbbellBicepsCurl/manifest";
+
+type Registration = {
+  manifest: Manifest;
+  load: () => Promise<{ default: ReturnType<typeof defineMovement> }>;
+};
+
+// Keys are durable journal IDs. Order here preserves the lab's original menu.
+export const library = {
+  barbellSquat: {
+    manifest: barbellSquat,
+    load: () => import("./barbellSquat/motion"),
+  },
+  barbellBenchPress: {
+    manifest: barbellBenchPress,
+    load: () => import("./barbellBenchPress/motion"),
+  },
+  conventionalBarbellDeadlift: {
+    manifest: conventionalBarbellDeadlift,
+    load: () => import("./conventionalBarbellDeadlift/motion"),
+  },
+  latPulldown: {
+    manifest: latPulldown,
+    load: () => import("./latPulldown/motion"),
+  },
+  dumbbellLateralRaise: {
+    manifest: dumbbellLateralRaise,
+    load: () => import("./dumbbellLateralRaise/motion"),
+  },
+  dumbbellBicepsCurl: {
+    manifest: dumbbellBicepsCurl,
+    load: () => import("./dumbbellBicepsCurl/motion"),
+  },
+} as const satisfies Record<string, Registration>;
+
+export type ExerciseId = keyof typeof library;
+export const exerciseIds = Object.keys(library) as ExerciseId[];
+export function isExerciseId(id: unknown): id is ExerciseId {
+  return typeof id === "string" && Object.hasOwn(library, id);
+}
+
+export function projectLibrary<T>(
+  select: (manifest: Manifest, id: ExerciseId) => T,
+) {
+  return Object.fromEntries(
+    exerciseIds.map((id) => [id, select(library[id].manifest, id)]),
+  ) as Record<ExerciseId, T>;
+}
+export const manifests = projectLibrary((m) => m);
+export const catalogIds = [...exerciseIds].sort(
+  (a, b) => manifests[a].catalogOrder - manifests[b].catalogOrder,
+);
+export const labIds = [...exerciseIds].sort(
+  (a, b) => manifests[a].labOrder - manifests[b].labOrder,
+);
+
+export type MovementMap = {
+  [Id in ExerciseId]: Awaited<
+    ReturnType<(typeof library)[Id]["load"]>
+  >["default"];
+};
+export type Movement = MovementMap[ExerciseId];
+export async function loadMovement(id: ExerciseId): Promise<Movement> {
+  return (await library[id].load()).default;
+}

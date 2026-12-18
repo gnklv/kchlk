@@ -49,13 +49,13 @@ In a multi-joint movement, progress drives several coordinated functions. Each j
 
 The world axes are fixed to the gym, using the character’s initial standing position as the reference. X points to the character’s right, Y up and Z forward. The axes stay fixed when the character lies down. We use model units for distances and radians for calculations involving angles. Projection applies the scale, drawing origin and vertical inversion.
 
-[domain/movements.ts](../src/exercises/domain/movements.ts) defines the shared contract. The registry keys define the `ExerciseId` type. The following TypeScript code runs without Vue or a browser.
+[defineMovement](../src/exercises/domain/defineMovement.ts) defines the shared contract. The [library](../src/exercises/library/index.ts) pairs each manifest with a loader. The registry keys define the `ExerciseId` type. The following TypeScript code runs without Vue or a browser.
 
 ```ts
-import { movements } from "./domain/movements";
+import { library } from "./library";
 import { getFigureProportions } from "./domain/proportions";
 
-const movement = movements.dumbbellLateralRaise;
+const { default: movement } = await library.dumbbellLateralRaise.load();
 const shape = getFigureProportions(false);
 const path = movement.path(shape);
 const sample = movement.repetition.sample(0.25);
@@ -161,9 +161,9 @@ The main screen and the lab share the modules in `src/exercises/`.
 ## Adding an exercise
 
 1. Document the variant and sources in the [methodology](methodology.md). Implement a pure pose function and define the repetition in `domain`.
-2. Register the stable ID, pose, tracked point and any dynamics in `movements.ts`. Specify how to obtain the full skeleton in `skeleton.ts`. Check contacts and the coordinate system in `inspection.ts`.
-3. Add muscle roles in `muscleRoles.ts`, labels in `presentation/exercises.ts` and views in `presentation/exerciseViews.ts`. TypeScript checks that these tables cover every exercise.
-4. Assemble the body and equipment in `illustration/model.ts`. Choose frame bounds and highlight layers in `scene.ts`. If the movement extends beyond the buffer, check the dimensions in `ContourFigure.vue`.
+2. Compose the pose, tracked point and optional dynamics with `defineMovement` in `library/<id>/motion.ts`. Specify how to obtain the full skeleton in `skeleton.ts`. Check contacts and the coordinate system in `inspection.ts`.
+3. Add `library/<id>/manifest.ts` with localized labels, roles, discovery tags, load convention, views and lab settings. Register the permanent key, manifest and lazy import once in `library/index.ts`.
+4. For a new pose shape, assemble the body and equipment in `illustration/model.ts`. Choose frame bounds and highlight layers in `scene.ts`. If the movement extends beyond the buffer, check the dimensions in `ContourFigure.vue`.
 5. Add tests for exercise-specific constraints. The shared movement and skeleton tests iterate over the registry automatically. Check both characters in the lab and run `pnpm test` and `pnpm build`.
 
 ## Acceptance criteria for the first migration

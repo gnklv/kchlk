@@ -15,7 +15,7 @@ import { indexedJournal } from "./platform/storage/indexedJournal";
 import { createId } from "./platform/storage/database";
 import { legacyKey } from "./platform/storage/migrateJournal";
 import { useNavigation } from "./navigation";
-import type { ExerciseId } from "./exercises/domain/movements";
+import type { ExerciseId } from "./exercises/library";
 import "./style.css";
 import ProfileDialog from "./profile/ProfileDialog.vue";
 import UiIcon from "./ui/UiIcon.vue";

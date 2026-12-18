@@ -49,3 +49,15 @@ it("detects malformed saved records", () => {
   );
   expect(validJournal({ ...emptyJournal(), sessions: [null] })).toBe(false);
 });
+
+it("retains finished sets when a variant is unavailable, but rejects invalid references", () => {
+  const session = (id: string) => ({
+    finishedAt: 105,
+    entries: [{ id, sets: [{ weight: 50, reps: 8 }] }],
+  });
+  const journal = emptyJournal();
+  journal.sessions = [session("retiredPress")];
+  expect(validJournal(journal)).toBe(true);
+  journal.sessions = [session(" ")];
+  expect(validJournal(journal)).toBe(false);
+});

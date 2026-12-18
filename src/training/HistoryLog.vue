@@ -3,7 +3,7 @@ import { computed } from "vue";
 import { locale, t } from "../preferences";
 import { title, weightLabel } from "../catalog/catalog";
 import type { Session } from "./log";
-import type { ExerciseId } from "../exercises/domain/movements";
+import { isExerciseId, type ExerciseId } from "../exercises/library";
 import UiIcon from "../ui/UiIcon.vue";
 const props = defineProps<{ sessions: Session[]; only?: ExerciseId }>();
 defineEmits<{ open: [id: ExerciseId] }>();
@@ -33,10 +33,19 @@ const records = computed(() =>
       })
     }}</b>
     <div v-for="entry in s.entries" :key="entry.id">
-      <button class="plain" v-if="!only" @click="$emit('open', entry.id)">
+      <button
+        class="plain"
+        v-if="!only && isExerciseId(entry.id)"
+        @click="isExerciseId(entry.id) && $emit('open', entry.id)"
+      >
         {{ title(entry.id) }}<UiIcon name="right" />
       </button>
-      <small>{{ weightLabel(entry.id) }} × {{ t("повторы", "reps") }}</small>
+      <strong v-else-if="!isExerciseId(entry.id)"
+        >{{ t("Архив", "Archived") }} · {{ entry.id }}</strong
+      ><small
+        >{{ isExerciseId(entry.id) ? weightLabel(entry.id) : t("кг", "kg") }} ×
+        {{ t("повторы", "reps") }}</small
+      >
       <div class="wrap">
         <strong v-for="(set, i) in entry.sets" :key="i"
           >{{

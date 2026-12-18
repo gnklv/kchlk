@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { t } from "../../preferences";
-import { exerciseIds, type ExerciseId } from "../domain/movements";
+import { exerciseIds, type ExerciseId } from "../library";
 import { exercises } from "./exercises";
 import { watchEffect } from "vue";
 const exerciseId = defineModel<ExerciseId>({ required: true });

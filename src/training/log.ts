@@ -1,4 +1,4 @@
-import { exerciseIds, type ExerciseId } from "../exercises/domain/movements";
+import { isExerciseId, type ExerciseId } from "../exercises/library";
 
 export type DraftSet = { weight: string; reps: string; done: boolean };
 export type Entry = { id: ExerciseId; sets: DraftSet[] };
@@ -6,7 +6,8 @@ export type Result = { weight: number; reps: number };
 export type Session = {
   id?: string;
   finishedAt: number;
-  entries: { id: ExerciseId; sets: Result[] }[];
+  // Completed work can outlive a catalog variant. Only active IDs open a viewer.
+  entries: { id: string; sets: Result[] }[];
 };
 export type Journal = {
   favorites: ExerciseId[];
@@ -56,12 +57,12 @@ export function validJournal(value: unknown): value is Journal {
   return (
     (data.layout === "tiles" || data.layout === "list") &&
     Array.isArray(data.favorites) &&
-    data.favorites.every((id) => exerciseIds.includes(id)) &&
+    data.favorites.every(isExerciseId) &&
     Array.isArray(data.draft) &&
     data.draft.every(
       (e) =>
         e &&
-        exerciseIds.includes(e.id) &&
+        isExerciseId(e.id) &&
         Array.isArray(e.sets) &&
         e.sets.length > 0 &&
         e.sets.every(
@@ -83,7 +84,8 @@ export function validJournal(value: unknown): value is Journal {
         session.entries.every(
           (e) =>
             e &&
-            exerciseIds.includes(e.id) &&
+            typeof e.id === "string" &&
+            e.id.trim().length > 0 &&
             Array.isArray(e.sets) &&
             e.sets.every(
               (s) =>

@@ -1,3 +1,4 @@
+import { pulldownPulley } from "../equipment/dimensions";
 import { armToGrip, createTorso, lengths, type Side } from "./body";
 import type { Point3 } from "./geometry";
 import { cosineEase, createRepetition, smoothStep } from "./repetition";
@@ -6,7 +7,7 @@ export const latPulldownRepetition = createRepetition(
   { durationMs: 1800, ease: cosineEase },
   { durationMs: 2300, ease: smoothStep },
 );
-export const pulldownPulley: Point3 = [0, 300, 35];
+export { pulldownPulley };
 const cableLength = (bar: Point3) =>
   Math.hypot(pulldownPulley[1] - bar[1], pulldownPulley[2] - bar[2]);
 

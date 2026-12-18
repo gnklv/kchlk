@@ -1,50 +1,42 @@
-import type { ExerciseId } from "../exercises/domain/movements";
 import {
-  muscleRoles,
-  muscleNames,
-  type MuscleRoles,
-} from "../exercises/domain/muscleRoles";
-import { exercises } from "../exercises/presentation/exercises";
+  catalogIds,
+  manifests,
+  projectLibrary,
+  type ExerciseId,
+} from "../exercises/library";
+import type { Gear, Group, LoadBasis } from "../exercises/library/manifest";
+import { muscleNames } from "../exercises/domain/muscleRoles";
 import { t } from "../preferences";
 import { englishNames } from "../exercises/presentation/englishNames";
+export type { Group, Gear };
+export { catalogIds };
 export const groups = {
   chest: ["Грудь", "Chest"],
   legs: ["Ноги", "Legs"],
   back: ["Спина", "Back"],
   shoulders: ["Плечи", "Shoulders"],
   arms: ["Руки", "Arms"],
-} as const;
+} as const satisfies Record<Group, readonly [string, string]>;
 export const gear = {
   bar: ["Штанга", "Barbell"],
   dumbbell: ["Гантели", "Dumbbells"],
   cable: ["Блок", "Cable"],
-} as const;
-export type Group = keyof typeof groups;
-export type Gear = keyof typeof gear;
-export const catalog = {
-  barbellBenchPress: { group: "chest", gear: "bar" },
-  barbellSquat: { group: "legs", gear: "bar" },
-  latPulldown: { group: "back", gear: "cable" },
-  dumbbellLateralRaise: { group: "shoulders", gear: "dumbbell" },
-  conventionalBarbellDeadlift: { group: "legs", gear: "bar" },
-  dumbbellBicepsCurl: { group: "arms", gear: "dumbbell" },
-} as const satisfies Record<ExerciseId, { group: Group; gear: Gear }>;
-export const catalogIds = Object.keys(catalog) as ExerciseId[];
-export const title = (id: ExerciseId) => t(...exercises[id].name);
+} as const satisfies Record<Gear, readonly [string, string]>;
+
+export const catalog = projectLibrary(({ group, gear }) => ({ group, gear }));
+export const title = (id: ExerciseId) => t(...manifests[id].labels.name);
 export function subtitle(id: ExerciseId) {
   const meta = catalog[id];
   const label = (pair: readonly [string, string]) => t(pair[0], pair[1]);
   return label(groups[meta.group]) + " · " + label(gear[meta.gear]);
 }
+const loadLabels: Record<LoadBasis, [string, string]> = {
+  totalBarbell: ["кг с грифом", "kg incl. bar"],
+  perDumbbell: ["кг на гантель", "kg per dumbbell"],
+  stack: ["кг на блоке", "stack kg"],
+};
 export function weightLabel(id: ExerciseId) {
-  switch (catalog[id].gear) {
-    case "dumbbell":
-      return t("кг на гантель", "kg per dumbbell");
-    case "bar":
-      return t("кг с грифом", "kg incl. bar");
-    case "cable":
-      return t("кг на блоке", "stack kg");
-  }
+  return t(...loadLabels[manifests[id].load]);
 }
 function normalize(s: string) {
   return s.toLowerCase().replaceAll("ё", "е");
@@ -61,15 +53,15 @@ export function emptyFilters(): Filters {
 const searchIndex = new Map(
   catalogIds.map((id) => {
     const { group, gear: equipment } = catalog[id];
-    const muscles = Object.values(muscleRoles[id] as MuscleRoles)
+    const muscles = Object.values(manifests[id].roles)
       .flat()
       .flatMap((m) => [muscleNames[m], englishNames[m]]);
     return [
       id,
       normalize(
         [
-          ...exercises[id].name,
-          ...exercises[id].muscles,
+          ...manifests[id].labels.name,
+          ...manifests[id].labels.muscles,
           ...groups[group],
           ...gear[equipment],
           ...muscles,

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { t } from "../preferences";
-import type { ExerciseId } from "../exercises/domain/movements";
+import type { ExerciseId } from "../exercises/library";
 import ExerciseThumb from "../catalog/ExerciseThumb.vue";
 import { title, weightLabel } from "../catalog/catalog";
 import UiIcon from "../ui/UiIcon.vue";

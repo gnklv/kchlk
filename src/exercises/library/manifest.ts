@@ -1,0 +1,65 @@
+import type { MuscleRoles } from "../domain/muscleRoles";
+
+export type Group = "chest" | "legs" | "back" | "shoulders" | "arms";
+export type Gear = "bar" | "dumbbell" | "cable";
+export type LoadBasis = "totalBarbell" | "perDumbbell" | "stack";
+export type Translation = readonly [ru: string, en: string];
+export type ViewPreset = { azimuthDeg: number; label: Translation };
+export type CameraProfile = "level" | "squat" | "bench" | "rear" | "raise";
+export type LabSetup = {
+  angles: readonly [number, number, number, number];
+  elevation: number;
+  range: readonly [number, number];
+  quick: readonly number[];
+  closeUp: boolean;
+};
+export type Manifest = {
+  slug: string;
+  catalogOrder: number;
+  labOrder: number;
+  family: string;
+  group: Group;
+  gear: Gear;
+  supports: readonly ("flatBench" | "rack" | "pulldownStation")[];
+  priorities: readonly (Group | "glutes")[];
+  load: LoadBasis;
+  labels: {
+    name: Translation;
+    phases: readonly [Translation, Translation];
+    muscles: Translation;
+  };
+  roles: MuscleRoles;
+  preview: boolean;
+  review: "pending" | "reviewed";
+  initialFraction: number;
+  views: {
+    presets: readonly [ViewPreset, ...ViewPreset[]];
+    curve: CameraProfile;
+    lab: LabSetup;
+    tools?: "bench" | "deadlift" | "pulldown" | "raise";
+  };
+};
+
+export function preset(azimuthDeg: number, ru: string, en: string): ViewPreset {
+  return { azimuthDeg, label: [ru, en] };
+}
+export function presets(
+  angle: number,
+  back = preset(180, "Сзади", "Rear"),
+  front = preset(0, "Спереди", "Front"),
+): Manifest["views"]["presets"] {
+  return [
+    preset(angle, "Под углом", "Angled"),
+    preset(90, "Сбоку", "Side"),
+    front,
+    back,
+  ];
+}
+export const standardViews = presets(70);
+export const standardLab: LabSetup = {
+  angles: [0, 45, 70, 90],
+  elevation: 0,
+  range: [0, 25],
+  quick: [0, 20, 45, 70, 90, 135, 180],
+  closeUp: true,
+};

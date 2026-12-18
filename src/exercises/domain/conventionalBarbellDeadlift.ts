@@ -1,3 +1,4 @@
+import { deadliftPlateRadius } from "../equipment/dimensions";
 import { createTorso, lengths, type Side } from "./body";
 import type { Point3 } from "./geometry";
 import { cosineEase, createRepetition, smoothStep } from "./repetition";
@@ -7,7 +8,7 @@ export const conventionalBarbellDeadliftRepetition = createRepetition(
   { durationMs: 2400, ease: smoothStep },
 );
 
-export const deadliftPlateRadius = 49;
+export { deadliftPlateRadius };
 const floorY = -210;
 const ankleX = 32;
 const ankleY = floorY + 17;

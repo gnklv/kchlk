@@ -1,8 +1,7 @@
 import { handleRing } from "./handle";
 import { pulldownStation } from "./pulldownStation";
-import { deadliftPlateRadius } from "../domain/conventionalBarbellDeadlift";
+import { deadliftPlateRadius, benchFloorZ } from "../equipment/dimensions";
 import { flatBench } from "./bench";
-import { benchFloorZ } from "../domain/barbellBenchPress";
 import { deadliftShape, gluteSections } from "./lowerBodyShape";
 import type { MovementPose, Dynamics } from "../domain/movements";
 import type { Point3 } from "../domain/geometry";

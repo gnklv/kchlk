@@ -1,14 +1,22 @@
 # Scaling the KCHLK exercise library
 
-Proposed design after `e04df2e`. The application still ships six demonstrations. The [register](exercise-register.md) is a research backlog. Use the [variant brief](exercise-brief.md) before implementation.
+The [registry](../src/exercises/library/index.ts) ships six demonstrations. Each variant owns a [manifest](../src/exercises/library/barbellSquat/manifest.ts) and a [motion module](../src/exercises/library/barbellSquat/motion.ts). The [register](exercise-register.md) is a research backlog. Use the [variant brief](exercise-brief.md) before implementation.
 
 ## The acceptance test for this architecture
 
 A seventh variant of a supported movement should need one feature folder and one explicit registration. It should appear in search, profile ranking, the lab, a shareable link, the full viewer and workout preview. No edits to those screens or to journal validation. Existing IDs and recorded results survive. A new physical mechanism or log format can require deliberate extension of the engine.
 
-## Audit of the current six
+## Implemented boundaries
 
-| Current dependency | What breaks at scale | Proposed boundary |
+- Register a stable key, a static manifest and a literal dynamic import in one place. Follow the [engine guide](animation-engine.md#adding-an-exercise). The key is the journal ID. The slug provides the public path and lab flag. Registry order controls the lab menu, `labOrder` resolves simultaneous flags and `catalogOrder` sets the default catalog order.
+- Search, profile ranking, load labels, cameras, lab controls and journal validation read metadata without running a solver. The public viewer loads the selected motion. The lab, component gallery and geometry tests use the eager [adapter](../src/exercises/domain/movements.ts).
+- The preview badge preserves existing UI behavior. Review is pending for all six. Neither catalog presence nor a missing badge qualifies a variant for automatic plans.
+- Completed legacy weight-and-repetition entries with unknown IDs display the stored ID and results read-only. Drafts and favorites still require active keys. Migrate these references before retiring any exercise. This change requires no IndexedDB schema migration.
+- Existing solvers remain in `domain`. New pose shapes may still need skeleton and illustration adapters. The sections below describe further work on rendering, planning and measurement.
+
+## Audit before migration at `e04df2e`
+
+| Previous dependency | What breaks at scale | Proposed boundary |
 | --- | --- | --- |
 | [movements.ts](../src/exercises/domain/movements.ts) defines ExerciseId from executable animations | A journal import pulls motion code into the dependency graph. A retired key can fail validation of the entire journal. | Small identity directory, separate persisted references and lazy motion loading |
 | [Catalog](../src/catalog/catalog.ts), [labels](../src/exercises/presentation/exercises.ts), [roles](../src/exercises/domain/muscleRoles.ts), [views](../src/exercises/presentation/exerciseViews.ts) and movements each list the variants | One new variant has at least five registration points. The default locale and playback state can leak into metadata. | One typed manifest per variant with localized data and pure references |
@@ -69,7 +77,7 @@ type ActiveExerciseId = keyof typeof library
 
 Use the registry key as the sole ID. Registration validates the manifest and loader types. Export a pure metadata projection for domain queries. Derive route and alias lookup, catalog lists, translations, equipment facets, lab menu and availability from it. No Vue refs, DOM objects, geometry imports or side effects in a manifest. Keep display ordering explicit and deterministic. A label change never resets favorites.
 
-### Required manifest fields
+### Target manifest fields for planning and publication
 
 | Field group | Contents |
 | --- | --- |
@@ -140,9 +148,9 @@ Introduce a discriminated result type when the first new measurement ships. Migr
 
 ## 5. Performance and offline use
 
-A list cell currently creates a complete ExerciseThumb and useExerciseDemo. A static thumbnail needs a single pose. Do not instantiate a running player for each item. Load lightweight metadata first. Reserve card size, mount visible thumbnails with a small overscan, release distant illustrations and cancel obsolete asynchronous results after filtering. Use one active interactive viewer. Do not share raw SVG fragment IDs between repeated instances.
+Each ExerciseThumb samples one pose without a player or path. IntersectionObserver mounts illustrations within 180 CSS pixels above and below the scroll container. Browsers without this API render all thumbnails. Load lightweight metadata first. Reserve card size, mount visible thumbnails with a small overscan, release distant illustrations and cancel obsolete asynchronous results after filtering. Use one active interactive viewer. Do not share raw SVG fragment IDs between repeated instances.
 
-### Local sizing experiment
+### Local sizing experiment before migration
 
 Isolated desktop Chrome, current Vite dev server, 390 × 844 viewport. Mounted the real Vue ExerciseThumb in a two-column grid with 170 × 140 cells and a fixed male model. Repeated the same six IDs eight times to simulate 48 cells. Warmed with six, then measured synchronous mount through a forced layout three times per case. The last case used eight full components and forty reserved spaces. No production code was changed for the experiment.
 
