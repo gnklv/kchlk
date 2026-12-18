@@ -5,16 +5,9 @@ import {
   type Camera,
   type Point3,
 } from "../presentation/projection";
-import type { ProjectedMuscle } from "./muscleSurface";
+import type { MuscleLayer } from "./muscleSurface";
 import type { Ring, Solid } from "./surface";
 
-type Layer = {
-  key: string;
-  groups: string[];
-  muscle: ProjectedMuscle;
-  opacity: number;
-  torque: number;
-};
 type Surface = (along: number, across: number) => Point3;
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
@@ -55,9 +48,9 @@ export function projectBenchMuscles(
   camera: Camera,
   pose: BenchPose,
   deep = false,
-): Layer[] {
+): MuscleLayer[] {
   const project = createProjection(camera);
-  const result: Layer[] = [];
+  const result: MuscleLayer[] = [];
   const top = parts.find((p) => p.group === "top");
   const chest = top ?? parts.find((p) => p.group === "torso");
   // Relative colour is illustrative, without a force or activation estimate.

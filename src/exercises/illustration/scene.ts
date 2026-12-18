@@ -1,0 +1,114 @@
+import { hairView, shortHair, sweptHair } from "../presentation/hair";
+import { headFrame } from "./torso";
+import { fullPose } from "../domain/skeleton";
+import { createTorso } from "../domain/body";
+import { benchFrame } from "../presentation/benchCamera";
+import { projectLateralRaiseMuscles } from "./lateralRaiseMuscles";
+import { projectPulldownMuscles } from "./pulldownMuscles";
+import { projectDeadliftMuscles } from "./deadliftMuscles";
+import { projectBenchMuscles } from "./benchMuscles";
+import { projectSquatMuscles } from "./squatMuscles";
+import { createProjection, type Camera } from "../presentation/projection";
+import {
+  lateralRaiseFrame,
+  pulldownFrame,
+  deadliftFrame,
+  squatFrame,
+  curlFrame,
+} from "../presentation/framing";
+import type { Figure } from "./model";
+import type { StandingFigure } from "./physique";
+import { getFigureProportions } from "../domain/proportions";
+import type { MuscleLayer } from "./muscleSurface";
+type Subject = Figure | StandingFigure;
+
+export function muscleLayers(
+  f: Subject,
+  camera: Camera,
+  deep: boolean,
+  masks: ReadonlyMap<string, string>,
+): MuscleLayer[] {
+  if ("physique" in f || !f.muscle || "arm" in f) return [];
+  const { solids, dynamics } = f;
+  if ("raise" in f) return projectLateralRaiseMuscles(solids, camera, f.raise);
+  if ("pulldown" in f)
+    return projectPulldownMuscles(f.pulldown, f.woman, camera, solids);
+  if ("bench" in f) return projectBenchMuscles(solids, camera, f.bench, deep);
+  const layers =
+    "deadlift" in f
+      ? projectDeadliftMuscles(solids, camera, f.deadlift, deep)
+      : projectSquatMuscles(
+          solids,
+          camera,
+          deep,
+          dynamics && "glutes" in dynamics ? dynamics : undefined,
+        );
+  return layers.filter(({ groups }) => groups.some((g) => masks.has(g)));
+}
+
+export function frameBounds(f: Subject, camera: Camera) {
+  if ("raise" in f) return lateralRaiseFrame(camera, f.closeUp);
+  if ("pulldown" in f) return pulldownFrame(camera, f.closeUp);
+  if ("deadlift" in f) return deadliftFrame(camera, f.closeUp);
+  if ("bench" in f) return benchFrame(camera, f.closeUp);
+  if ("physique" in f) return "-103 -220 206 450";
+  return "pose" in f
+    ? squatFrame(camera, f.closeUp)
+    : curlFrame(camera, f.closeUp, f.arm.elbow);
+}
+
+// Head, hair and skin details must follow the same trunk transform.
+export function figureTrunk(f: Subject) {
+  if ("physique" in f || "arm" in f) return createTorso([0, 0, 0], 0, 0);
+  const pose = fullPose(f, getFigureProportions(f.woman));
+  return createTorso(
+    pose.center,
+    pose.pitch,
+    0,
+    "extension" in pose ? pose.extension : 0,
+  );
+}
+export function projectHead(
+  f: Subject,
+  camera: Camera,
+  trunk: ReturnType<typeof createTorso>,
+) {
+  const local = headFrame(trunk, "deadlift" in f);
+  const p = createProjection(camera);
+  const view = hairView(p, local);
+  return {
+    back: view.back,
+    base: p(local.point(0, 0, 0)),
+    scale: view.verticalScale,
+    hair: (f.woman ? sweptHair : shortHair)(view),
+    tie: p(local.point(0, 45, -20)),
+    detail: {
+      center: p(local.point(0, 40, 0)),
+      side: view.side,
+      tilt: (view.tilt * 180) / Math.PI,
+    },
+  };
+}
+
+export function projectShadows(f: Subject, camera: Camera) {
+  if ("bench" in f) return [];
+  const project = createProjection(camera);
+  if ("pulldown" in f) {
+    const { left, right, floorY } = f.pulldown;
+    return [left, right].map(({ ankle }) =>
+      project([ankle[0], floorY, ankle[2] + 10]),
+    );
+  }
+  const squat = "pose" in f;
+  const foot =
+    "deadlift" in f
+      ? 36
+      : "physique" in f
+        ? getFigureProportions(f.woman).hipOffset + 10
+        : squat
+          ? 55
+          : 45;
+  return [-1, 1].map((sign) =>
+    project([sign * foot, squat ? -211 : -210, squat ? 12 : 10]),
+  );
+}

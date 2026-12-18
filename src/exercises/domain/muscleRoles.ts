@@ -1,3 +1,5 @@
+import type { ExerciseId } from "./movements";
+
 // Coaching roles for these specific variants. A muscle can have a different
 // role in another movement. Roles are not weights for counting sets.
 export const muscleNames = {
@@ -72,4 +74,4 @@ export const muscleRoles = {
     secondary: ["brachioradialis"],
     stabilizers: ["anteriorDeltoid"],
   },
-} as const satisfies Record<string, MuscleRoles>;
+} as const satisfies Record<ExerciseId, MuscleRoles>;

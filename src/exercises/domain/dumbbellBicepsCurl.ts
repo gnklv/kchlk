@@ -38,11 +38,3 @@ export function getDumbbellBicepsCurlArm(
     grip: [elbowX, elbowY - down, elbowZ + forward],
   } as const;
 }
-
-export function sampleDumbbellBicepsCurlPath(shoulderOffset: number) {
-  const segments = 50;
-  return Array.from(
-    { length: segments + 1 },
-    (_, i) => getDumbbellBicepsCurlArm(i / segments, shoulderOffset).grip,
-  );
-}

@@ -1,33 +1,51 @@
+import { computed, onScopeDispose, ref } from "vue";
 import type { createRepetition } from "../domain/repetition";
-import { computed, ref, onUnmounted } from "vue";
+import { advanceCycle } from "./playerClock";
+
 export function useExercisePlayer(
   repetition: () => ReturnType<typeof createRepetition>,
+  initialCycle = repetition().turnaround * 0.64,
 ) {
-  const cycle = ref(repetition().turnaround * 0.64);
+  const cycle = ref(initialCycle);
   const movement = computed(() => repetition().sample(cycle.value));
   const playing = ref(false);
   const speed = ref(1);
-  let frame = 0;
+  let frame: number | undefined;
   let last = 0;
+
   function advance(now: number) {
-    cycle.value =
-      (cycle.value +
-        (Math.min(100, Math.max(0, now - last)) * speed.value) /
-          repetition().durationMs) %
-      1;
+    cycle.value = advanceCycle(
+      cycle.value,
+      now - last,
+      speed.value,
+      repetition().durationMs,
+    );
     last = now;
     frame = requestAnimationFrame(advance);
   }
+  function stopClock() {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    frame = undefined;
+  }
+  // Keep playback intent while hidden, discarding time spent off screen.
+  function syncVisibility() {
+    if (document.hidden) return stopClock();
+    if (frame !== undefined) return;
+    last = performance.now();
+    frame = requestAnimationFrame(advance);
+  }
   function pause() {
-    cancelAnimationFrame(frame);
+    if (!playing.value) return;
+    document.removeEventListener("visibilitychange", syncVisibility);
+    stopClock();
     playing.value = false;
   }
   function toggle() {
     if (playing.value) return pause();
-    last = performance.now();
     playing.value = true;
-    frame = requestAnimationFrame(advance);
+    document.addEventListener("visibilitychange", syncVisibility);
+    syncVisibility();
   }
-  onUnmounted(pause);
+  onScopeDispose(pause);
   return { movement, cycle, playing, speed, pause, toggle };
 }

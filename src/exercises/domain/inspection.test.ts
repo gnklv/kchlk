@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
+import { exerciseIds, type ExerciseId } from "./movements";
 import { getInspectionPose } from "./inspection";
 
-for (const exercise of ["barbellSquat", "dumbbellBicepsCurl"] as const) {
+for (const exercise of exerciseIds) {
   it.each([true, false])(
     `preserves segment lengths and contacts in ${exercise}, woman=%s`,
     (woman) => {
@@ -10,10 +11,12 @@ for (const exercise of ["barbellSquat", "dumbbellBicepsCurl"] as const) {
       expect(feet).toHaveLength(2);
       for (const t of [0, 0.2, 0.5, 0.75, 1]) {
         const pose = getInspectionPose(exercise, woman, t);
-        expect(pose.bones).toHaveLength(15);
+        expect(pose.bones).toHaveLength(exercise === "latPulldown" ? 16 : 15);
         expect(pose.lengths).toHaveLength(pose.bones.length);
         expect(pose.angles).toHaveLength(8);
-        expect(pose.contacts).toHaveLength(exercise === "barbellSquat" ? 4 : 3);
+        expect(pose.contacts).toHaveLength(
+          exercise === "dumbbellBicepsCurl" ? 3 : 4,
+        );
         expect(pose.contacts.filter((c) => c.name.startsWith("Опора"))).toEqual(
           feet,
         );
@@ -24,23 +27,52 @@ for (const exercise of ["barbellSquat", "dumbbellBicepsCurl"] as const) {
           );
         }
         for (const { point, target } of pose.contacts)
-          expect(point).toEqual(target);
+          expect(
+            Math.hypot(
+              point[0] - target[0],
+              point[1] - target[1],
+              point[2] - target[2],
+            ),
+          ).toBeCloseTo(0, 8);
         for (const { degrees } of pose.angles) {
           expect(degrees).toBeGreaterThanOrEqual(0);
           expect(degrees).toBeLessThanOrEqual(180);
         }
       }
-      const end = getInspectionPose(exercise, woman, 1);
-      const joint =
-        exercise === "barbellSquat" ? "Колено справа" : "Локоть справа";
-      const index = start.angles.findIndex((a) => a.name === joint);
-      expect(end.angles[index]!.degrees).toBeGreaterThan(
-        start.angles[index]!.degrees + 90,
-      );
-      const left = start.angles.findIndex((a) => a.name === "Локоть слева");
-      expect(end.angles[left]!.degrees).toBeCloseTo(
-        start.angles[left]!.degrees,
-      );
     },
   );
 }
+
+it.each([true, false])(
+  "preserves the movement-specific joint conventions, woman=%s",
+  (woman) => {
+    function change(exercise: ExerciseId, joint: string) {
+      const angle = (t: number) =>
+        getInspectionPose(exercise, woman, t).angles.find(
+          (a) => a.name === joint,
+        )!.degrees;
+      return angle(1) - angle(0);
+    }
+    expect(change("barbellSquat", "Колено справа")).toBeGreaterThan(90);
+    expect(change("barbellSquat", "Локоть слева")).toBeCloseTo(0);
+    expect(change("dumbbellBicepsCurl", "Локоть справа")).toBeGreaterThan(90);
+    expect(change("dumbbellBicepsCurl", "Локоть слева")).toBeCloseTo(0);
+    expect(change("conventionalBarbellDeadlift", "Колено справа")).toBeLessThan(
+      0,
+    );
+    expect(change("dumbbellLateralRaise", "Плечо слева")).toBeGreaterThan(60);
+    expect(change("latPulldown", "Локоть слева")).toBeGreaterThan(60);
+    expect(change("barbellBenchPress", "Локоть справа")).toBeGreaterThan(60);
+  },
+);
+
+it("converts the bench skeleton and contacts to world coordinates", () => {
+  const pose = getInspectionPose("barbellBenchPress", false, 0);
+  expect(pose.bones[0]![1][2]).toBeLessThan(0);
+  expect(
+    pose.contacts.find((c) => c.name === "Хват справа")!.point[1],
+  ).toBeGreaterThan(0);
+  expect(
+    pose.contacts.find((c) => c.name === "Опора справа")!.point[1],
+  ).toBeLessThan(0);
+});

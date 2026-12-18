@@ -1,204 +1,178 @@
-# Движок демонстрации упражнений Forma
+# Forma exercise animation engine
 
-Для приседа, жима лёжа, классической становой тяги и сгибания руки с гантелью используем общую 3D-кинематику и плоскую SVG-иллюстрацию. Сохраняем этот подход для следующих упражнений.
+Six exercises share the same 3D kinematics and flat SVG illustrations. The main screen and camera lab use a single movement registry.
 
-## Главное решение
+## Core design
 
-У повторения одна временная шкала и одна пространственная поза на каждый момент. Из неё получаем несколько плоских иллюстраций. Координаты суставов и снарядов считаем на TypeScript. Углы сгибания, длины сегментов, точки хвата и опоры вычисляем в пространстве до проекции. Силуэты, одежду, контуры мышц и перекрытия рисуем в SVG.
+Each repetition has one timeline and one 3D pose at any instant. That pose can produce multiple 2D illustrations. TypeScript computes the coordinates of the joints and equipment. We calculate flexion angles, segment lengths, grip positions and support points in 3D before projection. SVG draws silhouettes, clothing, muscle contours and overlapping surfaces.
 
-Так можно поставить повторение на паузу, переключиться с вида сбоку на вид спереди или показать оба одновременно. Положение кисти в пространстве останется тем же, хотя длина предплечья на экране может измениться из-за проекции.
+You can pause a repetition, switch from the side view to the front view or show both at once. The hand stays in the same position in space even when projection changes the apparent length of the forearm.
 
-В лаборатории можно менять азимут от 0° до 180° и подъём камеры от 0° до 25° (в жиме от −50° до 90°). Движение задают позы и ограничения суставов. Симуляция сил, инерции и нагрузки пока отсутствует.
+The lab supports azimuths from 0° to 180° and camera elevations from 0° to 25° (−50° to 90° for the bench press). Poses and joint constraints define the motion. The engine does not yet simulate forces, inertia or load.
 
-## Путь от времени до изображения
+## From time to image
 
 ```mermaid
 flowchart LR
-  A[Плеер или ползунок] --> B[Момент повторения]
-  B --> C[Фаза и положение в движении]
-  C --> D[Поза и снаряды в пространстве]
-  D --> E[Проекция для каждого выбранного вида]
-  E --> F[Плоская сцена со слоями]
-  F --> G[SVG в первой версии]
-  F -.-> H[Canvas 2D для сравнения при необходимости]
+  A[Player or slider] --> B[Time within the repetition]
+  B --> C[Phase and movement progress]
+  C --> D[3D pose and equipment]
+  D --> E[Projection for each selected view]
+  E --> F[Layered 2D scene]
+  F --> G[SVG in the first version]
+  F -.-> H[Canvas 2D for comparison if needed]
 ```
 
-### 1. Плеер
+### 1. Player
 
-Один экземпляр на демонстрацию. Хранит время, скорость и состояние воспроизведения. Адаптер браузера вызывает `requestAnimationFrame`, передаёт прошедшее время и останавливает цикл при размонтировании. При скрытии вкладки замораживаем время. Перетаскивание ползунка ставит воспроизведение на паузу.
+Each demonstration has one player that tracks time, speed and playback state. The browser adapter calls `requestAnimationFrame`, passes in elapsed time and stops the loop when the component unmounts. Hiding the tab freezes the clock. Dragging the slider pauses playback.
 
-Смена ракурса, персонажа и видимости слоёв сохраняет время. Замедление меняет скорость часов. Повторная отрисовка на паузе не требует работающего таймера.
+Changing the view, character or layer visibility preserves the playback position. Slow motion changes the clock rate. Redrawing a paused frame requires no running timer.
 
-### 2. Фазы и амплитуда
+### 2. Phases and range of motion
 
-Разделяем три величины.
+The engine distinguishes three quantities.
 
-| Величина | Значение | Пример для сгибания |
+| Quantity | Meaning | Biceps curl example |
 | --- | --- | --- |
-| Время повторения | Положение ползунка за полный цикл | 0 → 40 → 100% |
-| Положение в движении | Нормированный ход от исходной позы до противоположной и обратно | 0 → 1 → 0 |
-| Амплитуда в модели | Диапазон конкретного параметра позы | Поворот предплечья между двумя крайними ориентациями |
+| Repetition time | Slider position over the full cycle | 0 → 40 → 100% |
+| Movement progress | Normalized travel from the starting pose to the opposite extreme and back | 0 → 1 → 0 |
+| Model range of motion | Range of a specific pose parameter | Forearm rotation between its two extreme orientations |
 
-В демонстрации сгибание занимает 1,6 с с косинусным сглаживанием, возврат — 2,4 с с кубическим сглаживанием. На 20% и 70% времени кисть проходит одну точку в разных направлениях. На 40% достигнута крайняя поза. Это параметры иллюстрации. Точки траектории берём равномерно по положению, независимо от темпа. Для паузы в этой позе время продолжает идти, а положение остаётся равным единице.
+In the demonstration, the curl takes 1.6 seconds with cosine easing and the return takes 2.4 seconds with cubic easing. At 20% and 70% of the cycle, the hand passes through the same point in opposite directions. It reaches the end of the curl at 40%. These timings are illustrative. We sample the path at evenly spaced progress values regardless of tempo.
 
-Каждая фаза задаёт идентификатор, длительность, начальное и конечное положение и функцию плавности. Названия на русском хранит интерфейс. При перемотке до 100% показываем последний кадр. Переход к нулю выполняет плеер при продолжении воспроизведения. Ручная перемотка и автопоказ используют одинаковый расчёт.
+The outward and return phases each define a duration and an easing function. The UI stores the Russian phase labels. Scrubbing to 100% displays the final frame. The player wraps to zero when playback resumes. Scrubbing and autoplay use the same calculation.
 
-Для многосуставного движения положение служит входом для нескольких согласованных функций. У каждого сустава своя зависимость от фазы. Процент повторения нельзя выдавать за угол сустава, пройденное расстояние или индивидуальную норму.
+In a multi-joint movement, progress drives several coordinated functions. Each joint responds to the phase in its own way. Never present the percentage of a repetition as a joint angle, distance traveled or individual target.
 
-### 3. Пространственная поза
+### 3. Spatial pose
 
-Зафиксируем оси относительно зала в исходной стойке персонажа. X направлена вправо от персонажа, Y вверх, Z вперёд. При переходе в положение лёжа оси зала сохраняются. Расстояния задаём в условных единицах модели, углы в вычислениях — в радианах. Масштаб, начало координат рисунка и инверсию вертикали применяем при проекции.
+The world axes are fixed to the gym, using the character’s initial standing position as the reference. X points to the character’s right, Y up and Z forward. The axes stay fixed when the character lies down. We use model units for distances and radians for calculations involving angles. Projection applies the scale, drawing origin and vertical inversion.
 
-Минимальный пример контракта для первого упражнения приведён ниже. Типы описывают предполагаемую границу модулей.
+[domain/movements.ts](../src/exercises/domain/movements.ts) defines the shared contract. The registry keys define the `ExerciseId` type. The following TypeScript code runs without Vue or a browser.
 
 ```ts
-type Point3 = Readonly<{ x: number; y: number; z: number }>
+import { movements } from "./domain/movements";
+import { getFigureProportions } from "./domain/proportions";
 
-type MovementSample = Readonly<{
-  phase: 'flexion' | 'extension'
-  position: number
-}>
-
-type DumbbellBicepsCurlPose = Readonly<{
-  shoulder: Point3
-  elbow: Point3
-  wrist: Point3
-  grip: Point3
-  dumbbellAxis: Point3
-}>
-
-declare function getDumbbellBicepsCurlPose(
-  sample: MovementSample,
-  proportions: ArmProportions,
-): DumbbellBicepsCurlPose
-
-type ArmProportions = Readonly<{
-  upperArmLength: number
-  forearmLength: number
-  wristToGrip: number
-}>
+const movement = movements.dumbbellLateralRaise;
+const shape = getFigureProportions(false);
+const path = movement.path(shape);
+const sample = movement.repetition.sample(0.25);
+const frame = movement.frame(sample, shape);
+const rightElbow = frame.pose.raise.right.elbow;
 ```
 
-Ось гантели — единичный вектор вдоль рукояти. Центр рукояти совпадает с точкой хвата. Кисть и гантель нельзя независимо двигать двумя кривыми. В текущем рисунке кисть и хват упрощены до одной точки. При первом переносе можно сохранить это, задав нулевое смещение.
+- `repetition.sample(cycle)` converts elapsed time as a fraction of the cycle into progress and direction.
+- `pose(progress, shape)` returns the exercise-specific pose. The `fullPose` function in [skeleton.ts](../src/exercises/domain/skeleton.ts) provides consistent access to both sides of the body and fills in the stationary segments for the curl.
+- `frame(sample, shape)` computes the pose, path marker and any additional dynamics. The same position on the lifting and return phases has opposite directions of travel.
+- `path(shape)` samples 51 evenly spaced progress values. The path and marker use the same `track` function. For dumbbells we track the grip center. For barbells and the cable attachment we track the right end.
 
-Вычисление позы — чистая функция. Любой кадр можно получить напрямую без проигрывания предыдущих кадров. Геометрия ничего не знает о Vue, SVG, времени браузера или профиле пользователя. Смена внешности сохраняет фазу. Если появятся разные пропорции, пересчитываем позу и путь снаряда вместе.
+The dumbbell axis is a unit vector along the handle. The handle center coincides with the grip point. The hand and dumbbell must move together, so avoid independent curves for them. The current illustration represents the hand and grip as a single point. A zero offset preserves this simplification during the initial migration.
 
-### 4. Проекция и рисунок
+The pose calculation is a pure function. Any frame can be sampled directly without playing earlier frames. Geometry is independent of Vue, SVG, browser timing and the user profile. Changing the character preserves the phase. When proportions change, recalculate the pose and equipment path together.
 
-Для каждого упражнения готовим несколько фиксированных ракурсов. Пользователь выбирает, что рассмотреть. Например, для жима кнопки «Путь грифа» и «Хват и локти» переключают вид сбоку и сверху. Время и поза сохраняются. Во время повторения камера неподвижна, чтобы её движение не меняло видимую траекторию.
+### 4. Projection and illustration
 
-Положение камеры задают два угла. Азимут отсчитываем от +Z в сторону +X, подъём — от горизонтали вверх. В описании ракурса используем градусы, в тригонометрии переводим их в радианы. При подъёме на 90° азимут задаёт ориентацию рисунка в плоскости экрана. Проекция остаётся ортографической.
+[exerciseViews.ts](../src/exercises/presentation/exerciseViews.ts) collects camera profiles, routes and lab settings. The first button sets the initial azimuth. Switching views preserves time and pose. The camera stays fixed throughout the repetition.
 
-```ts
-type ViewPreset = Readonly<{
-  id: string
-  azimuthDeg: number
-  elevationDeg: number
-}>
+Two angles define the camera position. Azimuth runs from +Z toward +X. Elevation increases upward from the horizontal. View definitions use degrees, which we convert to radians for trigonometry. At 90° elevation, azimuth determines the orientation of the drawing in the screen plane. Projection remains orthographic.
 
-// Первый ракурс открывается по умолчанию.
-const barbellBenchPressViews = [
-  { id: 'barPath', azimuthDeg: 90, elevationDeg: 0 },
-  { id: 'gripAndElbows', azimuthDeg: 180, elevationDeg: 90 },
-] as const satisfies readonly ViewPreset[]
-```
+Exercises that share camera settings preserve the selected view and manual adjustments when switching between them. A different profile loads the new exercise’s initial view. For the bench press, `benchCamera` converts the angles to the local coordinates of the supine figure.
 
-Вместо флага `front` передаём выбранный ракурс. По идентификатору внутри упражнения находим подпись, рисунок и правила перекрытий. Углы можно уточнять без изменения идентификатора. Каждая открытая панель проецирует одну и ту же позу. Количество доступных ракурсов не ограничено числом панелей.
+Use four reference directions to check projections at arbitrary angles.
 
-Четыре исходных направления служат контрольными примерами для проверки произвольного угла.
+The table uses gym coordinates. Screen horizontal points right and vertical points down. Greater depth means a point is closer to the viewer. Project relative to the frame center first, then apply scale and translation.
 
-Используем координаты зала. В таблице горизонталь направлена вправо на экране, вертикаль вниз, бо́льшая глубина означает точку ближе к наблюдателю. Сначала проецируем относительно центра кадра, затем применяем масштаб и смещение.
-
-| Вид (азимут, подъём) | Горизонталь | Вертикаль | Глубина |
+| View (azimuth, elevation) | Horizontal | Vertical | Depth |
 | --- | --- | --- | --- |
-| Спереди (0°, 0°) | −X | −Y | Z |
-| Сбоку (90°, 0°) | Z | −Y | X |
-| Со спины (180°, 0°) | X | −Y | −Z |
-| Сверху (180°, 90°) | X | −Z | Y |
+| Front (0°, 0°) | −X | −Y | Z |
+| Side (90°, 0°) | Z | −Y | X |
+| Rear (180°, 0°) | X | −Y | −Z |
+| Overhead (180°, 90°) | X | −Z | Y |
 
-**Зачем отклоняться от профиля.** При азимуте 90° две кисти, различающиеся только по X, совпадают на экране. При 70° их разделяет примерно 34% расстояния между ними, а горизонтальная составляющая движения вдоль Z сохраняет около 94% своей длины. Это следует из коэффициентов |cos 70°| и sin 70° при нулевом подъёме. Если важна точная форма дуги в плоскости YZ, оставляем профиль. Угол сустава для числовой подсказки считаем по исходной позе.
+**Why use an oblique view?** At 90° azimuth, two hands that differ only in X coincide on screen. At 70°, their projected separation is about 34% of the original distance, while the horizontal projection of motion along Z retains about 94% of its length. These values follow from |cos 70°| and sin 70° at zero elevation. Use a side view when the exact shape of the arc in the YZ plane matters. Compute numeric joint angle readouts from the original pose.
 
-**Кандидаты для визуального сравнения.** Углы ниже — стартовые варианты для макетов. Выбор зависит от того, что видно на протяжении всего повтора.
-
-| Упражнение | Контрольный вид | Что попробовать |
+| Exercise | Initial azimuth | Additional view |
 | --- | --- | --- |
-| Сгибание руки | Профиль для дуги гантели | 70°, 0° со стороны рабочей руки. Проверить, видны ли кисть и бицепс в верхней точке |
-| Присед | Профиль для наклона корпуса | 60°, 0°. Проверить разделение коленей и стоп в нижней точке |
-| Жим лёжа | Профиль и вид сверху | 150°, 65°. Проверить, видны ли одновременно кисти и локти за грифом |
-| Тяга верхнего блока | Со спины для движения рук | 150°, 5°. Проверить, перекрывают ли друг друга локти, трос и корпус |
-| Разведение гантелей | Спереди для высоты рук | 25°, 20°. Проверить, виден ли вынос рук вперёд |
+| Biceps curl | 70° | 90° for range of motion |
+| Squat | 70° | 0° for knee position |
+| Bench press | 135° | 0° overhead for grip and elbows |
+| Deadlift | 140° | 90° for bar travel |
+| Lat pulldown | 165° | 90° for the cable and weight stack |
+| Dumbbell lateral raise | 20° | 0° to compare elbow heights |
 
-Сравниваем контрольный и пробный виды на одинаковых кадрах у обоих персонажей в размере экрана телефона. Проверяем начало, крайние положения и моменты пересечения контуров. Ракурс включаем в интерфейс, если он помогает различить конкретную деталь. Для нового угла готовим соответствующий силуэт и слои. Поворот плоского SVG не покажет скрытую сторону тела.
+Compare the reference and candidate views at identical frames for both characters at phone screen size. Check the start, both extremes and any frames where contours cross. Include a view in the UI when it clarifies a specific detail. Prepare the silhouette and layers for each new angle. Rotating a flat SVG cannot reveal the hidden side of the body.
 
-**Жим лёжа.** Ориентируем скамью изголовьем в сторону +Z. Сверху видны хват, положение локтей и смещение грифа вдоль скамьи. Сбоку видна высота грифа. Если меняется только Y, гриф сверху остаётся на месте. В этом случае скрываем вырожденную траекторию и оставляем движение локтей. Для сравнения показываем боковой вид рядом. В тесте меняем только Y и проверяем неизменность экранных координат сверху, изменение глубины и смещение по вертикали сбоку.
+**Bench press.** Orient the head end of the bench toward +Z. The overhead view shows grip, elbow position and bar travel along the bench. The side view shows bar height. If only Y changes, the bar stays in place overhead. In that case, hide the collapsed path and keep the elbow motion visible. Place the side view alongside it for comparison. In tests, change only Y and verify that overhead screen coordinates stay fixed, depth changes and the side view shows vertical displacement.
 
-Для каждого вида подбираем границы кадра по всему повторению, чтобы масштаб оставался постоянным. Наличие математической проекции ещё не означает готовность иллюстрации. Перед включением вида в упражнение проверяем силуэт, перекрытия и видимость нужных подсказок.
+Set the bounds of each view using the full repetition so the scale stays constant. Before enabling a mathematically valid projection, check the silhouette, occlusion and visibility of the relevant cues.
 
-Проекция возвращает точки плоскости и глубину. На их основе собираем слои плоской сцены. В отдельных ракурсах допускаем специально нарисованные контуры и явные правила перекрытия. Если предплечье направлено на зрителя, его проекция почти исчезает. В таком кадре показываем кисть и торец сегмента, избегая деления на нулевую длину.
+Projection returns 2D points and depth, which determine the layers of the scene. Some angles may require custom contours and explicit occlusion rules. When the forearm points at the viewer, its projected length approaches zero. Show the hand and the end of the segment in that frame and avoid dividing by zero.
 
-Для сгибания оставляем статичный силуэт и подвижную руку. Для приседа понадобятся отдельные стопы, голени, бёдра и корпус. Новые части тела выделяем по мере появления движений, в которых они нужны.
+The curl uses a static silhouette with one moving arm. The squat requires separate feet, lower legs, thighs and torso. Introduce additional body segments as new movements require them.
 
-### 5. Слои подсказок
+### 5. Visual cues
 
-**Траектория.** Для каждого упражнения выбираем отслеживаемую точку, например центр гантели или середину грифа. Берём выборку поз по фазам, проецируем ту же точку тем же способом и соединяем её положения. Включаем границы фаз. Путь пересчитываем при смене движения, пропорций или ракурса. На каждом кадре достаточно обновлять текущее положение. Если траектория вырождается в точку, скрываем линию в этом виде.
+**Path.** Choose a point to track for each exercise, such as the dumbbell center or the midpoint of the bar. Sample poses across the phases, project the same point consistently and connect its positions. Include phase boundaries. Recalculate the path when the movement, proportions or view changes. During playback, only the current position needs updating. Hide the line in views where the path collapses to a point.
 
-**Мышцы.** Вариант упражнения содержит согласованный список мышц и их ролей. Иллюстратор задаёт контуры на соответствующих сегментах и их изменение между позами. Подсветка сохраняет привязку к телу при смене ракурса. Цвет обозначает участие мышцы. Деформация контура иллюстративна. По ней нельзя вычислять долю усилия или назначать нагрузку. Проверку описывает [методика](methodology.md).
+**Muscles.** Each exercise variant has an agreed list of muscles and their roles. The illustrator defines the contours on the relevant segments and how they change between poses. Highlights stay attached to the body as the camera moves. Color indicates muscle involvement. Contour deformation is illustrative and cannot quantify the share of effort or determine a training load. See the [methodology](methodology.md) for the review process.
 
-### 6. Выбор способа отрисовки
+### 6. Choosing a renderer
 
-Для основного экрана и лаборатории используем SVG. В слое представления выделяем функцию, которая из проекции и настроек показа получает данные кадра. В них входят расположение и поворот частей тела, контуры мышц, инвентарь, траектория и порядок перекрытий. Координаты храним в единицах рисунка. Кадр можно проверить в тесте без браузера. Объекты Vue, узлы DOM и контекст Canvas остаются за этой границей.
+The main screen and lab use SVG. The presentation layer isolates a function that converts the projection and display settings into frame data. These data include body segment positions and rotations, muscle contours, equipment, the path and the order of overlapping elements. Store coordinates in drawing units. Tests can inspect a frame without a browser. Vue objects, DOM nodes and the Canvas context stay outside this boundary.
 
-| Вариант | Где попробовать | Цена решения |
+| Option | Where to try it | Implementation costs |
 | --- | --- | --- |
-| [SVG](https://developer.mozilla.org/en-US/docs/Web/SVG) | Одна демонстрация, два синхронных вида, выбор мышцы касанием | Отдельные элементы доступны через DOM. При большом числе изменяемых контуров измеряем стоимость обновлений |
-| [Canvas 2D](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API) | Много одновременно движущихся фигур, плотные следы, серия кадров для экспорта | Организуем перерисовку, масштаб буфера под плотность пикселей и определение области касания |
+| [SVG](https://developer.mozilla.org/en-US/docs/Web/SVG) | A single demonstration, two synchronized views, tapping a muscle to select it | Individual elements are accessible through the DOM. Measure update costs when many contours change at once |
+| [Canvas 2D](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API) | Many figures moving at once, dense motion trails, frame sequences for export | Manage redraws, scale the buffer for pixel density and implement hit testing |
 
-Сохраняем кнопки, подписи, ползунок и текстовое описание в HTML при любом способе отрисовки. Для каталога сначала показываем статичные кадры и запускаем только выбранную демонстрацию. Если понадобится сравнение с Canvas, часть контуров можно перенести через [Path2D](https://developer.mozilla.org/en-US/docs/Web/API/Path2D/Path2D) из данных SVG-пути. Заливки, маски, трансформации и порядок слоёв потребуют отдельной обработки.
+Keep buttons, labels, the slider and text descriptions in HTML with either renderer. In the catalog, show still frames first and play only the selected demonstration. For a Canvas comparison, [Path2D](https://developer.mozilla.org/en-US/docs/Web/API/Path2D/Path2D) can reuse some contours from SVG path data. Fills, masks, transforms and layer order require separate handling.
 
-Первую границу проводим по данным кадра. Общий графический API и второй полноценный отрисовщик пока не реализуем. Наложение Canvas поверх SVG рассматриваем только для изолированного эффекта, поскольку иначе придётся синхронизировать две системы координат и порядок перекрытий.
+Frame data form the first boundary. A common graphics API and a second full renderer are outside the current scope. Consider overlaying Canvas on SVG only for an isolated effect, since the two coordinate systems and occlusion order would need to stay synchronized.
 
-**Когда пересмотреть выбор.** На реальном телефоне проверяем один вид, два вида и быструю перемотку в производственной сборке. Для экрана 60 Гц ориентир — 16,7 мс на весь кадр. Смотрим на пропуски кадров, задержку ответа на касание и профиль вычислений, обновления DOM и рисования. Если основное время уходит на отрисовку, сравниваем SVG и Canvas 2D на одной последовательности поз, в одинаковом размере и плотности пикселей. Сверяем крайние и промежуточные кадры визуально. Пока таких замеров нет.
+**When to revisit this choice.** Test one view, two views and rapid scrubbing in a production build on a physical phone. At 60 Hz the entire frame has a budget of about 16.7 ms. Check dropped frames and touch latency. Profile calculations, DOM updates and painting. If rendering takes most of the time, compare SVG and Canvas 2D using the same pose sequence, image size and pixel density. Visually compare the extreme and intermediate frames. We have no such measurements yet.
 
-## Проверка на шести упражнениях
+## Validation across six exercises
 
-| Упражнение | Что задаёт движение | Что проверяем | Виды |
+| Exercise | Motion input | What to verify | Views |
 | --- | --- | --- | --- |
-| `DumbbellBicepsCurl` | Поворот предплечья вокруг локтя | Длина предплечья в пространстве, совпадение хвата и рукояти | Сбоку, спереди |
-| `BarbellSquat` | Согласованные углы голени, бедра и корпуса | Стопы на опоре, гриф сохраняет контакт с корпусом | Сбоку, спереди |
-| `BarbellBenchPress` | Одна пространственная траектория грифа и точки хвата | Обе кисти на грифе, плечи на скамье, локти не перескакивают между позами | Сбоку, сверху |
-| `ConventionalBarbellDeadlift` | Движение таза и коленей при фиксированном хвате | Стопы на полу, синхронный отрыв дисков, гриф проходит мимо коленей | Сбоку, под углом |
-| `LatPulldown` | Путь рукояти относительно блока | Трос соединён с рукоятью, хват сохраняется, видны опоры | Сбоку, со спины |
-| `DumbbellLateralRaise` | Движение плеч и локтей с двух сторон | Обе гантели следуют за кистями, правая и левая стороны согласованы | Спереди, со спины |
+| `DumbbellBicepsCurl` | Forearm rotation about the elbow | Constant forearm length in 3D, grip aligned with the handle | Side, front |
+| `BarbellSquat` | Coordinated lower leg, thigh and torso angles | Feet stay planted, bar stays in contact with the torso | Side, front |
+| `BarbellBenchPress` | One 3D bar path and grip points | Both hands stay on the bar, shoulders stay on the bench, elbows move smoothly between poses | Side, overhead |
+| `ConventionalBarbellDeadlift` | Hip and knee motion with a fixed grip | Feet stay on the floor, plates lift off together, bar clears the knees | Side, oblique |
+| `LatPulldown` | Handle path relative to the pulley | Cable stays attached to the handle, grip stays fixed, supports remain visible | Side, rear |
+| `DumbbellLateralRaise` | Shoulder and elbow motion on both sides | Both dumbbells follow the hands, left and right sides stay coordinated | Front, rear |
 
-В сгибании задаём угол и находим кисть. В жиме удобнее задать гриф, найти кисти, затем вычислить локти по длинам сегментов и заданной плоскости сгибания. Это два разных способа получить позу. Общий код понадобится на уровне геометрии, времени и проекций. Формулы конкретного движения остаются в его модуле.
+For the curl, set the angle and solve for the hand. For the bench press, position the bar, locate the hands, then solve for the elbows using segment lengths and the chosen plane of flexion. These are two ways to derive a pose. The engine shares geometry, timing and projection code. Each movement module owns its formulas.
 
-## Границы кода
+## Code boundaries
 
-Основной экран и лаборатория используют одни и те же модули в `src/exercises/`.
+The main screen and the lab share the modules in `src/exercises/`.
 
-- `domain` описывает движение, фазы, геометрию и динамику мышц. Зависимостей от браузера и Vue нет.
-- `presentation` управляет воспроизведением и камерой. `useExerciseDemo` вычисляет позу и динамику один раз на кадр для всех ракурсов.
-- `illustration` строит объёмы тела, определяет видимые поверхности и проецирует их на плоскость. `ContourFigure.vue` рисует контуры, одежду, мышцы и траекторию в SVG.
-- `src/lab/` содержит инструменты для проверки ракурсов, динамики и пропорций. Они доступны только при разработке.
-- Каталог, план и журнал связываются с демонстрацией через стабильный идентификатор варианта упражнения. Замена SVG не создаёт новое упражнение в истории.
+- `domain` defines movement, phases, geometry and muscle dynamics. It has no browser or Vue dependencies.
+- `presentation` controls playback and the camera. `useExerciseDemo` computes the pose and dynamics once per frame for all views.
+- `illustration` builds body volumes, determines visible surfaces and projects them onto a plane. `ContourFigure.vue` draws outlines, clothing, muscles and the path in SVG.
+- `src/lab/` contains development-only tools for checking camera angles, dynamics and proportions.
+- The catalog, training plan and log link to demonstrations through a stable exercise variant ID. Replacing SVG preserves the exercise’s identity in the training history.
 
-На старте оставляем типы поз конкретными. Необязательные поля для всех суставов тела, отдельный формат сценариев и реестр подключаемых движков пока не вводим.
+`buildSolids` computes volumes once per pose and equipment configuration. All panels share the resulting array without modifying it. Each camera maintains its own depth buffer. Toggling muscles or the path and changing zoom leave the volumes intact. Switching characters updates both geometry and the path. [scene.ts](../src/exercises/illustration/scene.ts) defines framing and layer projection rules.
 
-## Порядок внедрения
+## Adding an exercise
 
-1. **Сгибание.** Сохранить текущую стилистику. Вынести время из `App.vue`, убрать повтор радиуса 73 в SVG, получать оба вида и траекторию из одной позы. Добавить режим сравнения двух видов для разработки.
-2. **Присед.** Проверить составной силуэт, опоры и согласованное движение нескольких суставов. Выделить действительно повторяющиеся примитивы.
-3. **Жим.** Проверить обратный расчёт локтей и единый гриф в двух видах. Недостижимые положения выявлять в проверках описания упражнения.
-4. **Становая тяга.** Проверить опоры, хват и проход грифа мимо коленей в обеих фазах.
-5. **Тяга верхнего блока и разведение.** Проверить трос, перекрытия, парные снаряды и вид со спины. Только после этого закрепить общий контракт для новых упражнений.
+1. Document the variant and sources in the [methodology](methodology.md). Implement a pure pose function and define the repetition in `domain`.
+2. Register the stable ID, pose, tracked point and any dynamics in `movements.ts`. Specify how to obtain the full skeleton in `skeleton.ts`. Check contacts and the coordinate system in `inspection.ts`.
+3. Add muscle roles in `muscleRoles.ts`, labels in `presentation/exercises.ts` and views in `presentation/exerciseViews.ts`. TypeScript checks that these tables cover every exercise.
+4. Assemble the body and equipment in `illustration/model.ts`. Choose frame bounds and highlight layers in `scene.ts`. If the movement extends beyond the buffer, check the dimensions in `ContourFigure.vue`.
+5. Add tests for exercise-specific constraints. The shared movement and skeleton tests iterate over the registry automatically. Check both characters in the lab and run `pnpm test` and `pnpm build`.
 
-## Критерии приёмки первого переноса
+## Acceptance criteria for the first migration
 
-- Тесты проверяют начало, крайнее положение, возврат, границы фаз, произвольную перемотку и смену скорости без скачка.
-- На 101 равномерно выбранном кадре все координаты конечны, длины сегментов постоянны в пространстве, центр гантели совпадает с хватом.
-- Показанная траектория проходит через центр снаряда с погрешностью не более одной единицы рисунка в обоих видах. Это предлагаемый допуск для рисунка.
-- После паузы смена вида и переключение слоёв сохраняют позу. При двух видах работает один таймер.
-- Вручную сравниваем оба персонажа и оба ракурса в начале, середине подъёма, верхней точке и на обратном ходе. Отдельно проверяем перекрытие кисти и локтя при сильном сокращении проекции.
-- Технические тесты подтверждают согласованность иллюстрации. Анатомическую корректность и применимость подсказок проверяем отдельно с профильным специалистом.
+- Tests cover the start, the opposite extreme, the return, phase boundaries, arbitrary seeking and speed changes without jumps.
+- Across 101 evenly spaced frames, all coordinates are finite, segment lengths stay constant in 3D and the dumbbell center coincides with the grip.
+- In both views, the drawn path passes within one drawing unit of the equipment center. This is the proposed visual tolerance.
+- While paused, switching views and toggling layers preserves the pose. Two views share one timer.
+- Manually compare both characters in both views at the start, midway through the lift, at the top and on the return. Check hand and elbow overlap separately in cases of strong foreshortening.
+- Technical tests confirm that the illustration is internally consistent. A qualified specialist reviews anatomical accuracy and the applicability of the cues separately.
 
-См. [правила отрисовки тела и сгибов](body-rendering.md).
+See the [body rendering and joint bending guidelines](body-rendering.md).

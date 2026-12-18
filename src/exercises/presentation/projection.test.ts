@@ -1,9 +1,9 @@
+import { movements } from "../domain/movements";
 import { expect, it } from "vitest";
 import { createProjection } from "./projection";
 import { getFigureProportions } from "../domain/proportions";
 import {
   getDumbbellBicepsCurlArm,
-  sampleDumbbellBicepsCurlPath,
   dumbbellBicepsCurlRepetition,
 } from "../domain/dumbbellBicepsCurl";
 
@@ -45,7 +45,9 @@ it.each([0, 70, 90])(
       const { shoulderOffset } = getFigureProportions(woman);
       const grip = (position: number) =>
         project(getDumbbellBicepsCurlArm(position, shoulderOffset).grip);
-      const path = sampleDumbbellBicepsCurlPath(shoulderOffset).map(project);
+      const path = movements.dumbbellBicepsCurl
+        .path(getFigureProportions(woman))
+        .map(project);
       for (let frame = 0; frame <= 100; frame++) {
         const { progress } = dumbbellBicepsCurlRepetition.sample(frame / 100);
         const point = grip(progress);

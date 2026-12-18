@@ -1,40 +1,40 @@
-# Силуэт тела и сгибы
+# Body silhouettes and joint bends
 
-## Основное правило
+## Core rule
 
-У сустава одна пространственная точка. Её используют обе соседние части тела, мышечные контуры и подсказки. В выбранном ракурсе проецируем точку один раз. Поворот камеры сохраняет позу, хват и точки опоры. Масштабируем весь кадр целиком.
+Each joint has one position in 3D space. Both adjoining body segments, the muscle outlines and the visual cues use that position. Project it once per view. Rotating the camera preserves the pose, grip and support points. Scale the entire frame as a unit.
 
-| Область | Опоры для рисунка | Поведение при сгибании |
+| Region | Drawing landmarks | Behavior during flexion |
 | --- | --- | --- |
-| Плечевой пояс | Ключицы, плечи, основание шеи | Соединяем плечи по их проекциям. Дальняя рука уходит за корпус, ближняя рисуется над ним |
-| Локоть и колено | Три точки цепи и общий радиус сустава | Внешняя кромка огибает сустав. Внутри сгиба поверхности перекрываются. Когда сустав закрыт, скрываем складку |
-| Таз | Центр таза, два тазобедренных сустава, пояс | Соединяем обе ноги одним объёмом. Не вращаем таз вслед за одним бедром |
-| Кисть и стопа | Рукоять, пятка и носок | Контактные точки задаются в позе. Не подгоняем хват или опору после проекции |
+| Shoulder girdle | Clavicles, shoulders and base of the neck | Connect the projected shoulders. Draw the far arm behind the torso and the near arm in front of it |
+| Elbow and knee | Three points along the limb and a shared joint radius | Wrap the outer contour around the joint. Allow surfaces to overlap inside the bend. Hide the crease when the joint is occluded |
+| Pelvis | Pelvic center, both hip joints and waistband | Connect both legs to a single volume. Keep pelvic rotation independent of either thigh |
+| Hand and foot | Handle, heel and toe | Define contact points in the pose. Preserve the grip and support positions through projection |
 
-## Общая модель тела
+## Shared body model
 
-В `domain/proportions.ts` задаём ширину плеч, таза и радиусы для двух силуэтов. В `domain/body.ts` храним длины сегментов в единицах рисунка, строим плечевой пояс относительно таза и решаем положение локтя при заданном хвате. Центр хвата включает ладонь. Расстояние от локтя до этой точки равно 73 в обоих упражнениях. Плечо имеет длину 64, бедро 101, голень 96.
+`domain/proportions.ts` defines shoulder width, hip width and segment radii for both silhouettes. `domain/body.ts` stores segment lengths in drawing units, builds the shoulder girdle relative to the pelvis and solves for elbow position given a grip target. The distance from the elbow to the grip center includes the palm and measures 73 units in the shared model. The upper arm measures 64 units, the thigh 101 and the lower leg 96.
 
-Степень сгиба вычисляем из трёх пространственных точек до проекции. Прямая конечность даёт 0, прямой угол — 0,5, полностью сложенная цепь — 1. Это параметр рисунка бицепса и бедра. Он не измеряет нагрузку или активацию мышцы. Камера влияет на видимую длину и перекрытие контуров. Момент повторения управляет позой и движением по траектории.
+Calculate flexion from three points in 3D before projection. A straight limb gives 0, a right angle gives 0.5 and a fully folded limb gives 1. This parameter shapes the biceps and thigh illustrations. It does not measure load or muscle activation. Camera position affects apparent length and contour overlap. The current point in the repetition determines the pose and position along the path.
 
-## Плечевой пояс и сгибы в приседе
+## Shoulder girdle and joint bends in the squat
 
-Положения ключиц, плеч и хвата задаём в системе координат корпуса. В этой же системе выбираем направление сгиба локтя. При наклоне корпуса поворачиваем вместе с ним это направление. Расстояния от локтя до ключицы и до центра таза должны сохраняться в течение приседа.
+Define the clavicles, shoulders, grip and direction of elbow flexion in the torso's coordinate system. Rotate the bend direction with the torso as it leans. Throughout the squat, the distances from the elbow to the clavicle and from the elbow to the pelvic center must remain constant.
 
-На рисунке каждый сгиб задают три соседние точки. Внутреннюю сторону скругляем квадратичной кривой возле пересечения смещённых осей. Если пересечение выходит за пределы прилегающих сегментов или один из них виден с торца, оставляем естественное перекрытие контуров. Ближнее плечо перекрывает майку в пределах проймы, которую строим от проекции плечевого сустава.
+Three adjacent points define each bend in the drawing. Round the inside of the bend with a quadratic curve near the intersection of the offset axes. If the intersection falls outside the adjoining segments or one segment appears end-on, let the contours overlap naturally. The near shoulder overlaps the shirt within the armhole, whose shape follows the projected shoulder joint.
 
-## Когда конечность направлена на зрителя
+## When a limb points toward the viewer
 
-1. Сравниваем расстояние между проекциями концов с их радиусами. Если один круг полностью накрывает другой, рисуем единый торец. В остальных случаях точки касания задают края сегмента. Между ними строим кривые Безье для рельефа мышц. При сокращении проекции плавно уменьшаем изгиб. Это даёт непрерывный внешний контур даже при совпадении точек.
-2. Длину видимой части мышцы оцениваем на плоскости рисунка. Если она мала, плавно убираем продольные детали. Сама поза и данные об участии мышцы остаются прежними. Подсветку ограничиваем границами ткани.
-3. Определяем ближние и дальние части по глубине области перекрытия. Для передней четверти обзора приседа порядок рук и дисков известен заранее. При переходе на вид со спины потребуется другой порядок. Сортировка целых конечностей по центру не решает частичных перекрытий.
-4. В проблемной позе можно уточнить контур одежды и складки. Нельзя сдвигать колено, локоть или снаряд исключительно ради красивой картинки.
+1. Compare the distance between the projected endpoints with their radii. If one circle completely covers the other, draw a single end cap. Otherwise, use the tangent points to define the edges of the segment. Draw Bézier curves between those points to shape the muscles. Gradually reduce curvature as the projected segment shortens. This keeps the outer contour continuous even when the endpoints coincide.
+2. Estimate the visible length of the muscle in the drawing plane. Fade out longitudinal details as that length shrinks. Preserve the pose and the muscle's role in the exercise. Clip the highlight to the tissue boundary.
+3. Determine which surface is closer by comparing depths in the overlapping region. For squat views from the front to the side, the order of the arms and plates is known in advance. Rear views require a different order. Sorting whole limbs by their center points cannot resolve partial occlusion.
+4. If a pose exposes a drawing issue, refine the clothing outline and folds. Keep the knee, elbow and equipment positions unchanged when making cosmetic adjustments.
 
-## Проверки до переноса на следующее упражнение
+## Checks before adapting the model to another exercise
 
-- Проверяем постоянство длин в пространстве, положение опор, симметрию и контакт со снарядом.
-- Смотрим начало, промежуточную и крайнюю позы обоих персонажей. На паузе плавно вращаем от 0° до 90° при подъёме камеры 0° и 25°. Повторяем с подсветкой и без неё.
-- Для приседа особо проверяем 15–30° в нижней точке. Бедро направлено к зрителю, поэтому продольная подсветка может стать невидимой. Проверяем соединение шеи, плеч и рук при 45–70°, в профиль — перекрытие ближнего и дальнего дисков.
-- Проверяем обратный ход и перемотку. Один и тот же момент даёт один и тот же рисунок независимо от предыдущего кадра.
+- Verify that 3D segment lengths stay constant. Check support points, symmetry and equipment contact.
+- Inspect both characters at the start, partway through the movement and at the opposite extreme. Pause and rotate smoothly from 0° to 90° at camera elevations of 0° and 25°. Repeat with muscle highlights on and off.
+- At the bottom of the squat, pay particular attention to 15–30°. The thigh points toward the viewer, so its longitudinal highlight may disappear. Check the junction of the neck, shoulders and arms at 45–70°. In profile, check how the near and far plates overlap.
+- Check the return phase and scrub through the repetition. The same instant must produce the same drawing regardless of the preceding frame.
 
-Это правила для разработки и визуального ревью. Пока в приседе используем упрощённые объёмы и фиксированный порядок слоёв для передней четверти обзора. Складки и полное отсечение перекрытых поверхностей остаются задачами дальнейшей проработки.
+These guidelines support development and visual review. The squat uses simplified volumes and a depth buffer to determine which surfaces are visible from each angle. Folds and full occlusion of hidden surfaces still need refinement.

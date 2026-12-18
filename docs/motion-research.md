@@ -1,45 +1,45 @@
-# Подготовка движений для Forma
+# Preparing motion for Forma
 
-Исследование от 17 декабря 2026 года. После сравнения SVG и объёмной модели выбрали 2D-отрисовку с пространственным расчётом движения. В проект не импортировали сторонние модели или записи движений.
+Research notes from December 17, 2026. After comparing SVG with a volumetric model, we chose 2D rendering with 3D motion calculations. We imported no third-party models or motion recordings into the project.
 
-## Что можно переиспользовать
+## Ideas to reuse
 
-| Источник | Что попробовать в Forma | Граница применения |
+| Source | What to try in Forma | Limits |
 | --- | --- | --- |
-| [Rigify](https://docs.blender.org/manual/en/4.5/addons/rigging/rigify/rig_features.html) | Выбирать направление локтя и колена отдельным ориентиром, отключать растяжение конечностей | Контроллеры нужны автору движения. В проигрывателе достаточно результата расчёта |
-| [Cascadeur, фиксация](https://cascadeur.com/help/tools/animation_tools/fixing_tools) и [связи объектов](https://cascadeur.com/help/tools/animation_tools/constraints_alpha) | На заданном интервале привязать кисти к грифу или закрепить стопу на опоре | У каждой связи одно направление. Если гриф ведёт кисти, кисти не должны в том же расчёте двигать гриф |
-| [Blender, экспорт glTF](https://docs.blender.org/manual/en/latest/addons/scene_gltf2.html) | Сохранить движения костей и веса корректирующих форм. Проверить результат после экспорта | Поведение авторских контроллеров нужно заранее записать в кадры или реализовать в TS |
-| [OpenSim, обратная кинематика](https://opensimconfluence.atlassian.net/wiki/spaces/OpenSim/pages/53090022) | При наличии маркеров сопоставлять положение модели с записью по кадрам и оценивать ошибки | Требуются подходящая модель и соответствие маркеров. Оценка позы сама по себе не даёт активацию мышц |
-| [OpenGym3D, инспектор](https://assiamahs.github.io/opengym3d/inspect.html) и [проверки](https://github.com/AssiamahS/opengym3d#readme) | Показать скелет, контакты, 12 кадров цикла и переход к кадру с максимальной ошибкой | Стабильная геометрия не гарантирует правильную технику |
+| [Rigify](https://docs.blender.org/manual/en/4.5/addons/rigging/rigify/rig_features.html) | Use separate pole targets to steer elbows and knees. Disable limb stretching | The animator needs the rig controls. The player only needs the resulting poses |
+| [Cascadeur fixing tools](https://cascadeur.com/help/tools/animation_tools/fixing_tools) and [object constraints](https://cascadeur.com/help/tools/animation_tools/constraints_alpha) | Attach the hands to the bar or anchor a foot to a support for a specified interval | Each constraint acts in one direction. If the bar drives the hands, the hands cannot also drive the bar in the same calculation |
+| [Blender glTF export](https://docs.blender.org/manual/en/latest/addons/scene_gltf2.html) | Preserve bone motion and corrective shape key weights. Check the exported result | Bake custom rig behavior into keyframes or implement it in TypeScript |
+| [OpenSim inverse kinematics](https://opensimconfluence.atlassian.net/wiki/spaces/OpenSim/pages/53090022) | When marker data is available, fit the model to the recording frame by frame and measure errors | Requires a suitable model and matching markers. Pose estimation alone cannot determine muscle activation |
+| [OpenGym3D inspector](https://assiamahs.github.io/opengym3d/inspect.html) and [checks](https://github.com/AssiamahS/opengym3d#readme) | Show the skeleton, contacts and 12 frames per cycle. Let reviewers jump to the frame with the largest error | Stable geometry does not guarantee correct technique |
 
-## Источники движений
+## Motion sources
 
-- [Gym Animation Pack](https://www.fab.com/listings/39841328-c98e-4d8d-b7fd-951cc0f17c00) содержит 27 клипов, в том числе жим лёжа, становую тягу, присед со штангой, сгибания и тягу гантели. Варианты рук и перемещения учтены отдельно. На странице есть пробный FBX. [Стандартная лицензия Fab](https://www.fab.com/eula) различает включение в продукт и распространение отдельных ресурсов. До поставки проверить условия конкретного пакета и способ выдачи файлов в PWA.
-- [Mixamo, разъяснение Adobe](https://community.adobe.com/questions-696/mixamo-faq-licensing-royalties-ownership-eula-and-tos-589400) допускает коммерческие проекты и ограничивает раздачу исходных ресурсов. Публичную выдачу извлекаемых файлов и их офлайн-копий пока считаем нерешённым вопросом. Смена формата сама по себе вопрос не закрывает.
-- [Kuopio Full-Body Dataset в каталоге NLM](https://datasetcatalog.nlm.nih.gov/dataset?q=0003263934) включает сгибания с гантелями, глубокий присед и махи гирей. Перед адаптацией сверить версию, лицензию и атрибуцию в [первичной записи](https://doi.org/10.5281/zenodo.22110232). Не переносить положение рук из приседа без подтверждения варианта со штангой.
-- [Fit3D](https://fit3d.imar.ro/fit3d) охватывает 47 упражнений. [Условия](https://fit3d.imar.ro/legal) ограничивают использование некоммерческими научными исследованиями. Исключаем из продуктовой библиотеки.
+- [Gym Animation Pack](https://www.fab.com/listings/39841328-c98e-4d8d-b7fd-951cc0f17c00) contains 27 clips, including the bench press, deadlift, barbell squat, curls and dumbbell row. The count includes separate arm and movement variants. The listing offers a sample FBX file. The [Fab Standard License](https://www.fab.com/eula) distinguishes incorporating assets into a product from distributing standalone assets. Before release, check the terms for this specific pack and how the PWA delivers its files.
+- [Adobe's Mixamo licensing FAQ](https://community.adobe.com/questions-696/mixamo-faq-licensing-royalties-ownership-eula-and-tos-589400) allows commercial projects and restricts redistribution of source assets. Whether we may publicly serve extractable files and their offline copies remains unresolved. A format change alone does not settle the question.
+- The [Kuopio Full-Body Dataset in the NLM catalog](https://datasetcatalog.nlm.nih.gov/dataset?q=0003263934) includes dumbbell curls, deep squats and kettlebell swings. Check the version, license and attribution requirements in the [original record](https://doi.org/10.5281/zenodo.22110232) before adapting the data. Only reuse the squat arm positions after confirming that the recording shows a barbell squat.
+- [Fit3D](https://fit3d.imar.ro/fit3d) covers 47 exercises. Its [terms](https://fit3d.imar.ro/legal) restrict use to noncommercial scientific research. Exclude it from the product library.
 
-## Десять проверок движка
+## Ten engine checks
 
-В таблице указаны варианты для разработки анимации. Техника каждого варианта проходит отдельную методическую проверку. Контакты задаём в локальных координатах опоры или снаряда, со стороной тела и интервалом действия. Различаем неподвижное крепление, опору с возможностью скольжения и вращение вокруг оси.
+The table lists exercise variants for animation development. Each variant requires a separate technique review. Define contacts in the local coordinates of the support or equipment, specifying the side of the body and the active interval. Distinguish fixed attachments, sliding contacts and rotation around an axis.
 
-| Движение | Чем управляет автор | Что проверяет лаборатория |
+| Movement | What the animator controls | What the lab checks |
 | --- | --- | --- |
-| Сгибание с гантелью | Угол локтя | Центр гантели следует за кистью, дуга совпадает с хватом |
-| Присед со штангой | Таз и наклон корпуса | Стопы на полу, гриф следует за спиной, обе кисти на грифе |
-| Жим лёжа | Путь и ориентация грифа | Обе кисти следуют за грифом, корпус сохраняет опору, хват читается сверху |
-| Становая тяга | Траектория грифа и поза корпуса | Отрыв и возврат дисков на пол, зазор между грифом и ногами |
-| Подтягивание | Движение корпуса относительно перекладины | Обе кисти остаются на неподвижной перекладине |
-| Тяга верхнего блока | Положение рукояти | Трос проходит через ролик, рукоять остаётся в кистях |
-| Разведение гантелей | Движения обеих рук и плечевого пояса | Каждая гантель следует за своей кистью, локти не переворачиваются |
-| Болгарский присед | Путь таза и положение ног | Передняя стопа на полу, задняя нога опирается на скамью с возможностью поворота |
-| Разгибание ног в тренажёре | Поворот рычага | Валик следует дуге рычага и контактирует с голенью без сквозного пересечения |
-| Скручивания | Распределение сгиба по позвоночнику | Контакт спины с опорой меняется по фазам, корпус не вращается единым блоком |
+| Dumbbell curl | Elbow angle | The dumbbell center follows the hand and the arc matches the grip |
+| Barbell squat | Pelvis and torso inclination | Feet stay on the floor, the bar follows the back and both hands stay on the bar |
+| Bench press | Bar path and orientation | Both hands follow the bar, the torso stays supported and the grip is clear from above |
+| Deadlift | Bar path and torso pose | Plates lift off and return to the floor. The bar clears the legs |
+| Pull-up | Body movement relative to the bar | Both hands remain on the stationary bar |
+| Lat pulldown | Handle position | The cable runs over the pulley and the hands maintain their grip |
+| Dumbbell lateral raise | Both arms and the shoulder girdle | Each dumbbell follows its hand and the elbows never flip |
+| Bulgarian split squat | Pelvic path and leg positions | The front foot stays on the floor and the rear foot can pivot on the bench |
+| Machine leg extension | Lever rotation | The pad follows the lever arc and stays in contact with the shin without passing through it |
+| Crunch | Distribution of flexion along the spine | Back contact with the support changes by phase. The spine flexes segment by segment |
 
-## Первый эксперимент в лаборатории
+## First lab experiment
 
-1. На текущих двух упражнениях вывести поверх SVG проекции суставов, точки хвата и опоры. Переключение слоя сохраняет камеру и фазу. Для поиска ошибок считать все кадры тестовой выборки, для обзора выводить 12.
-2. Проверить обе модели на 0°, 20°, 45°, 70° и 90°, отдельно на 20% цикла и в крайних положениях. При вращении координаты в пространстве остаются прежними. Сравнить контур с выключенной подсветкой и со включённой.
-3. Для каждого контакта измерять расстояние до его собственной точки или поверхности в пространстве. Показывать максимум за цикл, сторону и переход к проблемному кадру. Для недостижимого хвата выводить ошибку без растяжения руки.
-4. Если суставы и контакты стабильны, а контур плеча имеет излом, проверить по отдельности проекцию, перекрытие руки и майки и форму проймы в SVG. Сохранить исходные координаты суставов.
-5. Следующим добавить жим лёжа как проверку двух рук на подвижном снаряде и камеры сверху. Решение о полноценном редакторе принять после проверки переноса на эту третью задачу.
+1. For the two exercises available at the time of this study, overlay projected joints, grips and support points on the SVG. Toggling the layer must preserve the camera and phase. Evaluate every frame in the test sample for errors and display 12 frames for review.
+2. Check both models at 0°, 20°, 45°, 70° and 90°. Inspect the 20% mark and both extremes of the repetition. Rotating the camera must leave the 3D coordinates unchanged. Compare the outlines with highlights off and on.
+3. Measure each contact's 3D distance to its own target point or surface. Show the maximum error over the cycle, the affected side and a link to the problematic frame. If a grip target is unreachable, report the error and preserve arm length.
+4. If the joints and contacts are stable but the shoulder outline has a kink, inspect the projection, the overlap between arm and shirt, and the SVG armhole shape separately. Preserve the original joint coordinates.
+5. Add the bench press next to test two hands on a moving bar and an overhead camera. Decide whether to build a full editor after evaluating how well the approach transfers to this third exercise.

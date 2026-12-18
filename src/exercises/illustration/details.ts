@@ -1,5 +1,5 @@
 import { anteriorVisibility } from "./muscleSurface";
-import { createTorso } from "../domain/body";
+import type { createTorso } from "../domain/body";
 import { createProjection, type Camera } from "../presentation/projection";
 import type { Solid } from "./surface";
 import type { StandingFigure } from "./physique";
@@ -11,24 +11,11 @@ export function bodyDetails(
   figure: StandingFigure | Figure,
   camera: Camera,
   parts: Solid[],
+  t: ReturnType<typeof createTorso>,
 ) {
   const result: Detail[] = [];
   const p = createProjection(camera);
-  const motion =
-    "pulldown" in figure
-      ? figure.pulldown
-      : "deadlift" in figure
-        ? figure.deadlift
-        : "pose" in figure
-          ? figure.pose
-          : undefined;
   const lowerBody = "pose" in figure || "deadlift" in figure;
-  const t = createTorso(
-    motion?.center ?? [0, 0, 0],
-    motion?.pitch ?? 0,
-    0,
-    "pulldown" in figure ? figure.pulldown.extension : 0,
-  );
   const at = (x: number, y: number, z: number) => {
     const v = p(t.point(x, y, z));
     return [v.x, v.y];

@@ -1,0 +1,30 @@
+import type { MovementPose } from "./movements";
+import { createTorso, standingLeg, restingLeftArm } from "./body";
+import type { Point3 } from "./geometry";
+import type { getFigureProportions } from "./proportions";
+
+type Shape = ReturnType<typeof getFigureProportions>;
+
+// The curl supplies only the moving arm. Complete the skeleton with the
+// same standing landmarks for both rendering and inspection.
+export function fullPose(frame: MovementPose, shape: Shape) {
+  if ("pose" in frame) return frame.pose;
+  if ("bench" in frame) return frame.bench;
+  if ("deadlift" in frame) return frame.deadlift;
+  if ("pulldown" in frame) return frame.pulldown;
+  if ("raise" in frame) return frame.raise;
+
+  const center: Point3 = [0, 0, 0];
+  const { hipOffset, shoulderOffset, thighRadius } = shape;
+  const left = createTorso(center, 0, shoulderOffset).shoulderGirdle(-1);
+  return {
+    center,
+    pitch: 0,
+    left: {
+      ...standingLeg(-1, hipOffset),
+      ...left,
+      ...restingLeftArm(left.shoulder, hipOffset + thighRadius),
+    },
+    right: { ...standingLeg(1, hipOffset), ...frame.arm },
+  };
+}

@@ -1,4 +1,11 @@
 <script setup lang="ts">
+import {
+  exerciseViews,
+  exerciseFromLab,
+  benchLabViews,
+  tricepsView,
+} from "../exercises/presentation/exerciseViews";
+import type { Camera } from "../exercises/presentation/projection";
 import { deadliftFrames } from "./deadliftFrames";
 import MuscleRoles from "../exercises/presentation/MuscleRoles.vue";
 import ExerciseTitle from "../exercises/presentation/ExerciseTitle.vue";
@@ -14,28 +21,15 @@ import ProportionsLab from "./ProportionsLab.vue";
 import DynamicsPanel from "./DynamicsPanel.vue";
 const params = new URLSearchParams(location.search);
 const proportions = params.has("proportions");
-const biceps =
-  !params.has("lateral-raise") &&
-  !params.has("pulldown") &&
-  !params.has("deadlift") &&
-  !params.has("bench") &&
-  !params.has("squat") &&
-  (params.has("biceps") || params.has("dynamics"));
-const single = ref(
-  params.has("lateral-raise") ||
-    params.has("pulldown") ||
-    params.has("deadlift") ||
-    biceps ||
-    params.has("squat") ||
-    params.has("bench"),
-);
+const initialExercise = exerciseFromLab(params);
+const single = ref(!!initialExercise);
 const deep = ref(false);
-const plates = ref(true);
 const deepTriceps = ref(false);
 const demo = useExerciseDemo();
 const { inspecting, current, checks, frame, frameCount, strip, seek } =
   useInspection(demo);
 const {
+  plates,
   cycle,
   playing,
   speed,
@@ -56,8 +50,8 @@ function selectFrame(position: number) {
   pause();
   cycle.value = position;
 }
-const presets = [0, 45, 70, 90];
-const angles = ref([...presets]);
+const lab = computed(() => exerciseViews[exerciseId.value].lab);
+const angles = ref<number[]>([...lab.value.angles]);
 const bench = computed(() => exerciseId.value === "barbellBenchPress");
 const raise = computed(() => exerciseId.value === "dumbbellLateralRaise");
 const pulldown = computed(() => exerciseId.value === "latPulldown");
@@ -67,16 +61,16 @@ const deadlift = computed(
 const landmarks = computed(() =>
   deadlift.value ? deadliftFrames(woman.value) : [],
 );
-const elevation = ref(0);
+const elevation = ref(lab.value.elevation);
+const selected = ref(2);
 watch(
-  [bench, deadlift, pulldown, raise],
+  lab,
   () => {
     deep.value = false;
     reset();
   },
   { flush: "sync" },
 );
-const selected = ref(2);
 const cameras = computed(() =>
   angles.value.map((azimuthDeg) => ({
     azimuthDeg,
@@ -90,41 +84,22 @@ function openProportions() {
   location.search = woman.value ? "?proportions&woman" : "?proportions";
 }
 woman.value = params.has("woman");
-if (single.value) {
-  if (params.has("lateral-raise")) exerciseId.value = "dumbbellLateralRaise";
-  if (params.has("pulldown")) exerciseId.value = "latPulldown";
-  if (params.has("deadlift")) exerciseId.value = "conventionalBarbellDeadlift";
-  if (params.has("bench")) exerciseId.value = "barbellBenchPress";
-  if (biceps) exerciseId.value = "dumbbellBicepsCurl";
-  if (bench.value && params.has("triceps")) {
-    angles.value[selected.value] = 105;
-    elevation.value = -50;
-  }
-  closeUp.value = !deadlift.value && !pulldown.value && !raise.value;
+function selectView({ azimuthDeg, elevationDeg }: Camera) {
+  angles.value[selected.value] = azimuthDeg;
+  elevation.value = elevationDeg;
+}
+if (initialExercise) {
+  exerciseId.value = initialExercise;
+  if (bench.value && params.has("triceps")) selectView(tricepsView);
+  closeUp.value = lab.value.closeUp;
   trail.value = false;
 }
 function select(index: number) {
   if (!single.value) selected.value = index;
 }
 function reset() {
-  angles.value = raise.value
-    ? [0, 90, 20, 180]
-    : pulldown.value
-      ? [0, 90, 165, 180]
-      : deadlift.value
-        ? [0, 90, 140, 180]
-        : bench.value
-          ? [0, 45, 135, 90]
-          : [...presets];
-  elevation.value = raise.value
-    ? 11
-    : bench.value
-      ? 12
-      : pulldown.value
-        ? 7
-        : deadlift.value
-          ? 5
-          : 0;
+  angles.value = [...lab.value.angles];
+  elevation.value = lab.value.elevation;
   selected.value = 2;
 }
 </script>
@@ -203,11 +178,7 @@ function reset() {
         aria-label="Ракурс"
       >
         <button
-          v-for="angle in pulldown
-            ? [0, 45, 90, 120, 145, 165, 180]
-            : deadlift
-              ? [0, 35, 55, 90, 115, 140, 180]
-              : [0, 20, 45, 70, 90, 135, 180]"
+          v-for="angle in lab.quick"
           :key="angle"
           :aria-pressed="angles[selected] === angle"
           @click="angles[selected] = angle"
@@ -223,17 +194,12 @@ function reset() {
       aria-label="Ракурсы жима"
     >
       <button
-        v-for="v in [
-          { label: 'Сверху', a: 0, e: 90 },
-          { label: 'Под углом', a: 135, e: 12 },
-          { label: 'Сбоку', a: 90, e: 0 },
-        ]"
+        v-for="v in benchLabViews"
         :key="v.label"
-        :aria-pressed="angles[selected] === v.a && elevation === v.e"
-        @click="
-          angles[selected] = v.a;
-          elevation = v.e;
+        :aria-pressed="
+          angles[selected] === v.azimuthDeg && elevation === v.elevationDeg
         "
+        @click="selectView(v)"
       >
         {{ v.label }}
       </button>
@@ -303,9 +269,7 @@ function reset() {
         <ContourFigure
           v-else
           class="figure"
-          :hide-plates="deadlift && !plates"
           :deep="bench ? deepTriceps : deep"
-          :dynamics
           :figure
           :camera
         >
@@ -385,11 +349,11 @@ function reset() {
         </div>
         <div class="pair" role="group" aria-label="Слой трицепса">
           <button
-            :aria-pressed="angles[selected] === 105 && elevation === -50"
-            @click="
-              angles[selected] = 105;
-              elevation = -50;
+            :aria-pressed="
+              angles[selected] === tricepsView.azimuthDeg &&
+              elevation === tricepsView.elevationDeg
             "
+            @click="selectView(tricepsView)"
           >
             Вид снизу
           </button>
@@ -521,8 +485,8 @@ function reset() {
         <input
           aria-label="Подъём всех камер"
           type="range"
-          :min="bench ? -50 : 0"
-          :max="bench ? 90 : 25"
+          :min="lab.range[0]"
+          :max="lab.range[1]"
           v-model.number="elevation"
       /></label>
       <button class="reset" @click="reset">↺ Сбросить ракурсы</button>

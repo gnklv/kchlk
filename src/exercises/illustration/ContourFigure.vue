@@ -1,43 +1,30 @@
 <script setup lang="ts">
-import type { SquatDynamics } from "../domain/squatDynamics";
-import type { BicepsDynamics } from "../domain/bicepsDynamics";
+import { computed, useId } from "vue";
 import Ponytail from "../presentation/Ponytail.vue";
 import HairDetail from "../presentation/HairDetail.vue";
-import { hairView, shortHair, sweptHair } from "../presentation/hair";
-import { anteriorVisibility } from "./muscleSurface";
-import { headFrame } from "./torso";
-import { createTorso } from "../domain/body";
+import MovementTrail from "../presentation/MovementTrail.vue";
+import { benchCamera } from "../presentation/benchCamera";
+import { createProjection, type Camera } from "../presentation/projection";
 import MuscleLayer from "./MuscleLayer.vue";
-import { benchCamera, benchFrame } from "../presentation/benchCamera";
 import PulldownTower from "./PulldownTower.vue";
-import { projectLateralRaiseMuscles } from "./lateralRaiseMuscles";
-import { projectPulldownMuscles } from "./pulldownMuscles";
-import { projectDeadliftMuscles } from "./deadliftMuscles";
-import { projectBenchMuscles } from "./benchMuscles";
-import { projectSquatMuscles } from "./squatMuscles";
+import { anteriorVisibility } from "./muscleSurface";
 import { projectBiceps } from "./biceps";
 import { fabricFolds, fabricStripes } from "./fabric";
 import { bodyDetails } from "./details";
-import { computed, useId } from "vue";
-import { createProjection, type Camera } from "../presentation/projection";
-import {
-  lateralRaiseFrame,
-  pulldownFrame,
-  deadliftFrame,
-  squatFrame,
-  curlFrame,
-} from "../presentation/framing";
-import MovementTrail from "../presentation/MovementTrail.vue";
-import { buildSolids, type Figure } from "./model";
+import type { Figure } from "./model";
 import { standingBody, type StandingFigure } from "./physique";
-import { getFigureProportions } from "../domain/proportions";
 import { createIllustrator } from "./surface";
+import {
+  figureTrunk,
+  projectHead,
+  projectShadows,
+  frameBounds,
+  muscleLayers,
+} from "./scene";
 const props = defineProps<{
   camera: Camera;
   description?: string;
   deep?: boolean;
-  hidePlates?: boolean;
-  dynamics?: BicepsDynamics | SquatDynamics;
   figure: Figure | StandingFigure;
 }>();
 const benchView = computed(() =>
@@ -63,9 +50,7 @@ const illustrate = computed(() =>
     : createIllustrator(bufferMode.value === "wide" ? 224 : 184),
 );
 const solids = computed(() =>
-  "physique" in props.figure
-    ? standingBody(props.figure)
-    : buildSolids(props.figure, props.dynamics, props.hidePlates),
+  "physique" in props.figure ? standingBody(props.figure) : props.figure.solids,
 );
 const image = computed(() => illustrate.value(solids.value, camera.value));
 const id = useId();
@@ -86,34 +71,11 @@ const skinLayers = [
   { width: 2.2, opacity: 0.17 },
   { width: 1.15, opacity: 0.58 },
 ];
-const surfaceLayers = computed(() => {
-  const f = props.figure;
-  if ("raise" in f && f.muscle)
-    return projectLateralRaiseMuscles(solids.value, camera.value, f.raise);
-  if ("pulldown" in f && f.muscle)
-    return projectPulldownMuscles(
-      f.pulldown,
-      f.woman,
-      camera.value,
-      solids.value,
-    );
-  if ("deadlift" in f && f.muscle)
-    return projectDeadliftMuscles(
-      solids.value,
-      camera.value,
-      f.deadlift,
-      !!props.deep,
-    ).filter(({ groups }) => groups.some((g) => image.value.masks.has(g)));
-  if ("bench" in f && f.muscle)
-    return projectBenchMuscles(solids.value, camera.value, f.bench, props.deep);
-  if (!("pose" in f) || !f.muscle) return [];
-  return projectSquatMuscles(
-    solids.value,
-    camera.value,
-    props.deep,
-    props.dynamics && "glutes" in props.dynamics ? props.dynamics : undefined,
-  ).filter(({ groups }) => groups.some((g) => image.value.masks.has(g)));
-});
+
+const trunk = computed(() => figureTrunk(props.figure));
+const surfaceLayers = computed(() =>
+  muscleLayers(props.figure, camera.value, !!props.deep, image.value.masks),
+);
 const fold = computed(() =>
   props.figure.woman ? fabricFolds(solids.value, camera.value) : undefined,
 );
@@ -123,103 +85,35 @@ const stripes = computed(() =>
   ),
 );
 const strokes = computed(() =>
-  bodyDetails(props.figure, camera.value, solids.value).filter((s) =>
-    image.value.masks.has(s.group),
+  bodyDetails(props.figure, camera.value, solids.value, trunk.value).filter(
+    (s) => image.value.masks.has(s.group),
   ),
 );
 const skinOutline = computed(
   () => image.value.paths.find((r) => r.color === "#efac80")?.path ?? "",
 );
-const viewBox = computed(() => {
-  const f = props.figure;
-  if ("raise" in f) return lateralRaiseFrame(camera.value, f.closeUp);
-  if ("pulldown" in f) return pulldownFrame(camera.value, f.closeUp);
-  if ("deadlift" in f) return deadliftFrame(camera.value, f.closeUp);
-  if ("bench" in f) return benchFrame(props.camera, f.closeUp);
-  if ("physique" in f) return "-103 -220 206 450";
-  return "pose" in f
-    ? squatFrame(camera.value, f.closeUp)
-    : curlFrame(camera.value, f.closeUp, f.arm.elbow);
-});
-const head = computed(() => {
-  const f = props.figure;
 
-  const pose =
-    "pulldown" in f
-      ? f.pulldown
-      : "deadlift" in f
-        ? f.deadlift
-        : "pose" in f
-          ? f.pose
-          : undefined;
-  const pitch = pose?.pitch ?? 0;
-  const trunk = createTorso(
-    pose?.center ?? [0, 0, 0],
-    pitch,
-    0,
-    "pulldown" in f ? f.pulldown.extension : 0,
-  );
-  const local = headFrame(trunk, "deadlift" in f);
-  const p = createProjection(camera.value);
-  const view = hairView(p, local);
-  return {
-    back: view.back,
-    base: p(local.point(0, 0, 0)),
-    scale: view.verticalScale,
-    hair: (f.woman ? sweptHair : shortHair)(view),
-    tie: p(local.point(0, 45, -20)),
-    detail: {
-      center: p(local.point(0, 40, 0)),
-
-      side: view.side,
-      tilt: (view.tilt * 180) / Math.PI,
-    },
-  };
-});
-const shadows = computed(() => {
-  if (benchView.value) return [];
-  if ("pulldown" in props.figure) {
-    const { left, right, floorY } = props.figure.pulldown;
-    return [left, right].map(({ ankle }) =>
-      createProjection(camera.value)([ankle[0], floorY, ankle[2] + 10]),
-    );
-  }
-  const squat = "pose" in props.figure;
-  const foot =
-    "deadlift" in props.figure
-      ? 36
-      : "physique" in props.figure
-        ? getFigureProportions(props.figure.woman).hipOffset + 10
-        : squat
-          ? 55
-          : 45;
-  const project = createProjection(camera.value);
-  return [-1, 1].map((sign) =>
-    project([sign * foot, squat ? -211 : -210, squat ? 12 : 10]),
-  );
-});
+const viewBox = computed(() => frameBounds(props.figure, props.camera));
+const head = computed(() =>
+  projectHead(props.figure, camera.value, trunk.value),
+);
+const shadows = computed(() => projectShadows(props.figure, camera.value));
+const dynamics = computed(() =>
+  "physique" in props.figure ? undefined : props.figure.dynamics,
+);
+const trajectory = computed(() =>
+  "physique" in props.figure ? [] : props.figure.path,
+);
+const points = computed(() =>
+  trajectory.value.map(createProjection(camera.value)),
+);
 const trail = computed(() => {
-  const project = createProjection(camera.value);
   const f = props.figure;
   if (!f.trail) return;
-  const motion =
-    "raise" in f
-      ? f.raise
-      : "pulldown" in f
-        ? f.pulldown
-        : "deadlift" in f
-          ? f.deadlift
-          : "bench" in f
-            ? f.bench
-            : "pose" in f
-              ? f.pose
-              : f.arm;
-  const hand = "right" in motion ? motion.right : motion;
-  const position = "tip" in hand ? hand.tip : hand.grip;
   return {
-    progress: motion.progress,
-    points: f.path.map(project),
-    hand: project(position),
+    progress: f.progress,
+    points: points.value,
+    hand: createProjection(camera.value)(f.marker),
   };
 });
 </script>

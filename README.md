@@ -4,6 +4,8 @@ Forma is a mobile-first web app for strength training. It helps people see how a
 
 ## Current demo
 
+The app interface is in Russian. This guide uses English translations of the control labels.
+
 Select the exercise title to switch between the high-bar back squat, flat barbell bench press, conventional barbell deadlift, seated lat pulldown, standing dumbbell lateral raise and standing dumbbell biceps curl. The demo opens on the squat with the male character selected. Drag horizontally across the figure or use the rotation slider to move from the front (0°) through the side (90°) to the back (180°). The main squat view lifts the camera slightly near the front to keep the knees and hips visible. You can switch between oblique (70°), side, front and rear views without losing your place, zoom in on the working area, choose a male or female character, toggle the muscle highlight and equipment path, and scrub through a repetition. The percentage below the figure tracks the full repetition, including the return to the starting position.
 
 [Open the standing dumbbell lateral raise](http://127.0.0.1:5173/lateral-raise) or [inspect both arms in the camera lab](http://127.0.0.1:5173/lab?lateral-raise). The initial 20° view shows the shoulder contours and one arc tracking the right grip. Compare elbow heights from the front and check forward travel in profile. The detail view keeps the right dumbbell and shoulder in frame throughout the repetition.
@@ -12,9 +14,9 @@ Select the exercise title to switch between the high-bar back squat, flat barbel
 
 [Open the conventional deadlift](http://127.0.0.1:5173/deadlift). The 140° view shows the hip hinge, posterior thigh and bar path. Use 90° to inspect the side profile, 0° for hand placement and 180° for the back. The illustrative lift takes 2 seconds and the controlled return takes 2.4 seconds.
 
-[Open the flat barbell bench press](http://127.0.0.1:5173/bench). The camera follows an arc from overhead (0°) through profile (90°) to the head of the bench (180°). The default oblique view is 135°. Switch to **Сверху** to inspect the grip and elbows or **Сбоку** to see bar travel.
+[Open the flat barbell bench press](http://127.0.0.1:5173/bench). The camera follows an arc from overhead (0°) through profile (90°) to the head of the bench (180°). The default oblique view is 135°. Switch to **Overhead** to inspect the grip and elbows or **Side** to see bar travel.
 
-Open **Какие мышцы работают** for primary movers, assisting muscles and stabilizers in each exercise. Review the movement and anatomical sources in `docs/methodology.md` before assigning these roles or drawing a new exercise.
+Open **Muscles worked** for primary movers, assisting muscles and stabilizers in each exercise. Review the movement and anatomical sources in `docs/methodology.md` before assigning these roles or drawing a new exercise.
 
 The illustrations use simple, faceless silhouettes. The anatomy and movement paths are schematic and still need expert review.
 
@@ -25,7 +27,7 @@ The illustrations use simple, faceless silhouettes. The anatomy and movement pat
 - Support installation as a progressive web app and offline use.
 - Plan workouts and log sets. Adapt training loads to goals, experience, available equipment, and training history. Consider sex when assessing how research applies to an individual. Character selection only affects the illustration.
 
-See the [development plan and acceptance criteria](docs/roadmap.md) and the [research plan, sources, and validation scenarios](docs/methodology.md). Both documents are in Russian.
+See the [development plan and acceptance criteria](docs/roadmap.md) and the [research plan, sources, and validation scenarios](docs/methodology.md).
 
 ## Development
 
@@ -36,35 +38,37 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
+### Animation engine
+
+The six exercises share a [typed movement registry](src/exercises/domain/movements.ts). Each movement defines timing, pose and a single landmark for the equipment path. The demo computes one model per frame and shares it across cameras. Each camera resolves visibility independently. See the [engine guide](docs/animation-engine.md#adding-an-exercise) for the steps to add a movement.
+
 ### Camera lab
 
 Open [the camera lab](http://127.0.0.1:5173/lab) while running the dev server, or follow the link in the demo header. The lab is excluded from production builds.
 
-The main demo and the lab share the same 2.5D figure. A depth buffer determines which surfaces are visible. The renderer smooths their outlines and draws flat SVG paths. Select **Ракурсы** for four synchronized views or **Динамика** for one adjustable view with phase bookmarks and joint moment indicators.
+The main demo and the lab share the same 2.5D figure. A depth buffer determines which surfaces are visible. The renderer smooths their outlines and draws flat SVG paths. Select **Camera views** for four synchronized views or **Dynamics** for one adjustable view with phase bookmarks and joint moment indicators.
 
 [Inspect the biceps curl](http://127.0.0.1:5173/lab?biceps) at 70°. The two biceps heads merge towards the elbow. The illustrative muscle belly shortens to 76% of its initial length. Thickness scales with the inverse square root of the length ratio to approximate constant volume. Colour tracks the dumbbell’s gravitational moment about the elbow relative to a horizontal forearm. The four bookmarks pause playback at the bottom, both maximum-moment positions and the top.
 
-[Inspect the squat](http://127.0.0.1:5173/lab?squat) at 70°. Knee and hip flexion drive the shape of the thighs and glutes. The illustrative length increases at full depth are 18% for the vasti, 5% for the rectus femoris and 20% for the glutes. Colour follows the barbell’s gravitational moment about each joint, scaled to that joint’s own peak over the repetition. At 0°, switch between **Поверхность** and **Глубокий слой** to reveal the vastus intermedius beneath the rectus femoris. At 180° both glutes are visible. Toggle **Бёдра и ягодицы** to inspect the contours alone.
+[Inspect the squat](http://127.0.0.1:5173/lab?squat) at 70°. Knee and hip flexion drive the shape of the thighs and glutes. The illustrative length increases at full depth are 18% for the vasti, 5% for the rectus femoris and 20% for the glutes. Colour follows the barbell’s gravitational moment about each joint, scaled to that joint’s own peak over the repetition. At 0°, switch between **Surface** and **Deep layer** to reveal the vastus intermedius beneath the rectus femoris. At 180° both glutes are visible. Toggle **Thighs and glutes** to inspect the contours alone.
 
 The squat and curl illustrations omit body weight and inertia. The percentages describe external moments only. They cannot measure muscle activation or compare forces between muscles. Add `&woman` to either exercise link to open the female character.
 
-[Inspect the deadlift](http://127.0.0.1:5173/lab?deadlift) at lift-off, knee passage on the ascent, lockout and knee passage on the descent. Both crossings are found from the moving knee and bar. At 90° toggle **Диски** off to see the shaft clear the leg. At 140° or 180° switch to **Глубокий слой** to see the semimembranosus beneath the semitendinosus. The colour and shape cues use joint angles and torso inclination. The return retraces the same poses with its own timing.
+[Inspect the deadlift](http://127.0.0.1:5173/lab?deadlift) at lift-off, knee passage on the ascent, lockout and knee passage on the descent. Both crossings are found from the moving knee and bar. At 90° toggle **Plates** off to see the shaft clear the leg. At 140° or 180° switch to **Deep layer** to see the semimembranosus beneath the semitendinosus. The colour and shape cues use joint angles and torso inclination. The return retraces the same poses with its own timing.
 
-[Inspect the bench press](http://127.0.0.1:5173/lab?bench) with independently adjustable azimuth and elevation. Use **Вверху** and **Внизу** to inspect the endpoints. The descent lasts 2.2 seconds and the press lasts 1.6 seconds. [Inspect the triceps from below](http://127.0.0.1:5173/lab?bench&triceps) and toggle **Глубокий слой** to reveal the medial head beneath the long and lateral heads. The chest, triceps and anterior deltoid use separate illustrative colour curves based on upper arm position, elbow bend and bar descent. These curves do not measure activation. The model uses a fixed shoulder girdle and schematic chest contact. Technique review is pending.
+[Inspect the bench press](http://127.0.0.1:5173/lab?bench) with independently adjustable azimuth and elevation. Use **Top** and **Bottom** to inspect the endpoints. The descent lasts 2.2 seconds and the press lasts 1.6 seconds. [Inspect the triceps from below](http://127.0.0.1:5173/lab?bench&triceps) and toggle **Deep layer** to reveal the medial head beneath the long and lateral heads. The chest, triceps and anterior deltoid use separate illustrative colour curves based on upper arm position, elbow bend and bar descent. These curves do not measure activation. The model uses a fixed shoulder girdle and schematic chest contact. Technique review is pending.
 
 [Adjust standing proportions](http://127.0.0.1:5173/lab?proportions) from the front through the side to the back (0–180°). Each slider blends from the original (0%) to the athletic design (100%) and allows exaggeration up to 150%. Joint heights stay fixed. Each character retains independent settings until the page reloads.
 
 For context on landmark heights, see [Table 2 of the elite flag football study](https://doi.org/10.3389/fnut.2025.1534453). Skeletal breadths and girths describe different measurements from the widths of a projected silhouette.
 
-Choose **Проверка** to overlay the skeleton, joint angles and contact points. Use the frame controls to step through the repetition at 30 samples per second or select one of 12 previews from the active camera. Expand **Геометрия** to check segment lengths, grip and ankle positions, loop closure and numerical validity. These checks cover model coordinates. Review silhouettes and occlusion visually.
+Choose **Inspection** to overlay the skeleton, joint angles and contact points. Use the frame controls to step through the repetition at 30 samples per second or select one of 12 previews from the active camera. Expand **Geometry** to check segment lengths, grip and ankle positions, loop closure and numerical validity. These checks cover model coordinates. Review silhouettes and occlusion visually.
 
-The four panels start at 0°, 45°, 70°, and 90°. Drag a figure horizontally to rotate its camera, or select it and adjust the azimuth slider. Elevation affects all four views. Scrub through the repetition to compare the same pose, especially where the dumbbell overlaps the upper arm. Resetting the cameras preserves the current phase and character.
+For the squat and biceps curl, the four panels start at 0°, 45°, 70°, and 90°. Drag a figure horizontally to rotate its camera, or select it and adjust the azimuth slider. Elevation affects all four views. Scrub through the repetition to compare the same pose, especially where the dumbbell overlaps the upper arm. Resetting the cameras preserves the current phase and character.
 
-Select **Крупно** to inspect the working area in all four views. Toggle **Бицепс** to compare the highlight with the changing silhouette. **Весь рост** returns to the full figure without resetting playback.
+Select **Close-up** to inspect the working area in all four views. Toggle **Biceps** to compare the highlight with the changing silhouette. **Full body** returns to the full figure without resetting playback.
 
 The trajectory follows the dumbbell or the near end of the bar. The solid line runs from the starting point to the current position. The dotted line completes the path. The curl takes 1.6 seconds to lift and 2.4 seconds to return. The squat uses a 2.4-second descent and a 1.8-second ascent. These timings are illustrative. All views share the same timing.
-
-The lab also lets you adjust elevation and inspect projected joints.
 
 ### Commands
 
@@ -78,7 +82,7 @@ The lab also lets you adjust elevation and inspect projected joints.
 
 Pose calculations live in `src/exercises/domain/` and run independently of Vue. The shared renderer lives in `src/exercises/illustration/` and the camera and playback controls live in `src/exercises/presentation/`. All views use the same point in the repetition.
 
-See the [animation engine design and migration plan](docs/animation-engine.md) (in Russian).
+See the [animation engine guide](docs/animation-engine.md).
 
 ### Exercise naming
 

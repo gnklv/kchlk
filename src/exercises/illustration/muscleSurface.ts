@@ -24,6 +24,14 @@ type Profile = (
 ) => { axis: number; halfWidth: number };
 export type ProjectedMuscle = ReturnType<typeof projectMuscle>;
 
+export type MuscleLayer = {
+  key: string;
+  groups: string[];
+  muscle: ProjectedMuscle;
+  opacity: number;
+  torque?: number;
+};
+
 // Fade anterior highlights as the camera passes the lateral surface.
 export function anteriorVisibility(angle: number) {
   return Math.max(0, Math.min(1, (155 - angle) / 60));

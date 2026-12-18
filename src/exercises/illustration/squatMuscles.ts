@@ -3,25 +3,17 @@ import type { Camera } from "../presentation/projection";
 import {
   anteriorVisibility,
   projectMuscle,
-  type ProjectedMuscle,
+  type MuscleLayer,
 } from "./muscleSurface";
 import type { Solid } from "./surface";
-
-export type SquatLayer = {
-  key: string;
-  groups: string[];
-  muscle: ProjectedMuscle;
-  opacity: number;
-  torque?: number;
-};
 
 export function projectSquatMuscles(
   parts: readonly Solid[],
   camera: Camera,
   deep = false,
   dynamics?: SquatDynamics,
-): SquatLayer[] {
-  const result: SquatLayer[] = [];
+): MuscleLayer[] {
+  const result: MuscleLayer[] = [];
   for (const { quadriceps } of parts) {
     if (!quadriceps || !anteriorVisibility(camera.azimuthDeg)) continue;
     const { belly, bend, sign } = quadriceps;

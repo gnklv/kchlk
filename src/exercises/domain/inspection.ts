@@ -1,20 +1,13 @@
-import { getDumbbellLateralRaisePose } from "./dumbbellLateralRaise";
-import { getLatPulldownPose } from "./latPulldown";
-import { getConventionalBarbellDeadliftPose } from "./conventionalBarbellDeadlift";
-import { getBarbellBenchPressPose } from "./barbellBenchPress";
-import { getBarbellSquatPose } from "./barbellSquat";
+import { fullPose } from "./skeleton";
+import { movements, type ExerciseId } from "./movements";
 import {
   createTorso,
   flexion,
   lengths,
-  restingLeftArm,
   standingLeg,
   thoracicBase,
 } from "./body";
-import {
-  getDumbbellBicepsCurlArm,
-  getDumbbellBicepsCurlPose,
-} from "./dumbbellBicepsCurl";
+import { getDumbbellBicepsCurlPose } from "./dumbbellBicepsCurl";
 import type { Point3 } from "./geometry";
 import { getFigureProportions } from "./proportions";
 
@@ -26,46 +19,26 @@ export type InspectionPose = {
 };
 
 export function getInspectionPose(
-  exercise:
-    | "dumbbellLateralRaise"
-    | "latPulldown"
-    | "conventionalBarbellDeadlift"
-    | "barbellBenchPress"
-    | "barbellSquat"
-    | "dumbbellBicepsCurl",
+  exercise: ExerciseId,
   woman: boolean,
   progress: number,
 ): InspectionPose {
   const shape = getFigureProportions(woman);
-  const { shoulderOffset, hipOffset, thighRadius } = shape;
-  const squat =
-    exercise === "barbellSquat" ? getBarbellSquatPose(progress, shape) : null;
-  const bench =
-    exercise === "barbellBenchPress"
-      ? getBarbellBenchPressPose(progress, shape)
-      : null;
-  const deadlift =
-    exercise === "conventionalBarbellDeadlift"
-      ? getConventionalBarbellDeadliftPose(progress, shape)
-      : null;
-  const pulldown =
-    exercise === "latPulldown" ? getLatPulldownPose(progress, shape) : null;
-  const raise =
-    exercise === "dumbbellLateralRaise"
-      ? getDumbbellLateralRaisePose(progress, shape)
-      : null;
-  const stance = pulldown ?? deadlift ?? squat;
-  const start = pulldown
-    ? getLatPulldownPose(0, shape)
-    : bench
-      ? getBarbellBenchPressPose(0, shape)
-      : null;
-  const center: Point3 = stance?.center ?? [0, 0, 0];
+  const { shoulderOffset, hipOffset } = shape;
+  const sample = movements[exercise].pose;
+  const frame = sample(progress, shape);
+  const pose = fullPose(frame, shape);
+  const { center, pitch } = pose;
+  // Machine and bench foot positions depend on the setup of the model.
+  const start =
+    "bench" in frame || "pulldown" in frame
+      ? fullPose(sample(0, shape), shape)
+      : undefined;
   const torso = createTorso(
     center,
-    stance?.pitch ?? 0,
+    pitch,
     shoulderOffset,
-    pulldown?.extension,
+    "extension" in pose ? pose.extension : 0,
   );
   const chest = torso.point(0, lengths.torso, 0);
   const result: InspectionPose = {
@@ -81,22 +54,16 @@ export function getInspectionPose(
   function angle(name: string, a: Point3, point: Point3, b: Point3) {
     result.angles.push({ name, point, degrees: 180 * flexion(a, point, b) });
   }
-  if (pulldown) {
+  if ("pulldown" in frame) {
     const pivot = torso.point(0, thoracicBase, 0);
     bone("Нижняя часть корпуса", center, pivot, thoracicBase);
     bone("Грудной отдел", pivot, chest, lengths.torso - thoracicBase);
   } else bone("Корпус", center, chest, lengths.torso);
   for (const sign of [-1, 1] as const) {
     const side = sign === 1 ? "справа" : "слева";
-    const half = (raise ?? bench ?? stance)?.[sign === 1 ? "right" : "left"];
-    const { hip, knee, ankle } = half ?? standingLeg(sign, hipOffset);
-    const girdle = half ?? torso.shoulderGirdle(sign);
-    const { clavicle, shoulder } = girdle;
-    const { elbow, grip } =
-      half ??
-      (sign === 1
-        ? getDumbbellBicepsCurlArm(progress, shoulderOffset)
-        : restingLeftArm(shoulder, hipOffset + thighRadius));
+    const key = sign === 1 ? "right" : "left";
+    const half = pose[key];
+    const { hip, knee, ankle, clavicle, shoulder, elbow, grip } = half;
     bone("Таз " + side, center, hip, hipOffset);
     bone("Бедро " + side, hip, knee, lengths.thigh);
     bone("Голень " + side, knee, ankle, lengths.shin);
@@ -128,10 +95,10 @@ export function getInspectionPose(
     angle("Локоть " + side, shoulder, elbow, grip);
     // Feet are anchored at the ankles in the current skeleton.
     const anchor: Point3 = start
-      ? start[sign === 1 ? "right" : "left"].ankle
-      : deadlift
+      ? start[key].ankle
+      : "deadlift" in frame
         ? [sign * 32, -193, 0]
-        : squat
+        : "pose" in frame
           ? [sign * 49, -193, 0]
           : standingLeg(sign, hipOffset).ankle;
     result.contacts.push({
@@ -139,22 +106,16 @@ export function getInspectionPose(
       point: ankle,
       target: anchor,
     });
-    const loaded = bench ?? stance;
-    if (loaded) {
-      const { bar } = loaded;
+    if ("bar" in pose) {
+      const { bar } = pose;
+      const halfGrip = "halfGrip" in pose ? pose.halfGrip : 99;
       result.contacts.push({
         name: "Хват " + side,
         point: grip,
-        target: [
-          sign *
-            (pulldown?.halfGrip ?? bench?.halfGrip ?? deadlift?.halfGrip ?? 99),
-          bar[1],
-          bar[2],
-        ],
+        target: [sign * halfGrip, bar[1], bar[2]],
       });
-    } else if (raise) {
-      const { frontPlate: a, rearPlate: b } =
-        sign === 1 ? raise.right : raise.left;
+    } else if ("frontPlate" in half) {
+      const { frontPlate: a, rearPlate: b } = half;
       result.contacts.push({
         name: "Хват " + side,
         point: grip,
@@ -169,7 +130,7 @@ export function getInspectionPose(
       });
     }
   }
-  if (bench) {
+  if ("bench" in frame) {
     const world = ([x, y, z]: Point3): Point3 => [x, z, -y];
     result.bones = result.bones.map(([a, b]) => [world(a), world(b)]);
     result.lengths = result.lengths.map((l) => ({

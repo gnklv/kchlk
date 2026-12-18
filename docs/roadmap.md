@@ -1,40 +1,49 @@
-# План разработки Forma
+# Forma roadmap
 
-В приложении работают сгибание руки с гантелью, приседания со штангой, жим штанги лёжа, классическая становая тяга, тяга верхнего блока к груди и разведение гантелей стоя. Основной экран и лаборатория используют одну модель. Для сгибания руки выбран начальный ракурс 70° для одновременного показа бицепса и пути гантели. Профиль 90° показывает дугу без сокращения, а фронтальный вид 0° помогает рассмотреть хват. Проверка техники специалистом ещё предстоит. Для жима добавлен вид сверху. [Архитектура движка](animation-engine.md) описывает целевую реализацию.
+Forma currently demonstrates six exercises using the same model in the main app and the camera lab. They are the standing dumbbell biceps curl, barbell back squat, flat barbell bench press, conventional barbell deadlift, seated lat pulldown and standing dumbbell lateral raise. The [animation engine guide](animation-engine.md) describes the shared movement contract.
 
-## Что хотим проверить
+The curl opens at 70° so the biceps and dumbbell path are both visible. The 90° profile shows the full arc without foreshortening. The front view at 0° shows the grip. The bench press also has an overhead view. Expert review of exercise technique is still pending.
 
-**Первая демонстрация.** Человек открывает упражнение на телефоне и за несколько секунд понимает, что движется, где начинается и заканчивается движение и какая мышца выделена. Проверяем без подсказок разработчика. Просим показать крайние положения, назвать выделенную область и выбрать ракурс для просмотра кисти. Записываем, где потребовалось объяснение.
+## What we want to learn
 
-**Первая версия для зала.** Человек составляет тренировку, смотрит технику, записывает подходы и на следующем занятии видит прошлый результат. После первой загрузки этот сценарий работает без сети. Автоматические рекомендации появятся отдельным этапом.
+**First demo.** Can someone open an exercise on a phone and tell within a few seconds what moves, where the movement starts and ends, and which muscle is highlighted? Ask them to show both endpoints, identify the highlighted area and choose a view that shows the hand. Let them try without coaching from the developer. Record where they need help.
 
-## Этапы и критерии готовности
+**First gym release.** Users can build a workout, review technique, log sets and see their previous results at the next session. The entire workflow should work offline after the first load. Automated recommendations come later.
 
-| Этап | Что можно попробовать | Когда переходить дальше |
+## Milestones and acceptance criteria
+
+| Milestone | What to try | Ready to move on when |
 | --- | --- | --- |
-| 1. Ракурсы | Сравнить одно сгибание с гантелью под разными углами | Выбраны основной и дополнительный виды. Для каждого понятно, какую деталь он показывает |
-| 2. Эталонное упражнение | Посмотреть полное повторение и разобрать его по фазам на обоих персонажах | Смена ракурса сохраняет позу. Кисть, гантель и траектория согласованы. Пройдены [проверки первого переноса](animation-engine.md#критерии-приёмки-первого-переноса) |
-| 3. Проверка движка | Открыть присед и жим лёжа, сравнить профиль, наклонный вид и вид сверху | В приседе сохраняются опоры. В жиме обе кисти остаются на грифе. На телефоне проверены читаемость и плавность двух видов |
-| 4. Каталог | Найти и открыть любое из шести упражнений, включая классическую становую тягу, тягу верхнего блока и разведение гантелей | У каждого варианта есть стабильный идентификатор, оборудование, фазы, проверенные ракурсы, роли мышц и статус проверки техники |
-| 5. Дневник | Собрать тренировку вручную, записать и исправить подход, завершить тренировку и повторить её | После перезапуска сохраняются незавершённое занятие и история. Изменение плана сохраняет фактические результаты. Разные способы учёта веса различаются |
-| 6. PWA для зала | Установить приложение, открыть тренировку без сети, посмотреть технику и продолжить запись | На телефоне проверены холодный запуск после первой загрузки, работа в авиарежиме и обновление приложения с сохранением данных. Есть экспорт и проверено восстановление |
-| 7. Программы и прогресс | Сравнить сопоставимые подходы, выбрать программу и получить объяснимое предложение по следующей тренировке | Правила прошли проверку по источникам и контрольным историям. Пользователь видит основание подсказки и может изменить или отклонить её |
+| 1. Camera views | Compare the same dumbbell curl from several angles. | The primary and secondary views each reveal a specific detail. |
+| 2. Reference exercise | Play a full repetition and inspect each phase on both characters. | Changing views preserves the pose. The hand, dumbbell and trajectory agree. The [first migration checks](animation-engine.md#acceptance-criteria-for-the-first-migration) pass. |
+| 3. Engine validation | Compare the squat and bench press in profile and at an angle. Inspect the press from above. | The squat maintains its points of support. Both hands stay on the bar during the press. Two views have been checked for clarity and smooth playback on a phone. |
+| 4. Catalog | Find and open any of the six exercises, including the deadlift, pulldown and lateral raise. | Each variant has a stable ID, equipment list, phases, verified views, muscle roles and a technique review status. |
+| 5. Training log | Build a workout manually, record and correct a set, finish the workout and repeat it. | Unfinished sessions and history survive a restart. Editing a plan preserves actual results. The log distinguishes different ways of recording weight. |
+| 6. Gym PWA | Install the app, open a workout offline, review technique and resume logging. | Phone tests cover cold starts after the first load, airplane mode and updates that preserve data. Users can export data and restore it successfully. |
+| 7. Programs and progress | Compare equivalent sets, choose a program and get a recommendation for the next workout. | Rules have been checked against sources and sample histories. Users can see the reasoning behind each suggestion and edit or reject it. |
 
-Этапы показывают порядок демонстраций. После этапа 2 можно начать модель дневника на одном упражнении. После этапа 3 можно проверить кеширование иллюстраций. Для этого не требуется ждать весь каталог.
+The milestones describe the order of demos. Work on the training log can begin with a single exercise after milestone 2. Illustration caching can be tested after milestone 3. Both can start before the full catalog is available.
 
-## Ближайший этап — проверка движений в лаборатории
+## Movement checks in the camera lab
 
-Для жима проверяем хват, положение локтей и путь грифа на обеих моделях. В классической становой тяге проверяем отрыв дисков от пола, согласование движения таза и коленей, проход грифа вдоль ног и сохранение хвата на обратном ходе. В тяге верхнего блока проверяем контакт с сиденьем и валиком, путь рукояти мимо лица и движение груза. В разведении гантелей сверяем высоту локтей, зазор у бёдер, поворот плечевого пояса и траектории обеих гантелей. После проверки шести движений выделим общий контракт упражнения для каталога. [Обзор инструментов и десять контрольных упражнений](motion-research.md) описывает следующий эксперимент и ограничения источников анимаций.
+Use both characters for each check.
 
-## Как работать над каждым упражнением
+- **Bench press.** Check grip, elbow position and bar path.
+- **Conventional deadlift.** Check when the plates leave the floor, how the hips and knees move together, how the bar clears the legs and whether the grip holds on the descent.
+- **Lat pulldown.** Check contact with the seat and thigh pads, handle clearance in front of the face and weight stack travel.
+- **Lateral raise.** Compare elbow heights, check clearance at the thighs and follow shoulder girdle rotation and both dumbbell paths.
 
-- **Методика.** До отрисовки описать точный вариант, источники и вопросы к специалисту по [плану исследования](methodology.md). Проверку техники вести с первого упражнения. До экспертной проверки помечать демонстрацию как предварительную.
-- **Дизайн и анимация.** Проверить крайние и промежуточные позы, читаемость силуэта и подсветки на телефоне. Сопоставить движение с эталонной демонстрацией конкретного варианта.
-- **Разработка и ревью.** Проверить геометрию, обратный ход, смену камеры и независимость расчётов от Vue. Запустить `pnpm test` и `pnpm build`. Вручную проверить управление на целевом устройстве.
-- **Решение о публикации.** Отдельно зафиксировать техническую готовность, визуальную проверку и заключение специалиста. Для публикации в качестве инструкции по технике нужны все три.
+All six movements now share one contract. The next step is to use their IDs in the catalog. The [tool review and ten reference exercises](motion-research.md) describe the next experiment and limitations of available motion sources.
 
-## Исследования и технические решения
+## Workflow for each exercise
 
-Параллельно с анимацией собираем источники по технике. К началу дневника согласуем единицы веса, учёт сторон, замен и пропусков. До автоматического подбора программ проверяем влияние цели, опыта, доступного оборудования, истории и пола на применимость каждой рекомендации. Выбор персонажа остаётся визуальной настройкой.
+1. **Research.** Before drawing, document the precise variant, sources and questions for a specialist using the [research plan](methodology.md). Review technique from the first exercise onward. Mark demonstrations as preliminary until an expert reviews them.
+2. **Design and animation.** Check the endpoints and intermediate poses. Assess silhouette and muscle visibility on a phone. Compare the movement with a reference demonstration of the same variant.
+3. **Development and review.** Check geometry, return motion, camera changes and independence of pose calculations from Vue. Run `pnpm test` and `pnpm build`. Test the controls manually on the target device.
+4. **Publication.** Record technical readiness, visual review and the specialist's assessment separately. All three are required before publishing a demonstration as technique instruction.
 
-После приседа и жима измеряем плавность SVG на реальном телефоне. Сравнение с Canvas 2D имеет смысл, если профиль показывает существенные затраты на рисование. Общий контракт для добавления упражнений закрепляем после всех шести движений. Свободную камеру пока откладываем.
+## Research and technical decisions
+
+Collect technique references alongside animation work. Before building the log, agree on weight units, how to record each side, substitutions and skipped exercises. Before automating program selection, assess how goals, experience, available equipment, training history and sex affect the applicability of each recommendation. Character selection only changes the illustration.
+
+Measure SVG playback on a physical phone using the squat and bench press. Compare Canvas 2D if profiling shows that drawing takes a substantial share of frame time. The [engine guide](animation-engine.md#adding-an-exercise) covers how to add exercises. A free camera remains deferred.

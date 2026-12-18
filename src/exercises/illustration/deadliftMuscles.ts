@@ -1,8 +1,8 @@
 import type { getConventionalBarbellDeadliftPose } from "../domain/conventionalBarbellDeadlift";
 import { flexion } from "../domain/body";
 import { createProjection, type Camera } from "../presentation/projection";
-import { projectMuscle } from "./muscleSurface";
-import { projectSquatMuscles, type SquatLayer } from "./squatMuscles";
+import { projectMuscle, type MuscleLayer } from "./muscleSurface";
+import { projectSquatMuscles } from "./squatMuscles";
 import type { Ring, Solid } from "./surface";
 
 type Pose = ReturnType<typeof getConventionalBarbellDeadliftPose>;
@@ -26,7 +26,7 @@ export function projectDeadliftMuscles(
   camera: Camera,
   pose: Pose,
   deep = false,
-): SquatLayer[] {
+): MuscleLayer[] {
   const cue = highlights(pose);
   const layers = projectSquatMuscles(parts, camera, deep);
   for (const layer of layers)

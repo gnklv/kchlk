@@ -4,8 +4,7 @@ import {
   type Camera,
   type Point3,
 } from "../presentation/projection";
-import { projectMuscle } from "./muscleSurface";
-import type { SquatLayer } from "./squatMuscles";
+import { projectMuscle, type MuscleLayer } from "./muscleSurface";
 import type { Solid } from "./surface";
 
 type Pose = ReturnType<typeof getDumbbellLateralRaisePose>;
@@ -30,8 +29,8 @@ export function projectLateralRaiseMuscles(
   parts: readonly Solid[],
   camera: Camera,
   pose: Pose,
-): SquatLayer[] {
-  const layers: SquatLayer[] = [];
+): MuscleLayer[] {
+  const layers: MuscleLayer[] = [];
   const project = createProjection(camera);
   for (const sign of [-1, 1] as const) {
     const group = "upper-arm" + sign;

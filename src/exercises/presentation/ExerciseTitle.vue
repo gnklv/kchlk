@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { exercises } from "./useExerciseDemo";
+import { exerciseIds, type ExerciseId } from "../domain/movements";
+import { exercises } from "./exercises";
 import { watchEffect } from "vue";
-const exerciseId = defineModel<keyof typeof exercises>({ required: true });
+const exerciseId = defineModel<ExerciseId>({ required: true });
 watchEffect(() => {
   document.title =
     "Forma · " +
@@ -27,8 +28,8 @@ watchEffect(() => {
       />
     </svg>
     <select v-model="exerciseId" aria-label="Упражнение">
-      <option v-for="(item, id) in exercises" :key="id" :value="id">
-        {{ item.name }}
+      <option v-for="id in exerciseIds" :key="id" :value="id">
+        {{ exercises[id].name }}
       </option>
     </select>
   </h1>

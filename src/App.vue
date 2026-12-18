@@ -2,8 +2,11 @@
 import MuscleRoles from "./exercises/presentation/MuscleRoles.vue";
 import ExerciseTitle from "./exercises/presentation/ExerciseTitle.vue";
 import "./style.css";
-import { lateralRaiseElevation } from "./exercises/presentation/framing";
-import { benchElevation } from "./exercises/presentation/benchCamera";
+import {
+  cameraAt,
+  exerciseFromPath,
+  exerciseViews,
+} from "./exercises/presentation/exerciseViews";
 import { useCameraDrag } from "./exercises/presentation/useCameraDrag";
 import { computed, ref, watch } from "vue";
 import ContourFigure from "./exercises/illustration/ContourFigure.vue";
@@ -22,62 +25,17 @@ const {
   exercise,
   exerciseId,
   figure,
-  dynamics,
   phase,
 } = useExerciseDemo();
 const development = import.meta.env.DEV;
 const bench = computed(() => exerciseId.value === "barbellBenchPress");
-const deadlift = computed(
-  () => exerciseId.value === "conventionalBarbellDeadlift",
-);
-const raise = computed(() => exerciseId.value === "dumbbellLateralRaise");
-if (location.pathname === "/lateral-raise")
-  exerciseId.value = "dumbbellLateralRaise";
-const pulldown = computed(() => exerciseId.value === "latPulldown");
-if (location.pathname === "/pulldown") exerciseId.value = "latPulldown";
-if (location.pathname === "/deadlift")
-  exerciseId.value = "conventionalBarbellDeadlift";
-if (location.pathname === "/bench") exerciseId.value = "barbellBenchPress";
-const views = computed(() =>
-  bench.value
-    ? [
-        { label: "Под углом", azimuthDeg: 135 },
-        { label: "Сбоку", azimuthDeg: 90 },
-        { label: "Сверху", azimuthDeg: 0 },
-        { label: "От головы", azimuthDeg: 180 },
-      ]
-    : deadlift.value || pulldown.value
-      ? [
-          { label: "Под углом", azimuthDeg: pulldown.value ? 165 : 140 },
-          { label: "Сбоку", azimuthDeg: 90 },
-          { label: "Спереди", azimuthDeg: 0 },
-          { label: "Со спины", azimuthDeg: 180 },
-        ]
-      : [
-          { label: "Под углом", azimuthDeg: raise.value ? 20 : 70 },
-          { label: "Сбоку", azimuthDeg: 90 },
-          { label: "Спереди", azimuthDeg: 0 },
-          { label: "Сзади", azimuthDeg: 180 },
-        ],
-);
-const azimuth = ref(views.value[0]!.azimuthDeg);
-watch(views, (next) => rotate(next[0]!.azimuthDeg));
+exerciseId.value = exerciseFromPath(location.pathname) ?? exerciseId.value;
+const setup = computed(() => exerciseViews[exerciseId.value]);
+const views = computed(() => setup.value.presets);
+const azimuth = ref(views.value[0].azimuthDeg);
+watch(views, (next) => rotate(next[0].azimuthDeg));
 const drag = useCameraDrag(180);
-const view = computed(() => ({
-  azimuthDeg: azimuth.value,
-  elevationDeg: bench.value
-    ? benchElevation(azimuth.value)
-    : raise.value
-      ? lateralRaiseElevation(azimuth.value)
-      : deadlift.value || pulldown.value
-        ? 9 * Math.abs(Math.cos((azimuth.value * Math.PI) / 180))
-        : exerciseId.value === "barbellSquat"
-          ? 12 * Math.max(0, 1 - azimuth.value / 45)
-          : 0,
-  label:
-    views.value.find((v) => v.azimuthDeg === azimuth.value)?.label ??
-    azimuth.value + "°",
-}));
+const view = computed(() => cameraAt(exerciseId.value, azimuth.value));
 function rotate(angle: number) {
   azimuth.value = angle;
 }
@@ -93,24 +51,12 @@ function rotate(angle: number) {
     >
       <path d="M1 28 11 4H31L28 11H16L9 28ZM14 23 17 16H26L23 23Z" /></svg
     >Forma
-    <a
-      v-if="development"
-      :href="
-        raise
-          ? '/lab?lateral-raise'
-          : pulldown
-            ? '/lab?pulldown'
-            : deadlift
-              ? '/lab?deadlift'
-              : '/lab'
-      "
-      >Лаборатория ракурсов</a
-    >
+    <a v-if="development" :href="setup.labHref">Лаборатория ракурсов</a>
   </header>
   <main>
     <section>
       <small>{{
-        bench || deadlift || pulldown || raise
+        setup.preliminary
           ? "Предварительная демонстрация"
           : "Техника упражнения"
       }}</small>
@@ -155,7 +101,6 @@ function rotate(angle: number) {
       >
         <ContourFigure
           :figure
-          :dynamics
           :camera="view"
           :description="`${exercise.name}, ${view.label.toLowerCase()}${closeUp ? ', крупно' : ''}`"
         />

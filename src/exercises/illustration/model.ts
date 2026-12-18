@@ -4,16 +4,24 @@ import { deadliftPlateRadius } from "../domain/conventionalBarbellDeadlift";
 import { flatBench } from "./bench";
 import { benchFloorZ } from "../domain/barbellBenchPress";
 import { deadliftShape, gluteSections } from "./lowerBodyShape";
-import type { SquatDynamics } from "../domain/squatDynamics";
-import type { BicepsDynamics } from "../domain/bicepsDynamics";
+import type { MovementPose, Dynamics } from "../domain/movements";
 import type { Point3 } from "../domain/geometry";
-import { createTorso, standingLeg, restingLeftArm } from "../domain/body";
+import { fullPose } from "../domain/skeleton";
 import { getFigureProportions } from "../domain/proportions";
-import type { useExerciseDemo } from "../presentation/useExerciseDemo";
 import { torso } from "./torso";
 import { limbs } from "./limbs";
 import type { Solid } from "./surface";
-export type Figure = ReturnType<typeof useExerciseDemo>["figure"]["value"];
+type ModelPose = MovementPose & { woman: boolean };
+export type Figure = ModelPose & {
+  muscle: boolean;
+  trail: boolean;
+  closeUp: boolean;
+  progress: number;
+  marker: Point3;
+  path: readonly Point3[];
+  solids: Solid[];
+  dynamics?: Dynamics;
+};
 
 function cylinder(
   center: Point3,
@@ -51,9 +59,9 @@ function barbell(
   ].map((part) => ({ ...part, group: "barbell" }));
 }
 
-export function buildSolids(
-  f: Figure,
-  dynamics?: BicepsDynamics | SquatDynamics,
+export function buildSolids<T extends ModelPose>(
+  f: T,
+  dynamics?: Dynamics,
   hidePlates = false,
 ): Solid[] {
   const { woman } = f;
@@ -118,29 +126,20 @@ export function buildSolids(
       ),
     ];
   }
-  const { hipOffset, shoulderOffset, thighRadius } =
-    getFigureProportions(woman);
-  const center: Point3 = [0, 0, 0];
-  const far = createTorso(center, 0, shoulderOffset).shoulderGirdle(-1);
-  const rest = restingLeftArm(far.shoulder, hipOffset + thighRadius);
-  const [x, y, z] = f.arm.grip;
+  const { center, left, right } = fullPose(f, getFigureProportions(woman));
+  const [x, y, z] = right.grip;
   return [
     ...torso(center, 0, woman),
+    ...limbs(left, woman, -1, false),
     ...limbs(
-      { ...standingLeg(-1, hipOffset), ...far, ...rest },
-      woman,
-      -1,
-      false,
-    ),
-    ...limbs(
-      { ...standingLeg(1, hipOffset), ...f.arm },
+      right,
       woman,
       1,
       false,
       "grip",
       dynamics && "lengthRatio" in dynamics ? dynamics : undefined,
     ),
-    cylinder(f.arm.grip, 38, 4, "#657870"),
+    cylinder(right.grip, 38, 4, "#657870"),
     ...plate([x - 19, y, z], 9, 17),
     ...plate([x + 19, y, z], 9, 17),
   ];

@@ -5,8 +5,7 @@ import {
   type Camera,
   type Point3,
 } from "../presentation/projection";
-import { projectMuscle } from "./muscleSurface";
-import type { SquatLayer } from "./squatMuscles";
+import { projectMuscle, type MuscleLayer } from "./muscleSurface";
 import type { Ring, Solid } from "./surface";
 import { torso } from "./torso";
 
@@ -37,11 +36,11 @@ export function projectPulldownMuscles(
     "default",
     pose.extension,
   ),
-): SquatLayer[] {
+): MuscleLayer[] {
   const base = parts.find((part) => part.group === "torso")?.rings;
   if (!base) return [];
   const top = parts.find((part) => part.group === "top")?.rings;
-  const layers: SquatLayer[] = [];
+  const layers: MuscleLayer[] = [];
   const project = createProjection(camera);
   const [, width, depth] = base[2]!;
   for (const sign of [-1, 1] as const) {
