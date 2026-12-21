@@ -61,6 +61,57 @@ A day contributes at most once per column. Barbell basics has one hinge day. Mac
 
 The [ACSM overview](https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/) informs the broad movement review. [Plotkin et al.](https://pubmed.ncbi.nlm.nih.gov/36199287/) studied progression using load or repetitions. Neither validates KCHLK’s calendar-day rule, rep thresholds or individual prescriptions. [Fitbod’s explanation of workout selection](https://help.fitbod.me/hc/en-us/articles/360004429814-How-Fitbod-Creates-Your-Workout) offers a product comparison for using history, equipment and preferences.
 
+## Paired cycle replay
+
+Run the [simulation](../src/programs/cycleSimulation.test.ts) with:
+
+```sh
+VITE_SIM_REPORT=1 pnpm exec vitest run src/programs/cycleSimulation.test.ts --silent=false --reporter=verbose
+```
+
+The matrix crosses nine routines, three goals and three experience levels. Each of 81 cases runs two independent journals. One repeats the original plan. The other accepts eligible suggestions, prioritizes a grouped deload and explicitly selects its parent plan at the next review. The test also checks that changing profile sex alone leaves the initial prescription unchanged. No sex-based response model is assumed. The dumbbell, barbell and station templates use restricted gear. Other templates assume full inventory.
+
+Each replay spans 24 calendar weeks with 20 cycles, one skipped day and one partial session. This yields 9,198 synthetic sessions across 162 journals. The clock advances in local calendar days. Days within a week follow the template order with two days between starts. Week 1 starts on Monday. This fixed schedule isolates cycle review from automatic scheduling. The same scripted responses apply to corresponding sets in both arms. The constant positive load is a comparison fixture.
+
+| Weeks | Script and expected checks |
+| --- | --- |
+| 1–4 | Stable reps at the lower target, stable reserve. Inspect possible plateaus only for comparable exposures. |
+| 5–6 | One extra rep with target reserve. Accept a higher minimum in the intervention arm. |
+| 7–8 | Later sets fall below target. Extra rest can increase planned time. |
+| 9–10 | In-range reps, zero reserve, readiness 1/5 and effort 9/10. Inspect reductions and grouped eligibility. |
+| 11–12 | Compare the lighter week and the next plan. Flag pain on one exercise at the end of week 12. |
+| 13–17 | Four weeks without sessions, then return. Require stale evidence to block progression independently of the pain flag. |
+| 18–20 | Resume, omit pain feedback, then switch machine labels. |
+| 21–24 | Skip one day, stop another early, then complete two weeks at the upper target. Check the review prompt. |
+
+The report prints template, level, goal and the eight numeric columns below. This extract uses beginner / muscle. Counts refer to planned exercise slots. Times are estimated weekly minutes, including setup and transitions.
+
+| Template | Plateau W4 | Rest W8 | Reduce W10 | Grouped slots W10 | Repeat | W10 | W11 | W12 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| foundation | 2 | 8 | 5 | 0 | 78 | 86 | 68 | 68 |
+| full | 2 | 10 | 6 | 0 | 90 | 100 | 79 | 79 |
+| glutes | 6 | 10 | 8 | 0 | 120 | 130 | 102 | 102 |
+| bench | 0 | 12 | 6 | 0 | 114 | 126 | 105 | 105 |
+| pair | 1 | 7 | 4 | 0 | 78 | 85 | 71 | 71 |
+| express | 1 | 7 | 4 | 4 | 84 | 91 | 77 | 91 |
+| split | 2 | 8 | 5 | 5 | 120 | 128 | 110 | 128 |
+| barbell | 2 | 9 | 5 | 5 | 72 | 81 | 63 | 81 |
+| stations | 2 | 8 | 5 | 5 | 60 | 68 | 50 | 68 |
+
+Across all 81 cases, 54 offered reductions. The 27 returning cases start at one set. Of the 54, 24 allowed a grouped deload and restored the exact prior prescription on explicit selection. In 30, individual edits persisted. Timed holds block whole-cycle eligibility in four templates. In Dumbbell basics the latest qualifying exposures fall on one day. Repeated slots also limit plateau detection. A missing flag cannot establish progress. Longer rest added up to 16 minutes per week across the matrix.
+
+**Decision for review.** Show the duration change and distinguish lasting set edits from a one-cycle reduction before confirmation. Preserve pain, comparability and missing-feedback checks. Any change to grouped eligibility needs separate review. The [ACSM overview](https://pubmed.ncbi.nlm.nih.gov/41843416/) and [deloading consensus](https://pubmed.ncbi.nlm.nih.gov/37730925/) provide context. The script tests software behavior only. It cannot establish training outcomes or validate thresholds.
+
+### Field record
+
+Use one row per actual session from the paper weeks below. Start the stopwatch at setup and stop after the last set. Record waiting and pauses separately. Compare like-for-like elapsed time before revising estimates. Leave missing observations blank.
+
+| Template / day / version | Planned min | Elapsed min | Queue / pause min | Completed / planned attempts | Changes and reason | Effort / next readiness | Reviewer and date |
+| --- | ---: | ---: | --- | --- | --- | --- | --- |
+| | | | | | | | |
+
+For each demonstration, record exercise ID, model, view, equipment contact, start and end positions, joint path, highlighted muscle, observed issue and reviewer decision. Start with week A. Specialist sign-off and physical timing are pending.
+
 ## Three paper weeks
 
 Use nonconsecutive days for A and B. C uses Monday, Tuesday, Thursday and Friday. Each number is a working-set count, per side where indicated. The ranges, rest and time allowances below are hypotheses for usability tests. Start with a manageable effort, leave a few repetitions in reserve and allow more rest or fewer sets. Never calculate a starting load from sex, height or body mass.

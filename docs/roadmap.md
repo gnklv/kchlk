@@ -3,7 +3,7 @@
 ## Available today
 
 - **Exercise library.** The [register](exercise-register.md) covers 46 movements. The catalog, camera lab and workout previews share stable exercise IDs and a common [animation contract](animation-engine.md). Both characters support multiple views, movement paths and muscle highlights. See the [library design](exercise-library.md) and [review brief](exercise-brief.md).
-- **Personal setup.** Profile, gym-specific equipment, plate inventories and load defaults, favorites, Russian and English interfaces, and light, dark and system themes.
+- **Personal setup.** Exercise cues, gym-specific machine settings, workout comments, profile, gym-specific equipment, plate inventories and load defaults, favorites, Russian and English interfaces, and light, dark and system themes.
 - **Gym sessions.** Build a free workout or start a scheduled day. Preview warm-up sets and calculate symmetric barbell loading from available pairs. Review technique, record sets, pair exercises into supersets, add lower-load drop stages, pause, adjust rest, resume a draft and inspect the summary.
 - **History.** Repeat a saved workout as a free session. Reorder or omit exercises, start immediately or edit a blank draft. Previous results come from the selected session. A separate action opens the program editor with the selected work sets.
 - **Starter programs.** Nine editable routines support two to four training days. Recent familiarity breaks ties. Users confirm equipment and review optional feedback-based set changes before activation. [Rules and limitations](program-engine.md#manual-starter-programs) cover the current defaults.
@@ -20,7 +20,7 @@
 | Priority | Feature | Acceptance check |
 | --- | --- | --- |
 | 1 | Specialist review of starter programs | Review the nine routines, movement demonstrations and dosage assumptions. Time the [sample weeks](program-audit.md) in the gym before considering automatic assignment. |
-| 2 | Validate cycle suggestions | Compare accepted changes with unchanged repeats. Check possible plateau flags, deload selection, return to prior volume, effort, time and clarity. |
+| 2 | Validate cycle suggestions | The [24-week simulation](program-audit.md#paired-cycle-replay) covers all nine starters. Review the difference between temporary deloads and lasting edits, then compare real accepted changes with unchanged repeats. Check possible plateau flags, deload selection, return to prior volume, effort, time and clarity. |
 | 3 | Optional rewards | Prototype cosmetic unlocks for shoes, clothing and equipment. Keep the exercise silhouette and muscle highlights legible. Avoid incentives to skip rest or train through pain. |
 
 ## Validation still needed
