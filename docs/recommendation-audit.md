@@ -1,5 +1,20 @@
 # Recommendation audit over 24 weeks
 
+## Follow-up with a per-session time limit
+
+Compared the 24-week simulation at `2fdbac0` with the same profiles, dates, scripted responses and 11,454 logged sessions. The accepting policy now uses the same **Keep changes that fit** selection as the cycle review. Only one of 182 runs changed its weekly decisions (tight × lateDrop, accepting). The other 181 traces matched after excluding the new deferred-change log.
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Estimated sessions above the profile limit | 57 | 0 |
+| Longest session in tight × lateDrop | 37 min | 30 min |
+| Accepted rest increases across all runs | 194 | 176 |
+| Planned attempts across all runs | 101,910 | 101,910 |
+| Recovery notices | 210 | 210 |
+| History and cycle disagreements | 0 | 0 |
+
+The tight profile retained the original rest periods and saved 381 estimated minutes across the 24 weeks. The same nine suggested increases were deferred at 19 consecutive reviews (171 decisions). Repeated shortfalls remain unresolved in this scenario. A time limit cannot establish whether the original rest was sufficient. Validate actual durations and consider a manual volume review when longer rest repeatedly fails to fit.
+
 ## Follow-up with shared feedback rules
 
 Compared the simulation in commit `8c55b81` with repeat-v6. Both used identical initial choices, 182 journals and 11,454 logged sessions. The six scenarios outside conflict retained every original aggregate metric under both policies. The following results cover the 13 accepting profiles in conflict over 24 weeks.
@@ -15,7 +30,7 @@ Holds can recur every week while the target stays unchanged. They are not unique
 
 The scripted dates and ratings triggered no additional live-only vetoes. To isolate those checks, the runner also probed 4,333 eligible active exercise hints twice each without saving changes. Setting current readiness to 2 and separately returning one day after the last exposure each suppressed the increase and the load shortcut in every probe. These are counterfactual checks, not additional sessions.
 
-The Berlin and New York JSON traces matched byte for byte. Duration remains the next priority (57 over-budget sessions). Swap reversals still occurred 51 times in 112 accepted swaps. The change in swaps reflects fewer eligible cycles under conflicting feedback. The rotation algorithm itself is unchanged.
+The Berlin and New York JSON traces matched byte for byte. This run still had 57 over-budget sessions. Swap reversals still occurred 51 times in 112 accepted swaps. The change in swaps reflects fewer eligible cycles under conflicting feedback. The rotation algorithm itself is unchanged.
 
 The original baseline findings below describe the engine at `b5cc3b0` using the runner introduced in `8c55b81`.
 

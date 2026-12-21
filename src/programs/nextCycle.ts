@@ -1,3 +1,4 @@
+import { estimateDay } from "./firstWeek";
 import {
   blockSignal,
   chooseAdjustment,
@@ -255,6 +256,7 @@ export function nextCycle(
     : undefined;
   return {
     active,
+    minuteLimit: preferences?.minutes,
     cycle,
     days,
     deload,
@@ -283,7 +285,7 @@ export function proposedSlot({
   return { ...slot };
 }
 
-export function cycleInput(
+function requestedInput(
   review: NonNullable<ReturnType<typeof nextCycle>>,
   accepted: readonly string[],
   variation?: Variation,
@@ -304,6 +306,81 @@ export function cycleInput(
       ),
     })),
   };
+}
+
+type CycleReview = NonNullable<ReturnType<typeof nextCycle>>;
+
+// Keep the full request visible until the user explicitly accepts a smaller selection.
+export function cycleSelection(
+  review: CycleReview,
+  accepted: readonly string[],
+  variation?: Variation,
+) {
+  const preview = requestedInput(review, accepted, variation);
+  const limit = review.minuteLimit;
+  const deferred = new Set<string>();
+  let swap = variation;
+  const days = preview.days.map(({ slots }, i) => {
+    const original = review.days[i]!.rows.map((row) => row.slot);
+    const before = estimateDay(original)!.minutes;
+    const after = estimateDay(slots)!.minutes;
+    // A shorter profile limit must not block a reduction on a longer custom day.
+    const ceiling = Math.max(before, limit ?? after);
+    if (after <= ceiling) return { before, after, fitted: after };
+
+    // Keep reductions and new minima. Try full rest increases in exercise order,
+    // then extra volume and optional swaps. Never trim a prescribed interval.
+    const candidates = review.days[i]!.rows.flatMap((row, index) => {
+      const replacement =
+        variation?.day === i &&
+        variation.index === index &&
+        variation.from === row.slot.exerciseId;
+      if (
+        !replacement &&
+        (!accepted.includes(row.slot.slotId) ||
+          !["rest", "addSet"].includes(row.reason))
+      )
+        return [];
+      return [
+        {
+          index,
+          replacement,
+          priority: replacement ? 2 : row.reason === "rest" ? 0 : 1,
+        },
+      ];
+    });
+    const fitted = [...slots];
+    for (const { index } of candidates) fitted[index] = original[index]!;
+    for (const { index, replacement } of candidates.sort(
+      (a, b) => a.priority - b.priority,
+    )) {
+      fitted[index] = slots[index]!;
+      if (estimateDay(fitted)!.minutes <= ceiling) continue;
+      fitted[index] = original[index]!;
+      if (replacement) swap = undefined;
+      else deferred.add(original[index]!.slotId);
+    }
+    return { before, after, fitted: estimateDay(fitted)!.minutes };
+  });
+  const ids = accepted.filter((id) => !deferred.has(id));
+  const blocked = deferred.size > 0 || swap !== variation;
+  return {
+    preview,
+    days,
+    ids,
+    swap,
+    blocked,
+    deferred,
+    input: blocked ? requestedInput(review, ids, swap) : preview,
+  };
+}
+
+export function cycleInput(
+  review: CycleReview,
+  accepted: readonly string[],
+  variation?: Variation,
+): ProgramInput {
+  return cycleSelection(review, accepted, variation).input;
 }
 
 export function canTemporarilyReduce(

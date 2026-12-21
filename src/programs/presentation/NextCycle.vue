@@ -30,11 +30,10 @@ import {
   canTemporarilyReduce,
   matchesDeload,
   nextCycle,
-  cycleInput,
+  cycleSelection,
   cycleVariation,
   proposedSlot,
 } from "../nextCycle";
-import { estimateDay } from "../firstWeek";
 import UiButton from "../../ui/UiButton.vue";
 import ProgramEditor from "./ProgramEditor.vue";
 const props = defineProps<{
@@ -77,13 +76,11 @@ const temporary = computed(
     canTemporarilyReduce(review.value, accepted.value),
 );
 const minutes = computed(() => {
-  const total = (input: ProgramInput) =>
-    input.days.reduce(
-      (sum, day) => sum + (estimateDay(day.slots)?.minutes ?? 0),
-      0,
-    );
-  if (!review.value || !plan.value) return;
-  return { before: total(review.value.active), after: total(plan.value) };
+  if (!selection.value) return;
+  return {
+    before: selection.value.days.reduce((sum, d) => sum + d.before, 0),
+    after: selection.value.days.reduce((sum, d) => sum + d.after, 0),
+  };
 });
 const unload = computed(
   () =>
@@ -153,15 +150,22 @@ watch(review, () => {
   accepted.value = [];
   weeks.value = undefined;
 });
-const plan = computed(
+const selection = computed(
   () =>
     review.value &&
-    cycleInput(
+    cycleSelection(
       review.value,
       accepted.value,
       vary.value ? variation.value : undefined,
     ),
 );
+const plan = computed(() => selection.value?.preview);
+function fitSelection() {
+  const fit = selection.value;
+  if (!fit) return;
+  accepted.value = fit.ids;
+  vary.value = !!fit.swap;
+}
 const reasons = computed(() => ({
   ...progressionLabels(),
   addSet: t(
@@ -222,6 +226,7 @@ function result(sample: Sample, slot: ProgramSlot) {
 function save(input?: ProgramInput) {
   const current = review.value;
   if (!current || stale.value || props.disabled) return;
+  if (input && !editing.value && selection.value?.blocked) return;
   const lighter = !!input && !editing.value && temporary.value;
   if (input && lighter && !matchesDeload(current, input, accepted.value))
     return;
@@ -250,7 +255,7 @@ function save(input?: ProgramInput) {
         )
       }}
     </p>
-    <template v-else-if="review && plan">
+    <template v-else-if="review && plan && selection">
       <ProgramEditor
         :state
         v-if="editing"
@@ -351,10 +356,24 @@ function save(input?: ProgramInput) {
           <div class="row">
             <b>{{ t("День", "Day") }} {{ i + 1 }}</b
             ><small
-              >≈ {{ estimateDay(plan.days[i]!.slots)?.minutes }}
+              >≈ {{ selection.days[i]!.after
+              }}<template v-if="review.minuteLimit">
+                / {{ review.minuteLimit }}</template
+              >
               {{ t("мин", "min") }}</small
             >
           </div>
+          <p
+            v-if="
+              review.minuteLimit &&
+              selection.days[i]!.after > review.minuteLimit
+            "
+          >
+            {{ t("Сверх лимита", "Over budget") }} · +{{
+              selection.days[i]!.after - review.minuteLimit
+            }}
+            {{ t("мин", "min") }}
+          </p>
           <article v-for="(r, j) in day.rows" :key="r.slot.slotId">
             <strong
               >{{ title(r.slot.exerciseId)
@@ -471,6 +490,22 @@ function save(input?: ProgramInput) {
                       t(" с", " s")
               }}
             </label>
+            <small
+              v-if="
+                selection.deferred.has(r.slot.slotId) ||
+                (vary &&
+                  !selection.swap &&
+                  variation?.day === i &&
+                  variation.index === j)
+              "
+            >
+              {{
+                t(
+                  "Не помещается в лимит при текущем выборе.",
+                  "Does not fit the time budget with these selections.",
+                )
+              }}
+            </small>
           </article>
         </section>
         <section v-if="changed && minutes" aria-live="polite">
@@ -479,6 +514,30 @@ function save(input?: ProgramInput) {
             {{ minutes.before }} → {{ minutes.after }}
             {{ t("мин", "min") }}</strong
           >
+          <template v-if="selection.blocked">
+            <p>
+              {{
+                t(
+                  "Снимите часть изменений или оставьте только те, что помещаются в лимит. Текущий отдых не сократится.",
+                  "Deselect some changes or keep only those that fit. Existing rest intervals will stay intact.",
+                )
+              }}
+            </p>
+            <template v-for="(day, i) in selection.days" :key="i">
+              <p v-if="day.after > day.fitted">
+                {{ t("День", "Day") }} {{ i + 1 }} · {{ day.after }} →
+                {{ day.fitted }} {{ t("мин", "min") }}
+              </p>
+            </template>
+            <UiButton variant="secondary" :disabled @click="fitSelection">{{
+              selection.ids.length || selection.swap
+                ? t(
+                    "Оставить изменения в пределах лимита",
+                    "Keep changes that fit",
+                  )
+                : t("Снять выбранные изменения", "Deselect changes")
+            }}</UiButton>
+          </template>
           <fieldset v-if="selectedReduction && !review.active.deload">
             <legend>{{ t("Снижение объёма", "Reduced volume") }}</legend>
             <label
@@ -512,7 +571,11 @@ function save(input?: ProgramInput) {
             </p>
           </fieldset>
         </section>
-        <UiButton v-if="changed" :disabled icon="check" @click="save(plan)"
+        <UiButton
+          v-if="changed"
+          :disabled="disabled || selection.blocked"
+          icon="check"
+          @click="save(plan)"
           >{{
             temporary
               ? t("Создать разгрузочный цикл", "Create deload cycle")

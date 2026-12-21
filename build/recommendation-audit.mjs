@@ -12,7 +12,7 @@ try {
   const { emptyProfile, validProfile } = await load("profile/profile");
   const { starterOptions } = await load("programs/starterPrograms");
   const { starters } = await load("programs/starterCatalog");
-  const { cycleInput, cycleVariation, nextCycle, matchesDeload } =
+  const { cycleSelection, cycleVariation, nextCycle, matchesDeload } =
     await load("programs/nextCycle");
   const { applyProgram } = await load("programs/domain/program");
   const { suggestDates, recoveryNotice } = await load(
@@ -122,24 +122,35 @@ try {
     const { active, cycle, baseline } = review;
     const rows = review.days.flatMap((d) => d.rows);
     const reductions = rows.filter((r) => r.reason === "reduce");
-    const selected =
+    const requested =
       accept && !baseline
         ? reductions.length
           ? reductions
           : rows.filter((r) => ["raise", "rest", "addSet"].includes(r.reason))
         : [];
-    const ids = selected.map((r) => r.slot.slotId);
-    const swap =
+    const requestedSwap =
       accept && !baseline && !reductions.length ? variation : undefined;
+    const fit = cycleSelection(
+      review,
+      requested.map((r) => r.slot.slotId),
+      requestedSwap,
+    );
+    const { ids, swap } = fit;
+    const selected = requested.filter((r) => ids.includes(r.slot.slotId));
+    const deferred = requested
+      .filter((r) => fit.deferred.has(r.slot.slotId))
+      .map((r) => r.reason);
+    if (requestedSwap && !swap) deferred.push("swap");
     const restore = accept && !!baseline;
     if (!ids.length && !swap && !restore && !renew)
       return {
         command: { kind: "repeat", revisionId: active.revisionId },
         selected,
+        deferred,
       };
     const input = restore
       ? { name: baseline.name, days: baseline.days }
-      : cycleInput(review, ids, swap);
+      : fit.input;
     const deload = !!selected.length && !!reductions.length;
     if (deload) assert.ok(matchesDeload(review, input, ids));
     if (renew) input.blockWeeks = active.block.weeks;
@@ -152,6 +163,7 @@ try {
         ...(deload ? { deload: true } : {}),
       },
       selected,
+      deferred,
       swap,
       restore,
     };
@@ -382,12 +394,13 @@ try {
       if (disrupted && w === 6)
         assert.ok(review.days[0].rows.every((r) => r.reason === "skipped"));
       if (w < weeks) {
-        const { command, selected, swap, restore } = policy(
+        const { command, selected, swap, restore, deferred } = policy(
           review,
           variation,
           accept,
           blockStatus(active.block, today).finished,
         );
+        event.deferred = deferred;
         event.taken = selected.map((r) => r.reason);
         if (swap) {
           event.swap = event.offerSwap;
@@ -400,6 +413,13 @@ try {
         if (restore) event.restore = true;
         run(command, today);
         const next = j.programs.versions.at(-1);
+        for (const [i, day] of next.days.entries()) {
+          assert.ok(
+            estimateDay(day.slots).minutes <=
+              Math.max(p.minutes, event.minutes[i]),
+            name + " " + scenario + " week " + w,
+          );
+        }
         if (swap)
           assert.notEqual(
             next.days[swap.day].slots[swap.index].slotId,
@@ -523,6 +543,7 @@ try {
       reversalWeeks: frequencies(
         events.flatMap((e) => (e.reversalAfter ? [e.reversalAfter] : [])),
       ),
+      deferred: frequencies(events.flatMap((e) => e.deferred ?? [])),
       changes: frequencies(events.flatMap((e) => e.taken)),
       block: frequencies(events.flatMap((e) => (e.block ? [e.block] : []))),
       deload: count("deload"),

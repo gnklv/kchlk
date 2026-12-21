@@ -14,6 +14,7 @@ import {
   cycleVariation,
   nextCycle,
   cycleInput,
+  cycleSelection,
   matchesDeload,
 } from "./nextCycle";
 import { checkProgramWrite } from "../platform/storage/programWrite";
@@ -823,3 +824,90 @@ it.each([
     expect(progress(j, exerciseId)?.action).toBe("pain");
   },
 );
+
+// Two four-set movements, including preparation and the transition between them.
+function timeReview(restSeconds = 100) {
+  const { j } = setup();
+  const review = nextCycle(j.programs!, j.sessions, undefined, undefined, {
+    ...emptyProfile().training,
+    minutes: 30,
+  })!;
+  const rows = review.days[0]!.rows;
+  for (const row of rows) {
+    row.reason = "rest";
+    Object.assign(row.slot, { sets: 4, restSeconds });
+  }
+  return { review, rows, ids: rows.map((r) => r.slot.slotId) };
+}
+
+it("fits the combined selection per day, including transitions and rounding", () => {
+  const { review, ids } = timeReview();
+  const snapshot = structuredClone(review);
+  for (const id of ids)
+    expect(cycleSelection(review, [id]).blocked).toBe(false);
+  const fit = cycleSelection(review, [...ids].reverse());
+  expect(fit.days).toEqual([{ before: 28, after: 32, fitted: 30 }]);
+  expect(fit.ids).toEqual([ids[0]]);
+  expect(fit.deferred).toEqual(new Set([ids[1]]));
+  expect(fit.preview.days[0]!.slots.map((s) => s.restSeconds)).toEqual([
+    130, 130,
+  ]);
+  expect(fit.input.days[0]!.slots.map((s) => s.restSeconds)).toEqual([
+    130, 100,
+  ]);
+  expect(cycleInput(review, ids)).toEqual(fit.input);
+  expect(cycleSelection(review, fit.ids).blocked).toBe(false);
+  expect(review).toEqual(snapshot);
+  review.minuteLimit = undefined;
+  expect(cycleInput(review, ids)).toEqual(fit.preview);
+});
+it("keeps a new minimum and full rest intervals when only one day is full", () => {
+  const { review, rows, ids } = timeReview(120);
+  rows[0]!.reason = "raise";
+  const other = structuredClone(review.days[0]!);
+  other.dayId = "short";
+  for (const row of other.rows) {
+    row.slot.slotId += "-other";
+    row.slot.sets = 2;
+    ids.push(row.slot.slotId);
+  }
+  review.days.push(other);
+  const fit = cycleSelection(review, ids);
+  expect(fit.days[0]).toEqual({ before: 30, after: 32, fitted: 30 });
+  expect(fit.input.days[0]!.slots[0]!.min).toBe(9);
+  expect(fit.input.days.map((d) => d.slots[1]!.restSeconds)).toEqual([
+    120, 150,
+  ]);
+});
+it("tries rest before an extra set and allows a reduction on an existing long day", () => {
+  const { review, rows, ids } = timeReview(100);
+  rows[0]!.reason = "addSet";
+  expect(cycleSelection(review, ids).ids).toEqual([ids[1]]);
+  for (const row of rows) row.slot.restSeconds = 160;
+  rows[0]!.reason = "reduce";
+  rows[1]!.reason = "keep";
+  const fit = cycleSelection(review, [ids[0]!]);
+  expect(fit.blocked).toBe(false);
+  expect(fit.days[0]!.after).toBeGreaterThan(30);
+  expect(fit.days[0]!.after).toBeLessThan(fit.days[0]!.before);
+  rows[1]!.reason = "rest";
+  expect(cycleSelection(review, [ids[1]!]).blocked).toBe(true);
+});
+it("rechecks the full day after a variation changes side count", () => {
+  const { review, rows } = timeReview(120);
+  rows[1]!.reason = "keep";
+  const variation = {
+    day: 0,
+    index: 1,
+    from: rows[1]!.slot.exerciseId,
+    to: "singleArmDumbbellRow",
+    trigger: "block",
+    favorite: false,
+    familiar: false,
+  } as const;
+  const fit = cycleSelection(review, [], variation);
+  expect(fit.swap).toBeUndefined();
+  expect(fit.blocked).toBe(true);
+  expect(fit.input.days[0]!.slots[1]).toEqual(rows[1]!.slot);
+  expect(fit.preview.days[0]!.slots[1]!.exerciseId).toBe(variation.to);
+});
