@@ -30,6 +30,7 @@ import UiIcon from "../../ui/UiIcon.vue";
 const props = defineProps<{
   base?: ProgramRevision;
   initial?: ProgramInput;
+  nextCycle?: boolean;
   draft: Entry[];
   preferences?: TrainingPreferences;
   sessions: Session[];
@@ -111,6 +112,7 @@ const applied = ref(false);
 const blank = computed(
   () =>
     !props.base &&
+    !props.initial &&
     !applied.value &&
     days.value.length === 1 &&
     days.value[0]?.slots.length === 1 &&
@@ -414,9 +416,11 @@ function submit() {
       "
       icon="check"
       >{{
-        base
-          ? t("Сохранить версию", "Save version")
-          : t("Сохранить программу", "Save program")
+        nextCycle
+          ? t("Создать следующий цикл", "Create next cycle")
+          : base
+            ? t("Сохранить версию", "Save version")
+            : t("Сохранить программу", "Save program")
       }}</UiButton
     >
   </form>

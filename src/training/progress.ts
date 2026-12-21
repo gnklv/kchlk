@@ -16,7 +16,7 @@ export function needsStation(id: ExerciseId) {
   return ["machine", "cable"].includes(manifests[id].gear);
 }
 type Work = Session["entries"][number]["sets"];
-type Sample = {
+export type Sample = {
   time: number;
   sessionId?: string;
   sets: Work;
@@ -106,7 +106,10 @@ function complete(slot: ProgramSlot, sets: Work) {
         sets.filter((s) => s.side === "left").length === slot.sets
     : sets.length === slot.sets;
 }
-function samples(j: Journal, id: ExerciseId) {
+export function samples(
+  j: Pick<Journal, "sessions" | "programs">,
+  id: ExerciseId,
+) {
   const state = j.programs;
   const occurrences = new Map(state?.occurrences.map((o) => [o.id, o]));
   const records: Sample[] = [];
@@ -143,6 +146,9 @@ function samples(j: Journal, id: ExerciseId) {
               (a) =>
                 a.slotId === slot.slotId &&
                 a.setId === s.setId &&
+                a.entryId === entry.entryId &&
+                a.exerciseId === id &&
+                a.side === s.side &&
                 a.outcome === "completed",
             ),
         ))
@@ -165,7 +171,7 @@ function samples(j: Journal, id: ExerciseId) {
       b.time - a.time || (b.sessionId ?? "").localeCompare(a.sessionId ?? ""),
   );
 }
-function equalDose(a?: ProgramSlot, b?: ProgramSlot) {
+export function equalDose(a?: ProgramSlot, b?: ProgramSlot) {
   return (
     a?.slotId === b?.slotId &&
     a?.sets === b?.sets &&
@@ -175,7 +181,7 @@ function equalDose(a?: ProgramSlot, b?: ProgramSlot) {
     a?.targetRir === b?.targetRir
   );
 }
-function mismatch(a: Sample, b: Sample): Reason | undefined {
+export function mismatch(a: Sample, b: Sample): Reason | undefined {
   if (a.problem || b.problem) return a.problem ?? b.problem;
   if (a.station !== b.station) return "station";
   if (!equalDose(a.slot, b.slot) || a.sets.length !== b.sets.length)

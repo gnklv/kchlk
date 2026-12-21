@@ -156,7 +156,20 @@ export function applyProgram(
       );
     return accepted;
   }
-  if (command.kind === "save") {
+  // Create the new revision and its next cycle together, with no intermediate dates.
+  if (
+    command.kind === "advance" &&
+    (!current ||
+      current.revisionId !== command.baseId ||
+      cycle !== command.cycle ||
+      draft.length ||
+      journal.live ||
+      state.occurrences.some(
+        (o) => o.status === "scheduled" || o.status === "running",
+      ))
+  )
+    return;
+  if (command.kind === "save" || command.kind === "advance") {
     const { input, baseId } = command;
     if (
       !validInput(input) ||
@@ -204,7 +217,12 @@ export function applyProgram(
       })),
     };
     state.versions.push(version);
-    schedule(state, version, base ? cycle : 1, allocate);
+    schedule(
+      state,
+      version,
+      command.kind === "advance" ? cycle + 1 : base ? cycle : 1,
+      allocate,
+    );
   } else if (command.kind === "autoSchedule") {
     const dates = suggestDates(
       state,

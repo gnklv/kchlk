@@ -8,6 +8,7 @@
 - **History.** Repeat a saved workout as a free session. Reorder or omit exercises, start immediately or edit a blank draft. Previous results come from the selected session. A separate action opens the program editor with the selected work sets.
 - **Starter programs.** Nine editable routines support two to four training days. Users confirm equipment and review targets before activation. [Rules and limitations](program-engine.md#manual-starter-programs) cover the current defaults.
 - **Programs.** Manual programs support local versions, recurring cycles, scheduling with recovery estimates, substitutions and weekly comparisons of planned and completed work.
+- **Next cycle.** Review [optional changes](program-engine.md#next-cycle-review) to rep targets and rest, edit the next week or repeat unchanged.
 - **Personal records.** History shows best working sets by load, reps at a given load, hold time and minimum assistance. Summaries link each improvement to its original set.
 - **Trends.** Compare rolling 4, 8 or 12 week periods by exercise or muscle. Each week links to the recorded sets. Eligible barbell lifts have a separate estimated one-rep max view.
 - **Progress.** Comparable exercise history, optional load suggestions and a muscle map with recorded work and estimated recovery intervals. The map cannot establish individual readiness.
@@ -18,7 +19,7 @@
 | Priority | Feature | Acceptance check |
 | --- | --- | --- |
 | 1 | Specialist review of starter programs | Review the nine routines, movement demonstrations and dosage assumptions. Time the [sample weeks](program-audit.md) in the gym before considering automatic assignment. |
-| 2 | Adaptive weeks | Compare suggestions with repeating the previous workload. Explain changes using completed work and feedback. Allow acceptance, editing or rejection without changing completed sessions. |
+| 2 | Validate cycle suggestions | Compare accepted changes with unchanged repeats and collect feedback on effort, time and clarity. |
 | 3 | Optional rewards | Prototype cosmetic unlocks for shoes, clothing and equipment. Keep the exercise silhouette and muscle highlights legible. Avoid incentives to skip rest or train through pain. |
 
 ## Validation still needed

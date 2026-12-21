@@ -90,6 +90,7 @@ export type ProgramCommand =
       occurrenceId: string;
       plannedDate: PlannedDate | null;
     }
+  | { kind: "advance"; baseId: string; cycle: number; input: ProgramInput }
   | { kind: "save"; input: ProgramInput; baseId?: string }
   | { kind: "accept"; name: string; week: Week }
   | { kind: "start" | "skip" | "cancel"; occurrenceId: string }

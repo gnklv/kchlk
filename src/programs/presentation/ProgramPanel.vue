@@ -9,7 +9,6 @@ import type {
   ProgramState,
   ProgramCommand,
   ProgramRevision,
-  ProgramSlot,
   ProgramInput,
 } from "../domain/program";
 import UiIcon from "../../ui/UiIcon.vue";
@@ -22,6 +21,8 @@ import { formatPlanDate } from "./formatPlanDate";
 import WeekReport from "./WeekReport.vue";
 import WeekOverview from "./WeekOverview.vue";
 import { weekOverview } from "../weekOverview";
+import { dose } from "./dose";
+import NextCycle from "./NextCycle.vue";
 import ProgramEditor from "./ProgramEditor.vue";
 
 const props = defineProps<{
@@ -69,12 +70,14 @@ function calendar(id?: string) {
   initial.value = id;
   navigate("calendar");
 }
+const nextView = ref<InstanceType<typeof NextCycle>>();
 const screen = ref<
-  "plan" | "new" | "edit" | "versions" | "report" | "calendar" | "auto"
+  "plan" | "new" | "edit" | "versions" | "report" | "calendar" | "auto" | "next"
 >("plan");
 const heading = computed(
   () =>
     ({
+      next: t("Следующий цикл", "Next cycle"),
       auto: t("Автоплан", "Auto schedule"),
       calendar: t("Календарь цикла", "Cycle calendar"),
       report: t("План и факт за неделю", "Weekly results"),
@@ -97,7 +100,7 @@ function navigate(to: typeof screen.value) {
   screen.value = to;
   nextTick(() => drawer.value?.scrollTo(0, 0));
 }
-function showFromHome(to: "calendar" | "report", id?: string) {
+function showFromHome(to: "calendar" | "report" | "next", id?: string) {
   initial.value = id;
   navigate(to);
   drawer.value?.showModal();
@@ -107,6 +110,7 @@ function show() {
   drawer.value?.showModal();
 }
 function close() {
+  if (screen.value === "next" && nextView.value?.back()) return;
   if (
     editing.value &&
     !confirm(t("Закрыть без сохранения изменений?", "Discard unsaved changes?"))
@@ -144,6 +148,12 @@ watch(
   () => props.disabled,
   (disabled) => {
     if (!disabled) saving.value = false;
+  },
+);
+watch(
+  () => schedule.value.length,
+  (count) => {
+    if (screen.value === "next" && count) navigate("plan");
   },
 );
 function restore(version: ProgramRevision) {
@@ -207,21 +217,6 @@ function changeDay(kind: "skip" | "start" | "cancel", occurrenceId: string) {
   emit("command", { kind, occurrenceId });
   if (kind === "start") drawer.value?.close();
 }
-function dose(s: ProgramSlot) {
-  const range = s.min
-    ? String(s.min) +
-      (s.max !== s.min ? "–" + s.max : "") +
-      (s.load === "duration" ? t(" с", " s") : "")
-    : "";
-  return [
-    range ? s.sets + " × " + range : t("Подходы ", "Sets ") + s.sets,
-    s.sideBasis ? t("на сторону", "per side") : "",
-    s.targetRir !== undefined ? "RIR " + s.targetRir : "",
-    s.restSeconds ? t("пауза ", "rest ") + s.restSeconds + t(" с", " s") : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
 const status = computed(() => ({
   running: t("В процессе", "In progress"),
   completed: t("Выполнено", "Completed"),
@@ -250,6 +245,7 @@ const planned = computed(
       :woman
       :disabled
       @calendar="showFromHome('calendar', $event)"
+      @next-cycle="showFromHome('next')"
       @report="showFromHome('report')"
       @start="changeDay('start', $event)"
     />
@@ -340,6 +336,15 @@ const planned = computed(
           )
         }}
       </p>
+      <NextCycle
+        v-else-if="screen === 'next' && state"
+        ref="nextView"
+        :state
+        :sessions
+        :preferences
+        :disabled="disabled || !!draft.length"
+        @command="emit('command', $event)"
+      />
       <AutoSchedule
         v-else-if="screen === 'auto' && state"
         :state
@@ -429,6 +434,13 @@ const planned = computed(
             t("План и факт за неделю", "Weekly results")
           }}<UiIcon name="right" />
         </button>
+        <UiButton
+          v-if="!schedule.length && !running && !draft.length"
+          :disabled
+          icon="list"
+          @click="navigate('next')"
+          >{{ t("Следующий цикл", "Next cycle") }}</UiButton
+        >
         <WeekOverview
           v-if="planned.length"
           :week="overview"

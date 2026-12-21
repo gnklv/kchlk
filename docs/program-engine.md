@@ -2,6 +2,17 @@
 
 Workouts and versioned programs share [IndexedDB v4](journal-storage.md). The journal now compares completed work and offers optional load guidance. The [coverage audit](program-audit.md) supplies paper scenarios and the [methodology](methodology.md) describes the evidence needed for a rule. Automatic exercise selection remains subject to catalog review.
 
+## Next cycle review
+
+After all scheduled days are closed, the [cycle review](../src/programs/nextCycle.ts) compares the same program, day and slot across two consecutive cycles. Skipped days, partial sessions, replacements, missing results, changed targets, inconsistent loads, unknown measurement conventions and missing or mismatched machine labels prevent suggestions. Each working set must have a positive external load, recorded RIR and explicit absence of pain. Pain since the earlier session also suspends suggestions for that exercise. Holds, bodyweight and assisted exercises remain manual.
+
+- If every set exceeded the minimum with at least the planned reserve and positive RIR, offer to raise the minimum by one within the existing range. Keep the weight unchanged.
+- For bilateral work, if the first set met the minimum and reserve but the last fell below the minimum at or below the target reserve in both cycles, offer 30 additional seconds of rest up to 180 seconds. Disabled rest stays disabled.
+
+These are optional product heuristics. [Plotkin et al.](https://pubmed.ncbi.nlm.nih.gov/36199287/) studied repetition progression and [Willardson](https://pubmed.ncbi.nlm.nih.gov/17194236/) reviewed rest intervals. Neither establishes these exact thresholds. Compare suggestions with unchanged repeats in future usability and outcome reviews.
+
+The user selects individual changes or opens the manual editor. Saving checks the active revision and cycle again and appends a child revision and its undated schedule in one journal transaction. Repeat unchanged reuses the existing revision. Existing results and dates stay linked to their source revisions. No loads are entered automatically.
+
 ## Manual starter programs
 
 The [nine starter routines](../src/programs/starterCatalog.ts) have fixed exercise lists and require explicit selection. The foundation, glute and bench routines reproduce the three [audit weeks](program-audit.md) under their respective settings. Other routines cover shorter sessions, dumbbells, a barbell or a combination of machines and cables. A user confirms the exact setup before opening the regular editor. Saving uses the same versioned manual path as a custom routine. No automatic selection approvals or reviewed volume credits are created. Specialist review remains pending.

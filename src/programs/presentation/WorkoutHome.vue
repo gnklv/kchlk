@@ -22,6 +22,7 @@ const emit = defineEmits<{
   calendar: [id?: string];
   start: [id: string];
   report: [];
+  nextCycle: [];
 }>();
 const today = useToday();
 const days = computed(() => cycleSchedule(props.state, props.sessions));
@@ -128,9 +129,16 @@ const when = computed(() => {
     </section>
     <section v-else class="upcoming stack">
       <h2>{{ t("Цикл завершён", "Cycle complete") }}</h2>
-      <UiButton :disabled icon="history" @click="emit('report')">{{
-        t("Итоги цикла", "Cycle results")
+      <UiButton :disabled icon="list" @click="emit('nextCycle')">{{
+        t("Следующий цикл", "Next cycle")
       }}</UiButton>
+      <UiButton
+        variant="secondary"
+        :disabled
+        icon="history"
+        @click="emit('report')"
+        >{{ t("Итоги цикла", "Cycle results") }}</UiButton
+      >
     </section>
   </div>
 </template>
