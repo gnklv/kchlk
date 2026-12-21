@@ -122,6 +122,17 @@ For a GitHub Pages project named `kchlk`, use `pnpm build:pages` and `pnpm previ
 
 The [build hook](build/offline.mjs) generates a release-specific [service worker](build/worker.js) with integrity checks for the shell, local font, icons and all movement chunks. Asset caching stays separate from IndexedDB. New releases wait for all KCHLK tabs and standalone windows to close. If files are evicted, reopen online to refill the cache. Clearing site data can also remove workouts.
 
+### Timer lab
+
+Open **Settings → Timer lab** in the installed app, or use `/kchlk/?timers` in a Pages build. For local testing, run `pnpm build:pages` and `pnpm preview --mode pages`. The development server only supports Main Thread and Web Worker timing. Use a secure context and wait for the offline build to activate before testing all three engines. On iPhone, start KCHLK from the Home Screen and explicitly enable notifications in the lab.
+
+1. Start a 15-second trial for each engine with the page open. Run one engine at a time so a service worker cannot keep another trial alive.
+2. Repeat with a 90-second duration. Choose Background and switch apps, then choose Locked for a separate run and lock the phone. These buttons label the experiment. The browser can detect visibility changes but cannot verify a screen lock.
+3. Allow ten extra seconds before returning. Mark the observed alert on the phone or watch, or record a late or missed alert. If the callback never ran, stop the pending trial. Repeat offline and in low power mode separately.
+4. Save JSON to compare trials. The export contains the browser user agent and up to 100 local trials. It excludes workouts and profile data.
+
+Delay measures the timestamp of the callback relative to its deadline. The dedicated worker saves its own timestamp before asking the page to display a notification. The service worker uses `waitUntil` and can request a notification itself. A browser may suspend or terminate either worker. A successful API request does not establish actual delivery. Alerts more than ten seconds late are suppressed. No push server is involved. The lab uses a separate IndexedDB database and does not change workout behavior.
+
 ### Backups
 
 In Settings, choose **Download** under **Backup**. Keep the unencrypted JSON private. To transfer between devices or origins, choose **From file**, compare the counts and confirm **Replace data**. Download the destination's current data first if you want to keep a copy. This replaces the local profile, journal, programs, draft and preferences. There is no cloud sync or merge. See the [restore contract](docs/journal-storage.md#full-backups).

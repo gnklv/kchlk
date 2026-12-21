@@ -90,6 +90,7 @@ const labels = {
             {{ lang === "ru" ? "Русский" : "English" }}
           </button>
         </div>
+        <a href="?timers">{{ t("Лаборатория таймеров", "Timer lab") }} ↗</a>
         <OfflineSettings v-if="production" />
         <BackupSettings
           v-if="visible && backupDisabled !== undefined"
