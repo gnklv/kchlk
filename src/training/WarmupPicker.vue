@@ -19,7 +19,12 @@ import {
   type WarmupRow,
   type Ramp,
 } from "./warmup";
-const props = defineProps<{ gym?: Gym; entry: Entry; disabled: boolean }>();
+const props = defineProps<{
+  gym?: Gym;
+  replacement?: boolean;
+  entry: Entry;
+  disabled: boolean;
+}>();
 const emit = defineEmits<{ add: [rows: WarmupRow[], weight?: number] }>();
 const kind = computed(() => warmupKind(props.entry.id));
 const barbell = computed(() => kind.value === "totalBarbell");
@@ -98,11 +103,13 @@ const exceedsWork = computed(() => {
   return !!first && (result.value?.rows?.at(-1)?.weight ?? 0) >= first;
 });
 const name = computed(() =>
-  barbell.value
-    ? canAdd.value
-      ? t("Разминка и диски", "Warm-up and plates")
-      : t("Диски на штангу", "Plate calculator")
-    : t("Разминочные подходы", "Warm-up sets"),
+  props.replacement && canAdd.value
+    ? t("Рассчитать разминку заново", "Recalculate warm-up")
+    : barbell.value
+      ? canAdd.value
+        ? t("Разминка и диски", "Warm-up and plates")
+        : t("Диски на штангу", "Plate calculator")
+      : t("Разминочные подходы", "Warm-up sets"),
 );
 function sideText(side: number[]) {
   if (!side.length) return t("Без дисков", "Empty bar");
@@ -153,6 +160,12 @@ function add() {
       </header>
       <template v-if="open">
         <strong>{{ title(entry.id) }}</strong>
+        <small v-if="replacement && canAdd">{{
+          t(
+            "Укажите рабочий вес для нового упражнения. Выполненная разминка останется в журнале.",
+            "Enter the working load for the new exercise. Completed warm-ups stay in the log.",
+          )
+        }}</small>
         <small v-if="gym"
           >{{ gym.name }} ·
           {{

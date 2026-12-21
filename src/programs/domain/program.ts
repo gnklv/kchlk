@@ -96,6 +96,41 @@ function materialize(
   return draft;
 }
 
+// The confirmation and the transaction must describe the same pending work.
+export function replacementPlan(entry: Entry, occurrence: Occurrence) {
+  const attempts = new Map(
+    occurrence.attempts
+      ?.filter((a) => a.entryId === entry.entryId)
+      .map((a) => [a.setId, a]),
+  );
+  const remaining: Attempt[] = [];
+  let warmups = 0,
+    drops = 0,
+    paired = false;
+  let plannedBase = false;
+  const keep = entry.sets.filter((set) => {
+    const attempt = attempts.get(set.setId);
+    if (!set.drop) plannedBase = !!attempt;
+    if (set.done) return true;
+    if (attempt) {
+      remaining.push(attempt);
+      if (set.pair) paired = true;
+      return false;
+    }
+    if (set.warmup) {
+      warmups++;
+      return false;
+    }
+    if (set.drop && plannedBase) {
+      drops++;
+      return false;
+    }
+    // Independently added work still belongs to the original exercise.
+    return true;
+  });
+  return { keep, remaining, warmups, drops, paired };
+}
+
 function replaceToday(
   draft: Entry[],
   o: Occurrence,
@@ -106,15 +141,10 @@ function replaceToday(
   const id = command.exerciseId;
   if (!entry || !isExerciseId(id) || !compatibleReplacement(entry.id, id))
     return false;
+  const { keep, remaining } = replacementPlan(entry, o);
+  if (!remaining.length) return false;
   const replacement: Entry = { entryId: allocate(), id, sets: [] };
-  let replacing = false;
-  const keep = entry.sets.filter((set) => {
-    if (set.drop && replacing) return false;
-    const target = o.attempts?.find(
-      (a) => a.entryId === entry.entryId && a.setId === set.setId,
-    );
-    replacing = !!target && !set.done;
-    if (!target || set.done) return true;
+  for (const target of remaining) {
     const next = newSet(id, allocate());
     if (target.side) next.side = target.side;
     replacement.sets.push(next);
@@ -123,9 +153,7 @@ function replaceToday(
       entryId: replacement.entryId,
       setId: next.setId,
     });
-    return false;
-  });
-  if (!replacement.sets.length) return false;
+  }
   const index = draft.indexOf(entry);
   entry.sets = keep;
   if (keep.length) draft.splice(index + 1, 0, replacement);

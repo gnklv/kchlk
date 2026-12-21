@@ -2,7 +2,11 @@
 import { computed } from "vue";
 import { title } from "../../catalog/catalog";
 import { t } from "../../preferences";
-import type { ProgramCommand, runningDay } from "../domain/program";
+import {
+  replacementPlan,
+  type ProgramCommand,
+  type runningDay,
+} from "../domain/program";
 import type { Entry } from "../../training/log";
 import ReplacementPicker from "./ReplacementPicker.vue";
 import type { ExerciseId } from "../../exercises/library";
@@ -23,12 +27,7 @@ const targets = computed(
 const slot = computed(() =>
   props.run.day.slots.find((s) => s.slotId === targets.value[0]?.slotId),
 );
-const remaining = computed(
-  () =>
-    targets.value.filter((a) =>
-      props.entry.sets.some((s) => s.setId === a.setId && !s.done),
-    ).length,
-);
+const plan = computed(() => replacementPlan(props.entry, props.run.occurrence));
 
 const split = computed(
   () =>
@@ -36,14 +35,38 @@ const split = computed(
     (slot.value?.sets ?? 0) * (slot.value?.sideBasis ? 2 : 1),
 );
 function replace(exerciseId: ExerciseId) {
-  if (
-    confirm(
-      t(
-        `Заменить на «${title(exerciseId)}» только сегодня? Ввод в оставшихся плановых подходах сбросится.`,
-        `Switch to ${title(exerciseId)} for today only? Inputs in remaining planned sets will be cleared.`,
-      ),
-    )
-  )
+  const { warmups, drops, paired } = plan.value;
+  const message = [
+    t(
+      `Заменить на «${title(exerciseId)}» только сегодня?`,
+      `Switch to ${title(exerciseId)} for today only?`,
+    ),
+    t(
+      "Выполненные подходы сохранятся. Оставшиеся плановые подходы начнутся с пустых полей.",
+      "Completed sets stay in the log. Remaining planned sets will start with blank fields.",
+    ),
+    warmups
+      ? t(
+          `Уберём невыполненные разминочные подходы (${warmups}).`,
+          `Pending warm-up sets will be removed (${warmups}).`,
+        )
+      : "",
+    drops
+      ? t(
+          `Уберём оставшиеся этапы дроп-сета (${drops}).`,
+          `Pending drop stages will be removed (${drops}).`,
+        )
+      : "",
+    paired
+      ? t(
+          "Оставшиеся пары суперсета разделятся.",
+          "Remaining superset pairs will be unlinked.",
+        )
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  if (confirm(message))
     emit("replace", {
       kind: "replace",
       occurrenceId: props.run.occurrence.id,
@@ -73,10 +96,11 @@ function replace(exerciseId: ExerciseId) {
       ></small
     >
     <small v-if="slot.exerciseId !== entry.id"
-      >{{ t("Вместо", "Instead of") }} {{ title(slot.exerciseId) }}</small
+      >{{ t("По исходному плану", "Originally planned") }} ·
+      {{ title(slot.exerciseId) }}</small
     >
     <ReplacementPicker
-      v-if="remaining"
+      v-if="plan.remaining.length"
       :source="entry.id"
       :used="draft.map((e) => e.id)"
       :disabled

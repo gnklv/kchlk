@@ -165,6 +165,40 @@ it("removes pending links when replacing an exercise", () => {
   });
   expect(set(b, 0).pair).toBeUndefined();
 });
+it("keeps the completed base but removes its unfinished drop on replacement", () => {
+  const { a, drop, run, check, read, occurrenceId } = scenario();
+  drop(0);
+  check(a, 0);
+  run({
+    kind: "replace",
+    entryId: a,
+    occurrenceId,
+    exerciseId: "dumbbellBenchPress",
+  });
+  expect(read().draft[0]!.sets).toMatchObject([{ weight: "60", done: true }]);
+  expect(read().draft[1]!.sets).toMatchObject([{ weight: "", done: false }]);
+});
+it("preserves checked drop stages and separately added work on the original exercise", () => {
+  const { a, drop, run, check, read, actions, occurrenceId } = scenario();
+  drop(0);
+  check(a, 0);
+  check(a, 1, "40");
+  actions.append(a);
+  const extra = read().draft[0]!.sets.at(-1)!;
+  actions.update(a, extra.setId, { weight: "30" });
+  run({
+    kind: "replace",
+    entryId: a,
+    occurrenceId,
+    exerciseId: "dumbbellBenchPress",
+  });
+  expect(read().draft[0]!.sets).toMatchObject([
+    { weight: "60", done: true },
+    { weight: "40", drop: true, done: true },
+    { setId: extra.setId, weight: "30", done: false },
+  ]);
+  expect(read().draft[1]!.sets).toMatchObject([{ weight: "", done: false }]);
+});
 it("never transfers drop stages to a replacement", () => {
   const { a, drop, run, read, occurrenceId } = scenario();
   drop(0);

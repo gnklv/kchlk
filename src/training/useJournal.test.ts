@@ -7,7 +7,9 @@ import {
   type JournalRepository,
   type JournalWrite,
 } from "./journalRepository";
-import { emptyJournal } from "./log";
+import { emptyJournal, validJournal } from "./log";
+import { nextEntry } from "./live";
+import { calculateWarmup } from "./warmup";
 import { useJournal } from "./useJournal";
 
 const bench = "barbellBenchPress";
@@ -421,6 +423,87 @@ it("prepends warm-ups in one write without consuming planned attempts", async ()
     { setId: work.setId, outcome: "completed" },
   ]);
 });
+it.each([0, 1, 2])(
+  "replaces a press after %i warm-ups without sending the athlete back",
+  async (completed) => {
+    const gym = { id: "g", name: "Club" };
+    const { state } = await setup(() => gym);
+    await state.program({
+      kind: "save",
+      input: {
+        name: "Upper",
+        days: [
+          {
+            slots: [
+              { exerciseId: bench, sets: 1, restSeconds: 120 },
+              { exerciseId: "latPulldown", sets: 1, restSeconds: 60 },
+            ],
+          },
+        ],
+      },
+    });
+    const occurrenceId = state.journal.value.programs!.occurrences[0]!.id;
+    await state.program({ kind: "start", occurrenceId });
+    const original = state.journal.value.draft[0]!;
+    state.warmup(
+      original.entryId,
+      [
+        { weight: 40, reps: 6 },
+        { weight: 80, reps: 6 },
+      ],
+      100,
+    );
+    const warmups = state.journal.value.draft[0]!.sets.slice(0, completed);
+    for (const s of warmups)
+      state.update(original.entryId, s.setId, { done: true });
+    const rest = state.journal.value.live!.rest;
+    expect(
+      await state.program({
+        kind: "replace",
+        entryId: original.entryId,
+        occurrenceId,
+        exerciseId: "dumbbellBenchPress",
+      }),
+    ).toBe(true);
+    const j = state.journal.value;
+    expect(validJournal(j)).toBe(true);
+    const replacement = j.draft.find((e) => e.id === "dumbbellBenchPress")!;
+    expect(replacement.gym).toEqual(gym);
+    expect(j.live!.entryId).toBe(replacement.entryId);
+    expect(j.live!.rest).toEqual(rest);
+    expect(
+      j.draft.filter((e) => e.id === bench).flatMap((e) => e.sets),
+    ).toEqual(warmups.map((s) => ({ ...s, done: true })));
+    expect(replacement.sets).toMatchObject([
+      { done: false, weight: "", reps: "" },
+    ]);
+    expect(nextEntry(j.draft, replacement.entryId)?.id).toBe("latPulldown");
+    const rows = calculateWarmup(20, { step: 2 }, "short")!.rows!;
+    expect(state.warmup(replacement.entryId, rows, 20)).toBe(true);
+    const fresh = state.journal.value.draft.find(
+      (e) => e.entryId === replacement.entryId,
+    )!;
+    expect(fresh.sets.map((s) => s.weight)).toEqual(["8", "16", "20"]);
+    for (const s of fresh.sets)
+      state.update(fresh.entryId, s.setId, { reps: "8", done: true });
+    const last = j.draft.at(-1)!;
+    state.update(last.entryId, last.sets[0]!.setId, {
+      weight: "35",
+      reps: "8",
+      done: true,
+    });
+    expect(nextEntry(state.journal.value.draft, last.entryId)).toBeUndefined();
+    expect(state.journal.value.live?.rest).toBeUndefined();
+    expect(await state.complete()).toBe(true);
+    const saved = state.journal.value;
+    expect(saved.sessions[0]!.program?.partial).toBe(false);
+    expect(
+      saved.sessions[0]!.entries.flatMap((e) => e.sets).filter((s) => s.warmup),
+    ).toHaveLength(completed + 2);
+    expect(saved.programs!.occurrences[0]!.attempts).toHaveLength(2);
+    expect(validJournal(saved)).toBe(true);
+  },
+);
 it("protects user input and checked sets from warm-up insertion", async () => {
   const { state } = await setup();
   const id = state.add(bench)!;

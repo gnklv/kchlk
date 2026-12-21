@@ -369,6 +369,13 @@ function complete() {
           @change="emit('group', entry.entryId, $event)"
         />
         <WarmupPicker
+          :replacement="
+            entry.sets.some(
+              (s) =>
+                linkedSets.has(s.setId) &&
+                linkedSets.get(s.setId)?.exerciseId !== entry.id,
+            )
+          "
           :gym="preferences?.gym"
           v-if="warmupKind(entry.id)"
           :entry

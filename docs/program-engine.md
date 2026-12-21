@@ -37,6 +37,10 @@ Exclude exercises already in the day or draft, exercises with active pain flags,
 
 Sort by shared primary muscle count, exact primary group match, profile focus, favorites, familiarity under the [history rules](#history-and-feedback), then matching load convention and stable catalog order. Show lost primary targets. Never infer a conversion between loads. The editor keeps set, rep, reserve and rest targets for review and clears the slot identity and manual muscle credits. A live replacement keeps the original prescription and links fresh attempts to the same slot. The original and replacement results remain separate.
 
+The confirmation and the write use the same [replacement plan](../src/programs/domain/program.ts). Keep checked sets, including warm-ups and completed drop stages, and independently added work. Discard unchecked warm-ups and pending drop stages attached to planned work. Unlink only pairs whose counterpart was removed. The replacement receives fresh set IDs without copying machine labels or loads. A running timer stays linked to its completed set. The new entry gets focus, and navigation skips the original entry when it contains only completed sets.
+
+For supported loads the athlete can open **Recalculate warm-up**, enter a working weight for the replacement and review the ramp with the current gym's equipment. No conversion between exercises is assumed. The new warm-ups are optional and do not consume planned attempts.
+
 [Fitbod's workout editing flow](https://help.fitbod.me/hc/en-us/articles/360006335593-Editing-Workouts-in-Fitbod) informed the in-workout picker. A [systematic review of exercise variation](https://pubmed.ncbi.nlm.nih.gov/35438660/) provides context for deliberate variation. The ranking and pain lookback are product heuristics pending field review.
 
 ## History and feedback
