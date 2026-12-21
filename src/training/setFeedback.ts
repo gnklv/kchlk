@@ -36,6 +36,7 @@ export function previousMeasurement(entry: Entry, index: number) {
     !target ||
     target.done ||
     target.warmup ||
+    target.drop ||
     target.pain ||
     target.weight ||
     target.reps ||
@@ -45,7 +46,8 @@ export function previousMeasurement(entry: Entry, index: number) {
     return;
   for (let i = index - 1; i >= 0; i--) {
     const set = entry.sets[i]!;
-    if (!set.done || set.warmup || set.side !== target.side) continue;
+    if (!set.done || set.warmup || set.drop || set.side !== target.side)
+      continue;
     const result = parseSet(entry.id, set);
     if (set.pain || !result) return;
     return { patch: measurements(set), result };

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { TrainingPreferences } from "../profile/profile";
+import SetGroups from "./SetGroups.vue";
+import { peer, lowerLoad, type GroupCommand } from "./setGroups";
 import WarmupPicker from "./WarmupPicker.vue";
 import { warmupKind, type WarmupRow } from "./warmup";
 import SessionRating from "./SessionRating.vue";
@@ -50,6 +52,7 @@ const emit = defineEmits<{
   finish: [];
   readiness: [value: number | undefined];
   repeat: [id: ExerciseId];
+  group: [entryId: string, command: GroupCommand];
   warmup: [entryId: string, rows: WarmupRow[], firstWeight?: number];
   append: [entryId: string];
   remove: [entryId: string, setId: string];
@@ -108,6 +111,9 @@ const expanded = ref<string>();
 const list = ref<HTMLElement>();
 function reveal(setId: string, moveFocus = false) {
   expanded.value = setId;
+  scrollSet(setId, moveFocus);
+}
+function scrollSet(setId: string, moveFocus = false) {
   // Let the workout screen reset its scroll position after switching exercises.
   nextTick(() =>
     requestAnimationFrame(() => {
@@ -123,7 +129,20 @@ function reveal(setId: string, moveFocus = false) {
   );
 }
 function toggleDone(entryId: string, set: DraftSet) {
+  const entry = journal.draft.find((e) => e.entryId === entryId);
+  const nextSet = entry?.sets[entry.sets.indexOf(set) + 1];
+  const other = peer(journal.draft, set);
   emit("update", entryId, set.setId, { done: !set.done });
+  if (!set.done && (other || nextSet?.drop) && !set.pain) {
+    expanded.value = undefined;
+    const nextId = other
+      ? other.set.done
+        ? other.entry.sets.find((s) => !s.done)?.setId
+        : other.set.setId
+      : nextSet?.setId;
+    if (nextId) scrollSet(nextId);
+    return;
+  }
   if (!set.done && !set.warmup) reveal(set.setId);
   else expanded.value = undefined;
 }
@@ -297,6 +316,12 @@ function complete() {
             </button>
           </div>
         </details>
+        <SetGroups
+          :entry
+          :draft="journal.draft"
+          :disabled
+          @change="emit('group', entry.entryId, $event)"
+        />
         <WarmupPicker
           v-if="warmupKind(entry.id)"
           :entry
@@ -325,6 +350,22 @@ function complete() {
           :data-set-id="s.setId"
           :class="{ upcoming: pending?.setId === s.setId }"
         >
+          <small v-if="s.pair" class="warm-label"
+            >{{ t("Суперсет", "Superset") }} ·
+            {{
+              s.done
+                ? t("Выполнено", "Done")
+                : peer(journal.draft, s)?.set.done
+                  ? t("Завершите пару", "Finish the pair")
+                  : t("Затем второе упражнение", "Switch without rest")
+            }}</small
+          >
+          <small v-if="s.drop" class="warm-label">{{
+            t("Дроп-сет · снизьте вес", "Drop set · reduce the weight")
+          }}</small>
+          <small v-else-if="entry.sets[i + 1]?.drop" class="warm-label">{{
+            t("Дроп-сет · без отдыха", "Drop set · no rest")
+          }}</small>
           <small v-if="s.warmup" class="warm-label">{{
             t("Разминка", "Warm-up")
           }}</small>
@@ -398,7 +439,11 @@ function complete() {
             ><button
               class="plain"
               :class="{ acid: s.done }"
-              :disabled="!parseSet(entry.id, s)"
+              :disabled="
+                !parseSet(entry.id, s) ||
+                (s.drop && !lowerLoad(entry.sets[i - 1], s)) ||
+                (!!entry.sets[i + 1]?.drop && entry.sets[i + 1]?.done)
+              "
               :aria-pressed="s.done"
               :aria-label="t('Подход выполнен', 'Set complete') + ' ' + (i + 1)"
               @click="toggleDone(entry.entryId, s)"
@@ -406,6 +451,32 @@ function complete() {
               <UiIcon name="check" />
             </button>
           </div>
+          <small
+            v-if="s.drop && !s.done && !lowerLoad(entry.sets[i - 1], s)"
+            class="warm-label"
+            >{{
+              entry.sets[i - 1]?.done
+                ? t(
+                    "Введите вес меньше предыдущего и больше нуля.",
+                    "Enter a positive load below the previous one.",
+                  )
+                : t(
+                    "Сначала отметьте предыдущий подход.",
+                    "Complete the preceding set first.",
+                  )
+            }}</small
+          >
+          <button
+            v-if="s.drop && !s.done"
+            type="button"
+            class="plain separate"
+            :disabled
+            @click="
+              emit('group', entry.entryId, { kind: 'detach', setId: s.setId })
+            "
+          >
+            {{ t("Сделать обычным подходом", "Make a regular set") }}
+          </button>
           <SetEffort
             :number="i + 1"
             :expanded="expanded === s.setId"
@@ -414,7 +485,12 @@ function complete() {
             "
             @remove="remove(entry.entryId, s)"
             :set="s"
-            :planned="linkedSets.has(s.setId)"
+            :planned="
+              linkedSets.has(s.setId) ||
+              !!s.pair ||
+              !!s.drop ||
+              !!entry.sets[i + 1]?.drop
+            "
             :target="linkedSets.get(s.setId)?.targetRir"
             @update="emit('update', entry.entryId, s.setId, $event)"
           />
@@ -537,6 +613,10 @@ function complete() {
   </div>
 </template>
 <style scoped>
+.separate {
+  font-size: 13px;
+  min-height: 36px;
+}
 .warm-label {
   display: block;
   font: var(--type-label);

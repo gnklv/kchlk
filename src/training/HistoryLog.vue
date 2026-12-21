@@ -16,6 +16,12 @@ defineEmits<{
   repeat: [session: Session];
   summary: [session: Session];
 }>();
+function partnerName(session: Session, id: string) {
+  const partner = session.entries.find((e) =>
+    e.sets.some((s) => s.setId === id),
+  );
+  return partner && isExerciseId(partner.id) ? title(partner.id) : partner?.id;
+}
 const trends = ref<InstanceType<typeof TrainingTrends>>();
 const selection = ref<ExerciseId>();
 watch(
@@ -59,6 +65,7 @@ const records = computed(() =>
   props.journal.sessions
     .map((s) => ({
       ...s,
+      original: s,
       entries: s.entries.filter((e) => !props.only || props.only === e.id),
     }))
     .filter((s) => s.entries.length),
@@ -189,6 +196,11 @@ const records = computed(() =>
               }}
               × </template
             >{{ set.reps }}</template
+          ><template v-if="set.pair">
+            · {{ t("Суперсет", "Superset") }} ·
+            {{ partnerName(s.original, set.pair) }}</template
+          ><template v-if="set.drop">
+            · {{ t("Дроп-сет", "Drop set") }}</template
           ><template v-if="set.warmup">
             · {{ t("Разминка", "Warm-up") }}</template
           ><template v-if="set.rir !== undefined"> · RIR {{ set.rir }}</template

@@ -70,7 +70,14 @@ function select(entryId: string) {
       @click="select(e.entryId)"
     >
       <span class="n">{{ String(i + 1).padStart(2, "0") }}</span>
-      <span>{{ title(e.id) }}</span>
+      <span
+        >{{ title(e.id)
+        }}<small v-if="e.sets.some((s) => s.pair)">
+          · {{ t("Суперсет", "Superset") }}</small
+        ><small v-if="e.sets.some((s) => s.drop)">
+          · {{ t("Дроп-сет", "Drop set") }}</small
+        ></span
+      >
       <span class="count">{{ counts[i] }} / {{ e.sets.length }}</span>
       <UiIcon :name="counts[i] === e.sets.length ? 'check' : 'right'" />
     </button>

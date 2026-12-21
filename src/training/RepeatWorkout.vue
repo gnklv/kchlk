@@ -222,7 +222,16 @@ function copy(start: boolean) {
               }}</small>
               <div class="wrap">
                 <span class="result" v-for="s in entry.sets" :key="s.setId">
-                  {{ s.warmup ? t("Разминка · ", "Warm-up · ") : ""
+                  {{
+                    s.pair &&
+                    selected.some((e) =>
+                      e.sets.some((set) => set.setId === s.pair),
+                    )
+                      ? t("Суперсет · ", "Superset · ")
+                      : s.drop
+                        ? t("Сброс · ", "Drop · ")
+                        : ""
+                  }}{{ s.warmup ? t("Разминка · ", "Warm-up · ") : ""
                   }}{{
                     s.side === "left"
                       ? t("Л ", "L ")
@@ -251,6 +260,15 @@ function copy(start: boolean) {
           >{{ t("Изменить до старта", "Edit before starting") }}</UiButton
         >
         <template v-if="!temporary && selected.length">
+          <small
+            v-if="selected.some((e) => e.sets.some((s) => s.drop || s.pair))"
+            >{{
+              t(
+                "Повтор сохранит серии. В программу попадут обычные подходы без связок и дополнительных снижений веса.",
+                "Repeating keeps groups. A new program includes regular sets without links or extra drops.",
+              )
+            }}</small
+          >
           <UiButton
             v-if="slots"
             variant="ghost"

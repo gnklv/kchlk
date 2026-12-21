@@ -1,3 +1,4 @@
+import { clearMissingPairs, validGroups, type SetGroup } from "./setGroups";
 import { validRating } from "./sessionRatings";
 import { elapsed, validLive, type LiveWorkout } from "./live";
 import { basis } from "./results";
@@ -15,7 +16,7 @@ export type SetSide = (typeof sides)[number];
 type Measurement<T> =
   | { side?: SetSide; weight: T; reps: T; seconds?: never }
   | { seconds: T; weight?: never; reps?: never; side?: SetSide };
-type Effort = { rir?: number; pain?: boolean; warmup?: boolean };
+type Effort = SetGroup & { rir?: number; pain?: boolean; warmup?: boolean };
 export function validEffort(set: Effort & { seconds?: unknown }) {
   return (
     (set.rir === undefined ||
@@ -121,6 +122,8 @@ export function parseSet(id: ExerciseId, set: DraftInput): Result | null {
   if (set.rir !== undefined) measurement.rir = set.rir;
   if (set.pain !== undefined) measurement.pain = set.pain;
   if (set.warmup !== undefined) measurement.warmup = set.warmup;
+  if (set.pair) measurement.pair = set.pair;
+  if (set.drop) measurement.drop = true;
   return measurement;
 }
 function parseMeasurement(id: ExerciseId, set: DraftInput): Result | null {
@@ -175,6 +178,8 @@ export function finish(journal: Journal, finishedAt: number) {
       });
   }
   if (!entries.length) return false;
+  clearMissingPairs(entries);
+  if (!validGroups(entries)) return false;
   const session: Session = { finishedAt, entries };
   if (journal.readiness !== undefined) session.readiness = journal.readiness;
   delete journal.readiness;
@@ -274,6 +279,7 @@ function validate(value: unknown, allowMissingIds: boolean) {
             (!s.done || !!parseSet(e.id, s)),
         ),
     ) &&
+    validGroups(data.draft) &&
     Array.isArray(data.sessions) &&
     data.sessions.every(
       (session) =>
@@ -299,7 +305,8 @@ function validate(value: unknown, allowMissingIds: boolean) {
             e.sets.every(
               (s) => s && unique(sets, s.setId) && validResult(e.id, s),
             ),
-        ),
+        ) &&
+        validGroups(session.entries),
     )
   );
 }

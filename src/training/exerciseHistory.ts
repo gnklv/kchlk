@@ -68,6 +68,7 @@ export function samples(
     else if (session.program?.partial) problem = "partial";
     else if (entry.missingStation) problem = "station";
     else if (entry.missingSide) problem = "side";
+    else if (sets.some((s) => s.pair || s.drop)) problem = "dose";
     else if (entry.basis === "changed") problem = "changed";
     else if (
       session.program &&

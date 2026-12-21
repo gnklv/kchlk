@@ -50,7 +50,7 @@ export function repeatDraft(
     session.entries.filter(repeatable).map((e) => [e.entryId, e]),
   );
   if (entryIds.some((id) => !source.has(id))) return;
-  return entryIds.map((key) => {
+  const draft: Entry[] = entryIds.map((key) => {
     const e = source.get(key)!;
     return {
       entryId: allocate(),
@@ -59,11 +59,22 @@ export function repeatDraft(
       sets: e.sets.map((s) => ({
         ...newSet(e.id, allocate()),
         previousSetId: s.setId,
+        ...(s.drop ? { drop: true as const } : {}),
+        ...(s.pair ? { pair: s.pair } : {}),
         ...(s.side ? { side: s.side } : {}),
         ...(s.warmup ? { warmup: true } : {}),
       })),
     };
   });
+  const sets = draft.flatMap((e) => e.sets);
+  const ids = new Map(sets.map((s) => [s.previousSetId, s.setId]));
+  for (const s of sets)
+    if (s.pair) {
+      const id = ids.get(s.pair);
+      if (id) s.pair = id;
+      else delete s.pair;
+    }
+  return draft;
 }
 
 export function previousResults(journal: Journal) {
@@ -106,7 +117,7 @@ export function programSlots(
 ): SlotInput[] | undefined {
   const slots: SlotInput[] = [];
   for (const entry of entries) {
-    const work = entry.sets.filter(isWorkSet);
+    const work = entry.sets.filter((s) => isWorkSet(s) && !s.drop);
     if (!work.length) continue;
     const sets = symmetricSets(entry.id, work);
     if (!sets) return;

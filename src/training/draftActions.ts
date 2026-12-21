@@ -1,3 +1,9 @@
+import {
+  changeGroup,
+  clearMissingPairs,
+  validGroups,
+  type GroupCommand,
+} from "./setGroups";
 import { canWarmUp, kg, type WarmupRow } from "./warmup";
 import { navigate, reconcile, type LiveCommand } from "./live";
 import { needsStation } from "./results";
@@ -37,7 +43,7 @@ export function createDraftActions({
     if (!canEdit()) return false;
     const current = read();
     const draft = structuredClone(current.draft);
-    if (!change(draft)) return false;
+    if (!change(draft) || !validGroups(draft)) return false;
     const now = Date.now();
     const live = command
       ? navigate(current.live, draft, command, now)
@@ -180,6 +186,10 @@ export function createDraftActions({
       return true;
     });
   }
+  function group(entryId: string, command: GroupCommand) {
+    if (read().live?.pausedAt !== undefined) return false;
+    return edit((draft) => changeGroup(draft, entryId, command, createId));
+  }
   function append(entryId: string) {
     edit((draft) => {
       const entry = draft.find((e) => e.entryId === entryId);
@@ -195,9 +205,21 @@ export function createDraftActions({
       const index = entry.sets.findIndex((s) => s.setId === setId);
       if (index < 0) return false;
       entry.sets.splice(index, 1);
+      if (entry.sets[index]?.drop) delete entry.sets[index]!.drop;
+      clearMissingPairs(draft);
       if (!entry.sets.length) draft.splice(draft.indexOf(entry), 1);
       return true;
     });
   }
-  return { add, repeat, update, append, warmup, advise, control, remove };
+  return {
+    group,
+    add,
+    repeat,
+    update,
+    append,
+    warmup,
+    advise,
+    control,
+    remove,
+  };
 }

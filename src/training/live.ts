@@ -1,3 +1,4 @@
+import { peer } from "./setGroups";
 import { intervalAfter } from "../programs/domain/timing";
 import { isWorkSet } from "./results";
 import type { Entry, Journal, Session } from "./log";
@@ -149,6 +150,24 @@ export function reconcile(
     delete live.rest;
   if (checked) {
     live.entryId = checked.entryId;
+    const current = draft.find((e) => e.entryId === checked.entryId)!;
+    const index = current.sets.findIndex((s) => s.setId === checked.setId);
+    const set = current.sets[index];
+    const partner = set && peer(draft, set);
+    if (set && !set.pain && partner && !partner.set.done && !partner.set.pain) {
+      live.entryId = partner.entry.entryId;
+      delete live.rest;
+      return live;
+    }
+    if (set && !set.pain && current.sets[index + 1]?.drop) {
+      delete live.rest;
+      return live;
+    }
+    if (partner?.set.done && partner.entry.sets.some((s) => !s.done))
+      live.entryId = partner.entry.entryId;
+    let base = index;
+    while (base > 0 && current.sets[base]?.drop) base--;
+    const restId = current.sets[base]?.setId ?? checked.setId;
     const moreSets = draft
       .find((e) => e.entryId === checked.entryId)
       ?.sets.some((s) => !s.done);
@@ -158,7 +177,7 @@ export function reconcile(
         ? "exercise"
         : "finish";
     const seconds = intervalAfter(
-      plannedRest(journal, checked.setId) ?? live.freeRest,
+      plannedRest(journal, restId) ?? live.freeRest,
       next,
     ).timerSeconds;
     if (seconds)
@@ -172,6 +191,12 @@ export function totals(session: Session) {
   const sets = session.entries.flatMap((e) => e.sets);
   const work = sets.filter(isWorkSet);
   return {
+    ...(work.some((s) => s.pair)
+      ? { rounds: work.filter((s) => s.pair).length / 2 }
+      : {}),
+    ...(work.some((s) => s.drop)
+      ? { drops: work.filter((s) => s.drop).length }
+      : {}),
     exercises: new Set(session.entries.map((e) => e.id)).size,
     sets: work.length,
     warmups: sets.length - work.length,

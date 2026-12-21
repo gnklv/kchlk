@@ -95,6 +95,14 @@ onMounted(() => sheet.value?.showModal());
         <dt>{{ t("Рабочие подходы", "Work sets") }}</dt>
         <dd>{{ stats.sets }}</dd>
       </div>
+      <div v-if="stats.rounds">
+        <dt>{{ t("Раунды суперсетов", "Superset rounds") }}</dt>
+        <dd>{{ stats.rounds }}</dd>
+      </div>
+      <div v-if="stats.drops">
+        <dt>{{ t("Снижения веса", "Drop stages") }}</dt>
+        <dd>{{ stats.drops }}</dd>
+      </div>
       <div v-if="stats.reps">
         <dt>{{ t("Повторы", "Reps") }}</dt>
         <dd>{{ stats.reps }}</dd>

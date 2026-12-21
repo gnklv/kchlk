@@ -1,3 +1,4 @@
+import { clearMissingPairs } from "../../training/setGroups";
 import { suggestDates } from "./autoSchedule";
 import { localDate } from "./calendar";
 export * from "./programState";
@@ -106,10 +107,13 @@ function replaceToday(
   if (!entry || !isExerciseId(id) || !compatibleReplacement(entry.id, id))
     return false;
   const replacement: Entry = { entryId: allocate(), id, sets: [] };
+  let replacing = false;
   const keep = entry.sets.filter((set) => {
+    if (set.drop && replacing) return false;
     const target = o.attempts?.find(
       (a) => a.entryId === entry.entryId && a.setId === set.setId,
     );
+    replacing = !!target && !set.done;
     if (!target || set.done) return true;
     const next = newSet(id, allocate());
     if (target.side) next.side = target.side;
@@ -126,6 +130,7 @@ function replaceToday(
   entry.sets = keep;
   if (keep.length) draft.splice(index + 1, 0, replacement);
   else draft[index] = replacement;
+  clearMissingPairs(draft);
   return true;
 }
 

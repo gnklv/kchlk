@@ -142,7 +142,10 @@ function applyWeek(week: DraftDay[]) {
 }
 const draftWork = computed(() =>
   props.draft
-    .map((e) => ({ id: e.id, sets: e.sets.filter(isWorkSet) }))
+    .map((e) => ({
+      id: e.id,
+      sets: e.sets.filter((s) => isWorkSet(s) && !s.drop),
+    }))
     .filter((e) => e.sets.length),
 );
 function importDraft() {

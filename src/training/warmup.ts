@@ -26,7 +26,7 @@ export function canWarmUp(entry: Entry) {
   return (
     !!warmupKind(entry.id) &&
     entry.sets.length > 0 &&
-    !entry.sets.some((s) => s.done || s.warmup || s.pain)
+    !entry.sets.some((s) => s.done || s.warmup || s.pain || s.pair || s.drop)
   );
 }
 export function validPairs(counts: readonly number[]) {

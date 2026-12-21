@@ -117,6 +117,7 @@ export function progress(
     const blocked = guidanceBlock(today, history, latest, previous);
     if (blocked) return blocked;
     if (latest.problem) return latest.problem;
+    if (entry?.sets.some((s) => s.pair || s.drop)) return "dose";
     if (!entry && slot && j.programs) {
       const day = j.programs.versions
         .at(-1)

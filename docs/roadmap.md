@@ -4,7 +4,7 @@
 
 - **Exercise library.** The [register](exercise-register.md) covers 46 movements. The catalog, camera lab and workout previews share stable exercise IDs and a common [animation contract](animation-engine.md). Both characters support multiple views, movement paths and muscle highlights. See the [library design](exercise-library.md) and [review brief](exercise-brief.md).
 - **Personal setup.** Profile, equipment preferences, favorites, Russian and English interfaces, and light, dark and system themes.
-- **Gym sessions.** Build a free workout or start a scheduled day. Preview warm-up sets and calculate symmetric barbell loading from available pairs. Review technique, record sets, pause, adjust rest, resume a draft and inspect the summary.
+- **Gym sessions.** Build a free workout or start a scheduled day. Preview warm-up sets and calculate symmetric barbell loading from available pairs. Review technique, record sets, pair exercises into supersets, add lower-load drop stages, pause, adjust rest, resume a draft and inspect the summary.
 - **History.** Repeat a saved workout as a free session. Reorder or omit exercises, start immediately or edit a blank draft. Previous results come from the selected session. A separate action opens the program editor with the selected work sets.
 - **Starter programs.** Nine editable routines support two to four training days. Recent familiarity breaks ties. Users confirm equipment and review optional feedback-based set changes before activation. [Rules and limitations](program-engine.md#manual-starter-programs) cover the current defaults.
 - **Programs.** Manual programs support local versions, recurring cycles, scheduling with recovery estimates, substitutions and weekly comparisons of planned and completed work.

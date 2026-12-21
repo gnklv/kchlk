@@ -75,3 +75,7 @@ Use a disposable origin or browser profile and preserve real user data.
 6. Export a profile with body weights, a completed session and an active program draft. Restore on a fresh origin and compare all fields except local revisions and creation time.
 7. Reject a malformed file and a duplicate session ID. Change a draft in another tab after preview. Confirm replacement is refused and the newer draft survives.
 8. With a production build, wait for offline readiness, close the tab, stop the server and open an unseen exercise. Log a workout and restore a full backup offline. Test a new release with an active draft and verify the upgrade waits for all old clients to close.
+
+## Set group metadata
+
+Draft and completed sets can carry an optional reciprocal `pair` set ID or a `drop: true` flag. The draft write includes group edits and timer state under the existing journal revision. No new store is required. Removing or replacing a pending partner clears dangling links. Completing part of a round preserves the logged measurement without a broken reference. A repeated session remaps paired IDs to the newly allocated sets and clears links to omitted exercises. Drop stages keep their order with blank measurements. Program versions and planned attempt IDs remain independent of these draft-only grouping choices.
