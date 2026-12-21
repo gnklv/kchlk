@@ -44,6 +44,7 @@ const {
   repeat,
   repeatSession,
   advise,
+  warmup,
   append,
   remove,
   update,
@@ -342,6 +343,7 @@ function train(id: ExerciseId) {
           @readiness="setReadiness"
           @repeat="scrollToEntry(repeat($event))"
           @advise="advise"
+          @warmup="warmup"
           @append="append"
           @remove="remove"
           @update="update"

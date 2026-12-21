@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { TrainingPreferences } from "../profile/profile";
+import WarmupPicker from "./WarmupPicker.vue";
+import { warmupKind, type WarmupRow } from "./warmup";
 import SessionRating from "./SessionRating.vue";
 import { beforeFirstSet } from "./sessionRatings";
 import WorkoutBar from "./WorkoutBar.vue";
@@ -48,6 +50,7 @@ const emit = defineEmits<{
   finish: [];
   readiness: [value: number | undefined];
   repeat: [id: ExerciseId];
+  warmup: [entryId: string, rows: WarmupRow[], firstWeight?: number];
   append: [entryId: string];
   remove: [entryId: string, setId: string];
   update: [entryId: string, setId: string, patch: DraftPatch];
@@ -294,6 +297,12 @@ function complete() {
             </button>
           </div>
         </details>
+        <WarmupPicker
+          v-if="warmupKind(entry.id)"
+          :entry
+          :disabled
+          @add="(rows, weight) => emit('warmup', entry.entryId, rows, weight)"
+        />
         <small v-if="assisted(entry.id)">{{
           t(
             "Чем больше противовес, тем легче подтягиваться.",
@@ -316,6 +325,9 @@ function complete() {
           :data-set-id="s.setId"
           :class="{ upcoming: pending?.setId === s.setId }"
         >
+          <small v-if="s.warmup" class="warm-label">{{
+            t("Разминка", "Warm-up")
+          }}</small>
           <small class="previous" v-if="previous.has(s.setId)">{{
             hint(s.setId, entry.id)
           }}</small>
@@ -525,6 +537,12 @@ function complete() {
   </div>
 </template>
 <style scoped>
+.warm-label {
+  display: block;
+  font: var(--type-label);
+  margin-bottom: 6px;
+  color: var(--muted);
+}
 .checkin {
   border-bottom: 1px solid var(--border);
   padding-bottom: 8px;

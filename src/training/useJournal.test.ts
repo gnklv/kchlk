@@ -375,3 +375,67 @@ it("drops readiness with the last draft set and rejects invalid or missing ratin
   expect(state.journal.value.readiness).toBeUndefined();
   expect(commit).toHaveBeenCalledTimes(3);
 });
+
+it("prepends warm-ups in one write without consuming planned attempts", async () => {
+  const { state, commit } = await setup();
+  await state.program({
+    kind: "save",
+    input: {
+      name: "Press",
+      days: [{ slots: [{ exerciseId: bench, sets: 1, restSeconds: 60 }] }],
+    },
+  });
+  const occurrenceId = state.journal.value.programs!.occurrences[0]!.id;
+  await state.program({ kind: "start", occurrenceId });
+  const entry = state.journal.value.draft[0]!;
+  const work = entry.sets[0]!;
+  const rows = [
+    { weight: 40, reps: 6 },
+    { weight: 80, reps: 6 },
+  ];
+  expect(state.warmup(entry.entryId, rows, 100)).toBe(true);
+  expect(state.warmup(entry.entryId, rows)).toBe(false);
+  await vi.waitFor(() => expect(commit).toHaveBeenCalledTimes(3));
+  const sets = state.journal.value.draft[0]!.sets;
+  expect(sets[2]).toEqual({ ...work, weight: "100" });
+  expect(new Set(sets.map((s) => s.setId)).size).toBe(3);
+  for (const set of sets.slice(0, 2)) {
+    expect(set).toMatchObject({ done: false, warmup: true });
+    state.update(entry.entryId, set.setId, { done: true });
+  }
+  state.update(entry.entryId, work.setId, { reps: "8", done: true });
+  expect(await state.complete()).toBe(true);
+  const session = state.journal.value.sessions[0]!;
+  expect(session.program?.partial).toBe(false);
+  expect(session.entries[0]!.sets.map((s) => !!s.warmup)).toEqual([
+    true,
+    true,
+    false,
+  ]);
+  expect(state.journal.value.programs!.occurrences[0]!.attempts).toMatchObject([
+    { setId: work.setId, outcome: "completed" },
+  ]);
+});
+it("protects user input and checked sets from warm-up insertion", async () => {
+  const { state } = await setup();
+  const id = state.add(bench)!;
+  const setId = state.journal.value.draft[0]!.sets[0]!.setId;
+  state.update(id, setId, { weight: "50", reps: "8" });
+  expect(state.warmup(id, [{ weight: 20, reps: 6 }], 60)).toBe(false);
+  expect(state.warmup(id, [{ weight: 50, reps: 6 }])).toBe(false);
+  state.update(id, setId, { done: true });
+  expect(state.warmup(id, [{ weight: 20, reps: 6 }])).toBe(false);
+  expect(state.journal.value.draft[0]!.sets).toMatchObject([
+    { weight: "50", reps: "8", done: true },
+  ]);
+});
+it("inserts both sides and leaves a blank work set unchanged by default", async () => {
+  const { state } = await setup();
+  const id = state.add("singleArmCableLateralRaise")!;
+  expect(state.warmup(id, [{ weight: 5, reps: 6 }])).toBe(true);
+  expect(state.journal.value.draft[0]!.sets).toMatchObject([
+    { side: "left", weight: "5" },
+    { side: "right", weight: "5" },
+    { weight: "" },
+  ]);
+});

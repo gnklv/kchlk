@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isWorkSet } from "../../training/results";
 import BlockPicker from "./BlockPicker.vue";
 import { timingText } from "./timingText";
 import type { TrainingPreferences } from "../../profile/profile";
@@ -139,8 +140,13 @@ function applyWeek(week: DraftDay[]) {
     name.value =
       label(props.preferences.priority) + " · " + label(props.preferences.goal);
 }
+const draftWork = computed(() =>
+  props.draft
+    .map((e) => ({ id: e.id, sets: e.sets.filter(isWorkSet) }))
+    .filter((e) => e.sets.length),
+);
 function importDraft() {
-  days.value[0]!.slots = props.draft.map(({ id, sets }) =>
+  days.value[0]!.slots = draftWork.value.map(({ id, sets }) =>
     slot({
       exerciseId: id,
       sets: requiresSide(id)
@@ -221,7 +227,7 @@ function submit() {
       )
     }}</small>
     <UiButton
-      v-if="blank && draft.length && draft.length <= 20"
+      v-if="blank && draftWork.length && draftWork.length <= 20"
       variant="ghost"
       icon="copy"
       @click="importDraft"

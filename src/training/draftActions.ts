@@ -1,3 +1,4 @@
+import { canWarmUp, kg, type WarmupRow } from "./warmup";
 import { navigate, reconcile, type LiveCommand } from "./live";
 import { needsStation } from "./results";
 import { respond, type AdviceCommand } from "./progress";
@@ -127,6 +128,58 @@ export function createDraftActions({
       return respond(read(), entry, command);
     });
   }
+  function warmup(
+    entryId: string,
+    rows: readonly WarmupRow[],
+    firstWeight?: number,
+  ) {
+    return edit((draft) => {
+      const entry = draft.find((e) => e.entryId === entryId);
+      if (
+        !entry ||
+        !canWarmUp(entry) ||
+        read().live?.pausedAt !== undefined ||
+        !rows.length ||
+        rows.length > 3 ||
+        rows.some(
+          (r, i) =>
+            !kg(String(r.weight)) ||
+            !Number.isInteger(r.reps) ||
+            r.reps < 1 ||
+            r.reps > 100 ||
+            (i > 0 && r.weight <= rows[i - 1]!.weight),
+        )
+      )
+        return false;
+      const work = kg(entry.sets[0]?.weight ?? "");
+      if (work && rows.at(-1)!.weight >= work) return false;
+      if (firstWeight !== undefined) {
+        const first = entry.sets[0]!;
+        if (
+          first.weight !== "" ||
+          !kg(String(firstWeight)) ||
+          firstWeight <= rows.at(-1)!.weight
+        )
+          return false;
+        first.weight = String(firstWeight);
+      }
+      const sides = requiresSide(entry.id)
+        ? (["left", "right"] as const)
+        : [undefined];
+      const sets = rows.flatMap((r) =>
+        sides.map((side) => ({
+          setId: createId(),
+          done: false,
+          warmup: true,
+          weight: String(r.weight),
+          reps: String(r.reps),
+          ...(side ? { side } : {}),
+        })),
+      );
+      entry.sets.unshift(...sets);
+      return true;
+    });
+  }
   function append(entryId: string) {
     edit((draft) => {
       const entry = draft.find((e) => e.entryId === entryId);
@@ -146,5 +199,5 @@ export function createDraftActions({
       return true;
     });
   }
-  return { add, repeat, update, append, advise, control, remove };
+  return { add, repeat, update, append, warmup, advise, control, remove };
 }
