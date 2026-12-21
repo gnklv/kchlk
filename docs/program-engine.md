@@ -24,6 +24,12 @@ Each branch reserves the minimum remaining time and checks the maximum possible 
 
 [Volume accounting](../src/programs/domain/volume.ts) uses explicit `planning.approval.volume` mappings for the approved revision. Direct and indirect counts stay separate at both day and week level. Two sets on each leg take four attempts but contribute two sets per leg. Missing, empty or overlapping mappings appear in `unmeasuredSlots` and receive no credit. Reported totals cover measured slots only. No credit is inferred from illustrated roles.
 
+## Manual muscle tracking
+
+The [weekly breakdown](../src/programs/muscleWeek.ts) lists catalog roles by day and slot. Each optional `credits` entry on a program slot records the user's classification for a primary or secondary muscle. Stabilizers remain visible for context only. Direct and indirect totals use planned sets per side. A missing mark conveys no information about effort. Counts across muscles can overlap. The [Pelland et al. meta-regression](https://pubmed.ncbi.nlm.nih.gov/41343037/) compares ways of counting indirect work. This view keeps the columns separate and assigns no fractional weights.
+
+These annotations belong to the saved version and its backup. Moving a slot retains its marks, replacing the exercise in the editor clears them, and restoring a version copies them. They have no effect on approved volume mappings, workout history or progression decisions.
+
 ## Decision and boundaries
 
 Build a deterministic TypeScript planner on the device. Start with reviewed weekly templates containing ordered training objectives. Fill these objectives from the existing exercise registry. Let people preview, change and explicitly accept the result. A free workout must remain available independently.

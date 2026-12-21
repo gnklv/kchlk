@@ -114,3 +114,12 @@ it("round trips paused rest and rejects dangling timer references", () => {
   set.done = false;
   expect(() => parseBackup(JSON.stringify(copy))).toThrow(InvalidBackup);
 });
+
+it("round trips manual set credits and rejects invalid entries", () => {
+  const backup = fixture();
+  const slot = backup.journal.programs!.versions[0]!.days[0]!.slots[0]!;
+  slot.credits = { obliques: "direct" };
+  expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
+  slot.credits = { tricepsBrachii: "direct" };
+  expect(() => parseBackup(JSON.stringify(backup))).toThrow(InvalidBackup);
+});

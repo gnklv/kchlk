@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import MuscleWeek from "./MuscleWeek.vue";
+import type { CreditChange } from "../muscleWeek";
 import { groups } from "../../catalog/catalog";
 import { t } from "../../preferences";
 import UiIcon from "../../ui/UiIcon.vue";
@@ -8,8 +10,9 @@ const props = defineProps<{
   week: ReturnType<typeof weekOverview>;
   limit?: number;
   expanded?: boolean;
+  editable?: boolean;
 }>();
-defineEmits<{ jump: [index: number] }>();
+defineEmits<{ jump: [index: number]; classify: [change: CreditChange] }>();
 const open = ref(!!props.expanded);
 const toggle = ref<HTMLButtonElement>();
 const scale = computed(() =>
@@ -85,6 +88,12 @@ defineExpose({ reveal });
           "Totals include selected exercises. Days without a valid estimate are omitted.",
         )
       }}</small>
+      <MuscleWeek
+        v-if="week.muscles.length"
+        :rows="week.muscles"
+        :editable
+        @classify="$emit('classify', $event)"
+      />
       <details v-if="week.groups.length">
         <summary>
           {{ t("Подходы по разделам каталога", "Sets by catalog group") }}

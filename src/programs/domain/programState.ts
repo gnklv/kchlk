@@ -8,7 +8,11 @@ import type { Week } from "./model";
 import type { Manifest, LoadBasis } from "../../exercises/library/manifest";
 import type { SetSide } from "../../training/log";
 
+import type { MuscleId } from "../../exercises/domain/muscleRoles";
+export type SetCredit = "direct" | "indirect";
+export type ManualCredits = Partial<Record<MuscleId, SetCredit>>;
 export type SlotInput = {
+  credits?: ManualCredits;
   slotId?: string;
   exerciseId: ExerciseId;
   sets: number;
@@ -92,6 +96,17 @@ function within(n: number, min: number, max: number) {
 function distinct(ids: string[]) {
   return ids.every(text) && new Set(ids).size === ids.length;
 }
+function validCredits(id: ExerciseId, credits: unknown) {
+  if (credits === undefined) return true;
+  if (!credits || typeof credits !== "object" || Array.isArray(credits))
+    return false;
+  const roles = manifests[id].roles;
+  const allowed = new Set<string>([...roles.primary, ...roles.secondary]);
+  return Object.entries(credits).every(
+    ([key, value]) =>
+      allowed.has(key) && (value === "direct" || value === "indirect"),
+  );
+}
 export function validInput(input: ProgramInput) {
   return (
     !!input &&
@@ -108,6 +123,7 @@ export function validInput(input: ProgramInput) {
           (slot) =>
             slot &&
             isExerciseId(slot.exerciseId) &&
+            validCredits(slot.exerciseId, slot.credits) &&
             within(slot.sets, 1, 20) &&
             (slot.targetRir === undefined ||
               (manifests[slot.exerciseId].load !== "duration" &&

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { TrainingPreferences } from "../../profile/profile";
 import { weekOverview } from "../weekOverview";
+import type { CreditChange } from "../muscleWeek";
 import WeekOverview from "./WeekOverview.vue";
 import WeekDraft from "./WeekDraft.vue";
 import { prioritize } from "../../catalog/personalization";
@@ -37,6 +38,7 @@ let key = 0;
 function slot(source?: SlotInput) {
   return {
     key: ++key,
+    credits: { ...source?.credits },
     slotId: source?.slotId,
     exerciseId: source?.exerciseId ?? ("" as ExerciseId | ""),
     sets: source?.sets ?? 1,
@@ -60,6 +62,12 @@ const week = computed(() =>
 );
 const summary = ref<InstanceType<typeof WeekOverview>>();
 const form = ref<HTMLFormElement>();
+function classify({ day, index, muscle, credit }: CreditChange) {
+  const slot = days.value[day]?.slots[index];
+  if (!slot || props.disabled) return;
+  if (credit) slot.credits[muscle] = credit;
+  else delete slot.credits[muscle];
+}
 function jump(index: number) {
   const heading =
     form.value?.querySelectorAll<HTMLElement>("[data-day]")[index];
@@ -137,7 +145,17 @@ function submit() {
     days: days.value.map(({ dayId, slots }) => ({
       dayId,
       slots: slots.map(
-        ({ slotId, exerciseId, sets, min, max, restSeconds, targetRir }) => ({
+        ({
+          slotId,
+          exerciseId,
+          sets,
+          min,
+          max,
+          restSeconds,
+          targetRir,
+          credits,
+        }) => ({
+          credits: { ...credits },
           slotId,
           exerciseId: exerciseId as ExerciseId,
           sets: Number(sets),
@@ -184,11 +202,13 @@ function submit() {
       }}</UiButton
     >
     <WeekOverview
-      v-if="days.length > 1"
+      v-if="days.length > 1 || week.attempts"
+      :editable="!disabled"
+      @classify="classify"
       ref="summary"
       :week
       :limit="preferences?.minutes"
-      expanded
+      :expanded="days.length > 1"
       @jump="jump"
     />
     <section v-for="(d, i) in days" :key="d.key" class="stack">
@@ -235,6 +255,7 @@ function submit() {
             :disabled
             @pick="
               s.exerciseId = $event;
+              s.credits = {};
               s.min = '';
               s.max = '';
               s.slotId = undefined;
@@ -349,7 +370,7 @@ function submit() {
       >
     </section>
     <UiButton
-      v-if="days.length > 1"
+      v-if="days.length > 1 || week.attempts"
       variant="ghost"
       icon="list"
       @click="summary?.reveal()"

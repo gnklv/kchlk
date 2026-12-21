@@ -1,3 +1,4 @@
+import { muscleWeek } from "./muscleWeek";
 import { manifests } from "../exercises/library";
 import type { Group } from "../exercises/library/manifest";
 import { attemptsFor, estimateDay, type EditableSlot } from "./firstWeek";
@@ -34,6 +35,9 @@ export function weekOverview(rows: WeekRows, limit?: number) {
     minutes,
     attempts,
     incomplete: days.some((d) => d.incomplete),
+    muscles: muscleWeek(
+      rows.map((row, i) => (days[i]?.estimate ? row.slots : [])),
+    ),
     groups: [...groups].sort((a, b) => b[1] - a[1]),
   };
 }

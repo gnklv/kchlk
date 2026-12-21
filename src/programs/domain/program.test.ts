@@ -227,3 +227,23 @@ it("replaces only outstanding attempts without inheriting a different load", () 
   expect(next.programs!.occurrences[0]!.status).toBe("completed");
   expect(validJournal(next)).toBe(true);
 });
+
+it("snapshots manual muscle credits independently across program revisions", () => {
+  const { saved, version, run } = scenario({
+    name: "A",
+    days: [{ slots: [{ ...bench, credits: { tricepsBrachii: "indirect" } }] }],
+  });
+  const credits = { tricepsBrachii: "direct" } as const;
+  const updated = run(saved, {
+    kind: "save",
+    baseId: version.revisionId,
+    input: { name: "B", days: [{ slots: [{ ...bench, credits }] }] },
+  });
+  const [before, after] = updated.programs!.versions.map(
+    (v) => v.days[0]!.slots[0]!.credits,
+  );
+  expect(before).toEqual({ tricepsBrachii: "indirect" });
+  expect(after).toEqual(credits);
+  expect(after).not.toBe(credits);
+  expect(updated.programs!.versions[1]!.preview).toBeUndefined();
+});

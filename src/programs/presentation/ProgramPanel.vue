@@ -129,7 +129,17 @@ function restore(version: ProgramRevision) {
       days: version.days.map((d) => ({
         dayId: same ? d.dayId : undefined,
         slots: d.slots.map(
-          ({ slotId, exerciseId, sets, min, max, restSeconds, targetRir }) => ({
+          ({
+            slotId,
+            exerciseId,
+            sets,
+            min,
+            max,
+            restSeconds,
+            targetRir,
+            credits,
+          }) => ({
+            credits,
             slotId: same ? slotId : undefined,
             exerciseId,
             sets,
@@ -328,7 +338,7 @@ const planned = computed(
           }}
         </p>
         <WeekOverview
-          v-if="planned.length > 1"
+          v-if="planned.length"
           :week="overview"
           :limit="preferences?.minutes"
           @jump="jump"

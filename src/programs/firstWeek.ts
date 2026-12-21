@@ -1,3 +1,4 @@
+import type { ManualCredits } from "./domain/programState";
 import { prioritize } from "../catalog/personalization";
 import { catalogIds, manifests, type ExerciseId } from "../exercises/library";
 import type { TrainingPreferences } from "../profile/profile";
@@ -19,6 +20,7 @@ export function toggleExercise(day: DraftDay, id: ExerciseId) {
 }
 
 export type EditableSlot = {
+  credits?: ManualCredits;
   exerciseId: ExerciseId | "";
   sets: number | string;
   restSeconds: number | string;
