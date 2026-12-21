@@ -1,5 +1,22 @@
 # Recommendation audit over 24 weeks
 
+## Follow-up with position history
+
+Compared the same 182 runs and 11,454 logged sessions with commit `8b46a63`. The simulator independently remembers each accepted replacement at a fixed day and position. It checks every new offer against the two previous movements and the block in which the last change was accepted. The simulation keeps positions fixed. Separate unit tests cover edits and reordering.
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Accepted variations | 111 | 83 |
+| Returns to the immediately preceding movement | 51 | 0 |
+| Runs accepting at least one variation | 50 | 50 |
+| Distinct exercises in plans and accepted variations | 38 | 40 |
+| Over-budget days | 0 | 0 |
+| Conflicting progression offers after repeated adverse ratings | 0 | 0 |
+
+Before the change, 24 reversals came after four weeks, 14 after six and 13 after eight. Excluding the last two movements alone removed all reversals but left 89 changes. In the steady beginner example the shoulder press still changed at weeks 4, 8 and 12. Protecting a newly changed position at the next boundary spaced these changes to weeks 4, 12 and 20. The machines-only example made one change instead of five.
+
+Accepted target, rest and set changes were identical in aggregate, as were estimated minutes, recovery notices and temporary lighter cycles. The 28,838 matched comparisons still had zero discrepancies. These results measure recommendation stability over 24 weeks. They do not establish an optimal rotation frequency.
+
 ## Follow-up with a per-session time limit
 
 Compared the 24-week simulation at `2fdbac0` with the same profiles, dates, scripted responses and 11,454 logged sessions. The accepting policy now uses the same **Keep changes that fit** selection as the cycle review. Only one of 182 runs changed its weekly decisions (tight × lateDrop, accepting). The other 181 traces matched after excluding the new deferred-change log.

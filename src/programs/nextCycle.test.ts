@@ -1,3 +1,4 @@
+import { variationHistory } from "./domain/variation";
 import { ceilingLabel } from "../training/progressionLabels";
 import { needsStation } from "../training/results";
 import { repsOnly } from "../training/log";
@@ -623,6 +624,63 @@ function stableAccessory() {
     );
   return { ...data, offer };
 }
+it("does not suggest undoing a previous swap, even for a favorite outside the log window", () => {
+  const { j, offer, review } = stableAccessory();
+  const active = review().active;
+  const parent = structuredClone(active);
+  parent.revisionId = "older";
+  const previous = parent.days[0]!.slots[1]!;
+  previous.exerciseId = "standingBarbellBicepsCurl";
+  previous.slotId = "old-curl";
+  active.version++;
+  active.parentId = parent.revisionId;
+  j.programs!.versions.unshift(parent);
+  expect(offer()?.to).not.toBe(previous.exerciseId);
+  active.block = { start: "2025-02-25", weeks: 4 };
+  expect(offer()).toBeUndefined();
+  const lookup = (today: string) =>
+    variationHistory(active, j.programs!.versions, today)(0, 1);
+  expect(lookup("2025-03-25").changedInBlock).toBe(true);
+  expect(lookup("2025-04-22").changedInBlock).toBe(false);
+  expect(lookup("2025-04-22").previous.has(previous.exerciseId)).toBe(true);
+});
+
+it("tracks two distinct former movements across renewals, dose changes and reordering", () => {
+  const { review } = stableAccessory();
+  const active = review().active;
+  const changes = [
+    "standingBarbellBicepsCurl",
+    "inclineDumbbellBicepsCurl",
+    "seatedEzBarPreacherCurl",
+    "standingDumbbellHammerCurl",
+  ] as const;
+  const versions = changes.map((exerciseId, i) => {
+    const v = structuredClone(active);
+    v.version = i + 1;
+    v.revisionId = String(i);
+    if (i) v.parentId = String(i - 1);
+    Object.assign(v.days[0]!.slots[1]!, { exerciseId, slotId: "curl-" + i });
+    return v;
+  });
+  const last = structuredClone(versions.at(-1)!);
+  last.parentId = last.revisionId;
+  last.revisionId = "renewed";
+  last.version++;
+  last.block = { start: "2025-02-25", weeks: 4 };
+  last.days[0]!.slots[1]!.sets = 3;
+  last.days[0]!.slots.reverse();
+  const lookup = () => variationHistory(last, versions, "2025-03-25")(0, 0);
+  expect(lookup()).toEqual({
+    previous: new Set([changes[1], changes[2]]),
+    changedInBlock: false,
+  });
+  versions.at(-1)!.days[0]!.slots[0]!.slotId = "unrelated";
+  expect(lookup().previous.size).toBe(0);
+  versions.at(-1)!.days[0]!.slots[0]!.slotId = active.days[0]!.slots[0]!.slotId;
+  versions.at(-1)!.programId = "different";
+  expect(lookup().previous.size).toBe(0);
+});
+
 it("keeps the main lift and starts a separate slot when accepting a variation", () => {
   const { j, review, allocate, offer, revisionId } = stableAccessory();
   const change = offer()!;

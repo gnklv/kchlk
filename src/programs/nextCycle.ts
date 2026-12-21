@@ -7,6 +7,7 @@ import {
 import type { TrainingPreferences } from "../profile/profile";
 import {
   suggestVariation,
+  variationHistory,
   variedSlot,
   type Variation,
 } from "./domain/variation";
@@ -445,7 +446,13 @@ export function cycleVariation(
   const recent = starterHistory(sessions, state, today);
   return suggestVariation(
     active.days,
-    { preferences, recent, today, favorites },
+    {
+      preferences,
+      recent,
+      today,
+      favorites,
+      previousVariants: variationHistory(active, state.versions, today),
+    },
     (day, index) => {
       const row = days[day]!.rows[index]!;
       if (row.reason !== "keep") return;

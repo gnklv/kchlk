@@ -86,7 +86,7 @@ Run `pnpm --silent programs:simulate` to reproduce the [24-week recommendation a
 
 **Possible plateau** shows four dates with identical performance under comparable conditions. **Select deload** groups eligible set reductions for review. Choose **One cycle** for temporary reductions or **Update plan** for lasting edits. Compare estimated minutes before confirming. After completing it, use **Review previous plan** to inspect the original targets in the editor or repeat the lighter version. See [training block rules](docs/program-engine.md#training-blocks).
 
-**Auto** and **Next cycle** can offer [one optional exercise variation](docs/program-engine.md#optional-exercise-variation) when recent results match. Pin an exercise in the editor to keep it across cycles. Accepting a suggestion preserves the prescription and keeps the two exercises’ results separate.
+**Auto** and **Next cycle** can offer [one optional exercise variation](docs/program-engine.md#optional-exercise-variation) when recent results match. At a block boundary, **Next cycle** skips positions changed in that block and avoids the previous two movements at each position. You can still choose an earlier exercise manually. Pin an exercise in the editor to keep it across cycles. Accepting a suggestion preserves the prescription and keeps the two exercises’ results separate.
 
 Two comparable workouts with low readiness or two with high effort pause progression suggestions. During a workout, today’s low readiness or recent work on the same muscles can also defer an increase. [See the feedback rules](docs/program-engine.md).
 

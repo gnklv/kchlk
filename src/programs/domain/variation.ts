@@ -10,7 +10,7 @@ import {
   type Support,
 } from "./replacements";
 import { automaticMatch } from "./selectionPolicy";
-import type { SlotInput } from "./programState";
+import type { ProgramRevision, SlotInput } from "./programState";
 import type { LoadDay } from "./weeklyLoad";
 
 export type Variation = {
@@ -51,7 +51,62 @@ export function mainMovement(id: ExerciseId, index: number) {
   );
 }
 
+// Replacements get a fresh slot ID. Follow retained IDs across reorders and
+// bridge an ID change only when the rest of that day still lines up.
+export function variationHistory(
+  active: ProgramRevision,
+  versions: readonly ProgramRevision[],
+  today: string,
+) {
+  // An expired block may be repeated without formally starting another block.
+  const protectedStart =
+    active.block &&
+    today < shiftDate(active.block.start, 14 * active.block.weeks)
+      ? active.block.start
+      : undefined;
+  const revisions = new Map(versions.map((v) => [v.revisionId, v]));
+  return (day: number, index: number) => {
+    const previous = new Set<ExerciseId>();
+    let changedInBlock = false;
+    let revision = active;
+    let current = active.days[day]!;
+    let slot = current.slots[index]!;
+    const from = slot.exerciseId;
+    while (revision.parentId && previous.size < 2) {
+      const parent = revisions.get(revision.parentId);
+      if (
+        !parent ||
+        parent.programId !== active.programId ||
+        parent.version >= revision.version
+      )
+        break;
+      const prior = parent.days.find((d) => d.dayId === current.dayId);
+      if (!prior) break;
+      const retained = prior.slots.find((s) => s.slotId === slot.slotId);
+      if (
+        !retained &&
+        (prior.slots.length !== current.slots.length ||
+          current.slots.some(
+            (s, i) =>
+              s.slotId !== slot.slotId && prior.slots[i]?.slotId !== s.slotId,
+          ))
+      )
+        break;
+      slot = retained ?? prior.slots[current.slots.indexOf(slot)]!;
+      if (slot.exerciseId !== from) {
+        previous.add(slot.exerciseId);
+        if (protectedStart && revision.block?.start === protectedStart)
+          changedInBlock = true;
+      }
+      current = prior;
+      revision = parent;
+    }
+    return { previous, changedInBlock };
+  };
+}
+
 type Context = {
+  previousVariants?: ReturnType<typeof variationHistory>;
   recent: ReturnType<typeof starterHistory>;
   preferences: TrainingPreferences;
   favorites: Set<ExerciseId>;
@@ -121,6 +176,8 @@ export function suggestVariation(
         continue;
       const trigger = triggerFor(day, index);
       if (!trigger || !steadyWork(recent.history(from), today)) continue;
+      const rotation = context.previousVariants?.(day, index);
+      if (rotation?.changedInBlock) continue;
       const candidates = rankReplacements(
         replacementPool(from),
         { ...recent, preferences, favorites },
@@ -131,6 +188,7 @@ export function suggestVariation(
       for (const row of candidates) {
         const to = row.id;
         if (
+          rotation?.previous.has(to) ||
           !automaticMatch(from, to) ||
           !capacityFits(
             assessCapacity(

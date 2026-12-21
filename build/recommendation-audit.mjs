@@ -366,6 +366,19 @@ try {
       assert.equal(event.badContext, 0, name + " " + scenario + " " + w);
       assert.deepEqual(event.mismatches, []);
       if (variation) {
+        const key = variation.day + "/" + variation.index;
+        const history = previousSwap.get(key) ?? [];
+        if (history.length && active.block) {
+          assert.notEqual(
+            history[0].blockStart,
+            active.block.start,
+            name + " " + scenario + " week " + w,
+          );
+        }
+        assert.ok(
+          !history.some((change) => change.from === variation.to),
+          name + " " + scenario + " week " + w + " " + key,
+        );
         event.offerSwap = [variation.from, variation.to];
         assert.ok(!mainMovement(variation.from, variation.index));
         assert.ok(!flags.has(variation.to));
@@ -406,9 +419,13 @@ try {
           event.swap = event.offerSwap;
           event.position = [swap.day, swap.index];
           const key = event.position.join("/");
-          const last = previousSwap.get(key);
+          const history = previousSwap.get(key) ?? [];
+          const last = history[0];
           if (last?.from === swap.to) event.reversalAfter = w - last.w;
-          previousSwap.set(key, { from: swap.from, w });
+          previousSwap.set(
+            key,
+            [{ from: swap.from, w, blockStart: today }, ...history].slice(0, 2),
+          );
         }
         if (restore) event.restore = true;
         run(command, today);
