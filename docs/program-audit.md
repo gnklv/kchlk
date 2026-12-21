@@ -1,5 +1,7 @@
 # Program readiness audit
 
+See the [Auto selection audit](auto-selection-audit.md) for the 6,048 profile combinations and the paired replay of all 100 exercises.
+
 ## Current starter audit
 
 The [starter menu](../src/programs/starterCatalog.ts) contains two fixed editions of each routine. The picker opens in Auto. These tables cover the two fixed menus before equipment substitutions, history adjustments or optional additions. Twelve exercises from the [54 additions](variant-review.md) appear in these alternatives. Neither edition confers approval for generated weeks or exercise replacements. Existing journal revisions contain the selected slots and need no migration.

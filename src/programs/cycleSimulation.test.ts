@@ -18,7 +18,8 @@ import {
 import { estimateDay } from "./firstWeek";
 import { nextCycle, cycleInput, matchesDeload } from "./nextCycle";
 import { starters, type StarterEdition } from "./starterCatalog";
-import { starterOptions } from "./starterPrograms";
+import { catalogIds, manifests } from "../exercises/library";
+import { starterPreview, starterOptions } from "./starterPrograms";
 
 beforeEach(() => vi.useFakeTimers({ toFake: ["Date"] }));
 afterEach(() => vi.useRealTimers());
@@ -157,7 +158,9 @@ function simulate(input: ProgramInput, accept: boolean) {
     if (week === 20)
       for (const row of rows)
         if (needsStation(row.slot.exerciseId))
-          expect(row.reason).toBe("station");
+          expect(row.reason).toBe(
+            row.slot.load === "assistance" ? "unsupported" : "station",
+          );
     if (week === 24) expect(reasons).toContain("check");
     const estimates = active.days.map((d) => estimateDay(d.slots)!);
     trace.push({
@@ -269,4 +272,47 @@ for (const { starter, edition } of starters.flatMap((starter) =>
         );
     },
   );
+}
+
+// Opt-in paired replay for every catalog ID, including variants without a direct swap.
+if (import.meta.env.VITE_CATALOG_REPLAY) {
+  const plans = starterOptions(
+    { ...emptyProfile().training, edition: "auto", minutes: 90 },
+    [],
+  ).filter((p) => !p.blocked && p.days.length === 3);
+  it.each(catalogIds)("replays Auto with %s", (id) => {
+    const plan = plans.find((p) =>
+      p.days[1]!.extras.some((e) => e.slot.exerciseId === id),
+    )!;
+    const days = starterPreview(plan, [], { 1: id }).map(({ slots }) => ({
+      slots,
+    }));
+    const input = { name: id, days };
+    expect(days[1]!.slots.at(-1)!.exerciseId).toBe(id);
+    const baseline = simulate(input, false),
+      accepted = simulate(input, true);
+    const index = days[0]!.slots.length + days[1]!.slots.length - 1;
+    for (const trace of [baseline, accepted]) {
+      expect(trace).toHaveLength(20);
+      for (const row of trace)
+        expect(row.plan[1]!.slots.at(-1)!.exerciseId).toBe(id);
+    }
+    const reasons = [...new Set(accepted.map((row) => row.reasons[index]))];
+    const { load, sideBasis } = manifests[id];
+    if (load === "assistance") expect(reasons).toEqual(["unsupported"]);
+    else if (load === "duration" || load === "bodyweight") {
+      expect(reasons).toContain("unchanged");
+      expect(reasons).not.toContain("raise");
+    } else {
+      expect(reasons).toContain("raise");
+      expect(reasons.includes("reduce")).toBe(!sideBasis);
+    }
+    console.log(
+      "REPLAY",
+      id,
+      manifests[id].load,
+      reasons.join(","),
+      Math.max(...accepted.map((r, i) => r.minutes - baseline[i]!.minutes)),
+    );
+  });
 }

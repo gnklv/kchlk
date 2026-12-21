@@ -5,6 +5,8 @@
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "dev": "vite",
+    "programs:audit": "node build/program-audit.mjs",
+    "programs:replay": "VITE_CATALOG_REPLAY=1 vitest run --silent=false src/programs/cycleSimulation.test.ts -t 'replays Auto'",
     "catalog:audit": "node build/catalog-audit.mjs",
     "build": "pnpm typecheck && vite build",
     "build:pages": "pnpm build --mode pages",
