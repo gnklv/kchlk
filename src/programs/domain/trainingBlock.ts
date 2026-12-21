@@ -1,3 +1,4 @@
+import { countedSets } from "../../training/results";
 import { localDate, shiftDate, validPlannedDate } from "./calendar";
 import { mismatch, type Sample } from "../../training/exerciseHistory";
 import { reassessDays } from "../../training/progression";
@@ -118,14 +119,28 @@ export function unchangedPerformance(
   return dates.reverse();
 }
 
-export function blockResults(
+export function blockLog(
   state: ProgramState,
   sessions: Session[],
   today: string,
 ) {
   const active = state.versions.at(-1);
   if (!active?.block) return;
-  const { start, end } = blockStatus(active.block, today);
+  const { start, end, week } = blockStatus(active.block, today);
+  const periods = Array.from({ length: week }, (_, index) => ({
+    week: index + 1,
+    start: shiftDate(start, index * 7),
+    completed: 0,
+    workSets: 0,
+    completedDays: new Set<string>(),
+    partial: 0,
+    readiness: [] as number[],
+    exertion: [] as number[],
+  }));
+  const eligible = new Map<string, number>();
+  const deloads = new Set(
+    state.versions.filter((v) => v.deload).map((v) => v.revisionId),
+  );
   const revisions = new Set(
     state.versions
       .filter(
@@ -154,8 +169,20 @@ export function blockResults(
       continue;
     const date = localDate(new Date(s.finishedAt));
     if (date < start || date > end || date > today) continue;
-    if (day.status === "completed") completed++;
-    if (day.status === "partial") partial++;
+    const period = periods[periods.filter((p) => p.start <= date).length - 1];
+    if (!period || (day.status !== "completed" && day.status !== "partial"))
+      continue;
+    period[day.status]++;
+    for (const _ of countedSets(s)) period.workSets++;
+    if (day.status === "completed") {
+      completed++;
+      if (!s.program.partial && !deloads.has(day.revisionId)) {
+        eligible.set(s.id, period.week);
+        period.completedDays.add(day.dayId);
+      }
+    } else partial++;
+    if (s.readiness !== undefined) period.readiness.push(s.readiness);
+    if (s.exertion !== undefined) period.exertion.push(s.exertion);
   }
-  return { completed, partial };
+  return { totals: { completed, partial }, periods, eligible };
 }

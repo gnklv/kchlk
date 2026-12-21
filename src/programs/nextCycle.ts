@@ -1,3 +1,8 @@
+import {
+  blockSignal,
+  chooseAdjustment,
+  type BlockSignal,
+} from "./blockAdaptation";
 import type { TrainingPreferences } from "../profile/profile";
 import {
   suggestVariation,
@@ -8,7 +13,7 @@ import { painFlags } from "../training/painFlags";
 import { needsStation } from "../training/results";
 import {
   blockStatus,
-  blockResults,
+  blockLog,
   reducedSlots,
   unchangedPerformance,
 } from "./domain/trainingBlock";
@@ -39,6 +44,7 @@ import type {
 } from "./domain/programState";
 
 type Reason =
+  | "addSet"
   | "reduce"
   | "sameDay"
   | "stale"
@@ -62,6 +68,7 @@ type Review = {
   prior?: Sample;
   evidence?: VolumeEvidence;
   plateau?: string[];
+  signal?: BlockSignal;
 };
 
 function assess(
@@ -72,6 +79,7 @@ function assess(
   today: string,
   flagged: boolean,
   completed: ReadonlySet<string>,
+  log: ReturnType<typeof blockLog>,
   gymId?: string,
 ): Review {
   const current = history.find(
@@ -142,6 +150,10 @@ function assess(
       : undefined;
   return {
     slot,
+    signal:
+      log && action === "keep" && track[0] === current && track[1] === prior
+        ? blockSignal(slot, track, log, today)
+        : undefined,
     plateau:
       action === "keep" &&
       !evidence &&
@@ -161,6 +173,7 @@ export function nextCycle(
   sessions: Session[],
   today = localDate(new Date()),
   gymId?: string,
+  preferences?: TrainingPreferences,
 ) {
   const active = state.versions.at(-1);
   const cycle = state.occurrences.at(-1)?.cycle;
@@ -191,6 +204,7 @@ export function nextCycle(
       o.cycle >= cycle - 1,
   );
   const flags = painFlags(sessions);
+  const log = blockLog(state, sessions, today);
   const cache = new Map<ExerciseId, Sample[]>();
   const days = active.days.map((day) => {
     const find = (n: number) =>
@@ -212,6 +226,7 @@ export function nextCycle(
           today,
           flags.has(id),
           completed,
+          log,
           gymId,
         );
       }),
@@ -229,6 +244,11 @@ export function nextCycle(
     new Set(reductions.map((r) => r.evidence?.[0]?.date)).size >= 2
       ? reductions.map((r) => r.slot.slotId)
       : [];
+  const adjustment = log && chooseAdjustment(active, days, log, preferences);
+  if (adjustment?.signal) {
+    adjustment.reason = adjustment.signal.reason;
+    adjustment.plateau = undefined;
+  }
   const baseline = active.deload
     ? state.versions.find((v) => v.revisionId === active.parentId)
     : undefined;
@@ -238,7 +258,12 @@ export function nextCycle(
     days,
     deload,
     baseline,
-    blockResults: blockResults(state, sessions, today),
+    blockResults: log?.totals,
+    blockWeeks: log?.periods,
+    adjustment: adjustment?.signal && {
+      ...adjustment.signal,
+      slot: adjustment.slot,
+    },
   };
 }
 
@@ -248,6 +273,7 @@ export function proposedSlot({
   current,
   prior,
 }: Review): ProgramSlot {
+  if (reason === "addSet") return { ...slot, sets: slot.sets + 1 };
   if (reason === "reduce") return { ...slot, sets: slot.sets - 1 };
   if (reason === "raise" && current && prior)
     return { ...slot, min: nextMinimum(slot, current, prior) };
@@ -320,6 +346,7 @@ export function cycleVariation(
   const { active, days } = review;
   if (
     active.deload ||
+    review.adjustment ||
     review.deload.length ||
     days.some((day) =>
       day.rows.some((r) =>

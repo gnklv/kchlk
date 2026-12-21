@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import VariationOffer from "./VariationOffer.vue";
 import { replacementKey } from "./replacementContext";
+import BlockReview from "./BlockReview.vue";
 import BlockPicker from "./BlockPicker.vue";
 import BlockStatus from "./BlockStatus.vue";
 import { blockStatus, type BlockLength } from "../domain/trainingBlock";
@@ -50,6 +51,7 @@ const review = computed(() =>
     props.sessions,
     today.value,
     props.preferences?.gym?.id,
+    props.preferences,
   ),
 );
 const accepted = ref<string[]>([]);
@@ -162,6 +164,10 @@ const plan = computed(
 );
 const reasons = computed(() => ({
   ...progressionLabels(),
+  addSet: t(
+    "Три недели подряд все подходы оставляли больше повторов в запасе, чем планировалось. Можно добавить один подход.",
+    "Every set had more reserve than planned for three weeks. Consider one additional set.",
+  ),
   reduce: t(
     "Можно попробовать на один подход меньше. Остальные цели сохранятся.",
     "Try one fewer set while keeping other targets unchanged.",
@@ -273,6 +279,11 @@ function save(input?: ProgramInput) {
           {{ review.blockResults.completed }} · {{ t("частично", "partial") }} ·
           {{ review.blockResults.partial }}</small
         >
+        <BlockReview
+          v-if="review.blockWeeks?.length"
+          :weeks="review.blockWeeks"
+          :adjustment="review.adjustment"
+        />
         <BlockPicker v-if="canStart" v-model="weeks" :renew="!!block" />
         <VariationOffer
           v-if="variation"
@@ -392,7 +403,8 @@ function save(input?: ProgramInput) {
             </div>
             <p
               v-else-if="
-                temporary && ['raise', 'check', 'rest'].includes(r.reason)
+                temporary &&
+                ['raise', 'check', 'rest', 'addSet'].includes(r.reason)
               "
             >
               {{
@@ -426,7 +438,8 @@ function save(input?: ProgramInput) {
             <p v-else>{{ reasons[r.reason] }}</p>
             <label
               v-if="
-                (!temporary && (r.reason === 'raise' || r.reason === 'rest')) ||
+                (!temporary &&
+                  ['raise', 'rest', 'addSet'].includes(r.reason)) ||
                 r.reason === 'reduce'
               "
             >
@@ -436,7 +449,7 @@ function save(input?: ProgramInput) {
                 :value="r.slot.slotId"
               />
               {{
-                r.reason === "reduce"
+                r.reason === "reduce" || r.reason === "addSet"
                   ? t("Подходы", "Sets") +
                     " · " +
                     r.slot.sets +

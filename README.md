@@ -80,6 +80,8 @@ Open **Week overview** in the editor or saved plan. Select a day to jump to it. 
 
 Use **Plan a training block** in a new program or **Next cycle** to choose 4, 6 or 8 weeks. The block starts on the day you save it. Workout home shows calendar progress. Review completed and partial workouts at each cycle boundary. Dates are scheduled separately. A block can contain several cycles of different lengths.
 
+**Next cycle** shows sessions, working sets, readiness and effort by block week. After three comparable weeks, review [one optional set adjustment](docs/program-engine.md#adaptive-volume-review). Expand **View supporting results** to inspect each workout. Accept the change beside the exercise or repeat the plan unchanged. An increase is limited to a third set for regular trainees pursuing muscle growth.
+
 **Possible plateau** shows four dates with identical performance under comparable conditions. **Select deload** groups eligible set reductions for review. Choose **One cycle** for temporary reductions or **Update plan** for lasting edits. Compare estimated minutes before confirming. After completing it, use **Review previous plan** to inspect the original targets in the editor or repeat the lighter version. See [training block rules](docs/program-engine.md#training-blocks).
 
 **Auto** and **Next cycle** can offer [one optional exercise variation](docs/program-engine.md#optional-exercise-variation) when recent results match. Pin an exercise in the editor to keep it across cycles. Accepting a suggestion preserves the prescription and keeps the two exercises’ results separate.
