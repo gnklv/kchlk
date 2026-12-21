@@ -1,7 +1,14 @@
 <script setup lang="ts">
+import { useToday } from "./useToday";
+import VolumeEvidence from "./VolumeEvidence.vue";
+import { feedbackPolicy } from "../domain/personalization";
 import { timingText } from "./timingText";
 import { computed, ref, nextTick, watch } from "vue";
-import { starterOptions, type Support } from "../starterPrograms";
+import {
+  starterPreview,
+  starterOptions,
+  type Support,
+} from "../starterPrograms";
 import { title } from "../../catalog/catalog";
 import {
   emptyProfile,
@@ -13,12 +20,13 @@ import {
 import { label } from "../../profile/labels";
 import { t } from "../../preferences";
 import { timed, requiresSide, type Session } from "../../training/log";
-import type { ProgramInput } from "../domain/programState";
+import type { ProgramInput, ProgramState } from "../domain/programState";
 import UiButton from "../../ui/UiButton.vue";
 import UiSegments from "../../ui/UiSegments.vue";
 import UiIcon from "../../ui/UiIcon.vue";
 const props = defineProps<{
   preferences?: TrainingPreferences;
+  state?: ProgramState;
   sessions: Session[];
   disabled: boolean;
 }>();
@@ -30,11 +38,15 @@ const unavailable = ref<Support[]>([]);
 const chosen = ref<string>();
 const confirmed = ref(false);
 const dialog = ref<HTMLDialogElement>();
+const today = useToday();
+const accepted = ref<string[]>([]);
 const options = computed(() =>
   starterOptions(
     { ...settings.value, days: frequency.value },
     props.sessions,
     unavailable.value,
+    props.state,
+    today.value,
   ),
 );
 const list = computed(() => options.value.filter((o) => !o.distance));
@@ -49,6 +61,9 @@ function toggleSupport(id: Support) {
     : [...unavailable.value, id];
 }
 const selected = computed(() => list.value.find((o) => o.id === chosen.value));
+const preview = computed(() =>
+  selected.value ? starterPreview(selected.value, accepted.value) : [],
+);
 const supportNames = computed<Partial<Record<Support, string>>>(() => ({
   flatBench: t("Горизонтальная скамья", "Flat bench"),
   rack: t("Стойки", "Rack"),
@@ -84,14 +99,17 @@ function back() {
   if (chosen.value) choose();
   else dialog.value?.close();
 }
-watch(selected, () => (confirmed.value = false));
+watch(selected, () => {
+  confirmed.value = false;
+  accepted.value = [];
+});
 function apply() {
   const item = selected.value;
   if (props.disabled || !item || item.blocked || !confirmed.value) return;
   dialog.value?.close();
   emit("apply", {
     name: t(...item.title) + " · " + label(settings.value.goal),
-    days: item.days.map(({ slots }) => ({ slots })),
+    days: preview.value.map(({ slots }) => ({ slots })),
   });
 }
 </script>
@@ -213,6 +231,12 @@ function apply() {
           "Templates cover 2–4 days. Adjust the number of days in the editor.",
         )
       }}</small>
+      <small v-if="list.some((p) => !p.blocked && p.familiar.length)">{{
+        t(
+          "При равных условиях выше программы с большей долей знакомых упражнений.",
+          "When other criteria match, a higher share of familiar exercises ranks first.",
+        )
+      }}</small>
       <small v-if="!list.some((p) => !p.blocked)">{{
         t(
           "Нет совпадений. Проверьте инвентарь выше или выберите другое число дней.",
@@ -232,6 +256,19 @@ function apply() {
           ><UiIcon v-if="!item.blocked" name="right"
         /></span>
         <small>{{ item.gear.map(label).join(" · ") }}</small>
+        <small v-if="!item.blocked && item.familiar.length" class="match"
+          >{{ t("Знакомые упражнения", "Familiar exercises") }} ·
+          {{ item.familiar.length }} / {{ item.exerciseCount }}</small
+        >
+        <small
+          v-if="
+            !item.blocked &&
+            item.days.some((day) => day.adjustments.some(Boolean))
+          "
+          >{{
+            t("Есть вариант с меньшим объёмом", "Lower-volume option available")
+          }}</small
+        >
         <small v-if="item.missing.length"
           >{{ t("Не выбрано", "Missing") }} ·
           {{ item.missing.map(label).join(", ") }}</small
@@ -269,13 +306,29 @@ function apply() {
           "Work sets × reps or seconds. RIR is reps left in reserve. Choose loads yourself.",
         )
       }}</small>
+      <details class="settings" v-if="selected.familiar.length">
+        <summary>
+          {{ t("Знакомые упражнения", "Familiar exercises") }} ·
+          {{ selected.familiar.length }} / {{ selected.exerciseCount }}
+        </summary>
+        <small
+          >{{
+            t(
+              "Выполнялись хотя бы в два разных дня за последние",
+              "Logged on at least two days in the last",
+            )
+          }}
+          {{ feedbackPolicy.days }} {{ t("дней", "days") }}</small
+        >
+        <p>{{ selected.familiar.map(title).join(", ") }}</p>
+      </details>
       <details class="settings">
         <summary>
           {{ t("Как рассчитано время", "How time is estimated") }}
         </summary>
         <small>{{ timingText() }}</small>
       </details>
-      <p v-if="selected.minutes > settings.minutes">
+      <p v-if="preview.some((d) => d.minutes > settings.minutes)">
         {{
           t(
             "Некоторые дни дольше лимита. Измените объём в редакторе.",
@@ -283,28 +336,45 @@ function apply() {
           )
         }}
       </p>
-      <section v-for="(day, i) in selected.days" :key="i">
+      <section v-for="(day, i) in preview" :key="i">
         <div class="row">
           <b>{{ t("День", "Day") }} {{ i + 1 }}</b
           ><b>≈ {{ day.minutes }} {{ t("мин", "min") }}</b>
         </div>
-        <div class="line" v-for="s in day.slots" :key="s.exerciseId">
-          <span
-            >{{ title(s.exerciseId)
-            }}<small
-              >{{ t("Отдых", "Rest") }} {{ s.restSeconds }} {{ t("с", "s")
-              }}<template v-if="s.targetRir">
-                · RIR {{ s.targetRir }}</template
-              ></small
-            ></span
-          >
-          <strong
-            >{{ s.sets }} × {{ s.min }}–{{ s.max
-            }}{{ timed(s.exerciseId) ? t(" с", " s") : ""
-            }}<small v-if="requiresSide(s.exerciseId)">{{
-              t("на сторону", "per side")
-            }}</small></strong
-          >
+        <div v-for="(s, j) in day.slots" :key="s.exerciseId">
+          <div class="line">
+            <span
+              >{{ title(s.exerciseId)
+              }}<small
+                >{{ t("Отдых", "Rest") }} {{ s.restSeconds }} {{ t("с", "s")
+                }}<template v-if="s.targetRir">
+                  · RIR {{ s.targetRir }}</template
+                ></small
+              ></span
+            >
+            <strong
+              >{{ s.sets }} × {{ s.min }}–{{ s.max
+              }}{{ timed(s.exerciseId) ? t(" с", " s") : ""
+              }}<small v-if="requiresSide(s.exerciseId)">{{
+                t("на сторону", "per side")
+              }}</small></strong
+            >
+          </div>
+          <template v-if="selected.days[i]!.adjustments[j]">
+            <VolumeEvidence
+              :rows="selected.days[i]!.adjustments[j]!"
+              :target="s.targetRir!"
+            />
+            <label class="adjust"
+              ><input
+                type="checkbox"
+                v-model="accepted"
+                :value="i + '-' + j"
+              />{{ t("Убрать один подход", "Remove one set") }} ·
+              {{ selected.days[i]!.slots[j]!.sets }} →
+              {{ selected.days[i]!.slots[j]!.sets - 1 }}</label
+            >
+          </template>
         </div>
       </section>
       <div class="settings">
@@ -391,6 +461,19 @@ b {
 small {
   display: block;
   margin-top: 4px;
+}
+.match {
+  font: var(--type-label);
+  color: var(--text);
+}
+.adjust {
+  padding: 6px 10px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.adjust:has(:checked) {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .time {
   display: inline-flex;

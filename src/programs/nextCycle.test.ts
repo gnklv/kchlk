@@ -271,3 +271,30 @@ it("blocks tied timestamps and resumes after two fresh results", () => {
   prior!.finishedAt = -7 * 86400000;
   expect(rows()[0]!.reason).toBe("raise");
 });
+
+it("offers one fewer set only on confirmation and preserves rest guidance", () => {
+  vi.setSystemTime(new Date(2025, 2, 15, 12));
+  const { j, rows, review } = setup();
+  j.sessions.forEach((s, i) => {
+    s.finishedAt = Date.now() - (1 + i * 7) * 86400000;
+    s.readiness = 2;
+    s.entries[0]!.sets[1]!.rir = 1;
+  });
+  expect(rows().map((r) => r.reason)).toEqual(["reduce", "rest"]);
+  const row = rows()[0]!;
+  expect(row.evidence?.map((r) => r.readiness)).toEqual([2, 2]);
+  expect(cycleInput(review(), [row.slot.slotId]).days[0]!.slots[0]!.sets).toBe(
+    1,
+  );
+  expect(cycleInput(review(), []).days[0]!.slots[0]!.sets).toBe(2);
+  const newer = structuredClone(j.sessions[0]!);
+  delete newer.program;
+  newer.id = "recent";
+  newer.finishedAt = Date.now();
+  newer.entries[0]!.sets[1]!.rir = 3;
+  j.sessions.unshift(newer);
+  expect(rows()[0]!.reason).toBe("keep");
+  j.sessions.shift();
+  delete j.sessions[0]!.readiness;
+  expect(rows()[0]!.reason).toBe("keep");
+});

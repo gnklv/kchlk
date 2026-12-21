@@ -186,6 +186,7 @@ const planned = computed(
       </header>
       <p role="alert" v-if="storageError">{{ storageError }}</p>
       <ProgramEditor
+        :state
         :preferences
         :sessions
         v-if="editing"

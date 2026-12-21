@@ -149,6 +149,7 @@ function copy(start: boolean) {
         )
       }}</small>
       <ProgramEditor
+        :state="journal.programs"
         :initial
         :sessions="journal.sessions"
         :draft="[]"

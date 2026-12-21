@@ -11,10 +11,19 @@ The [shared progression policy](../src/training/progression.ts) suspends load re
 - If all sets in both sessions reached the upper bound with the planned reserve and positive RIR, both screens suggest checking the smallest available load increment. The plan and weight stay unchanged.
 - Otherwise, if every set exceeded the minimum with at least the planned reserve and positive RIR, offer to raise the minimum by one within the existing range. Keep the weight unchanged. The next workout retains the previous load reference only when the new target matches that exact suggestion or the prescription stays unchanged.
 - For bilateral work, if the first set met the minimum and reserve but the last fell below the minimum at or below the target reserve in both cycles, offer 30 additional seconds of rest up to 180 seconds. Disabled rest stays disabled.
+- Only when the existing decision is to keep the target and the latest exercise result belongs to this slot, check the [optional set reduction](#history-and-feedback).
 
 These are optional product heuristics. [Plotkin et al.](https://pubmed.ncbi.nlm.nih.gov/36199287/) studied repetition progression and [Willardson](https://pubmed.ncbi.nlm.nih.gov/17194236/) reviewed rest intervals. Neither establishes these exact thresholds. Compare suggestions with unchanged repeats in future usability and outcome reviews.
 
 The user selects individual changes or opens the manual editor. Saving checks the active revision and cycle again and appends a child revision and its undated schedule in one journal transaction. Repeat unchanged reuses the existing revision. Existing results and dates stay linked to their source revisions. No loads are entered automatically.
+
+## History and feedback
+
+The [preview policy](../src/programs/domain/personalization.ts) uses local history. Familiarity breaks ties after the existing profile and availability rules. Count distinct exercises with eligible work on at least two separate local dates in the last 28 days including today. Divide by the number of distinct exercises in the template. Warmups, pain, incomplete planned sessions, ambiguous results and unknown measurement conventions cannot establish familiarity. No rating is required for this count.
+
+For starters, compare the two latest exercise results. For a cycle review, compare the same slot across consecutive cycles. Require two distinct days inside that same window, matching measurement conventions and a constant positive external weight throughout. Only bilateral exercises with at least two working sets qualify. Planned history must match the proposed sets, range, reserve and rest. Each workout must have the proposed set count, all reps in range, explicit absence of pain, recorded RIR on every set and final RIR below target.
+
+Both workouts must also have effort of at least 8/10 or both must have readiness of at most 2/5. A single rating of each kind cannot qualify. Show the relevant ratings and dates. Offer one fewer set per qualifying slot, initially unchecked. Recalculate time after each choice. Store only the confirmed prescription through the existing editor or cycle version flow. Recomputing a preview never edits a saved plan.
 
 ## Manual starter programs
 

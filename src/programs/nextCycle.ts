@@ -1,3 +1,4 @@
+import { volumeEvidence, type VolumeEvidence } from "./domain/personalization";
 import { guidanceBlock, progressionStep } from "../training/progression";
 import { localDate } from "./domain/calendar";
 import type { ExerciseId } from "../exercises/library";
@@ -16,6 +17,7 @@ import type {
 } from "./domain/programState";
 
 type Reason =
+  | "reduce"
   | "stale"
   | "check"
   | "raise"
@@ -35,6 +37,7 @@ type Review = {
   reason: Reason;
   current?: Sample;
   prior?: Sample;
+  evidence?: VolumeEvidence;
 };
 
 function assess(
@@ -96,7 +99,18 @@ function assess(
       return "changed";
     return progressionStep(slot, current, prior);
   }
-  return { slot, reason: reason(), current, prior };
+  const action = reason();
+  const evidence =
+    action === "keep" && history[0] === current
+      ? volumeEvidence(slot, current, prior, today)
+      : undefined;
+  return {
+    slot,
+    reason: evidence ? "reduce" : action,
+    current,
+    prior,
+    evidence,
+  };
 }
 
 export function nextCycle(
@@ -146,6 +160,7 @@ export function nextCycle(
 }
 
 export function proposedSlot({ slot, reason }: Review): ProgramSlot {
+  if (reason === "reduce") return { ...slot, sets: slot.sets - 1 };
   if (reason === "raise") return { ...slot, min: slot.min! + 1 };
   if (reason === "rest")
     return { ...slot, restSeconds: Math.min(180, slot.restSeconds + 30) };

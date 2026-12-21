@@ -18,6 +18,8 @@ export type ComparisonIssue =
 type Work = Session["entries"][number]["sets"];
 export type Sample = {
   time: number;
+  readiness?: number;
+  exertion?: number;
   sessionId?: string;
   sets: Work;
   slot?: ProgramSlot;
@@ -90,6 +92,8 @@ export function samples(
       problem = "dose";
     records.push({
       time: session.finishedAt,
+      readiness: session.readiness,
+      exertion: session.exertion,
       sessionId: session.id,
       sets,
       station,

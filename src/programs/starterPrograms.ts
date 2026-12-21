@@ -1,3 +1,6 @@
+import { localDate } from "./domain/calendar";
+import { starterHistory, volumeEvidence } from "./domain/personalization";
+import type { ProgramState } from "./domain/programState";
 import { starters } from "./starterCatalog";
 import { manifests, type ExerciseId } from "../exercises/library";
 import type { TrainingPreferences } from "../profile/profile";
@@ -70,16 +73,10 @@ export function starterOptions(
   p: TrainingPreferences,
   sessions: readonly Session[],
   unavailable: readonly Support[] = [],
+  programs?: ProgramState,
+  today = localDate(new Date()),
 ) {
-  const flagged = new Set(
-    sessions
-      .slice(0, 4)
-      .flatMap((s) =>
-        s.entries
-          .filter((e) => e.sets.some((set) => set.pain))
-          .map((e) => e.id),
-      ),
-  );
+  const recent = starterHistory(sessions, programs, today);
   return starters
     .map((plan) => {
       const ids = [...new Set(plan.days.flat())];
@@ -89,7 +86,8 @@ export function starterOptions(
       ];
       const missing = gear.filter((g) => !p.gear.includes(g));
       const absent = supports.filter((s) => unavailable.includes(s));
-      const pain = ids.filter((id) => flagged.has(id));
+      const pain = ids.filter((id) => recent.pain.has(id));
+      const familiar = ids.filter(recent.familiar);
       const days = plan.days.map((day, i) => {
         const slots = day.map((id, j) => {
           if (j >= 2) return target(id, p, "accessory");
@@ -97,7 +95,11 @@ export function starterOptions(
             plan.id === "glutes" ? i !== 1 && j === 0 : plan.id !== "express";
           return target(id, p, lead ? "lead" : "main");
         });
-        return { slots, minutes: estimateDay(slots)!.minutes };
+        const adjustments = slots.map((slot) => {
+          const [current, prior] = recent.history(slot.exerciseId);
+          return volumeEvidence(slot, current, prior, today);
+        });
+        return { slots, adjustments, minutes: estimateDay(slots)!.minutes };
       });
       const minutes = Math.max(...days.map((d) => d.minutes));
       const distance = Math.abs(days.length - p.days);
@@ -125,6 +127,8 @@ export function starterOptions(
         emphasis,
         matches,
         specificStrength,
+        familiar,
+        exerciseCount: ids.length,
       };
     })
     .sort(
@@ -135,6 +139,22 @@ export function starterOptions(
         Number(b.emphasis) - Number(a.emphasis) ||
         Number(b.specificStrength) - Number(a.specificStrength) ||
         b.matches - a.matches ||
-        Number(b.focus === "balanced") - Number(a.focus === "balanced"),
+        Number(b.focus === "balanced") - Number(a.focus === "balanced") ||
+        b.familiar.length / b.exerciseCount -
+          a.familiar.length / a.exerciseCount,
     );
+}
+
+export function starterPreview(
+  plan: ReturnType<typeof starterOptions>[number],
+  accepted: readonly string[],
+) {
+  return plan.days.map((day, i) => {
+    const slots = day.slots.map((slot, j) =>
+      day.adjustments[j] && !plan.blocked && accepted.includes(i + "-" + j)
+        ? { ...slot, sets: slot.sets - 1 }
+        : { ...slot },
+    );
+    return { slots, minutes: estimateDay(slots)!.minutes };
+  });
 }

@@ -22,6 +22,7 @@ import {
 import type { ExerciseId } from "../../exercises/library";
 import type {
   ProgramInput,
+  ProgramState,
   ProgramRevision,
   SlotInput,
 } from "../domain/program";
@@ -30,6 +31,7 @@ import UiIcon from "../../ui/UiIcon.vue";
 
 const props = defineProps<{
   base?: ProgramRevision;
+  state?: ProgramState;
   initial?: ProgramInput;
   nextCycle?: boolean;
   draft: Entry[];
@@ -185,6 +187,7 @@ function submit() {
 <template>
   <form ref="form" class="stack" @submit.prevent="submit">
     <StarterPrograms
+      :state
       v-if="blank"
       :preferences
       :sessions

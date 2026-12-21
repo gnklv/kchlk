@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import VolumeEvidence from "./VolumeEvidence.vue";
 import { computed, ref, watch, nextTick } from "vue";
 import { useToday } from "./useToday";
 import { progressionLabels } from "../../training/progressionLabels";
@@ -61,6 +62,10 @@ const plan = computed(
 );
 const reasons = computed(() => ({
   ...progressionLabels(),
+  reduce: t(
+    "Можно попробовать на один подход меньше. Остальные цели сохранятся.",
+    "Try one fewer set while keeping other targets unchanged.",
+  ),
   raise: t(
     "Два цикла подряд во всех подходах было больше минимума с нужным запасом. Можно поднять минимум на один повтор при том же весе.",
     "All sets beat the minimum with enough reserve in both cycles. Raise the lower bound by one rep at the same load.",
@@ -144,6 +149,7 @@ function save(input?: ProgramInput) {
     </p>
     <template v-else-if="review && plan">
       <ProgramEditor
+        :state
         v-if="editing"
         :initial="plan"
         :draft="[]"
@@ -192,26 +198,43 @@ function save(input?: ProgramInput) {
                 {{ result(r.current, r.slot) }}</small
               >
             </details>
+            <VolumeEvidence
+              v-if="r.evidence"
+              :rows="r.evidence"
+              :target="r.slot.targetRir!"
+            />
             <p>{{ reasons[r.reason] }}</p>
-            <label v-if="r.reason === 'raise' || r.reason === 'rest'">
+            <label
+              v-if="
+                r.reason === 'raise' ||
+                r.reason === 'rest' ||
+                r.reason === 'reduce'
+              "
+            >
               <input
                 type="checkbox"
                 v-model="accepted"
                 :value="r.slot.slotId"
               />
               {{
-                r.reason === "raise"
-                  ? t("Минимум повторов", "Min reps") +
+                r.reason === "reduce"
+                  ? t("Подходы", "Sets") +
                     " · " +
-                    r.slot.min +
+                    r.slot.sets +
                     " → " +
-                    proposedSlot(r).min!
-                  : t("Отдых", "Rest") +
-                    " · " +
-                    r.slot.restSeconds +
-                    " → " +
-                    proposedSlot(r).restSeconds +
-                    t(" с", " s")
+                    proposedSlot(r).sets
+                  : r.reason === "raise"
+                    ? t("Минимум повторов", "Min reps") +
+                      " · " +
+                      r.slot.min +
+                      " → " +
+                      proposedSlot(r).min!
+                    : t("Отдых", "Rest") +
+                      " · " +
+                      r.slot.restSeconds +
+                      " → " +
+                      proposedSlot(r).restSeconds +
+                      t(" с", " s")
               }}
             </label>
           </article>

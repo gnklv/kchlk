@@ -6,7 +6,7 @@
 - **Personal setup.** Profile, equipment preferences, favorites, Russian and English interfaces, and light, dark and system themes.
 - **Gym sessions.** Build a free workout or start a scheduled day. Review technique, record sets, pause, adjust rest, resume a draft and inspect the summary.
 - **History.** Repeat a saved workout as a free session. Reorder or omit exercises, start immediately or edit a blank draft. Previous results come from the selected session. A separate action opens the program editor with the selected work sets.
-- **Starter programs.** Nine editable routines support two to four training days. Users confirm equipment and review targets before activation. [Rules and limitations](program-engine.md#manual-starter-programs) cover the current defaults.
+- **Starter programs.** Nine editable routines support two to four training days. Recent familiarity breaks ties. Users confirm equipment and review optional feedback-based set changes before activation. [Rules and limitations](program-engine.md#manual-starter-programs) cover the current defaults.
 - **Programs.** Manual programs support local versions, recurring cycles, scheduling with recovery estimates, substitutions and weekly comparisons of planned and completed work.
 - **Next cycle.** Review [optional changes](program-engine.md#next-cycle-review) to rep targets and rest, edit the next week or repeat unchanged.
 - **Personal records.** History shows best working sets by load, reps at a given load, hold time and minimum assistance. Summaries link each improvement to its original set.
