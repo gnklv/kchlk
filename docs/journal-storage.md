@@ -6,7 +6,13 @@ The journal is local to one browser origin. There is no cloud sync. IndexedDB st
 
 The application writes through JournalRepository. The Vue composable publishes optimistic draft input and queues immutable snapshots in order. It waits for earlier writes before finishing. A session appears in history only after the database transaction completes. An interrupted or failed finish leaves the last committed draft intact.
 
-Database `kchlk`, schema version 4
+### Command and transaction boundaries
+
+- [Draft actions](../src/training/draftActions.ts) validate edits, copy the active draft and reconcile the live clock. Each accepted edit publishes one optimistic snapshot. The previous snapshot stays valid while its write is pending.
+- [Journal commands](../src/training/journalCommands.ts) prepare program changes, history repeats and completion. Each accepted command returns the proposed journal and one matching draft write. The handler receives a timestamp and an ID generator. It never opens storage or updates Vue state.
+- [useJournal](../src/training/useJournal.ts) owns the queue, revision, refresh subscription and error recovery. It waits for pending edits before preparing a command. In persistent mode it publishes the proposed journal only after the repository accepts the expected revision. A rejected command produces no write. A failed commit leaves the previous journal visible.
+
+### Database `kchlk`, schema version 4
 
 | Store | Key | Data |
 | --- | --- | --- |

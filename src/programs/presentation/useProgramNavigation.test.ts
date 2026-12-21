@@ -1,0 +1,111 @@
+import { effectScope, nextTick, shallowReactive } from "vue";
+import { it, expect, vi, onTestFinished } from "vitest";
+import { emptyJournal } from "../../training/log";
+import { applyProgram, type ProgramInput } from "../domain/program";
+import { useProgramNavigation } from "./useProgramNavigation";
+
+const input: ProgramInput = {
+  name: "Plan",
+  days: [
+    { slots: [{ exerciseId: "barbellBenchPress", sets: 2, restSeconds: 90 }] },
+  ],
+};
+function setup() {
+  let n = 0;
+  const state = applyProgram(
+    emptyJournal(),
+    { kind: "save", input },
+    () => String(++n),
+    1,
+  )!.programs!;
+  const props = shallowReactive({ state, disabled: false });
+  const view = {
+    open: vi.fn(),
+    close: vi.fn(),
+    scrollToTop: vi.fn(),
+    backInCycle: vi.fn(() => false),
+    confirm: vi.fn(() => true),
+  };
+  const dispatch = vi.fn();
+  const scope = effectScope();
+  onTestFinished(() => scope.stop());
+  const nav = scope.run(() => useProgramNavigation(props, dispatch, view))!;
+  const version = state.versions[0]!;
+  const revise = () => {
+    props.state = {
+      ...state,
+      versions: [version, { ...version, revisionId: "new", version: 2 }],
+    };
+  };
+  return { nav, dispatch, view, props, version, revise };
+}
+it("blocks stale edits when another tab replaces the active revision", async () => {
+  const { nav, dispatch, revise } = setup();
+  nav.navigate("edit");
+  revise();
+  await nextTick();
+  expect(nav.stale.value).toBe(true);
+  nav.save(input);
+  expect(dispatch).not.toHaveBeenCalled();
+  expect(nav.screen.value).toBe("edit");
+});
+it("waits for a committed revision to leave the editor", async () => {
+  const { nav, dispatch, version, revise } = setup();
+  nav.navigate("edit");
+  nav.save(input);
+  expect(dispatch).toHaveBeenCalledWith({
+    kind: "save",
+    input,
+    baseId: version.revisionId,
+  });
+  expect(nav.screen.value).toBe("edit");
+  revise();
+  await nextTick();
+  expect(nav.screen.value).toBe("plan");
+});
+it("keeps identifiers within a program and clears them when restoring another program", () => {
+  const { nav, version, revise, dispatch } = setup();
+  revise();
+  nav.navigate("versions");
+  nav.restore(version);
+  const day = version.days[0]!;
+  expect(dispatch.mock.calls[0]![0]).toMatchObject({
+    baseId: "new",
+    input: {
+      days: [{ dayId: day.dayId, slots: [{ slotId: day.slots[0]!.slotId }] }],
+    },
+  });
+  nav.restore({ ...version, programId: "other" });
+  expect(dispatch.mock.calls[1]![0]).toMatchObject({
+    baseId: undefined,
+    input: { days: [{ dayId: undefined, slots: [{ slotId: undefined }] }] },
+  });
+});
+it("returns through calendar and cycle subviews before closing the panel", () => {
+  const { nav, view } = setup();
+  nav.showFromHome("calendar", "day");
+  nav.navigate("auto");
+  nav.close();
+  expect(nav.screen.value).toBe("calendar");
+  expect(nav.initial.value).toBe("day");
+  nav.close();
+  expect(nav.screen.value).toBe("plan");
+  nav.navigate("next");
+  view.backInCycle.mockReturnValueOnce(true);
+  nav.close();
+  expect(nav.screen.value).toBe("next");
+  nav.close();
+  expect(view.close).not.toHaveBeenCalled();
+  nav.close();
+  expect(view.close).toHaveBeenCalledOnce();
+});
+it("honors declined discard, skip and cancel confirmations", () => {
+  const { nav, view, dispatch } = setup();
+  view.confirm.mockReturnValue(false);
+  nav.navigate("edit");
+  nav.close();
+  expect(nav.screen.value).toBe("edit");
+  nav.changeDay("skip", "day");
+  nav.changeDay("cancel", "day");
+  expect(dispatch).not.toHaveBeenCalled();
+});

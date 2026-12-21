@@ -1,16 +1,12 @@
 <script setup lang="ts">
 import type { TrainingPreferences } from "../../profile/profile";
-import { computed, ref, watch, nextTick } from "vue";
+import { computed, ref, nextTick } from "vue";
+import { useProgramNavigation } from "./useProgramNavigation";
 import { title } from "../../catalog/catalog";
 import { isExerciseId } from "../../exercises/library";
 import { t, locale } from "../../preferences";
 import type { Entry, Session } from "../../training/log";
-import type {
-  ProgramState,
-  ProgramCommand,
-  ProgramRevision,
-  ProgramInput,
-} from "../domain/program";
+import type { ProgramState, ProgramCommand } from "../domain/program";
 import UiIcon from "../../ui/UiIcon.vue";
 import UiButton from "../../ui/UiButton.vue";
 import ExerciseThumb from "../../catalog/ExerciseThumb.vue";
@@ -36,16 +32,42 @@ const props = defineProps<{
   storageError?: string;
 }>();
 const emit = defineEmits<{ command: [command: ProgramCommand] }>();
-const active = computed(() => props.state?.versions.at(-1));
-const overview = computed(() =>
-  weekOverview(active.value?.days ?? [], props.preferences?.minutes),
-);
+const drawer = ref<HTMLDialogElement>();
+const nextView = ref<InstanceType<typeof NextCycle>>();
 function jump(index: number) {
   const heading =
     drawer.value?.querySelectorAll<HTMLElement>("[data-plan-day]")[index];
   heading?.focus({ preventScroll: true });
   heading?.scrollIntoView({ block: "start" });
 }
+const {
+  active,
+  schedule,
+  initial,
+  screen,
+  heading,
+  editing,
+  stale,
+  calendar,
+  navigate,
+  showFromHome,
+  show,
+  close,
+  save,
+  restore,
+  changeDay,
+} = useProgramNavigation(props, (command) => emit("command", command), {
+  open: () => drawer.value?.showModal(),
+  close: () => drawer.value?.close(),
+  scrollToTop: () => {
+    nextTick(() => drawer.value?.scrollTo(0, 0));
+  },
+  backInCycle: () => nextView.value?.back() ?? false,
+  confirm: (message) => confirm(message),
+});
+const overview = computed(() =>
+  weekOverview(active.value?.days ?? [], props.preferences?.minutes),
+);
 const running = computed(() =>
   props.state?.occurrences.find((o) => o.status === "running"),
 );
@@ -61,162 +83,6 @@ const runningLabel = computed(() => {
     t("Версия ", "Version ") + rev.version,
   ].join(" · ");
 });
-const schedule = computed(
-  () => props.state?.occurrences.filter((o) => o.status === "scheduled") ?? [],
-);
-const drawer = ref<HTMLDialogElement>();
-const initial = ref<string>();
-function calendar(id?: string) {
-  initial.value = id;
-  navigate("calendar");
-}
-const nextView = ref<InstanceType<typeof NextCycle>>();
-const screen = ref<
-  "plan" | "new" | "edit" | "versions" | "report" | "calendar" | "auto" | "next"
->("plan");
-const heading = computed(
-  () =>
-    ({
-      next: t("Следующий цикл", "Next cycle"),
-      auto: t("Автоплан", "Auto schedule"),
-      calendar: t("Календарь цикла", "Cycle calendar"),
-      report: t("План и факт за неделю", "Weekly results"),
-      plan: t("Моя программа", "My program"),
-      new: t("Новая программа", "New program"),
-      edit: t("Изменить программу", "Edit program"),
-      versions: t("Версии программ", "Program versions"),
-    })[screen.value],
-);
-const openedRevision = ref<string>();
-const editing = computed(
-  () => screen.value === "new" || screen.value === "edit",
-);
-const stale = computed(
-  () => editing.value && active.value?.revisionId !== openedRevision.value,
-);
-const saving = ref(false);
-function navigate(to: typeof screen.value) {
-  openedRevision.value = active.value?.revisionId;
-  screen.value = to;
-  nextTick(() => drawer.value?.scrollTo(0, 0));
-}
-function showFromHome(to: "calendar" | "report" | "next", id?: string) {
-  initial.value = id;
-  navigate(to);
-  drawer.value?.showModal();
-}
-function show() {
-  navigate(active.value ? "plan" : "new");
-  drawer.value?.showModal();
-}
-function close() {
-  if (screen.value === "next" && nextView.value?.back()) return;
-  if (
-    editing.value &&
-    !confirm(t("Закрыть без сохранения изменений?", "Discard unsaved changes?"))
-  )
-    return;
-  if (screen.value === "auto") return navigate("calendar");
-  if (active.value && screen.value !== "plan") navigate("plan");
-  else drawer.value?.close();
-}
-function save(input: ProgramInput, baseId?: string) {
-  if (
-    !baseId &&
-    active.value &&
-    !confirm(
-      t(
-        "Сделать новую программу активной? Она заменит будущие занятия текущей программы. История сохранится.",
-        "Activate the new program? It will replace future workouts in the current program. History will be kept.",
-      ),
-    )
-  )
-    return;
-  saving.value = true;
-  emit("command", { kind: "save", input, baseId });
-}
-watch(
-  () => active.value?.revisionId,
-  () => {
-    if (saving.value) {
-      saving.value = false;
-      navigate("plan");
-    }
-  },
-);
-watch(
-  () => props.disabled,
-  (disabled) => {
-    if (!disabled) saving.value = false;
-  },
-);
-watch(
-  () => schedule.value.length,
-  (count) => {
-    if (screen.value === "next" && count) navigate("plan");
-  },
-);
-function restore(version: ProgramRevision) {
-  if (
-    !confirm(
-      t(
-        "Сохранить эту версию как активную? Будущие занятия изменятся.",
-        "Make this version active? This will change future workouts.",
-      ),
-    )
-  )
-    return;
-  const same = active.value?.programId === version.programId;
-  save(
-    {
-      name: version.name,
-      days: version.days.map((d) => ({
-        dayId: same ? d.dayId : undefined,
-        slots: d.slots.map(
-          ({
-            slotId,
-            exerciseId,
-            sets,
-            min,
-            max,
-            restSeconds,
-            targetRir,
-            credits,
-          }) => ({
-            credits,
-            slotId: same ? slotId : undefined,
-            exerciseId,
-            sets,
-            min,
-            max,
-            targetRir,
-            restSeconds,
-          }),
-        ),
-      })),
-    },
-    same ? active.value?.revisionId : undefined,
-  );
-}
-function changeDay(kind: "skip" | "start" | "cancel", occurrenceId: string) {
-  if (
-    kind === "skip" &&
-    !confirm(t("Пропустить эту тренировку?", "Skip this workout?"))
-  )
-    return;
-  if (
-    kind === "cancel" &&
-    !confirm(
-      t(
-        "Прервать тренировку и удалить все введённые подходы?",
-        "Abandon this workout and discard all entered sets?",
-      ),
-    )
-  )
-    return;
-  emit("command", { kind, occurrenceId });
-  if (kind === "start") drawer.value?.close();
-}
 const status = computed(() => ({
   running: t("В процессе", "In progress"),
   completed: t("Выполнено", "Completed"),
@@ -326,7 +192,7 @@ const planned = computed(
         :draft
         :base="screen === 'edit' ? active : undefined"
         :disabled="disabled || stale"
-        @save="save($event, screen === 'edit' ? openedRevision : undefined)"
+        @save="save"
       />
       <p v-if="stale" role="alert">
         {{

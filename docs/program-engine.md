@@ -194,6 +194,12 @@ Expand a unilateral prescription into explicit left and right attempts before co
 
 Use the [audit time assumptions](program-audit.md) only as a versioned test policy. The [weekly-v3 timing policy](../src/programs/domain/timing.ts) budgets 480 seconds for preparation and at least 60 seconds per attempt, or the upper hold target if longer. Each side is a separate attempt with the prescribed rest. At each exercise change, reserve the longer of 120 seconds and the outgoing exercise's rest. Start only the prescribed timer, including no timer when rest is disabled. The last attempt of the workout has no rest or transition. Round up once per day. Skipping or adjusting rest affects actual elapsed time without rewriting the plan. Equipment changes that cannot overlap rest and waiting for a station can extend the workout. Legacy weekly-v2 previews stored zero rest at the end of every slot. Report estimates and remaining minutes. Real session timing must be evaluated before adopting defaults.
 
+## Program navigation
+
+[ProgramPanel](../src/programs/presentation/ProgramPanel.vue) renders program data and provides dialog, focus and scroll operations. [useProgramNavigation](../src/programs/presentation/useProgramNavigation.ts) owns screen transitions, discard confirmations, calendar selection and version restoration. It captures the active revision when the editor opens and rejects saves from a stale editor. Restoring a revision retains day and slot IDs only within the same program.
+
+The controller dispatches commands through the [journal transaction boundary](journal-storage.md#command-and-transaction-boundaries). The active revision comes from the journal. Opening a preview or navigating back never creates a revision.
+
 ## Execution and change
 
 - **Accept.** Show the diff and validate the exact preview against current inputs. If relevant profile, inventory, policy, catalog or history changed, return a fresh preview for confirmation. Saving a character preference alone must leave the week unchanged. Activate a revision atomically. Replace only unstarted future occurrences and preserve superseded records.
@@ -243,7 +249,7 @@ For planned work, match the stable slot, target range, reserve, rest and set cou
 
 The [editor](../src/programs/presentation/ProgramEditor.vue) accepts 1–7 ordered days, 1–20 exercises per day and 1–20 work sets per exercise per side. A range, an exact target or an empty target is allowed. Rest is a reference in seconds. Actual reps, duration and weights start blank. Manual selection is independent of automatic programming eligibility.
 
-The [journal](../src/training/useJournal.ts) can accept a generated week only after rerunning the live preview against supplied inputs and matching the ready result. The initial revision retains that week, including the rule version and rationale. The UI currently exposes manual creation only.
+The [journal command handler](../src/training/journalCommands.ts) can accept a generated week only after rerunning the live preview against supplied inputs and matching the ready result. The initial revision retains that week, including the rule version and rationale. The UI currently exposes manual creation only.
 
 The [program commands](../src/programs/domain/program.ts) keep one active program per workspace. The latest revision is active. Editing appends a child and reschedules only unstarted days. Restoring an earlier revision of the same program creates a new child. Restoring a different program creates a new program from its contents. A running session remains pinned to its original revision. Days have no calendar dates. Users can start any scheduled day with an empty draft, skip a day or repeat the cycle once all days are closed.
 
