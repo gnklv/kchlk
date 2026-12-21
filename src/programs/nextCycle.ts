@@ -1,11 +1,22 @@
+import type { TrainingPreferences } from "../profile/profile";
+import {
+  suggestVariation,
+  variedSlot,
+  type Variation,
+} from "./domain/variation";
 import { painFlags } from "../training/painFlags";
 import { needsStation } from "../training/results";
 import {
+  blockStatus,
   blockResults,
   reducedSlots,
   unchangedPerformance,
 } from "./domain/trainingBlock";
-import { volumeEvidence, type VolumeEvidence } from "./domain/personalization";
+import {
+  starterHistory,
+  volumeEvidence,
+  type VolumeEvidence,
+} from "./domain/personalization";
 import { guidanceBlock, progressionStep } from "../training/progression";
 import { localDate } from "./domain/calendar";
 import type { ExerciseId } from "../exercises/library";
@@ -254,15 +265,21 @@ export function proposedSlot({ slot, reason }: Review): ProgramSlot {
 export function cycleInput(
   review: NonNullable<ReturnType<typeof nextCycle>>,
   accepted: readonly string[],
+  variation?: Variation,
 ): ProgramInput {
   return {
     name: review.active.name,
-    days: review.days.map((day) => ({
+    days: review.days.map((day, i) => ({
       dayId: day.dayId,
-      slots: day.rows.map((row) =>
-        accepted.includes(row.slot.slotId)
-          ? proposedSlot(row)
-          : { ...row.slot },
+      slots: day.rows.map((row, j) =>
+        variation &&
+        variation.day === i &&
+        variation.index === j &&
+        row.slot.exerciseId === variation.from
+          ? variedSlot(row.slot, variation.to)
+          : accepted.includes(row.slot.slotId)
+            ? proposedSlot(row)
+            : { ...row.slot },
       ),
     })),
   };
@@ -295,5 +312,49 @@ export function matchesDeload(
     !!reduced &&
     reduced.length === selected.length &&
     reduced.every((id) => selected.includes(id))
+  );
+}
+
+export function cycleVariation(
+  review: NonNullable<ReturnType<typeof nextCycle>>,
+  preferences: TrainingPreferences,
+  state: ProgramState,
+  sessions: readonly Session[],
+  today: string,
+  favorites: Set<ExerciseId>,
+) {
+  const { active, days } = review;
+  if (
+    active.deload ||
+    review.deload.length ||
+    days.some((day) =>
+      day.rows.some((r) =>
+        ["pain", "reduce", "partial", "skipped", "stale", "missing"].includes(
+          r.reason,
+        ),
+      ),
+    )
+  )
+    return;
+  if (active.block && !blockStatus(active.block, today).finished) return;
+  const recent = starterHistory(sessions, state, today);
+  return suggestVariation(
+    active.days,
+    { preferences, recent, today, favorites },
+    (day, index) => {
+      const row = days[day]!.rows[index]!;
+      if (row.reason !== "keep") return;
+      if (row.plateau) return "plateau";
+      if (
+        active.block &&
+        review.blockResults?.completed &&
+        row.current &&
+        row.prior &&
+        localDate(new Date(row.prior.time)) >= active.block.start &&
+        localDate(new Date(row.current.time)) <=
+          blockStatus(active.block, today).end
+      )
+        return "block";
+    },
   );
 }

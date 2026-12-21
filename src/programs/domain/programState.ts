@@ -22,6 +22,7 @@ import type { MuscleId } from "../../exercises/domain/muscleRoles";
 export type SetCredit = "direct" | "indirect";
 export type ManualCredits = Partial<Record<MuscleId, SetCredit>>;
 export type SlotInput = {
+  pinned?: true;
   credits?: ManualCredits;
   slotId?: string;
   exerciseId: ExerciseId;
@@ -160,6 +161,7 @@ export function validInput(input: ProgramInput) {
           (slot) =>
             slot &&
             isExerciseId(slot.exerciseId) &&
+            (slot.pinned === undefined || slot.pinned === true) &&
             validCredits(slot.exerciseId, slot.credits) &&
             within(slot.sets, 1, 20) &&
             (slot.targetRir === undefined ||

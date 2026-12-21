@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import VariationOffer from "./VariationOffer.vue";
+import { replacementKey } from "./replacementContext";
 import BlockPicker from "./BlockPicker.vue";
 import BlockStatus from "./BlockStatus.vue";
 import { blockStatus, type BlockLength } from "../domain/trainingBlock";
 import { formatPlanDate } from "./formatPlanDate";
 import VolumeEvidence from "./VolumeEvidence.vue";
-import { computed, ref, watch, nextTick } from "vue";
+import { computed, inject, ref, watch, nextTick } from "vue";
 import { useToday } from "./useToday";
 import { progressionLabels } from "../../training/progressionLabels";
 import { title } from "../../catalog/catalog";
@@ -25,6 +27,7 @@ import {
   matchesDeload,
   nextCycle,
   cycleInput,
+  cycleVariation,
   proposedSlot,
 } from "../nextCycle";
 import { estimateDay } from "../firstWeek";
@@ -83,7 +86,25 @@ const unload = computed(
     review.value.deload.length === accepted.value.length &&
     review.value.deload.every((id) => accepted.value.includes(id)),
 );
-const changed = computed(() => !!weeks.value || accepted.value.length > 0);
+const context = inject(replacementKey, undefined);
+const vary = ref(false);
+const variation = computed(() => {
+  if (!review.value || !props.preferences) return;
+  return cycleVariation(
+    review.value,
+    props.preferences,
+    props.state,
+    props.sessions,
+    today.value,
+    context?.value.favorites ?? new Set(),
+  );
+});
+watch(variation, () => {
+  vary.value = false;
+});
+const changed = computed(
+  () => !!weeks.value || accepted.value.length > 0 || vary.value,
+);
 function selectTemporary() {
   if (!review.value) return;
   accepted.value = accepted.value.filter((id) =>
@@ -128,7 +149,13 @@ watch(review, () => {
   weeks.value = undefined;
 });
 const plan = computed(
-  () => review.value && cycleInput(review.value, accepted.value),
+  () =>
+    review.value &&
+    cycleInput(
+      review.value,
+      accepted.value,
+      vary.value ? variation.value : undefined,
+    ),
 );
 const reasons = computed(() => ({
   ...progressionLabels(),
@@ -256,6 +283,12 @@ function save(input?: ProgramInput) {
           {{ review.blockResults.partial }}</small
         >
         <BlockPicker v-if="canStart" v-model="weeks" :renew="!!block" />
+        <VariationOffer
+          v-if="variation"
+          :change="variation"
+          :disabled
+          v-model="vary"
+        />
         <section v-if="review.baseline">
           <strong>{{ t("После разгрузки", "After the deload") }}</strong>
           <p>
@@ -320,8 +353,15 @@ function save(input?: ProgramInput) {
               {{ t("мин", "min") }}</small
             >
           </div>
-          <article v-for="r in day.rows" :key="r.slot.slotId">
-            <strong>{{ title(r.slot.exerciseId) }}</strong>
+          <article v-for="(r, j) in day.rows" :key="r.slot.slotId">
+            <strong
+              >{{ title(r.slot.exerciseId)
+              }}<template
+                v-if="vary && variation?.day === i && variation.index === j"
+              >
+                → {{ title(variation.to) }}</template
+              ></strong
+            >
             <small>{{ dose(r.slot) }}</small>
             <details v-if="r.current?.sets.length">
               <summary>
@@ -461,7 +501,7 @@ function save(input?: ProgramInput) {
               ? t("Создать разгрузочный цикл", "Create deload cycle")
               : t("Применить и создать цикл", "Apply and create cycle")
           }}
-          <template v-if="!accepted.length">
+          <template v-if="!accepted.length && weeks">
             · {{ weeks }} {{ t("нед.", "wk") }}</template
           ></UiButton
         >

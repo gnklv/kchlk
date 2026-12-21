@@ -17,6 +17,19 @@ These are optional product heuristics. [Plotkin et al.](https://pubmed.ncbi.nlm.
 
 The user selects individual changes or opens the manual editor. Saving checks the active revision and cycle again and appends a child revision and its undated schedule in one journal transaction. Repeat unchanged reuses the existing revision. Existing results and dates stay linked to their source revisions. No loads are entered automatically.
 
+## Optional exercise variation
+
+[Variation selection](../src/programs/domain/variation.ts) proposes at most one change. The user must opt in. A new Auto starter needs two comparable results on distinct dates in the last 28 local days with matching loads, reps or duration and reserve, and explicit pain-free feedback. This is familiarity, not a diagnosis of stalled progress. Original and alternate menus stay fixed.
+
+Next cycle review requires a keep decision and either four unchanged results for the slot or a finished block with comparable work inside it. Active blocks, deloads, missing or partial sessions, skips, stale results, pain and proposed volume reductions suppress rotation. A changed result preserves the movement for comparison.
+
+- Protect the first exercise each day, selected second compound movements, key barbell lifts, prescriptions capped at six reps, favorites and user pins. A protected ID stays protected throughout the week. Skip slots with manual muscle credits. A pin is optional revision data and clears on manual replacement.
+- Keep the movement family, objective, primary muscle set, side convention and compatible load mode. Check equipment, supports, priority and pain flags. Exclude exercises already programmed or logged less than seven days ago.
+- Prioritize unchanged runs, then favorite and familiar alternatives. Prefer an older last exposure within the lookback window. Ties follow the existing deterministic candidate order.
+- Keep the set and rep prescription, reserve and rest. Give the accepted replacement its own slot and preserve prior results. Never translate weight or machine settings from the outgoing exercise.
+
+[Kassiano et al.](https://pubmed.ncbi.nlm.nih.gov/35438660/) reviewed systematic exercise variation. The windows, ranking and one-change limit are provisional product rules. Use `pnpm programs:audit` for synthetic Auto histories and `pnpm programs:replay` for the paired 24-week simulations. The fourth-week fork checks acceptance separately so both original trajectories remain comparable.
+
 ## Training blocks
 
 A [block](../src/programs/domain/trainingBlock.ts) spans 4, 6 or 8 consecutive seven-day periods beginning on the local save date. The last day counts. A cycle ends when all its scheduled days close. Block length never forces a deload, creates future occurrences or makes a recommendation more permissive. The home strip shows calendar time elapsed. The review counts completed and partial sessions separately, matching occurrence, revision, program and block, using the local completion day. Future sessions, free workouts and other programs do not count.

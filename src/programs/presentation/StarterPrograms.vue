@@ -12,6 +12,7 @@ import VolumeEvidence from "./VolumeEvidence.vue";
 import { feedbackPolicy } from "../domain/personalization";
 import { timingText } from "./timingText";
 import { replacementKey } from "./replacementContext";
+import VariationOffer from "./VariationOffer.vue";
 import WeeklyLoad from "./WeeklyLoad.vue";
 import { rankWeek } from "../domain/rankWeek";
 import { computed, ref, nextTick, watch, inject } from "vue";
@@ -110,6 +111,10 @@ const movementNames = computed(() => ({
     "Hip extension and leg curls",
   ),
 }));
+const vary = ref(false);
+watch(vary, () => {
+  confirmed.value = false;
+});
 const extras = ref<Partial<Record<number, ExerciseId>>>({});
 const queries = ref<string[]>([]);
 const expanded = ref<boolean[]>([]);
@@ -132,14 +137,22 @@ function setExtra(i: number, id?: ExerciseId) {
 }
 const preview = computed(() =>
   selected.value
-    ? starterPreview(selected.value, accepted.value, extras.value)
+    ? starterPreview(selected.value, accepted.value, extras.value, vary.value)
     : [],
 );
 const ranked = computed(() => {
   const plan = selected.value;
   if (!plan) return [];
-  const pools = plan.days.map((day) => day.extras);
-  if (!accepted.value.length && !Object.values(extras.value).some(Boolean))
+  const pools = plan.days.map((day) =>
+    vary.value
+      ? day.extras.filter((row) => row.slot.exerciseId !== plan.variation?.to)
+      : day.extras,
+  );
+  if (
+    !vary.value &&
+    !accepted.value.length &&
+    !Object.values(extras.value).some(Boolean)
+  )
     return pools;
   return rankWeek(preview.value, pools, plan.history, extras.value);
 });
@@ -177,6 +190,7 @@ function back() {
   else dialog.value?.close();
 }
 watch(selected, () => {
+  vary.value = false;
   confirmed.value = false;
   accepted.value = [];
   extras.value = {};
@@ -418,7 +432,7 @@ function apply() {
       }}</small>
     </div>
     <div v-else class="stack">
-      <strong v-if="selected.note">{{ t(...selected.note) }}</strong>
+      <strong v-if="selected.note && !vary">{{ t(...selected.note) }}</strong>
       <p>{{ label(settings.goal) }} · {{ label(settings.level) }}</p>
       <small>{{
         t(
@@ -426,6 +440,15 @@ function apply() {
           "Work sets × reps or seconds. RIR is reps left in reserve. Choose loads yourself.",
         )
       }}</small>
+      <VariationOffer
+        v-if="
+          selected.variation &&
+          !Object.values(extras).includes(selected.variation.to)
+        "
+        :change="selected.variation"
+        v-model="vary"
+        :disabled
+      />
       <WeeklyLoad :days="preview" :history="selected.history" />
       <div class="settings" v-if="!coverage.press">
         <strong>{{
@@ -537,13 +560,10 @@ function apply() {
           <UiButton v-if="extras[i]" variant="ghost" @click="setExtra(i)">{{
             t("Убрать дополнение", "Remove extra exercise")
           }}</UiButton>
-          <details
-            v-else-if="selected.days[i]!.extras.length"
-            class="settings extras"
-          >
+          <details v-else-if="ranked[i]?.length ?? 0" class="settings extras">
             <summary>
               {{ t("Дополнить день", "Add an exercise") }} ·
-              {{ selected.days[i]!.extras.length }}
+              {{ ranked[i]?.length ?? 0 }}
             </summary>
             <small>{{
               t(
@@ -587,7 +607,7 @@ function apply() {
               v-if="
                 !queries[i]?.trim() &&
                 (expanded[i] ||
-                  selected.days[i]!.extras.length > suggestions(i).length)
+                  (ranked[i]?.length ?? 0) > suggestions(i).length)
               "
               @click="expanded[i] = !expanded[i]"
               >{{

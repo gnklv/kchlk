@@ -15,12 +15,11 @@ import WeeklyLoad from "./WeeklyLoad.vue";
 import { useToday } from "./useToday";
 import { recentLoad } from "../domain/weeklyLoad";
 import WeekOverview from "./WeekOverview.vue";
-import StarterPrograms from "./StarterPrograms.vue";
 import WeekDraft from "./WeekDraft.vue";
 import { prioritize } from "../../catalog/personalization";
 import { label } from "../../profile/labels";
 import type { DraftDay } from "../weekDraft";
-import { computed, ref, nextTick } from "vue";
+import { computed, defineAsyncComponent, ref, nextTick } from "vue";
 import ReplacementPicker from "./ReplacementPicker.vue";
 import ExercisePicker from "../../catalog/ExercisePicker.vue";
 import { catalogIds } from "../../catalog/catalog";
@@ -41,6 +40,10 @@ import type {
 import UiButton from "../../ui/UiButton.vue";
 import UiIcon from "../../ui/UiIcon.vue";
 
+const StarterPrograms = defineAsyncComponent(
+  () => import("./StarterPrograms.vue"),
+);
+
 const props = defineProps<{
   base?: ProgramRevision;
   state?: ProgramState;
@@ -56,6 +59,7 @@ let key = 0;
 function slot(source?: SlotInput) {
   return {
     key: ++key,
+    pinned: !!source?.pinned,
     legacyTotal: source && legacyCurlSlot(source) ? source.sets : undefined,
     credits: { ...source?.credits },
     slotId: source?.slotId,
@@ -185,6 +189,7 @@ const programDays = computed(() =>
     dayId,
     slots: slots.map(
       ({
+        pinned,
         slotId,
         exerciseId,
         sets,
@@ -194,6 +199,7 @@ const programDays = computed(() =>
         targetRir,
         credits,
       }) => ({
+        ...(pinned ? { pinned: true as const } : {}),
         credits: { ...credits },
         slotId,
         exerciseId: exerciseId as ExerciseId,
@@ -332,6 +338,7 @@ function submit() {
               s.min = '';
               s.max = '';
               s.slotId = undefined;
+              s.pinned = false;
               s.targetRir = '';
             "
           />
@@ -364,6 +371,26 @@ function submit() {
             )
           }}
         </small>
+        <button
+          v-if="s.exerciseId"
+          class="pill pin"
+          type="button"
+          :aria-pressed="s.pinned"
+          :disabled
+          @click="s.pinned = !s.pinned"
+        >
+          {{
+            s.pinned
+              ? t("Закреплено в программе", "Pinned in program")
+              : t("Закрепить упражнение", "Pin exercise")
+          }}
+        </button>
+        <small v-if="s.pinned">{{
+          t(
+            "При смене цикла не будем предлагать замену. Вручную поменять можно.",
+            "No variation suggestions on cycle changes. You can still replace it manually.",
+          )
+        }}</small>
         <ReplacementPicker
           v-if="s.exerciseId"
           :source="s.exerciseId"
@@ -378,6 +405,7 @@ function submit() {
             s.exerciseId = $event;
             s.credits = {};
             s.slotId = undefined;
+            s.pinned = false;
           "
         />
         <div class="numbers">
@@ -529,6 +557,15 @@ function submit() {
 <style scoped>
 [data-day] {
   scroll-margin-top: 88px;
+}
+.pin {
+  justify-self: start;
+  min-height: 44px;
+}
+.pin[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--outline);
 }
 .move .pill {
   min-height: 44px;

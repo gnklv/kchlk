@@ -251,6 +251,7 @@ export function applyProgram(
             ? undefined
             : manifests[exerciseId].sideBasis;
           return {
+            ...(source.pinned ? { pinned: true as const } : {}),
             ...(credits && Object.keys(credits).length
               ? { credits: { ...credits } }
               : {}),

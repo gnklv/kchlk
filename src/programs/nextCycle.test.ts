@@ -6,7 +6,13 @@ import {
   type ProgramCommand,
   type SlotInput,
 } from "./domain/program";
-import { nextCycle, cycleInput, matchesDeload } from "./nextCycle";
+import { emptyProfile } from "../profile/profile";
+import {
+  cycleVariation,
+  nextCycle,
+  cycleInput,
+  matchesDeload,
+} from "./nextCycle";
 import { checkProgramWrite } from "../platform/storage/programWrite";
 import { sessionReport } from "./sessionReport";
 beforeEach(() => {
@@ -585,4 +591,80 @@ it("tracks two bench slots independently while sharing pain flags", () => {
     "pain",
     "pain",
   ]);
+});
+
+function stableAccessory() {
+  const data = steady();
+  for (const session of data.j.sessions)
+    for (const set of session.entries[1]!.sets) {
+      set.reps = 8;
+      set.rir = 2;
+    }
+  const offer = () =>
+    cycleVariation(
+      data.review(),
+      emptyProfile().training,
+      data.j.programs!,
+      data.j.sessions,
+      "2025-03-25",
+      new Set(["standingBarbellBicepsCurl"]),
+    );
+  return { ...data, offer };
+}
+it("keeps the main lift and starts a separate slot when accepting a variation", () => {
+  const { j, review, allocate, offer, revisionId } = stableAccessory();
+  const change = offer()!;
+  expect(change).toMatchObject({
+    index: 1,
+    to: "standingBarbellBicepsCurl",
+    trigger: "plateau",
+  });
+  const prior = review().active;
+  const input = cycleInput(review(), [], change);
+  expect(input.days[0]!.slots[1]!.slotId).toBeUndefined();
+  const advanced = applyProgram(
+    j,
+    { kind: "advance", baseId: revisionId, cycle: 4, input },
+    allocate,
+    Date.now(),
+  )!;
+  expect(validJournal(advanced)).toBe(true);
+  const next = advanced.programs!.versions.at(-1)!;
+  expect(next.days[0]!.slots[0]).toEqual(prior.days[0]!.slots[0]);
+  expect(next.days[0]!.slots[1]!.slotId).not.toBe(
+    prior.days[0]!.slots[1]!.slotId,
+  );
+  expect(advanced.programs!.versions[0]).toEqual(prior);
+  expect(advanced.sessions).toEqual(j.sessions);
+  const started = applyProgram(
+    advanced,
+    { kind: "start", occurrenceId: advanced.programs!.occurrences.at(-1)!.id },
+    allocate,
+    Date.now(),
+  )!;
+  expect(started.draft[1]!.sets.every((s) => s.weight === "")).toBe(true);
+});
+it("respects a protected block, pins and a deload", () => {
+  const { j, offer, review, allocate, revisionId } = stableAccessory();
+  const active = j.programs!.versions[0]!;
+  active.block = { start: "2025-03-01", weeks: 4 };
+  expect(offer()).toBeUndefined();
+  active.block = { start: "2025-02-25", weeks: 4 };
+  j.sessions.at(-1)!.entries[1]!.sets[0]!.reps = 9;
+  expect(offer()?.trigger).toBe("block");
+  active.deload = true;
+  expect(offer()).toBeUndefined();
+  delete active.deload;
+  const input = cycleInput(review(), []);
+  input.days[0]!.slots[1]!.pinned = true;
+  const saved = applyProgram(
+    j,
+    { kind: "advance", baseId: revisionId, cycle: 4, input },
+    allocate,
+    Date.now(),
+  )!;
+  expect(validJournal(saved)).toBe(true);
+  expect(saved.programs!.versions.at(-1)!.days[0]!.slots[1]!.pinned).toBe(true);
+  active.days[0]!.slots[1]!.pinned = true;
+  expect(offer()).toBeUndefined();
 });

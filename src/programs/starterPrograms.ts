@@ -1,3 +1,4 @@
+import { mainMovement, suggestVariation, variedSlot } from "./domain/variation";
 import { rankWeek, type Addition } from "./domain/rankWeek";
 import { recentLoad, weeklyLoad } from "./domain/weeklyLoad";
 import { availableCandidate, automaticMatch } from "./domain/selectionPolicy";
@@ -109,6 +110,7 @@ export function movementDays(days: readonly (readonly ExerciseId[])[]) {
 function autoDay(
   day: readonly ExerciseId[],
   planId: string,
+  main: ReadonlySet<ExerciseId>,
   p: TrainingPreferences,
   recent: ReturnType<typeof starterHistory>,
   unavailable: readonly Support[],
@@ -131,7 +133,8 @@ function autoDay(
     const available =
       p.gear.includes(m.gear) &&
       !m.supports.some((s) => unavailable.includes(s));
-    if (available && (recent.familiar(id) || favorites.has(id))) return id;
+    if (available && (main.has(id) || recent.familiar(id) || favorites.has(id)))
+      return id;
     const match = rankReplacements(
       replacementPool(id),
       context,
@@ -211,9 +214,12 @@ export function starterOptions(
   const ranked = starterMenu(p.edition ?? "original")
     .map((plan) => {
       const auto = p.edition === "auto";
+      const main = new Set(
+        plan.days.flatMap((day) => day.filter(mainMovement)),
+      );
       const schedule = auto
         ? plan.days.map((day) =>
-            autoDay(day, plan.id, p, recent, unavailable, favorites),
+            autoDay(day, plan.id, main, p, recent, unavailable, favorites),
           )
         : plan.days;
       const adapted = schedule.some((day, i) =>
@@ -319,8 +325,27 @@ export function starterOptions(
           : [],
       );
       const ranked = rankWeek(plan.days, pools, history);
+      const variation =
+        p.edition === "auto" && !plan.blocked && sessions.length >= 2
+          ? suggestVariation(
+              plan.days,
+              {
+                recent,
+                preferences: p,
+                today,
+                unavailable,
+                favorites,
+                sameGear: ["pair", "split", "barbell", "stations"].includes(
+                  plan.id,
+                ),
+              },
+              (day, index) =>
+                plan.days[day]!.adjustments[index] ? undefined : "history",
+            )
+          : undefined;
       return {
         ...plan,
+        variation,
         days: plan.days.map((day, i) => ({ ...day, extras: ranked[i]! })),
       };
     });
@@ -344,6 +369,7 @@ export function starterPreview(
   plan: ReturnType<typeof starterOptions>[number],
   accepted: readonly string[],
   extras: Partial<Record<number, ExerciseId>> = {},
+  vary = false,
 ) {
   return plan.days.map((day, i) => {
     const slots = day.slots.map((slot, j) =>
@@ -351,8 +377,12 @@ export function starterPreview(
         ? { ...slot, sets: slot.sets - 1 }
         : { ...slot },
     );
+    const change = vary ? plan.variation : undefined;
+    if (change?.day === i)
+      slots[change.index] = variedSlot(slots[change.index]!, change.to);
     const extra = day.extras.find((e) => e.slot.exerciseId === extras[i]);
-    if (extra && !plan.blocked) slots.push({ ...extra.slot });
+    if (extra && !plan.blocked && extra.slot.exerciseId !== change?.to)
+      slots.push({ ...extra.slot });
     return { slots, minutes: estimateDay(slots)!.minutes };
   });
 }

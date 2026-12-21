@@ -40,6 +40,7 @@ try {
       id,
       {
         swaps: replacementPool(id).length,
+        variation: false,
         objective: false,
         weekly: false,
         base: 0,
@@ -90,6 +91,7 @@ try {
   const { weeklyLoad } = await load("programs/domain/weeklyLoad");
   const checks = {
     cards: 0,
+    variationOffers: 0,
     withMultiple: 0,
     existingOverlap: 0,
     addedOverlap: 0,
@@ -274,6 +276,25 @@ try {
       undefined,
       "2025-01-03",
     );
+    for (const card of cards) {
+      const v = card.variation;
+      if (!v) continue;
+      checks.variationOffers++;
+      report[id].variation = true;
+      assert.equal(v.from, id);
+      assert.ok(!card.blocked && v.index > 0);
+      const base = starterPreview(card, []);
+      const varied = starterPreview(card, [], {}, true);
+      assert.ok(validInput({ name: card.id, days: varied }));
+      assert.ok(!base.some((d) => d.slots.some((s) => s.exerciseId === v.to)));
+      assert.equal(base[v.day].slots[v.index].exerciseId, id);
+      assert.deepEqual(
+        [...m.roles.primary].sort(),
+        [...manifests[v.to].roles.primary].sort(),
+      );
+      base[v.day].slots[v.index].exerciseId = v.to;
+      assert.deepEqual(varied, base);
+    }
     const days = cards.filter((c) => !c.blocked).flatMap((c) => c.days);
     if (id === "inclineDumbbellBenchPress")
       example.incline = cards
@@ -316,6 +337,7 @@ try {
   example.beginnerArms = starterOptions({ ...defaults, priority: "arms" }, [])
     .find((p) => p.id === "bench")
     .days[0].extras.find((e) => e.suggested)?.slot;
+  assert.ok(checks.variationOffers > 0);
   assert.equal(checks.addedOverlap, 0);
   assert.equal(checks.duplicatePicks, 0);
   const counts = Object.fromEntries(

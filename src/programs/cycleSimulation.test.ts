@@ -16,7 +16,13 @@ import {
   type SlotInput,
 } from "./domain/program";
 import { estimateDay } from "./firstWeek";
-import { nextCycle, cycleInput, matchesDeload } from "./nextCycle";
+import { localDate } from "./domain/calendar";
+import {
+  cycleVariation,
+  nextCycle,
+  cycleInput,
+  matchesDeload,
+} from "./nextCycle";
 import { starters, type StarterEdition } from "./starterCatalog";
 import { catalogIds, manifests } from "../exercises/library";
 import { starterPreview, starterOptions } from "./starterPrograms";
@@ -127,6 +133,43 @@ function simulate(input: ProgramInput, accept: boolean) {
         journal.sessions[0]!.readiness === 1 ? 9 : 6;
     }
     const review = nextCycle(journal.programs!, journal.sessions)!;
+    // Fork the stable fourth week without changing either paired replay.
+    if (import.meta.env.VITE_CATALOG_REPLAY && week === 4 && accept) {
+      const offer = cycleVariation(
+        review,
+        emptyProfile().training,
+        journal.programs!,
+        journal.sessions,
+        localDate(new Date()),
+        new Set(),
+      );
+      if (offer) {
+        let n = 0;
+        const fork = applyProgram(
+          journal,
+          {
+            kind: "advance",
+            baseId: active.revisionId,
+            cycle: review.cycle,
+            input: cycleInput(review, [], offer),
+          },
+          () => "var-" + ++n,
+          Date.now(),
+        )!;
+        expect(validJournal(fork)).toBe(true);
+        const changed = fork.programs!.versions.at(-1)!.days;
+        active.days.forEach((day, i) =>
+          day.slots.forEach((slot, j) => {
+            const next = changed[i]!.slots[j]!;
+            if (i === offer.day && j === offer.index) {
+              expect(next.exerciseId).toBe(offer.to);
+              expect(next.slotId).not.toBe(slot.slotId);
+            } else expect(next).toEqual(slot);
+          }),
+        );
+        console.log("VARIATION", input.name, offer.from, offer.to);
+      }
+    }
     const rows = review.days.flatMap((d) => d.rows);
     const reasons = rows.map((row) => row.reason);
     const actions = reasons.filter((reason) =>

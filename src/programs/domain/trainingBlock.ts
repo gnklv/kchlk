@@ -47,6 +47,7 @@ export function reducedSlots(base: ProgramRevision, input: ProgramInput) {
       const prior = original.slots[k]!;
       if (
         s.slotId !== prior.slotId ||
+        s.pinned !== prior.pinned ||
         s.exerciseId !== prior.exerciseId ||
         s.min !== prior.min ||
         s.max !== prior.max ||
