@@ -26,6 +26,10 @@ Tap an exercise in Workout for a quick technique preview. Use the copy button be
 
 In **Workout**, choose **Create program** to plan days and set targets. Search by exercise, muscle or equipment in either language. Use **My program** to start a day, skip it, review versions or repeat the cycle. Editing keeps active workouts and history on their original version. **Replace today** changes only outstanding planned sets. Programs are stored locally alongside the journal.
 
+Choose **Workout → Create program → Starter programs** to browse nine editable routines for two, three or four training days. With an active program, choose **My program → New program** first. Expand the profile summary to try other goals, experience levels or gear without changing your profile. Mark unavailable stations, check the estimated minutes per day and confirm that the listed equipment is available. Open the editor, adjust the week and save to activate it. A time warning preserves the complete routine for editing. Only saving replaces future workouts.
+
+The [starter catalog](src/programs/starterCatalog.ts) is pending specialist review. Exercise lists are fixed. A missing station, missing gear or a pain flag on the same exercise in the last four workouts blocks that template. You can still build a custom week. [Starter rules and limitations](docs/program-engine.md#manual-starter-programs) explain the suggested targets.
+
 Choose **History → Repeat workout** to preview a saved session, reorder exercises or leave some out. Archived, empty and incompatible entries are skipped. Start immediately or choose **Edit before starting**. The new free workout keeps set counts, warm-ups, sides and machine labels. Previous measurements appear as hints beside blank sets. Only results you check are saved. Repeating a planned session leaves its original schedule intact. If a draft already exists, resume it first.
 
 Choose **Create program** in the preview to turn the selected working sets into an editable first day. One-sided exercises need equal counts on both sides. Review targets and rest times before saving. Replacing an existing program requires confirmation.

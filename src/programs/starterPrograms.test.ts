@@ -1,0 +1,154 @@
+import { describe, it, expect } from "vitest";
+import {
+  emptyProfile,
+  goals,
+  levels,
+  type TrainingPreferences,
+} from "../profile/profile";
+import { emptyJournal, validJournal } from "../training/log";
+import { starters } from "./starterCatalog";
+import { starterOptions } from "./starterPrograms";
+import { applyProgram, validInput } from "./domain/program";
+import { planningCatalog } from "./adapters/catalog";
+const defaults = emptyProfile().training;
+const options = (patch: Partial<TrainingPreferences> = {}) =>
+  starterOptions({ ...defaults, ...patch }, []);
+describe("manual starter programs", () => {
+  it.each(goals.flatMap((goal) => levels.map((level) => ({ goal, level }))))(
+    "creates valid editable programs for $goal and $level",
+    ({ goal, level }) => {
+      const all = options({ goal, level });
+      expect(new Set(all.map((x) => x.id)).size).toBe(starters.length);
+      for (const plan of all) {
+        expect(plan.blocked).toBe(false);
+        expect(validInput({ name: plan.title[1], days: plan.days })).toBe(true);
+        for (const d of plan.days) {
+          expect(new Set(d.slots.map((s) => s.exerciseId)).size).toBe(
+            d.slots.length,
+          );
+          expect(d.minutes).toBeGreaterThan(0);
+        }
+      }
+    },
+  );
+  it("reproduces the three audit schedules and their per-side timing", () => {
+    for (const [plan, durations] of [
+      [options({ days: 2, minutes: 45 })[0]!, [42, 36]],
+      [options({ priority: "glutes", level: "regular" })[0]!, [39, 42, 45]],
+      [
+        options({
+          days: 4,
+          goal: "strength",
+          level: "regular",
+          priority: "chest",
+        })[0]!,
+        [42, 35, 42, 43],
+      ],
+    ] as const)
+      expect(plan.days.map((d) => d.minutes)).toEqual(durations);
+  });
+  it("prioritizes strength practice for an experienced lifter and honors a specific muscle focus", () => {
+    const profile = { level: "regular", goal: "strength", days: 4 } as const;
+    expect(options(profile)[0]!.id).toBe("bench");
+    expect(options({ ...profile, days: 3, priority: "glutes" })[0]!.id).toBe(
+      "glutes",
+    );
+  });
+  it("keeps all slots visible when a time budget is tight and prioritizes shorter alternatives", () => {
+    const all = options({ minutes: 30, level: "regular" });
+    expect(all[0]!.id).toBe("express");
+    expect(all.find((o) => o.id === "full")!.days[0]!.slots).toHaveLength(4);
+  });
+  it("filters exact stations independently from gear and never invents an equipment match", () => {
+    const all = starterOptions(defaults, [], ["lowRowStation"]);
+    expect(all.find((o) => o.id === "full")?.blocked).toBe(true);
+    expect(all.find((o) => o.id === "foundation")?.blocked).toBe(false);
+    expect(options({ gear: ["bodyweight"] }).every((o) => o.blocked)).toBe(
+      true,
+    );
+    expect(
+      options({ gear: ["dumbbell"] })
+        .filter((o) => !o.blocked)
+        .map((o) => o.id)
+        .sort(),
+    ).toEqual(["express", "pair", "split"]);
+  });
+  it("keeps recent pain exclusions independent of selected frequency", () => {
+    const history = [
+      {
+        finishedAt: 1,
+        entries: [
+          {
+            entryId: "a",
+            id: "dumbbellBenchPress",
+            sets: [{ setId: "b", reps: 5, weight: 10, pain: true }],
+          },
+        ],
+      },
+    ];
+    const all = starterOptions(defaults, history);
+    expect(all.find((o) => o.id === "express")?.blocked).toBe(true);
+    expect(all.find((o) => o.id === "barbell")?.blocked).toBe(false);
+  });
+  it("varies dose by experience and goal without changing exercises", () => {
+    const first = (pref: Partial<TrainingPreferences>) =>
+      options(pref).find((o) => o.id === "bench")!.days[0]!.slots[0]!;
+    expect(first({ level: "regular", goal: "strength" })).toMatchObject({
+      min: 4,
+      max: 6,
+      sets: 3,
+      targetRir: 2,
+      restSeconds: 180,
+    });
+    expect(first({ level: "beginner", goal: "strength" })).toMatchObject({
+      min: 6,
+      max: 10,
+      sets: 2,
+      targetRir: 3,
+    });
+    expect(first({ level: "returning" })).toMatchObject({
+      sets: 1,
+      targetRir: 4,
+    });
+    expect(first({ level: "regular", goal: "maintenance" })).toMatchObject({
+      sets: 2,
+      restSeconds: 90,
+      targetRir: 3,
+    });
+  });
+  it("starts a manual revision with empty measurements and preserves automatic selection gates", () => {
+    let seq = 0;
+    const allocate = () => String(++seq);
+    const plan = options({ days: 2 })[0]!;
+    const input = {
+      name: "Test",
+      days: plan.days.map(({ slots }) => ({ slots })),
+    };
+    const saved = applyProgram(
+      emptyJournal(),
+      { kind: "save", input },
+      allocate,
+      123,
+    )!;
+    expect(saved.programs!.versions[0]!.preview).toBeUndefined();
+    const run = applyProgram(
+      saved,
+      { kind: "start", occurrenceId: saved.programs!.occurrences[0]!.id },
+      allocate,
+      124,
+    )!;
+    expect(validJournal(run)).toBe(true);
+    expect(run.draft[2]!.sets.map((s) => s.side)).toEqual([
+      "left",
+      "right",
+      "left",
+      "right",
+    ]);
+    expect(run.draft[0]!.sets[0]).toMatchObject({
+      done: false,
+      weight: "",
+      reps: "",
+    });
+    expect(planningCatalog().every((c) => !c.approvedFor)).toBe(true);
+  });
+});

@@ -117,6 +117,17 @@ function close() {
   else drawer.value?.close();
 }
 function save(input: ProgramInput, baseId?: string) {
+  if (
+    !baseId &&
+    active.value &&
+    !confirm(
+      t(
+        "Сделать новую программу активной? Она заменит будущие занятия текущей программы. История сохранится.",
+        "Activate the new program? It will replace future workouts in the current program. History will be kept.",
+      ),
+    )
+  )
+    return;
   saving.value = true;
   emit("command", { kind: "save", input, baseId });
 }
@@ -254,8 +265,8 @@ const planned = computed(
         ><strong>{{ t("Создать программу", "Create program") }}</strong>
         <small>{{
           t(
-            "Соберите неделю по своему профилю или с нуля.",
-            "Plan your week from your profile or from scratch.",
+            "Выберите готовую программу или соберите свою.",
+            "Choose a starter program or build your own.",
           )
         }}</small>
         <span class="round acid"><UiIcon name="plus" /></span

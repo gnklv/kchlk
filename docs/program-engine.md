@@ -1,6 +1,23 @@
 # Training program engine
 
-**Increment 5 · progress and next-session guidance**. Workouts and versioned programs share [IndexedDB v4](journal-storage.md). The journal now compares completed work and offers optional load guidance. The [coverage audit](program-audit.md) supplies paper scenarios and the [methodology](methodology.md) describes the evidence needed for a rule. Automatic exercise selection remains subject to catalog review.
+Workouts and versioned programs share [IndexedDB v4](journal-storage.md). The journal now compares completed work and offers optional load guidance. The [coverage audit](program-audit.md) supplies paper scenarios and the [methodology](methodology.md) describes the evidence needed for a rule. Automatic exercise selection remains subject to catalog review.
+
+## Manual starter programs
+
+The [nine starter routines](../src/programs/starterCatalog.ts) have fixed exercise lists and require explicit selection. The foundation, glute and bench routines reproduce the three [audit weeks](program-audit.md) under their respective settings. Other routines cover shorter sessions, dumbbells, a barbell or a combination of machines and cables. A user confirms the exact setup before opening the regular editor. Saving uses the same versioned manual path as a custom routine. No automatic selection approvals or reviewed volume credits are created. Specialist review remains pending.
+
+The [ranking and target rules](../src/programs/starterPrograms.ts) use the selected frequency, equipment categories, explicit equipment exclusions, session budget, focus and goal. Profile changes made in the picker last only while it is open. The supported range is two to four days. A profile outside this range opens the nearest supported tab with a notice. Missing gear and pain flags from the four most recent completed sessions exclude entire routines. This lookback is a product precaution and cannot establish readiness. A time overrun stays visible. The editor uses the same setup, transition, rest and side timing assumptions as the preview.
+
+| Setting | Editable defaults |
+| --- | --- |
+| Returning | One working set, four reps in reserve for repetition targets. |
+| Beginner | Two working sets, three reps in reserve. |
+| Regular | Two sets with a third on selected lead lifts for muscle or strength goals. Main movements use two reps in reserve, accessories use three. |
+| Strength | Regular lifters get 4–6 reps on barbell bench press and squat. Other compound lifts use 6–10. Rest is 180 seconds. Returning lifters keep the introductory 8–12 range and 120 seconds. |
+| Muscle | Compound lifts use 8–12 reps and 120 seconds of rest. |
+| Maintenance | Up to two sets, 90 seconds of rest and at least three reps in reserve. |
+
+Selected accessories use 10–15 reps. Holds use 15–25 or 20–30 seconds without a reserve target. Starting weights remain blank. Sex and body measurements do not scale the targets. These defaults are editable design choices. The [ACSM review](https://acsm.org/resistance-training-guidelines-update-2026/) and [Currier et al.](https://pubmed.ncbi.nlm.nih.gov/37414459/) inform the distinction between strength practice and multiple-set training for muscle growth. Neither validates these exact routines or individual targets.
 
 ## Running the weekly preview
 

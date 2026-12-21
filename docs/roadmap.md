@@ -6,6 +6,7 @@
 - **Personal setup.** Profile, equipment preferences, favorites, Russian and English interfaces, and light, dark and system themes.
 - **Gym sessions.** Build a free workout or start a scheduled day. Review technique, record sets, pause, adjust rest, resume a draft and inspect the summary.
 - **History.** Repeat a saved workout as a free session. Reorder or omit exercises, start immediately or edit a blank draft. Previous results come from the selected session. A separate action opens the program editor with the selected work sets.
+- **Starter programs.** Nine editable routines support two to four training days. Users confirm equipment and review targets before activation. [Rules and limitations](program-engine.md#manual-starter-programs) cover the current defaults.
 - **Programs.** Manual programs support local versions, recurring cycles, scheduling with recovery estimates, substitutions and weekly comparisons of planned and completed work.
 - **Personal records.** History shows best working sets by load, reps at a given load, hold time and minimum assistance. Summaries link each improvement to its original set.
 - **Trends.** Compare rolling 4, 8 or 12 week periods by exercise or muscle. Each week links to the recorded sets. Eligible barbell lifts have a separate estimated one-rep max view.
@@ -16,7 +17,7 @@
 
 | Priority | Feature | Acceptance check |
 | --- | --- | --- |
-| 1 | Reviewed starter programs | Validate the [sample weeks](program-audit.md) against equipment, experience, goals and catalog coverage. Require specialist review, an editable preview and explicit activation. |
+| 1 | Specialist review of starter programs | Review the nine routines, movement demonstrations and dosage assumptions. Time the [sample weeks](program-audit.md) in the gym before considering automatic assignment. |
 | 2 | Adaptive weeks | Compare suggestions with repeating the previous workload. Explain changes using completed work and feedback. Allow acceptance, editing or rejection without changing completed sessions. |
 | 3 | Optional rewards | Prototype cosmetic unlocks for shoes, clothing and equipment. Keep the exercise silhouette and muscle highlights legible. Avoid incentives to skip rest or train through pain. |
 

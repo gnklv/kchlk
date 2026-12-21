@@ -3,6 +3,7 @@ import type { TrainingPreferences } from "../../profile/profile";
 import { weekOverview } from "../weekOverview";
 import type { CreditChange } from "../muscleWeek";
 import WeekOverview from "./WeekOverview.vue";
+import StarterPrograms from "./StarterPrograms.vue";
 import WeekDraft from "./WeekDraft.vue";
 import { prioritize } from "../../catalog/personalization";
 import { label } from "../../profile/labels";
@@ -115,6 +116,13 @@ const blank = computed(
     days.value[0]?.slots.length === 1 &&
     days.value[0].slots.every(untouched),
 );
+function applyStarter(input: ProgramInput) {
+  if (!blank.value || props.disabled) return;
+  applied.value = true;
+  days.value = input.days.map(day);
+  if (!name.value.trim()) name.value = input.name;
+  nextTick(() => form.value?.closest("dialog")?.scrollTo(0, 0));
+}
 function applyWeek(week: DraftDay[]) {
   if (!props.preferences || !blank.value) return;
   applied.value = true;
@@ -173,6 +181,13 @@ function submit() {
 </script>
 <template>
   <form ref="form" class="stack" @submit.prevent="submit">
+    <StarterPrograms
+      v-if="blank"
+      :preferences
+      :sessions
+      :disabled
+      @apply="applyStarter"
+    />
     <WeekDraft
       v-if="preferences && blank"
       :preferences
