@@ -1,4 +1,4 @@
-import { catalogOnly } from "./catalogPolicy";
+import { verifiedCandidate } from "./catalogPolicy";
 import { exerciseSeconds, timing } from "./timing";
 import type { SetContributions } from "../../exercises/library/manifest";
 import type { Request, Capability, Issue, Blocker, PlannedSlot } from "./model";
@@ -35,9 +35,11 @@ function candidates(
   const options: Option[] = [];
   const rejected: Issue[] = [];
   let pending = false;
-  for (const candidate of request.catalog) {
+  for (const raw of request.catalog) {
+    if (required && raw.id !== required) continue;
+    const candidate = verifiedCandidate(raw, objective);
+    if (!candidate) continue;
     const { id, requirements, approvedFor, playable, family } = candidate;
-    if (catalogOnly(id) || (required && id !== required)) continue;
     if (
       family !== families[objective] ||
       (approvedFor && !approvedFor.includes(objective))

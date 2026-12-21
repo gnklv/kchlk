@@ -1,4 +1,4 @@
-import { catalogOnly } from "./catalogPolicy";
+import { replacementDecision } from "./catalogPolicy";
 import { unassignedCurl } from "../../exercises/library/legacyCurl";
 import {
   blockLengths,
@@ -342,14 +342,5 @@ export function closeOccurrence(journal: Journal, session: Session) {
 }
 
 export function compatibleReplacement(from: ExerciseId, to: ExerciseId) {
-  const a = manifests[from],
-    b = manifests[to];
-  return (
-    from !== to &&
-    !catalogOnly(from) &&
-    !catalogOnly(to) &&
-    a.family === b.family &&
-    a.sideBasis === b.sideBasis &&
-    (a.load === "duration") === (b.load === "duration")
-  );
+  return replacementDecision(from, to) === "eligible";
 }

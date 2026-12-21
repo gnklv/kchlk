@@ -1,4 +1,4 @@
-import { catalogOnly } from "../domain/catalogPolicy";
+import { currentApproval, planningAllowed } from "../domain/catalogPolicy";
 import {
   exerciseIds,
   manifests,
@@ -13,17 +13,8 @@ export function projectCandidate(
   manifest: Manifest,
   playable: boolean,
 ): Candidate {
-  const { planning, review, gear, supports, load, sideBasis, family } =
-    manifest;
-  const approval = planning?.approval;
-  const approved =
-    review === "reviewed" &&
-    approval &&
-    approval.revision === planning?.revision &&
-    Number.isSafeInteger(approval.revision) &&
-    approval.revision > 0
-      ? approval
-      : undefined;
+  const { planning, gear, supports, load, sideBasis, family } = manifest;
+  const approved = currentApproval(manifest);
   return {
     id,
     family,
@@ -40,7 +31,7 @@ export function projectCandidate(
 // Every registered variant has a lazy movement loader. Do not load animations during selection.
 export function planningCatalog(unplayable: readonly ExerciseId[] = []) {
   return exerciseIds
-    .filter((id) => !catalogOnly(id))
+    .filter((id) => planningAllowed(id))
     .map((id) => projectCandidate(id, manifests[id], !unplayable.includes(id)));
 }
 

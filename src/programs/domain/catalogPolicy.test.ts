@@ -1,3 +1,12 @@
+import {
+  assessReplacement,
+  replacementDecision,
+  reviewTargets,
+  planningAllowed,
+} from "./catalogPolicy";
+import { families, prescribe } from "./prescription";
+import type { Inventory } from "./model";
+import type { Template } from "./templates";
 import { expect, it } from "vitest";
 import { exerciseIds, manifests } from "../../exercises/library";
 import { expansion } from "../../exercises/library/expansion";
@@ -114,4 +123,126 @@ it("keeps all variants available for manual programming in an equipped gym", () 
   expect(
     journal?.programs?.versions[0]?.days.map((d) => d.slots[0]?.load),
   ).toEqual(["addedWeight", "plates"]);
+});
+
+it("keeps every directed decision consistent with both the picker and the write path", () => {
+  const mismatches: string[] = [];
+  for (const from of exerciseIds) {
+    const offered = new Set(replacementPool(from).map((r) => r.id));
+    for (const to of exerciseIds) {
+      const eligible = replacementDecision(from, to) === "eligible";
+      if (
+        eligible !== offered.has(to) ||
+        eligible !== compatibleReplacement(from, to)
+      )
+        mismatches.push(from + " -> " + to);
+    }
+  }
+  expect(mismatches).toEqual([]);
+  expect(replacementDecision("latPulldown", "weightedPronatedPullUp")).toBe(
+    "load-mode",
+  );
+  expect(
+    replacementDecision("straightBarCablePushdown", "singleArmCablePushdown"),
+  ).toBe("side");
+  expect(replacementDecision("smithBenchPress", "barbellBenchPress")).toBe(
+    "pending-review",
+  );
+  expect(
+    replacementDecision("assistedParallelBarDip", "weightedParallelBarDip"),
+  ).toBe("load-mode");
+});
+
+it("screens proposed slots against the actual family, units and working side", () => {
+  for (const [key, objective] of Object.entries(reviewTargets)) {
+    const id = key as keyof typeof reviewTargets;
+    const m = manifests[id];
+    expect(m.family).toBe(families[objective]);
+    const candidate = projectCandidate(id, m, true);
+    const sets = prescribe(
+      { objective, sets: 2, range: [8, 12] },
+      candidate,
+      90,
+      false,
+    );
+    expect(sets).toHaveLength(m.sideBasis ? 4 : 2);
+    expect(planningAllowed(id)).toBe(false);
+  }
+});
+
+it("checks equipment, current approval, volume and objective independently of replacements", () => {
+  const id = "smithBenchPress";
+  const original = manifests[id];
+  const approval = {
+    revision: 1,
+    objectives: ["flatPress"] as const,
+    volume: {
+      direct: ["pectoralisMajor"] as const,
+      indirect: ["tricepsBrachii"] as const,
+    },
+  };
+  try {
+    manifests[id] = {
+      ...original,
+      review: "reviewed",
+      planning: { revision: 1, approval },
+    };
+    const candidate = projectCandidate(id, manifests[id], true);
+    expect(planningCatalog().some((c) => c.id === id)).toBe(true);
+    expect(replacementPool(id)).toEqual([]);
+    expect(planningAllowed(id, "row", 1)).toBe(false);
+    expect(planningAllowed(id, "flatPress", 2)).toBe(false);
+    const template: Template = {
+      id: "test",
+      version: 1,
+      rest: 90,
+      days: [
+        [{ required: id, objective: "flatPress", sets: 2, range: [8, 12] }],
+      ],
+    };
+    const options = (inventory: Inventory) =>
+      collectOptions(template, {
+        catalog: [{ ...candidate, requirements: [], volume: undefined }],
+        preferences: emptyProfile().training,
+        inventory,
+      });
+    expect(options({ smithMachine: "absent" }).blocked[0]?.cause.code).toBe(
+      "missing-setup",
+    );
+    const option = options({}).groups[0]!.options[0]!;
+    expect(option.unknown).toEqual(
+      expect.arrayContaining(["machine", "smithMachine", "flatBench"]),
+    );
+    expect(option.mapping).toEqual(approval.volume);
+    manifests[id] = { ...manifests[id], planning: { revision: 2, approval } };
+    expect(planningAllowed(id)).toBe(false);
+    manifests[id] = {
+      ...manifests[id],
+      planning: { revision: 1, approval: { ...approval, volume: undefined } },
+    };
+    expect(planningAllowed(id)).toBe(false);
+  } finally {
+    manifests[id] = original;
+  }
+});
+
+it("requires the reviewed direction and both current revisions even for two variants with the same load", () => {
+  const from = "neutralGripLatPulldown",
+    to = "supinatedLatPulldown";
+  const a = manifests[from],
+    b = manifests[to];
+  const pairs = [{ from, to, sourceRevision: 1, targetRevision: 1 }] as const;
+  try {
+    expect(assessReplacement(from, to, pairs)).toBe("pending-review");
+    manifests[from] = { ...a, review: "reviewed" };
+    manifests[to] = { ...b, review: "reviewed" };
+    expect(assessReplacement(from, to, pairs)).toBe("eligible");
+    expect(assessReplacement(to, from, pairs)).toBe("pending-pair");
+    expect(planningAllowed(to)).toBe(false);
+    manifests[to] = { ...b, review: "reviewed", planning: { revision: 2 } };
+    expect(assessReplacement(from, to, pairs)).toBe("pending-pair");
+  } finally {
+    manifests[from] = a;
+    manifests[to] = b;
+  }
 });

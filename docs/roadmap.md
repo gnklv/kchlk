@@ -17,7 +17,7 @@
 
 ## Proposed delivery order
 
-[Variant selection](catalog-expansion.md) now covers presses and other movement groups. The [54 added demonstrations](expansion-evidence.md) need specialist review before inclusion in suggested replacements or automatic planning.
+[Variant selection](catalog-expansion.md) now covers presses and other movement groups. The [54 added demonstrations](expansion-evidence.md) have a [desk review and reproducible replacement matrix](variant-review.md). Review the 13 proposed planning candidates first. The nine starter programs are unchanged. Specialist approval for a planning objective and approval for a directed replacement are independent.
 
 | Priority | Feature | Acceptance check |
 | --- | --- | --- |

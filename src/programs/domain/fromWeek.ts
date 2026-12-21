@@ -1,3 +1,4 @@
+import { planningAllowed } from "./catalogPolicy";
 import { plannedTimer } from "./timing";
 import { manifests } from "../../exercises/library";
 import type { Week } from "./model";
@@ -15,6 +16,7 @@ export function fromWeek(name: string, week: Week): ProgramInput | undefined {
       const first = slot.sets[0];
       if (
         !def ||
+        !planningAllowed(slot.exerciseId, slot.objective, slot.revision) ||
         !first ||
         slot.load !== def.load ||
         slot.sideBasis !== def.sideBasis

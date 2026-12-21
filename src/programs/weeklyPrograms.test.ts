@@ -437,3 +437,24 @@ it("round-trips transition timers into the editor and still accepts v2 previews"
   week.ruleVersion = "weekly-v2";
   expect(minutes(week)).toEqual([45, 37, 45, 45]);
 });
+
+it("rejects a pending variant smuggled into a ready week without touching the journal", () => {
+  const week = ready(glutes);
+  const slot = week.days
+    .flatMap((d) => d.slots)
+    .find((s) => s.exerciseId === "latPulldown")!;
+  slot.exerciseId = "neutralGripLatPulldown";
+  slot.requirements = [...manifests.neutralGripLatPulldown.supports, "cable"];
+  const journal = emptyJournal();
+  expect(
+    applyProgram(
+      journal,
+      { kind: "accept", name: "pending", week },
+      () => {
+        throw Error("unexpected allocation");
+      },
+      1,
+    ),
+  ).toBeUndefined();
+  expect(journal).toEqual(emptyJournal());
+});

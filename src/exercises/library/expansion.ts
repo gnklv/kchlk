@@ -426,6 +426,7 @@ function entry(
     labOrder: order,
     labels: { name, muscles, phases: phases[phase] },
     review: "pending",
+    planning: { revision: 1 },
     preview: true,
     initialFraction: 0.65,
     views: {
@@ -460,7 +461,13 @@ export const expansion = {
     48,
     "bent-over-dumbbell-row",
     ["Тяга гантелей в наклоне без опоры", "Bent-over dumbbell row"],
-    profiles.row,
+    {
+      ...profiles.row,
+      roles: {
+        ...profiles.row.roles,
+        stabilizers: [...profiles.row.roles.stabilizers, "erectorSpinae"],
+      },
+    },
     "pull",
     125,
     { gear: "dumbbell", load: "perDumbbell", supports: [] },
@@ -987,7 +994,13 @@ export const expansion = {
       "Румынская тяга с гантелями на одной ноге",
       "Single-leg dumbbell Romanian deadlift",
     ],
-    profiles.hinge,
+    {
+      ...profiles.hinge,
+      roles: {
+        ...profiles.hinge.roles,
+        stabilizers: [...profiles.hinge.roles.stabilizers, "gluteusMedius"],
+      },
+    },
     "hinge",
     70,
     { gear: "dumbbell", load: "perDumbbell", supports: [], sideBasis: "leg" },

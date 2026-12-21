@@ -5,6 +5,7 @@
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "dev": "vite",
+    "catalog:audit": "node build/catalog-audit.mjs",
     "build": "pnpm typecheck && vite build",
     "build:pages": "pnpm build --mode pages",
     "preview": "vite preview",
