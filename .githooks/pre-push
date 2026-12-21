@@ -1,0 +1,42 @@
+#!/bin/sh
+set -eu
+
+# Check each outgoing branch tip once, including pushes from another checkout.
+tips=''
+while read -r local_ref local_oid remote_ref remote_oid; do
+  case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
+  [ "$local_ref" != "(delete)" ] || continue
+  case " $tips " in *" $local_oid "*) continue ;; esac
+  tips="$tips $local_oid"
+done
+[ -n "$tips" ] || exit 0
+
+root=$(git rev-parse --show-toplevel)
+if [ ! -d "$root/node_modules" ]; then
+  echo 'KCHLK: run pnpm install --frozen-lockfile before pushing.' >&2
+  exit 1
+fi
+# GUI Git clients on macOS may omit Homebrew from PATH.
+PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+export PATH
+if command -v pnpm >/dev/null 2>&1; then
+  runner=pnpm
+else
+  runner=npm
+fi
+
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/kchlk-push.XXXXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+for tip in $tips; do
+  echo "KCHLK: checking $tip"
+  git archive --format=tar --output="$tmp/tree.tar" "$tip"
+  mkdir "$tmp/$tip"
+  tar -xf "$tmp/tree.tar" -C "$tmp/$tip"
+  ln -s "$root/node_modules" "$tmp/$tip/node_modules"
+  (
+    cd "$tmp/$tip"
+    unset $(git rev-parse --local-env-vars)
+    "$runner" run check
+  )
+done

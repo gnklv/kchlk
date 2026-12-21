@@ -2,6 +2,8 @@
 
 KCHLK is a mobile-first web app for strength training. It helps people see how an exercise moves, how far the equipment travels, and which muscles are involved.
 
+[Open KCHLK](https://gnklv.github.io/kchlk/)
+
 ## Visual identity
 
 KCHLK pairs the forward-leaning KK monogram with KCHLK Display. Acid Yellow (`#F6F429`) is the brand accent in both themes. Use dark lettering on Acid. On light surfaces, keep text and icons dark and pair yellow highlights with a distinct shape, outline or check mark. Muscle highlights and movement paths retain their own colors.
@@ -94,6 +96,14 @@ Use Node.js 24 and pnpm 11.
 pnpm install --frozen-lockfile
 pnpm dev
 ```
+
+### Push checks and deployment
+
+After cloning, run `pnpm install --frozen-lockfile` and `pnpm hooks:install` once. The latter sets this clone's local Git hooks path to `.githooks`. The [pre-push hook](.githooks/pre-push) checks each distinct outgoing branch tip in a temporary directory using local dependencies. It skips deletions and tag-only updates. Local edits and the working directory's `dist/` stay untouched. Refresh dependencies when the lockfile changes.
+
+Run `pnpm check` to check the working tree directly. It runs Vitest, Vue type checking, a Pages build and [offline artifact validation](build/verify-pages.mjs). The build must contain the expected project URLs, a valid service worker script and matching integrity hashes for all cached assets.
+
+The [Pages workflow](.github/workflows/pages.yml) installs from the frozen lockfile on Node 24 and repeats the checks for pushes and pull requests targeting `master`. Only pushes to `master` and manual runs on `master` can publish. Set the Pages source to **GitHub Actions** in the repository settings. The deployment job receives the verified artifact and checks the live HTML and service worker against its hashes. A failed pre-deployment check blocks publication. A failed live check reports the mismatch after publication without rolling back the release.
 
 ### Install and test offline
 

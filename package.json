@@ -10,6 +10,8 @@
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
+    "check": "vitest run && vue-tsc --noEmit && vite build --mode pages && node --check dist/sw.js && node build/verify-pages.mjs",
+    "hooks:install": "git config --local core.hooksPath .githooks",
     "format": "prettier --write src index.html vite.config.ts"
   },
   "dependencies": {
