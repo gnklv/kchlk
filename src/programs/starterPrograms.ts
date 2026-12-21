@@ -8,7 +8,8 @@ import type { Session } from "../training/log";
 import type { SlotInput } from "./domain/programState";
 import { estimateDay } from "./firstWeek";
 
-export type Support = (typeof manifests)[ExerciseId]["supports"][number];
+import type { Support } from "./domain/replacements";
+export type { Support };
 function target(
   exerciseId: ExerciseId,
   p: TrainingPreferences,

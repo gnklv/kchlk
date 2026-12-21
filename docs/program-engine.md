@@ -17,6 +17,16 @@ These are optional product heuristics. [Plotkin et al.](https://pubmed.ncbi.nlm.
 
 The user selects individual changes or opens the manual editor. Saving checks the active revision and cycle again and appends a child revision and its undated schedule in one journal transaction. Repeat unchanged reuses the existing revision. Existing results and dates stay linked to their source revisions. No loads are entered automatically.
 
+## Exercise replacements
+
+The [replacement picker](../src/programs/domain/replacements.ts) offers manual choices for a single program slot or the remaining planned sets in a running workout. The exercise must share a movement family, side convention, timing mode and at least one primary muscle. Muscle roles are provisional catalog annotations. A match does not establish equivalent training effects or validated volume credits.
+
+Exclude exercises already in the day or draft, pain flags from the latest four sessions, unavailable gear and excluded stations. Start with profile gear. Equipment changes expire when the picker closes. Users must check actual station availability. If nothing qualifies, keep the original exercise. The editor also retains its unrestricted manual catalog.
+
+Sort by shared primary muscle count, exact primary group match, profile focus, favorites, familiarity under the [history rules](#history-and-feedback), then matching load convention and stable catalog order. Show lost primary targets. Never infer a conversion between loads. The editor keeps set, rep, reserve and rest targets for review and clears the slot identity and manual muscle credits. A live replacement keeps the original prescription and links fresh attempts to the same slot. The original and replacement results remain separate.
+
+[Fitbod's workout editing flow](https://help.fitbod.me/hc/en-us/articles/360006335593-Editing-Workouts-in-Fitbod) informed the in-workout picker. A [systematic review of exercise variation](https://pubmed.ncbi.nlm.nih.gov/35438660/) provides context for deliberate variation. The ranking and pain lookback are product heuristics pending field review.
+
 ## History and feedback
 
 The [preview policy](../src/programs/domain/personalization.ts) uses local history. Familiarity breaks ties after the existing profile and availability rules. Count distinct exercises with eligible work on at least two separate local dates in the last 28 days including today. Divide by the number of distinct exercises in the template. Warmups, pain, incomplete planned sessions, ambiguous results and unknown measurement conventions cannot establish familiarity. No rating is required for this count.

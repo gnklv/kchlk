@@ -1,0 +1,30 @@
+import { computed } from "vue";
+import { t } from "../../preferences";
+import type { Support } from "../domain/replacements";
+export const supportNames = computed<Record<Support, string>>(() => ({
+  flatBench: t("Горизонтальная скамья", "Flat bench"),
+  rack: t("Стойки", "Rack"),
+  pulldownStation: t("Верхний блок", "Lat pulldown station"),
+  lowRowStation: t("Горизонтальный блок", "Low row station"),
+  barPad: t("Накладка на гриф", "Bar pad"),
+  seatedCurlStation: t("Сгибание ног сидя", "Seated leg curl station"),
+  lowPulley: t("Нижний блок", "Low pulley"),
+  ankleCuff: t("Манжета на лодыжку", "Ankle cuff"),
+  sledStation: t("Наклонный жим ногами", "Incline leg press"),
+  chestFlyStation: t("Бабочка", "Chest fly station"),
+  singleHandle: t("Рукоять", "Single handle"),
+  seatedCalfStation: t("Голень сидя", "Seated calf station"),
+  reverseFlyStation: t("Обратная бабочка", "Reverse fly station"),
+  assistedPullUpStation: t("Гравитрон", "Assisted pull-up station"),
+  hackSquatStation: t("Гакк-тренажёр", "Hack squat station"),
+  pullUpBar: t("Турник", "Pull-up bar"),
+  curlStation: t("Сгибание ног лёжа", "Lying leg curl station"),
+  calfStation: t("Голень стоя", "Standing calf station"),
+  legExtensionStation: t("Разгибание ног", "Leg extension station"),
+  highPulley: t("Верхний блок", "High pulley"),
+  straightBar: t("Прямая рукоять", "Straight bar"),
+  uprightBench: t("Скамья со спинкой", "Upright bench"),
+  inclineBench: t("Наклонная скамья", "Incline bench"),
+  rope: t("Канат", "Rope"),
+  ezBar: t("EZ-гриф", "EZ bar"),
+}));

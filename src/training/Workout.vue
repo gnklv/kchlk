@@ -259,6 +259,7 @@ function complete() {
           @advise="emit('advise', entry.entryId, $event)"
         />
         <PlannedTarget
+          :draft="journal.draft"
           v-if="run"
           :run
           :entry

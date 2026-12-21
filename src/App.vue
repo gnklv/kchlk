@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, nextTick, watch } from "vue";
+import { provideReplacements } from "./programs/presentation/replacementContext";
 import BrandLogo from "./BrandLogo.vue";
 import PreferencesMenu from "./PreferencesMenu.vue";
 import { t } from "./preferences";
@@ -137,6 +138,9 @@ async function finishWorkout() {
 const positions = new Map<ExerciseId, { angle: number; cycle: number }>();
 const profileState = useProfile(indexedProfile(storage), loading, temporary);
 const { snapshot, woman, ready, busy, error: profileError } = profileState;
+provideReplacements(journal, () =>
+  profileError.value ? undefined : snapshot.value.profile.training,
+);
 const showProfile = ref(false);
 const first = ref(false);
 watch(

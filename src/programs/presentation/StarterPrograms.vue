@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supportNames } from "./supportNames";
 import { useToday } from "./useToday";
 import VolumeEvidence from "./VolumeEvidence.vue";
 import { feedbackPolicy } from "../domain/personalization";
@@ -64,18 +65,6 @@ const selected = computed(() => list.value.find((o) => o.id === chosen.value));
 const preview = computed(() =>
   selected.value ? starterPreview(selected.value, accepted.value) : [],
 );
-const supportNames = computed<Partial<Record<Support, string>>>(() => ({
-  flatBench: t("Горизонтальная скамья", "Flat bench"),
-  rack: t("Стойки", "Rack"),
-  pulldownStation: t("Верхний блок", "Lat pulldown station"),
-  lowRowStation: t("Горизонтальный блок", "Low row station"),
-  barPad: t("Накладка на гриф", "Bar pad"),
-  seatedCurlStation: t("Сгибание ног сидя", "Seated leg curl station"),
-  lowPulley: t("Нижний блок", "Low pulley"),
-  ankleCuff: t("Манжета на лодыжку", "Ankle cuff"),
-  sledStation: t("Наклонный жим ногами", "Incline leg press"),
-  chestFlyStation: t("Бабочка", "Chest fly station"),
-}));
 function choose(id?: string) {
   chosen.value = id;
   confirmed.value = false;

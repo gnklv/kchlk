@@ -10,6 +10,7 @@ import { prioritize } from "../../catalog/personalization";
 import { label } from "../../profile/labels";
 import type { DraftDay } from "../weekDraft";
 import { computed, ref, nextTick } from "vue";
+import ReplacementPicker from "./ReplacementPicker.vue";
 import ExercisePicker from "../../catalog/ExercisePicker.vue";
 import { catalogIds } from "../../catalog/catalog";
 import { t } from "../../preferences";
@@ -291,6 +292,17 @@ function submit() {
             <UiIcon name="remove" />
           </button>
         </div>
+        <ReplacementPicker
+          v-if="s.exerciseId"
+          :source="s.exerciseId"
+          :disabled
+          :used="d.slots.map((item) => item.exerciseId)"
+          @pick="
+            s.exerciseId = $event;
+            s.credits = {};
+            s.slotId = undefined;
+          "
+        />
         <div class="numbers">
           <label
             >{{ t("Подходы", "Sets")

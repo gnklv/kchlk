@@ -1,18 +1,15 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { title, catalogIds } from "../../catalog/catalog";
+import { title } from "../../catalog/catalog";
 import { t } from "../../preferences";
-import {
-  compatibleReplacement,
-  type ProgramCommand,
-  type runningDay,
-} from "../domain/program";
+import type { ProgramCommand, runningDay } from "../domain/program";
 import type { Entry } from "../../training/log";
-import ExercisePicker from "../../catalog/ExercisePicker.vue";
+import ReplacementPicker from "./ReplacementPicker.vue";
 import type { ExerciseId } from "../../exercises/library";
 
 const props = defineProps<{
   entry: Entry;
+  draft: Entry[];
   run: NonNullable<ReturnType<typeof runningDay>>;
   disabled: boolean;
 }>();
@@ -32,9 +29,7 @@ const remaining = computed(
       props.entry.sets.some((s) => s.setId === a.setId && !s.done),
     ).length,
 );
-const alternatives = computed(() =>
-  catalogIds.filter((id) => compatibleReplacement(props.entry.id, id)),
-);
+
 const split = computed(
   () =>
     targets.value.length !==
@@ -44,8 +39,8 @@ function replace(exerciseId: ExerciseId) {
   if (
     confirm(
       t(
-        "Заменить оставшиеся подходы только сегодня? Ввод в незавершённых подходах сбросится.",
-        "Replace remaining sets for today only? Unfinished inputs will be cleared.",
+        `Заменить на «${title(exerciseId)}» только сегодня? Ввод в оставшихся плановых подходах сбросится.`,
+        `Switch to ${title(exerciseId)} for today only? Inputs in remaining planned sets will be cleared.`,
       ),
     )
   )
@@ -80,12 +75,12 @@ function replace(exerciseId: ExerciseId) {
     <small v-if="slot.exerciseId !== entry.id"
       >{{ t("Вместо", "Instead of") }} {{ title(slot.exerciseId) }}</small
     >
-    <ExercisePicker
-      v-if="remaining && alternatives.length"
-      variant="compact"
+    <ReplacementPicker
+      v-if="remaining"
+      :source="entry.id"
+      :used="draft.map((e) => e.id)"
       :disabled
-      :options="alternatives"
-      :label="t('Заменить сегодня', 'Replace today')"
+      today
       @pick="replace"
     />
   </div>
