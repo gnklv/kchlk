@@ -6,7 +6,7 @@ The journal is local to one browser origin. There is no cloud sync. IndexedDB st
 
 The application writes through JournalRepository. The Vue composable publishes optimistic draft input and queues immutable snapshots in order. It waits for earlier writes before finishing. A session appears in history only after the database transaction completes. An interrupted or failed finish leaves the last committed draft intact.
 
-Database `kchlk`, schema version 2
+Database `kchlk`, schema version 3
 
 | Store | Key | Data |
 | --- | --- | --- |
@@ -20,11 +20,22 @@ The sequence preserves insertion order even when timestamps collide. Indexes sup
 
 Version 2 adds only the profiles store. Existing session IDs, draft revisions and import markers remain untouched. Profile saves compare the expected profile revision and use a separate transaction and notification channel. Journal recovery downloads do not include profile data.
 
+Version 3 adds stable identities to drafts and history in place. The version-change transaction scans both stores, preserves existing IDs and assigns missing ones. Session sequence keys, draft revisions, checked flags, raw inputs, profile data and import markers stay unchanged. A malformed row or identity collision aborts the whole upgrade. See [identity migration](../src/platform/storage/migrateIdentities.ts).
+
+## Exercise, entry and set identity
+
+- `entry.id` is the exercise variant used for the catalog, measurement rules, technique and history filtering. It can repeat within a workout.
+- `entry.entryId` addresses one occurrence. Catalog navigation reopens the first matching card. Explicit repeat inserts a fresh card at the top.
+- `set.setId` identifies a single attempt. Editing and deleting require a matching entry and set. Stale events are ignored. An array position is only a display number.
+- Both IDs are allocated at creation and follow checked sets into history. Each ID type must be unique across the workspace draft and history. Only import and upgrade readers accept missing identities.
+
+## Upgrades
+
 Schema upgrades run in ascending order during versionchange. Add new steps to the migration list, never rewrite a shipped step. Old connections close when a new version is requested. If an upgrade is blocked, close other tabs and retry.
 
 ## Import and recovery
 
-At first open, read and validate `kchlk.journal.v1`. Assign stable session IDs. Store preferences, raw draft strings, completed flags, history and the import marker in one readwrite transaction. Check the marker inside the transaction to serialize simultaneous first launches. Never update or delete the old key. The legacy copy is a snapshot, not a current backup. A later change to the original is flagged on reopening when SHA-256 is available. It is not imported twice.
+At first open, read and validate `kchlk.journal.v1`. Assign missing session, entry and set IDs. Store preferences, raw draft strings, completed flags, history and the import marker in one readwrite transaction. Check the marker inside the transaction to serialize simultaneous first launches. Never update or delete the old key. The legacy copy is a snapshot, not a current backup. A later change to the original is flagged on reopening when SHA-256 is available. It is not imported twice.
 
 An unreadable source prevents automatic migration. Download the original when possible, correct the source and retry. A temporary session is an explicit opt-in and never writes to either journal. A JSON download is for recovery or inspection. In-app file restore is not available yet.
 
@@ -37,4 +48,5 @@ Use a disposable origin or browser profile and preserve real user data.
 1. Seed the legacy key with a decimal comma, a partially entered weight, checked and unchecked sets, two sessions sharing a timestamp, favorites and list layout. Open two tabs together. Verify order, unique IDs, unchanged source and a single import after refresh.
 2. Edit a draft, reload, finish and reload again. Verify a single new session with only checked sets and an empty draft.
 3. Submit two writes for the same draft revision. Exactly one should succeed. Force a duplicate session ID on completion. The unique index should abort both the insert and the draft clear.
-4. Try malformed legacy JSON and denied storage. Verify an explicit warning, recovery controls and access to temporary mode. Confirm the original stays unchanged.
+4. Upgrade an existing v2 database. Repeat an exercise, add a second set, delete its first set, reload and finish. Verify both cards retain their own measurements and IDs in history. Verify a malformed session rolls back the database version and all draft changes.
+5. Try malformed legacy JSON and denied storage. Verify an explicit warning, recovery controls and access to temporary mode. Confirm the original stays unchanged.

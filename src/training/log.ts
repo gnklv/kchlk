@@ -5,8 +5,14 @@ export type SetSide = (typeof sides)[number];
 type Measurement<T> =
   | { side?: SetSide; weight: T; reps: T; seconds?: never }
   | { seconds: T; weight?: never; reps?: never; side?: SetSide };
-export type DraftSet = Measurement<string> & { done: boolean };
-export type Entry = { id: ExerciseId; sets: DraftSet[] };
+type DraftInput = Measurement<string> & { done: boolean };
+export type DraftPatch = Partial<DraftInput>;
+export type DraftSet = DraftInput & { readonly setId: string };
+export type Entry = {
+  readonly entryId: string;
+  id: ExerciseId;
+  sets: DraftSet[];
+};
 export type Result =
   | (Measurement<number> & { assistanceKg?: never })
   | {
@@ -20,13 +26,29 @@ export type Session = {
   id?: string;
   finishedAt: number;
   // Completed work can outlive a catalog variant. Only active IDs open a viewer.
-  entries: { id: string; sets: Result[] }[];
+  entries: {
+    readonly entryId: string;
+    id: string;
+    sets: (Result & { readonly setId: string })[];
+  }[];
 };
 export type Journal = {
   favorites: ExerciseId[];
   layout: "tiles" | "list";
   draft: Entry[];
   sessions: Session[];
+};
+// Missing identities are permitted only at the import and upgrade boundaries.
+type LegacyEntry<Id, Set> = {
+  entryId?: string;
+  id: Id;
+  sets: (Set & { setId?: string })[];
+};
+export type LegacyJournal = Pick<Journal, "favorites" | "layout"> & {
+  draft: LegacyEntry<ExerciseId, DraftInput>[];
+  sessions: (Omit<Session, "entries"> & {
+    entries: LegacyEntry<string, Result>[];
+  })[];
 };
 export function emptyJournal(): Journal {
   return { favorites: [], layout: "tiles", draft: [], sessions: [] };
@@ -37,13 +59,12 @@ export function assisted(id: string) {
 export function timed(id: string) {
   return isExerciseId(id) && manifests[id].load === "duration";
 }
-export function newSet(id: ExerciseId): DraftSet {
-  if (timed(id)) return { seconds: "", done: false };
-  return { weight: "", reps: "", done: false };
+export function newSet(id: ExerciseId, setId: string): DraftSet {
+  if (timed(id)) return { setId, seconds: "", done: false };
+  return { setId, weight: "", reps: "", done: false };
 }
-export function addExercise(journal: Journal, id: ExerciseId) {
-  if (!journal.draft.some((entry) => entry.id === id))
-    journal.draft.unshift({ id, sets: [newSet(id)] });
+export function newEntry(id: ExerciseId, createId: () => string): Entry {
+  return { id, entryId: createId(), sets: [newSet(id, createId())] };
 }
 export function repsOnly(id: string) {
   return isExerciseId(id) && manifests[id].load === "bodyweight";
@@ -57,7 +78,7 @@ function validSide(id: string, side: SetSide | undefined) {
     (sides.includes(side) && (!isExerciseId(id) || requiresSide(id)))
   );
 }
-export function parseSet(id: ExerciseId, set: DraftSet): Result | null {
+export function parseSet(id: ExerciseId, set: DraftInput): Result | null {
   if (!validSide(id, set.side) || (requiresSide(id) && !set.side)) return null;
   if (timed(id)) {
     if (
@@ -89,16 +110,16 @@ export function parseSet(id: ExerciseId, set: DraftSet): Result | null {
 }
 export function finish(journal: Journal, finishedAt: number) {
   const entries: Session["entries"] = [];
-  for (const { id, sets } of journal.draft) {
-    const completed: Result[] = [];
+  for (const { entryId, id, sets } of journal.draft) {
+    const completed: Session["entries"][number]["sets"] = [];
     for (const set of sets) {
       if (!set.done) continue;
       const result = parseSet(id, set);
       // Never discard a checked set when another exercise can be saved.
       if (!result) return false;
-      completed.push(result);
+      completed.push({ ...result, setId: set.setId });
     }
-    if (completed.length) entries.push({ id, sets: completed });
+    if (completed.length) entries.push({ entryId, id, sets: completed });
   }
   if (!entries.length) return false;
   journal.sessions.unshift({ finishedAt, entries });
@@ -135,8 +156,23 @@ function validResult(id: string, s: Result) {
   );
 }
 export function validJournal(value: unknown): value is Journal {
+  return validate(value, false);
+}
+export function validLegacyJournal(value: unknown): value is LegacyJournal {
+  return validate(value, true);
+}
+function validate(value: unknown, allowMissingIds: boolean) {
   if (!value || typeof value !== "object") return false;
-  const data = value as Journal;
+  const data = value as LegacyJournal;
+  const entries = new Set<string>(),
+    sets = new Set<string>(),
+    sessions = new Set<string>();
+  function unique(ids: Set<string>, id: unknown) {
+    if (id === undefined) return allowMissingIds;
+    if (typeof id !== "string" || !id.trim() || ids.has(id)) return false;
+    ids.add(id);
+    return true;
+  }
   return (
     (data.layout === "tiles" || data.layout === "list") &&
     Array.isArray(data.favorites) &&
@@ -145,12 +181,14 @@ export function validJournal(value: unknown): value is Journal {
     data.draft.every(
       (e) =>
         e &&
+        unique(entries, e.entryId) &&
         isExerciseId(e.id) &&
         Array.isArray(e.sets) &&
         e.sets.length > 0 &&
         e.sets.every(
           (s) =>
             s &&
+            unique(sets, s.setId) &&
             validSide(e.id, s.side) &&
             (timed(e.id)
               ? typeof s.seconds === "string" &&
@@ -168,16 +206,20 @@ export function validJournal(value: unknown): value is Journal {
     data.sessions.every(
       (session) =>
         session &&
+        (session.id === undefined || unique(sessions, session.id)) &&
         Number.isFinite(session.finishedAt) &&
         !isNaN(new Date(session.finishedAt).valueOf()) &&
         Array.isArray(session.entries) &&
         session.entries.every(
           (e) =>
             e &&
+            unique(entries, e.entryId) &&
             typeof e.id === "string" &&
             e.id.trim().length > 0 &&
             Array.isArray(e.sets) &&
-            e.sets.every((s) => validResult(e.id, s)),
+            e.sets.every(
+              (s) => s && unique(sets, s.setId) && validResult(e.id, s),
+            ),
         ),
     )
   );

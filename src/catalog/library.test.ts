@@ -73,6 +73,7 @@ it.each(shipped)(
         favorites: [id],
         draft: [
           {
+            entryId: "active",
             id,
             sets: [
               id === "forearmPlank"
@@ -94,7 +95,7 @@ it.each(shipped)(
                         ? { side: "right" }
                         : {}),
                     },
-            ],
+            ].map((set) => ({ ...set, setId: "active-set" })),
           },
         ],
         sessions: [
@@ -102,6 +103,7 @@ it.each(shipped)(
             finishedAt: 100,
             entries: [
               {
+                entryId: "completed",
                 id,
                 sets: [
                   id === "forearmPlank"
@@ -117,7 +119,7 @@ it.each(shipped)(
                                 : 12.5,
                             reps: 8,
                           },
-                ],
+                ].map((set) => ({ ...set, setId: "completed-set" })),
               },
             ],
           },

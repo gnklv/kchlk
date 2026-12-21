@@ -1,66 +1,78 @@
 import { expect, it } from "vitest";
 import {
   emptyJournal,
-  addExercise,
+  newEntry,
+  type Journal,
+  type Entry,
   parseSet,
   finish,
   validJournal,
 } from "./log";
+function addExercise(journal: Journal, id: Entry["id"]) {
+  journal.draft.unshift(newEntry(id, () => crypto.randomUUID()));
+}
 it("keeps counterweight separate from external load, even for retired variants", () => {
   const journal = emptyJournal();
   addExercise(journal, "assistedNeutralPullUp");
-  journal.draft[0]!.sets = [{ weight: "22,5", reps: "7", done: true }];
+  journal.draft[0]!.sets = [
+    { setId: "s1", weight: "22,5", reps: "7", done: true },
+  ];
   expect(finish(journal, 11)).toBe(true);
   const entry = journal.sessions[0]!.entries[0]!;
-  expect(entry.sets).toEqual([{ assistanceKg: 22.5, reps: 7 }]);
+  expect(entry.sets).toEqual([{ setId: "s1", assistanceKg: 22.5, reps: 7 }]);
   expect(validJournal(journal)).toBe(true);
   entry.id = "retiredAssisted";
   expect(validJournal(journal)).toBe(true);
   entry.id = "latPulldown";
   expect(validJournal(journal)).toBe(false);
   entry.id = "assistedNeutralPullUp";
-  entry.sets = [{ weight: 22.5, reps: 7 }];
+  entry.sets = [{ setId: "s1", weight: 22.5, reps: 7 }];
   expect(validJournal(journal)).toBe(false);
 });
 it("persists holds as seconds and rejects ambiguous measurements", () => {
   const journal = emptyJournal();
   addExercise(journal, "forearmPlank");
   const set = journal.draft[0]!.sets[0]!;
-  expect(set).toEqual({ seconds: "", done: false });
+  expect(set).toEqual({ setId: set.setId, seconds: "", done: false });
   for (const seconds of ["", "0", "-5", "1.5", "1e2", "999999999999999999999"])
     expect(parseSet("forearmPlank", { seconds, done: true })).toBeNull();
   Object.assign(set, { seconds: "45", done: true });
   expect(validJournal(journal)).toBe(true);
   expect(finish(journal, 10)).toBe(true);
   const entry = journal.sessions[0]!.entries[0]!;
-  expect(entry.sets).toEqual([{ seconds: 45 }]);
+  expect(entry.sets).toEqual([{ setId: set.setId, seconds: 45 }]);
   expect(validJournal(JSON.parse(JSON.stringify(journal)))).toBe(true);
   entry.id = "archivedHold";
   expect(validJournal(journal)).toBe(true);
   entry.id = "barbellSquat";
   expect(validJournal(journal)).toBe(false);
   entry.id = "forearmPlank";
-  entry.sets = [{ weight: 0, reps: 45 }];
+  entry.sets = [{ setId: "s1", weight: 0, reps: 45 }];
   expect(validJournal(journal)).toBe(false);
 });
-it("keeps draft edits, prevents duplicate exercises and records checked sets only", () => {
+it("keeps draft edits and records checked sets only", () => {
   const journal = emptyJournal();
   addExercise(journal, "latPulldown");
   addExercise(journal, "barbellBenchPress");
   const entry = journal.draft[0]!;
-  entry.sets[0] = { weight: "62,5", reps: "9", done: false };
-  addExercise(journal, "barbellBenchPress");
+  entry.sets[0] = { setId: "first", weight: "62,5", reps: "9", done: false };
   expect(journal.draft).toHaveLength(2);
   expect(finish(journal, 100)).toBe(false);
   entry.sets[0].done = true;
-  entry.sets.push({ done: false, weight: "55", reps: "8" });
+  entry.sets.push({ setId: "second", done: false, weight: "55", reps: "8" });
   expect(validJournal(JSON.parse(JSON.stringify(journal)))).toBe(true);
   expect(finish(journal, 105)).toBe(true);
   expect(journal.draft).toEqual([]);
   expect(journal.sessions).toEqual([
     {
       finishedAt: 105,
-      entries: [{ id: "barbellBenchPress", sets: [{ weight: 62.5, reps: 9 }] }],
+      entries: [
+        {
+          entryId: entry.entryId,
+          id: "barbellBenchPress",
+          sets: [{ setId: "first", weight: 62.5, reps: 9 }],
+        },
+      ],
     },
   ]);
   expect(validJournal(journal)).toBe(true);
@@ -89,7 +101,9 @@ it("detects malformed saved records", () => {
 it("retains finished sets when a variant is unavailable, but rejects invalid references", () => {
   const session = (id: string) => ({
     finishedAt: 105,
-    entries: [{ id, sets: [{ weight: 50, reps: 8 }] }],
+    entries: [
+      { entryId: "old", id, sets: [{ setId: "old-set", weight: 50, reps: 8 }] },
+    ],
   });
   const journal = emptyJournal();
   journal.sessions = [session("retiredPress")];
@@ -102,9 +116,14 @@ it("keeps reps-only work and total added plates separate in the same workout", (
   const journal = emptyJournal();
   addExercise(journal, "inclineSledLegPress");
   addExercise(journal, "floorCrunch");
-  const crunch = { weight: "", reps: "15", done: true };
+  const crunch = { setId: "crunch", weight: "", reps: "15", done: true };
   journal.draft[0]!.sets[0] = crunch;
-  journal.draft[1]!.sets[0] = { weight: "62,5", reps: "8", done: true };
+  journal.draft[1]!.sets[0] = {
+    setId: "sled",
+    weight: "62,5",
+    reps: "8",
+    done: true,
+  };
   expect(validJournal(journal)).toBe(true);
   expect(parseSet("inclineSledLegPress", crunch)).toBeNull();
   expect(parseSet("floorCrunch", { ...crunch, weight: "3" })).toBeNull();
@@ -112,8 +131,16 @@ it("keeps reps-only work and total added plates separate in the same workout", (
     expect(parseSet("floorCrunch", { ...crunch, reps })).toBeNull();
   expect(finish(journal, 100)).toBe(true);
   expect(journal.sessions[0]!.entries).toEqual([
-    { id: "floorCrunch", sets: [{ weight: 0, reps: 15 }] },
-    { id: "inclineSledLegPress", sets: [{ weight: 62.5, reps: 8 }] },
+    {
+      entryId: expect.any(String),
+      id: "floorCrunch",
+      sets: [{ setId: "crunch", weight: 0, reps: 15 }],
+    },
+    {
+      entryId: expect.any(String),
+      id: "inclineSledLegPress",
+      sets: [{ setId: "sled", weight: 62.5, reps: 8 }],
+    },
   ]);
   expect(validJournal(JSON.parse(JSON.stringify(journal)))).toBe(true);
 });
@@ -123,22 +150,22 @@ it("records each working side separately and leaves old results unassigned", () 
   const journal = emptyJournal();
   addExercise(journal, id);
   const { sets } = journal.draft[0]!;
-  const set = { weight: "15", reps: "9", done: true };
+  const set = { setId: "s1", weight: "15", reps: "9", done: true };
   expect(parseSet(id, set)).toBeNull();
   expect(parseSet("barbellSquat", { ...set, side: "left" })).toBeNull();
   expect(validJournal(journal)).toBe(true);
   sets[0] = set;
   expect(validJournal(journal)).toBe(false);
   sets[0] = { ...set, side: "left" };
-  sets.push({ ...set, reps: "8", side: "right" });
+  sets.push({ ...set, setId: "s2", reps: "8", side: "right" });
   expect(validJournal(structuredClone(journal))).toBe(true);
   expect(finish(journal, 101)).toBe(true);
   const results = journal.sessions[0]!.entries[0]!.sets;
   expect(results).toEqual([
-    { side: "left", weight: 15, reps: 9 },
-    { side: "right", weight: 15, reps: 8 },
+    { setId: "s1", side: "left", weight: 15, reps: 9 },
+    { setId: "s2", side: "right", weight: 15, reps: 8 },
   ]);
-  results.push({ weight: 20, reps: 5 });
+  results.push({ setId: "old", weight: 20, reps: 5 });
   expect(validJournal(structuredClone(journal))).toBe(true);
   expect(
     validJournal(
@@ -150,8 +177,8 @@ it("records each working side separately and leaves old results unassigned", () 
 it("retains a checked draft when one row is missing its side", () => {
   const journal = emptyJournal();
   addExercise(journal, "singleArmDumbbellRow");
-  const set = { weight: "12", reps: "8", done: true };
-  journal.draft[0]!.sets = [{ ...set, side: "right" }, set];
+  const set = { setId: "s1", weight: "12", reps: "8", done: true };
+  journal.draft[0]!.sets = [{ ...set, setId: "s2", side: "right" }, set];
   expect(finish(journal, 130)).toBe(false);
   expect(journal.sessions).toHaveLength(0);
   expect(journal.draft[0]!.sets).toHaveLength(2);
@@ -162,17 +189,17 @@ it("records the support side for each timed side plank", () => {
   addExercise(journal, id);
   const sets = journal.draft[0]!.sets;
   expect(validJournal(journal)).toBe(true);
-  sets[0] = { seconds: "30", done: true };
+  sets[0] = { setId: "s1", seconds: "30", done: true };
   expect(validJournal(journal)).toBe(false);
   expect(finish(journal, 10)).toBe(false);
   sets[0].side = "right";
-  sets.push({ seconds: "25", side: "left", done: true });
+  sets.push({ setId: "s2", seconds: "25", side: "left", done: true });
   expect(parseSet("forearmPlank", sets[0])).toBeNull();
   expect(finish(journal, 11)).toBe(true);
   const entry = journal.sessions[0]!.entries[0]!;
   expect(entry.sets).toEqual([
-    { seconds: 30, side: "right" },
-    { seconds: 25, side: "left" },
+    { setId: "s1", seconds: 30, side: "right" },
+    { setId: "s2", seconds: 25, side: "left" },
   ]);
   expect(validJournal(journal)).toBe(true);
   entry.id = "forearmPlank";
@@ -182,4 +209,33 @@ it("records the support side for each timed side plank", () => {
   entry.id = id;
   delete entry.sets[0]!.side;
   expect(validJournal(journal)).toBe(false);
+});
+
+it("rejects missing, blank and reused IDs across draft and history", () => {
+  const journal = emptyJournal();
+  addExercise(journal, "barbellSquat");
+  const entry = journal.draft[0]!;
+  const set = entry.sets[0]!;
+  const completed = {
+    id: entry.id,
+    entryId: "old-entry",
+    sets: [{ setId: "old-set", weight: 45, reps: 5 }],
+  };
+  journal.sessions.push({
+    id: "session",
+    finishedAt: 100,
+    entries: [completed],
+  });
+  expect(validJournal(journal)).toBe(true);
+  for (const entryId of [undefined, " ", completed.entryId])
+    expect(validJournal({ ...journal, draft: [{ ...entry, entryId }] })).toBe(
+      false,
+    );
+  for (const setId of [undefined, " ", completed.sets[0]!.setId])
+    expect(
+      validJournal({
+        ...journal,
+        draft: [{ ...entry, sets: [{ ...set, setId }] }],
+      }),
+    ).toBe(false);
 });

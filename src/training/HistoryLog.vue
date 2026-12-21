@@ -32,7 +32,11 @@ const records = computed(() =>
         timeStyle: "short",
       })
     }}</b>
-    <div v-for="entry in s.entries" :key="entry.id">
+    <div
+      v-for="entry in s.entries"
+      :key="entry.entryId"
+      :data-entry-id="entry.entryId"
+    >
       <button
         class="plain"
         v-if="!only && isExerciseId(entry.id)"
@@ -61,7 +65,10 @@ const records = computed(() =>
         × {{ t("повторы", "reps") }}</small
       >
       <div class="wrap">
-        <strong v-for="(set, i) in entry.sets" :key="i"
+        <strong
+          v-for="set in entry.sets"
+          :key="set.setId"
+          :data-set-id="set.setId"
           ><template v-if="set.side || requiresSide(entry.id)"
             >{{
               set.side === "left"

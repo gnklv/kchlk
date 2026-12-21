@@ -1,4 +1,5 @@
-import { emptyJournal, validJournal, type Journal } from "../../training/log";
+import { identifyJournal } from "./migrateIdentities";
+import { emptyJournal, type Journal } from "../../training/log";
 import { InvalidLegacy } from "../../training/journalRepository";
 import { createId, result, transaction, stores } from "./database";
 export const legacyKey = "kchlk.journal.v1";
@@ -10,8 +11,7 @@ type Marker = {
 export function legacyJournal(raw: string | null): Journal {
   if (raw === null) return emptyJournal();
   try {
-    const data: unknown = JSON.parse(raw);
-    if (validJournal(data)) return data;
+    return identifyJournal(JSON.parse(raw), createId);
   } catch {
     /* Keep unreadable data intact. */
   }
@@ -67,7 +67,7 @@ export async function initializeJournal(db: IDBDatabase) {
     const sessions = tx.objectStore("sessions");
     // Sequence keys preserve ties and clock changes in newest-first legacy data.
     for (const session of [...journal.sessions].reverse())
-      sessions.add({ ...session, id: createId(), workspace });
+      sessions.add({ ...session, workspace });
     meta.add(marker, "legacyImport");
     return marker;
   });

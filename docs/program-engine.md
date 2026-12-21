@@ -1,6 +1,6 @@
 # Training program engine
 
-**Increment 2 · weekly constraints**. Execution, persistence and progression remain proposed contracts. The app still supports manual training with IndexedDB v2. The [coverage audit](program-audit.md) supplies paper scenarios and the [methodology](methodology.md) describes the evidence needed for a rule. Nothing here grants exercise eligibility or switches on recommendations.
+**Increment 3 · stable journal identities**. Manual workouts use [IndexedDB v3](journal-storage.md) with stable entry and set IDs. Program execution, plan persistence and progression remain proposed contracts. The [coverage audit](program-audit.md) supplies paper scenarios and the [methodology](methodology.md) describes the evidence needed for a rule. Nothing here grants exercise eligibility or switches on recommendations.
 
 ## Running the weekly preview
 
@@ -144,7 +144,7 @@ A suggestion never mutates history or the active plan. Apply an accepted adjustm
 
 ## Local persistence and later sync
 
-Build on the [current journal contract](journal-storage.md). No schema upgrade is part of this decision. Introduce each store only when a use case needs it.
+Build on the [current journal contract](journal-storage.md). Version 3 provides entry and set IDs. Future program stores require additional migrations. Introduce each store only when a use case needs it.
 
 | Proposed storage | Responsibility |
 | --- | --- |

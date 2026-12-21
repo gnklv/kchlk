@@ -1,3 +1,4 @@
+import { upgradeIdentities } from "./migrateIdentities";
 import { UpgradeBlocked } from "../../training/journalRepository";
 export const stores = ["meta", "drafts", "sessions"] as const;
 type Store = (typeof stores)[number] | "profiles";
@@ -12,6 +13,7 @@ const upgrades = [
   (db: IDBDatabase) => {
     db.createObjectStore("profiles");
   },
+  (_db: IDBDatabase, tx: IDBTransaction) => upgradeIdentities(tx, createId),
 ];
 export function openDatabase(onClose: () => void) {
   return new Promise<IDBDatabase>((resolve, reject) => {
@@ -27,7 +29,7 @@ export function openDatabase(onClose: () => void) {
         return;
       }
       for (const upgrade of upgrades.slice(e.oldVersion))
-        upgrade(request.result);
+        upgrade(request.result, request.transaction!);
     };
     request.onerror = () => reject(request.error);
     request.onsuccess = () => {

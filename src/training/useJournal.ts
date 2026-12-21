@@ -2,7 +2,10 @@ import { ref, shallowRef, onScopeDispose } from "vue";
 import type { ExerciseId } from "../exercises/library";
 import {
   emptyJournal,
-  addExercise,
+  newEntry,
+  parseSet,
+  requiresSide,
+  type DraftPatch,
   finish,
   newSet,
   type Entry,
@@ -110,34 +113,62 @@ export function useJournal(
     journal.value = { ...journal.value, layout };
     submit({ kind: "layout", layout });
   }
-  function edit(change: (draft: Entry[]) => void) {
+  function edit(change: (draft: Entry[]) => boolean) {
+    if (loading.value || finishing.value || disposed) return false;
     const draft = structuredClone(journal.value.draft);
-    change(draft);
+    if (!change(draft)) return false;
     journal.value = { ...journal.value, draft };
     submit({ kind: "draft", draft });
+    return true;
   }
+  // Catalog navigation reopens an existing card. Only an explicit repeat creates a second occurrence.
   function add(id: ExerciseId) {
-    if (!journal.value.draft.some((e) => e.id === id))
-      edit((draft) => addExercise({ ...journal.value, draft }, id));
+    return journal.value.draft.find((e) => e.id === id)?.entryId ?? repeat(id);
   }
-  function update(
-    id: ExerciseId,
-    index: number,
-    patch: Partial<Entry["sets"][number]>,
-  ) {
-    edit((entries) =>
-      Object.assign(entries.find((e) => e.id === id)!.sets[index]!, patch),
-    );
+  function repeat(id: ExerciseId) {
+    const entry = newEntry(id, createId);
+    return edit((draft) => {
+      draft.unshift(entry);
+      return true;
+    })
+      ? entry.entryId
+      : undefined;
   }
-  function append(id: ExerciseId) {
-    edit((entries) => entries.find((e) => e.id === id)!.sets.push(newSet(id)));
+  function update(entryId: string, setId: string, patch: DraftPatch) {
+    edit((draft) => {
+      const entry = draft.find((e) => e.entryId === entryId);
+      const set = entry?.sets.find((s) => s.setId === setId);
+      if (!entry || !set) return false;
+      // Only editable fields can cross the event boundary.
+      if (set.seconds !== undefined) {
+        if (patch.seconds !== undefined) set.seconds = patch.seconds;
+      } else {
+        if (patch.weight !== undefined) set.weight = patch.weight;
+        if (patch.reps !== undefined) set.reps = patch.reps;
+      }
+      if (patch.side !== undefined && requiresSide(entry.id))
+        set.side = patch.side;
+      if (patch.done !== undefined) set.done = patch.done;
+      return !set.done || !!parseSet(entry.id, set);
+    });
   }
-  function remove(id: ExerciseId, index: number) {
-    edit((entries) => {
-      const i = entries.findIndex((e) => e.id === id);
-      const { sets } = entries[i]!;
-      sets.splice(index, 1);
-      if (!sets.length) entries.splice(i, 1);
+  function append(entryId: string) {
+    edit((draft) => {
+      const entry = draft.find((e) => e.entryId === entryId);
+      if (!entry) return false;
+      entry.sets.push(newSet(entry.id, createId()));
+      return true;
+    });
+  }
+  function remove(entryId: string, setId: string) {
+    edit((draft) => {
+      const entry = draft.find((e) => e.entryId === entryId);
+      if (!entry) return false;
+      const index = entry.sets.findIndex((s) => s.setId === setId);
+      if (index < 0) return false;
+      entry.sets.splice(index, 1);
+      if (!entry.sets.length) draft.splice(draft.indexOf(entry), 1);
+      return true;
     });
   }
   async function complete() {
@@ -203,6 +234,7 @@ export function useJournal(
     favorite,
     layout,
     add,
+    repeat,
     update,
     append,
     remove,

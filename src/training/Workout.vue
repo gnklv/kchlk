@@ -14,7 +14,7 @@ import {
   repsOnly,
   parseSet,
   type Journal,
-  type Entry,
+  type DraftPatch,
   type DraftSet,
 } from "./log";
 const { journal } = defineProps<{ journal: Journal; woman: boolean }>();
@@ -22,21 +22,27 @@ const emit = defineEmits<{
   catalog: [];
   open: [id: ExerciseId];
   finish: [];
-  append: [id: ExerciseId];
-  remove: [id: ExerciseId, index: number];
-  update: [id: ExerciseId, index: number, patch: Partial<DraftSet>];
+  repeat: [id: ExerciseId];
+  append: [entryId: string];
+  remove: [entryId: string, setId: string];
+  update: [entryId: string, setId: string, patch: DraftPatch];
 }>();
+const repeatLabel = computed(() =>
+  t(
+    "Повторить упражнение отдельной записью",
+    "Repeat exercise as a separate entry",
+  ),
+);
 const ready = computed(() =>
   journal.draft.some((e) => e.sets.some((s) => s.done)),
 );
-function remove(entry: Entry, index: number) {
-  const set = entry.sets[index]!;
+function remove(entryId: string, set: DraftSet) {
   if (
     (set.done || set.seconds || set.weight || set.reps) &&
     !confirm(t("Удалить подход?", "Delete set?"))
   )
     return;
-  emit("remove", entry.id, index);
+  emit("remove", entryId, set.setId);
 }
 function complete() {
   if (
@@ -68,7 +74,8 @@ function complete() {
     <article
       class="stack"
       v-for="entry in journal.draft"
-      :key="entry.id"
+      :key="entry.entryId"
+      :data-entry-id="entry.entryId"
       :data-entry="entry.id"
     >
       <button class="plain technique" @click="emit('open', entry.id)">
@@ -83,7 +90,7 @@ function complete() {
           "More assistance makes each pull-up easier.",
         )
       }}</small>
-      <div v-for="(s, i) in entry.sets" :key="i">
+      <div v-for="(s, i) in entry.sets" :key="s.setId" :data-set-id="s.setId">
         <small v-if="requiresSide(entry.id)">{{ sideLabel(entry.id) }}</small>
         <div
           v-if="requiresSide(entry.id)"
@@ -98,7 +105,7 @@ function complete() {
             type="button"
             :aria-pressed="s.side === side"
             :disabled="s.done"
-            @click="emit('update', entry.id, i, { side })"
+            @click="emit('update', entry.entryId, s.setId, { side })"
           >
             {{ side === "left" ? t("Левая", "Left") : t("Правая", "Right") }}
           </button>
@@ -115,7 +122,7 @@ function complete() {
             mode="numeric"
             :model-value="s.seconds"
             @update:model-value="
-              emit('update', entry.id, i, { seconds: $event })
+              emit('update', entry.entryId, s.setId, { seconds: $event })
             "
             :disabled="s.done"
           />
@@ -126,7 +133,7 @@ function complete() {
               mode="decimal"
               :model-value="s.weight"
               @update:model-value="
-                emit('update', entry.id, i, { weight: $event })
+                emit('update', entry.entryId, s.setId, { weight: $event })
               "
               :disabled="s.done"
             />
@@ -135,7 +142,7 @@ function complete() {
               mode="numeric"
               :model-value="s.reps"
               @update:model-value="
-                emit('update', entry.id, i, { reps: $event })
+                emit('update', entry.entryId, s.setId, { reps: $event })
               "
               :disabled="s.done"
             /> </template
@@ -145,14 +152,14 @@ function complete() {
             :disabled="!parseSet(entry.id, s)"
             :aria-pressed="s.done"
             :aria-label="t('Подход выполнен', 'Set complete') + ' ' + (i + 1)"
-            @click="emit('update', entry.id, i, { done: !s.done })"
+            @click="emit('update', entry.entryId, s.setId, { done: !s.done })"
           >
             <UiIcon name="check" />
           </button>
           <button
             class="plain"
             :aria-label="t('Удалить подход', 'Remove set') + ' ' + (i + 1)"
-            @click="remove(entry, i)"
+            @click="remove(entry.entryId, s)"
           >
             <UiIcon name="remove" />
           </button>
@@ -183,12 +190,23 @@ function complete() {
           }}</small
         >
       </div>
-      <UiButton
-        variant="secondary"
-        icon="plus"
-        @click="emit('append', entry.id)"
-        >{{ t("Подход", "Set") }}</UiButton
-      >
+      <div class="row actions">
+        <UiButton
+          variant="secondary"
+          icon="plus"
+          @click="emit('append', entry.entryId)"
+          >{{ t("Подход", "Set") }}</UiButton
+        >
+        <button
+          type="button"
+          class="round"
+          :aria-label="repeatLabel"
+          :title="repeatLabel"
+          @click="emit('repeat', entry.id)"
+        >
+          <UiIcon name="copy" />
+        </button>
+      </div>
     </article>
     <UiButton
       :variant="journal.draft.length ? 'ghost' : 'primary'"
@@ -216,6 +234,9 @@ function complete() {
 article {
   border-bottom: 1px solid var(--border);
   padding-bottom: 18px;
+}
+.actions > :first-child {
+  flex: 1;
 }
 .technique {
   justify-content: start;

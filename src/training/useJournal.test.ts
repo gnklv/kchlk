@@ -15,18 +15,17 @@ afterEach(() => {
 });
 
 async function setup() {
+  let sequence = 0;
   const scope = effectScope();
   scopes.push(scope);
   const commit = vi
     .fn<JournalRepository["commit"]>()
     .mockResolvedValue(undefined);
-  const read = vi
-    .fn<JournalRepository["read"]>()
-    .mockResolvedValue({
-      journal: emptyJournal(),
-      revision: 12,
-      legacyChanged: false,
-    });
+  const read = vi.fn<JournalRepository["read"]>().mockResolvedValue({
+    journal: emptyJournal(),
+    revision: 12,
+    legacyChanged: false,
+  });
   let refresh = () => {};
   const state = scope.run(() =>
     useJournal(
@@ -39,7 +38,7 @@ async function setup() {
           return vi.fn();
         },
       },
-      () => "session-id",
+      () => "id-" + ++sequence,
     ),
   )!;
   await vi.waitFor(() => expect(state.loading.value).toBe(false));
@@ -55,9 +54,10 @@ it("queues edits in order and publishes history only when the terminal transacti
   commit.mockImplementation(async (write: JournalWrite) => {
     if (write.kind === "draft" && write.completed) await gate;
   });
-  state.add(bench);
-  state.update(bench, 0, { weight: "62,5", reps: "9" });
-  state.update(bench, 0, { done: true });
+  const entryId = state.add(bench)!;
+  const { setId } = state.journal.value.draft[0]!.sets[0]!;
+  state.update(entryId, setId, { weight: "62,5", reps: "9" });
+  state.update(entryId, setId, { done: true });
   const completing = state.complete();
   expect(await state.complete()).toBe(false);
   await vi.waitFor(() => expect(commit).toHaveBeenCalledTimes(4));
@@ -70,15 +70,16 @@ it("queues edits in order and publishes history only when the terminal transacti
   release();
   expect(await completing).toBe(true);
   expect(state.journal.value.sessions[0]).toMatchObject({
-    id: "session-id",
+    id: "id-3",
     entries: [{ id: bench, sets: [{ weight: 62.5, reps: 9 }] }],
   });
 });
 
 it("keeps a checked draft on a failed finish", async () => {
   const { state, commit } = await setup();
-  state.add(bench);
-  state.update(bench, 0, { weight: "50", reps: "7", done: true });
+  const entryId = state.add(bench)!;
+  const { setId } = state.journal.value.draft[0]!.sets[0]!;
+  state.update(entryId, setId, { weight: "50", reps: "7", done: true });
   await vi.waitFor(() => expect(state.saving.value).toBe(false));
   commit.mockRejectedValueOnce(new Error("quota"));
   expect(await state.complete()).toBe(false);
@@ -90,8 +91,9 @@ it("keeps a checked draft on a failed finish", async () => {
 it("retains uncommitted fields until retry and ignores incoming refreshes while unsaved", async () => {
   const { state, commit, refresh } = await setup();
   commit.mockRejectedValueOnce(new Error("quota"));
-  state.add(bench);
-  state.update(bench, 0, { weight: "62," });
+  const entryId = state.add(bench)!;
+  const { setId } = state.journal.value.draft[0]!.sets[0]!;
+  state.update(entryId, setId, { weight: "62," });
   await vi.waitFor(() => expect(state.problem.value).toBe("storage"));
   refresh();
   expect(state.journal.value.draft[0]?.sets[0]?.weight).toBe("62,");
@@ -124,4 +126,59 @@ it("ignores a slow read started before a local edit", async () => {
   expect(state.journal.value.layout).toBe("list");
   expect(state.journal.value.favorites).toEqual([bench]);
   expect(commit.mock.calls.map((c) => c[1])).toEqual([12, 12, 12]);
+});
+
+it("keeps repeats independent through deletion, stale events, reload and finish", async () => {
+  const { state, commit, read, refresh } = await setup();
+  const original = state.add(bench)!;
+  const first = state.journal.value.draft[0]!.sets[0]!.setId;
+  state.update(original, first, { weight: "50", reps: "10", done: true });
+  const repeated = state.repeat(bench)!;
+  expect(state.add(bench)).toBe(repeated);
+  expect(state.journal.value.draft).toHaveLength(2);
+  expect(original).not.toBe(repeated);
+  const removed = state.journal.value.draft[0]!.sets[0]!.setId;
+  state.append(repeated);
+  const kept = state.journal.value.draft[0]!.sets[1]!.setId;
+  expect(new Set([removed, kept, first]).size).toBe(3);
+  state.remove(repeated, removed);
+  state.update(repeated, kept, { weight: "62,", reps: "8" });
+  await vi.waitFor(() => expect(state.saving.value).toBe(false));
+  const last = commit.mock.calls.at(-1)![0];
+  if (last.kind !== "draft") throw Error("Expected a draft");
+  read.mockResolvedValueOnce({
+    journal: { ...emptyJournal(), draft: structuredClone(last.draft) },
+    revision: 18,
+    legacyChanged: false,
+  });
+  await refresh();
+  const before = state.journal.value;
+  state.update(repeated, removed, { weight: "999" });
+  state.remove(original, kept);
+  state.append("stale");
+  expect(state.journal.value).toBe(before);
+  expect(commit).toHaveBeenCalledTimes(6);
+  expect(before.draft[0]!.sets[0]!.weight).toBe("62,");
+  state.update(repeated, kept, { weight: "62,5", done: true });
+  expect(await state.complete()).toBe(true);
+  expect(state.journal.value.sessions[0]!.entries).toEqual([
+    {
+      id: bench,
+      entryId: repeated,
+      sets: [{ setId: kept, weight: 62.5, reps: 8 }],
+    },
+    {
+      id: bench,
+      entryId: original,
+      sets: [{ setId: first, weight: 50, reps: 10 }],
+    },
+  ]);
+});
+it("removes only the targeted card when its last set goes away", async () => {
+  const { state } = await setup();
+  const first = state.add(bench)!;
+  const other = state.repeat(bench)!;
+  const removed = state.journal.value.draft[0]!.sets[0]!.setId;
+  state.remove(other, removed);
+  expect(state.journal.value.draft.map((e) => e.entryId)).toEqual([first]);
 });

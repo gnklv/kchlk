@@ -34,6 +34,7 @@ const {
   favorite,
   layout,
   add,
+  repeat,
   append,
   remove,
   update,
@@ -144,13 +145,19 @@ const items = computed(
       { id: "history", icon: "history", label: t("История", "History") },
     ] as const,
 );
-async function train(id: ExerciseId) {
-  add(id);
-  go("workout");
+async function scrollToEntry(entryId: string | undefined) {
+  if (!entryId) return;
   await nextTick();
-  workout.value
-    ?.querySelector<HTMLElement>('[data-entry="' + id + '"]')
-    ?.scrollIntoView({ block: "start" });
+  const cards = workout.value?.querySelectorAll<HTMLElement>("[data-entry-id]");
+  if (cards)
+    Array.from(cards)
+      .find((card) => card.dataset.entryId === entryId)
+      ?.scrollIntoView({ block: "start" });
+}
+function train(id: ExerciseId) {
+  const entryId = add(id);
+  go("workout");
+  void scrollToEntry(entryId);
 }
 </script>
 <template>
@@ -259,6 +266,7 @@ async function train(id: ExerciseId) {
           @open="open"
           @catalog="go('exercises')"
           @finish="finishWorkout"
+          @repeat="scrollToEntry(repeat($event))"
           @append="append"
           @remove="remove"
           @update="update"
