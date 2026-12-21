@@ -302,3 +302,38 @@ it.each([0, 45])(
     }
   },
 );
+
+const originalWorkout = () => ({
+  finishedAt: 123,
+  entries: [
+    {
+      entryId: "original",
+      id: bench,
+      sets: [{ setId: "recorded", weight: 60, reps: 8 }],
+    },
+  ],
+});
+
+it("starts a free repeat in one draft write and refuses to overwrite it", async () => {
+  const { state, commit } = await setup();
+  state.journal.value.sessions.push(originalWorkout());
+  expect(await state.repeatSession(["original"], true)).toBe(true);
+  const { draft, live } = state.journal.value;
+  expect(live?.entryId).toBe(draft[0]!.entryId);
+  expect(commit).toHaveBeenCalledWith({ kind: "draft", draft, live }, 12);
+  expect(await state.repeatSession(["original"], false)).toBe(false);
+  expect(commit).toHaveBeenCalledTimes(1);
+});
+
+it("does not publish a repeated draft after a revision conflict", async () => {
+  const { state, commit } = await setup();
+  state.journal.value.sessions.push(originalWorkout());
+  commit.mockRejectedValueOnce(new DraftConflict());
+  expect(await state.repeatSession(["original"], false)).toBe(false);
+  expect(state.problem.value).toBe("conflict");
+  expect(state.journal.value).toMatchObject({
+    draft: [],
+    sessions: [originalWorkout()],
+  });
+  expect(state.journal.value.live).toBeUndefined();
+});

@@ -9,6 +9,8 @@ import Catalog from "./catalog/Catalog.vue";
 import ExerciseDetail from "./catalog/ExerciseDetail.vue";
 import Favorite from "./catalog/Favorite.vue";
 import RestBar from "./training/RestBar.vue";
+import RepeatWorkout from "./training/RepeatWorkout.vue";
+import type { ProgramInput } from "./programs/domain/program";
 import WorkoutSummary from "./training/WorkoutSummary.vue";
 import type { Session } from "./training/log";
 import Workout from "./training/Workout.vue";
@@ -39,6 +41,7 @@ const {
   layout,
   add,
   repeat,
+  repeatSession,
   advise,
   append,
   remove,
@@ -100,6 +103,18 @@ function download(legacy: boolean) {
   }
 }
 const summary = ref<Session>();
+const replay = ref<Session>();
+function showWorkout() {
+  replay.value = undefined;
+  go("workout");
+  nextTick(() => workout.value?.scrollTo(0, 0));
+}
+async function copyWorkout(ids: string[], start: boolean) {
+  if (await repeatSession(ids, start)) showWorkout();
+}
+async function saveFromHistory(input: ProgramInput) {
+  if (await program({ kind: "save", input })) showWorkout();
+}
 async function finishWorkout() {
   if (await complete()) {
     summary.value = journal.value.sessions[0];
@@ -136,6 +151,7 @@ async function closeProfile(browse = false) {
   if (browse) go("exercises");
 }
 watch(route, () => {
+  replay.value = undefined;
   if (showProfile.value) void closeProfile();
 });
 const starred = ref(false);
@@ -323,12 +339,25 @@ function train(id: ExerciseId) {
         />
         <HistoryLog
           :journal
+          @repeat="replay = $event"
           @summary="summary = $event"
           @open="open"
         /><UiButton v-if="!journal.sessions.length" @click="go('exercises')">{{
           t("К упражнениям", "Browse exercises")
         }}</UiButton>
       </main>
+      <RepeatWorkout
+        v-if="replay"
+        :session="replay"
+        :journal
+        :disabled="!!problem || finishing || saving"
+        :temporary
+        :error="problem ? errorText[problem] : undefined"
+        @close="replay = undefined"
+        @resume="showWorkout"
+        @repeat="copyWorkout"
+        @save="saveFromHistory"
+      />
       <WorkoutSummary
         v-if="summary"
         :session="summary"

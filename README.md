@@ -26,6 +26,10 @@ Tap an exercise in Workout for a quick technique preview. Use the copy button be
 
 In **Workout**, choose **Create program** to plan days and set targets. Search by exercise, muscle or equipment in either language. Use **My program** to start a day, skip it, review versions or repeat the cycle. Editing keeps active workouts and history on their original version. **Replace today** changes only outstanding planned sets. Programs are stored locally alongside the journal.
 
+Choose **History → Repeat workout** to preview a saved session, reorder exercises or leave some out. Archived, empty and incompatible entries are skipped. Start immediately or choose **Edit before starting**. The new free workout keeps set counts, warm-ups, sides and machine labels. Previous measurements appear as hints beside blank sets. Only results you check are saved. Repeating a planned session leaves its original schedule intact. If a draft already exists, resume it first.
+
+Choose **Create program** in the preview to turn the selected working sets into an editable first day. One-sided exercises need equal counts on both sides. Review targets and rest times before saving. Replacing an existing program requires confirmation.
+
 Open **History → Muscle map** or tap **Muscle map** in a workout summary. Select a date to compare logged work (orange) and the estimated rest interval (yellow). Tap a highlighted area or a muscle in the list to see contributing exercises and working sets. The front and rear views use your selected model. Uncolored areas have no active marker. This does not establish readiness.
 
 Open **History** to select an exercise and see up to eight comparable results. In **Workout**, expand **Set details** to mark warm-ups, record reps in reserve (RIR) or report pain. Give each machine a consistent label. In the program editor, optionally set a target RIR alongside a rep range. For matching loads, choose **Repeat load**, enter a custom load or dismiss the suggestion. Reps and completion always remain manual. See [progress rules](docs/program-engine.md#progress-and-next-session-guidance).

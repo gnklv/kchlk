@@ -8,7 +8,11 @@ import { requiresSide, repsOnly, type Session, type Journal } from "./log";
 import { isExerciseId, type ExerciseId } from "../exercises/library";
 import UiIcon from "../ui/UiIcon.vue";
 const props = defineProps<{ journal: Journal; only?: ExerciseId }>();
-defineEmits<{ open: [id: ExerciseId]; summary: [session: Session] }>();
+defineEmits<{
+  open: [id: ExerciseId];
+  repeat: [session: Session];
+  summary: [session: Session];
+}>();
 const selection = ref<ExerciseId>();
 watch(
   () => props.journal.sessions[0]?.id,
@@ -66,8 +70,7 @@ const records = computed(() =>
           dateStyle: "medium",
           timeStyle: "short",
         })
-      }}</b
-      ><button v-if="!only" class="pill" @click="$emit('summary', s)">
+      }}</b><button v-if="!only" class="pill" @click="$emit('summary', s)">
         {{ t("Итоги", "Summary") }}<UiIcon name="right" />
       </button>
     </div>
@@ -157,9 +160,23 @@ const records = computed(() =>
         >
       </div>
     </div>
+    <button
+      v-if="!only && s.entries.length"
+      class="plain repeat"
+      aria-haspopup="dialog"
+      @click="$emit('repeat', s)"
+    >
+      <UiIcon name="copy" />{{ t("Повторить тренировку", "Repeat workout") }}
+    </button>
   </section>
 </template>
 <style scoped>
+.repeat {
+  width: 100%;
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
 .stamp {
   justify-content: space-between;
 }

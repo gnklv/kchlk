@@ -28,6 +28,7 @@ import UiIcon from "../../ui/UiIcon.vue";
 
 const props = defineProps<{
   base?: ProgramRevision;
+  initial?: ProgramInput;
   draft: Entry[];
   preferences?: TrainingPreferences;
   sessions: Session[];
@@ -55,8 +56,10 @@ function day(source?: ProgramInput["days"][number]) {
     slots: source ? source.slots.map(slot) : [slot()],
   };
 }
-const name = ref(props.base?.name ?? "");
-const days = ref(props.base?.days.map(day) ?? [day()]);
+const name = ref(props.base?.name ?? props.initial?.name ?? "");
+const days = ref(
+  props.base?.days.map(day) ?? props.initial?.days.map(day) ?? [day()],
+);
 const week = computed(() =>
   weekOverview(days.value, props.preferences?.minutes),
 );

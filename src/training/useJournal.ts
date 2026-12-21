@@ -1,3 +1,4 @@
+import { repeatDraft, type RepeatRequest } from "./repeatSession";
 import { begin, navigate, reconcile, type LiveCommand } from "./live";
 import { respond, needsStation, type AdviceCommand } from "./progress";
 import {
@@ -246,7 +247,7 @@ export function useJournal(
     });
   }
   async function transition(
-    command?: ProgramCommand,
+    command?: ProgramCommand | RepeatRequest,
     previewInput?: PreviewInput,
   ) {
     if (command && temporary.value) return false;
@@ -267,11 +268,18 @@ export function useJournal(
         command = { kind: "accept", name: command.name, week: fresh.week };
       }
       const now = Date.now();
-      const next = command
-        ? applyProgram(journal.value, command, createId, now)
-        : { ...journal.value, sessions: [...journal.value.sessions] };
+      const replay = command?.kind === "repeatSession";
+      const next =
+        command && command.kind !== "repeatSession"
+          ? applyProgram(journal.value, command, createId, now)
+          : { ...journal.value, sessions: [...journal.value.sessions] };
       if (!next) return false;
-      if (command) {
+      if (command?.kind === "repeatSession") {
+        const draft = repeatDraft(journal.value, command.entryIds, createId);
+        if (!draft) return false;
+        next.draft = draft;
+        next.live = command.start ? begin(draft[0]!.entryId, now) : undefined;
+      } else if (command) {
         next.live =
           command.kind === "start"
             ? begin(next.draft[0]!.entryId, now)
@@ -293,7 +301,8 @@ export function useJournal(
           live: next.live,
         };
         if (completed) write.completed = completed;
-        if (command || completed?.program) write.programs = next.programs;
+        if ((command && !replay) || completed?.program)
+          write.programs = next.programs;
         await repository.commit(write, revision);
       }
       revision++;
@@ -349,6 +358,8 @@ export function useJournal(
     advise,
     control,
     remove,
+    repeatSession: (entryIds: string[], start: boolean) =>
+      transition({ kind: "repeatSession", entryIds, start }),
     complete: () => transition(),
     program: (command: ProgramCommand) => transition(command),
     acceptPreview: (name: string, week: Week, current: PreviewInput) =>

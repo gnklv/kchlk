@@ -27,7 +27,10 @@ export function validEffort(set: Effort & { seconds?: unknown }) {
 }
 type DraftInput = Effort & Measurement<string> & { done: boolean };
 export type DraftPatch = Partial<DraftInput>;
-export type DraftSet = DraftInput & { readonly setId: string };
+export type DraftSet = DraftInput & {
+  readonly setId: string;
+  readonly previousSetId?: string;
+};
 export type Entry = EntryNotes & {
   readonly entryId: string;
   id: ExerciseId;
@@ -73,7 +76,7 @@ type LegacyEntry<Id, Set> = EntryNotes & {
   sets: (Set & { setId?: string })[];
 };
 export type LegacyJournal = Pick<Journal, "favorites" | "layout"> & {
-  draft: LegacyEntry<ExerciseId, DraftInput>[];
+  draft: LegacyEntry<ExerciseId, DraftInput & { previousSetId?: string }>[];
   sessions: (Omit<Session, "entries"> & {
     entries: LegacyEntry<string, Result>[];
   })[];
@@ -244,6 +247,9 @@ function validate(value: unknown, allowMissingIds: boolean) {
           (s) =>
             s &&
             unique(sets, s.setId) &&
+            (s.previousSetId === undefined ||
+              (typeof s.previousSetId === "string" &&
+                !!s.previousSetId.trim())) &&
             validEffort(s) &&
             validSide(e.id, s.side) &&
             (timed(e.id)

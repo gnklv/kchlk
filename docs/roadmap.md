@@ -1,45 +1,45 @@
 # KCHLK roadmap
 
-KCHLK started with six exercises using the same model in the main app and the camera lab. They are the standing dumbbell biceps curl, barbell back squat, flat barbell bench press, conventional barbell deadlift, seated lat pulldown and standing dumbbell lateral raise. The [animation engine guide](animation-engine.md) describes the shared movement contract.
+## Available today
 
-The curl opens at 70° so the biceps and dumbbell path are both visible. The 90° profile shows the full arc without foreshortening. The front view at 0° shows the grip. The bench press also has an overhead view. Expert review of exercise technique is still pending.
+- **Exercise library.** The [register](exercise-register.md) covers 46 movements. The catalog, camera lab and workout previews share stable exercise IDs and a common [animation contract](animation-engine.md). Both characters support multiple views, movement paths and muscle highlights. See the [library design](exercise-library.md) and [review brief](exercise-brief.md).
+- **Personal setup.** Profile, equipment preferences, favorites, Russian and English interfaces, and light, dark and system themes.
+- **Gym sessions.** Build a free workout or start a scheduled day. Review technique, record sets, pause, adjust rest, resume a draft and inspect the summary.
+- **History.** Repeat a saved workout as a free session. Reorder or omit exercises, start immediately or edit a blank draft. Previous results come from the selected session. A separate action opens the program editor with the selected work sets.
+- **Programs.** Manual programs support local versions, recurring cycles, scheduling with recovery estimates, substitutions and weekly comparisons of planned and completed work.
+- **Progress.** Comparable exercise history, optional load suggestions and a muscle map with recorded work and estimated recovery intervals. The map cannot establish individual readiness.
+- **Delivery.** GitHub Pages deployment from master, an installable offline app after initial load, [IndexedDB storage](journal-storage.md) and versioned backup restore.
 
-The [exercise library design](exercise-library.md) covers safe expansion, the [variant register](exercise-register.md) lists 46 demonstrations, and the [brief](exercise-brief.md) records each review.
+## Proposed delivery order
 
-## What we want to learn
-
-**First demo.** Can someone open an exercise on a phone and tell within a few seconds what moves, where the movement starts and ends, and which muscle is highlighted? Ask them to show both endpoints, identify the highlighted area and choose a view that shows the hand. Let them try without coaching from the developer. Record where they need help.
-
-**First gym release.** Users can build a workout, review technique, log sets and see their previous results at the next session. The entire workflow should work offline after the first load. Automated recommendations come later.
-
-## Milestones and acceptance criteria
-
-| Milestone | What to try | Ready to move on when |
+| Priority | Feature | Acceptance check |
 | --- | --- | --- |
-| 1. Camera views | Compare the same dumbbell curl from several angles. | The primary and secondary views each reveal a specific detail. |
-| 2. Reference exercise | Play a full repetition and inspect each phase on both characters. | Changing views preserves the pose. The hand, dumbbell and trajectory agree. The [first migration checks](animation-engine.md#acceptance-criteria-for-the-first-migration) pass. |
-| 3. Engine validation | Compare the squat and bench press in profile and at an angle. Inspect the press from above. | The squat maintains its points of support. Both hands stay on the bar during the press. Two views have been checked for clarity and smooth playback on a phone. |
-| 4. Catalog | Find and open any of the six exercises, including the deadlift, pulldown and lateral raise. | Each variant has a stable ID, equipment list, phases, verified views, muscle roles and a technique review status. |
-| 5. Training log | Build a workout manually, record and correct a set, finish the workout and repeat it. | Unfinished sessions and history survive a restart. Editing a plan preserves actual results. The log distinguishes different ways of recording weight. |
-| 6. Gym PWA | Install the app, open a workout offline, review technique and resume logging. | Phone tests cover cold starts after the first load, airplane mode and updates that preserve data. Users can export data and restore it successfully. |
-| 7. Programs and progress | Compare equivalent sets, choose a program and get a recommendation for the next workout. | Rules have been checked against sources and sample histories. Users can see the reasoning behind each suggestion and edit or reject it. |
+| 1 | Personal records | Show the best load and most reps at a given load in the summary and history. Link each result to the original working set. Compare like exercises, measurement conventions, stations and sides. Handle timed holds, bodyweight and assistance separately. Exclude warm-ups and unconfirmed sets. |
+| 2 | Longer-term trends | Compare periods by exercise and muscle group. Distinguish logged work from estimates, separate missing data from zero and link chart values to sessions. Evaluate volume and estimated one-rep max only for supported measurements. |
+| 3 | Reviewed starter programs | Validate the [sample weeks](program-audit.md) against equipment, experience, goals and catalog coverage. Require specialist review, an editable preview and explicit activation. |
+| 4 | Adaptive weeks | Compare suggestions with repeating the previous workload. Explain changes using completed work and feedback. Allow acceptance, editing or rejection without changing completed sessions. |
+| 5 | Optional rewards | Prototype cosmetic unlocks for shoes, clothing and equipment. Keep the exercise silhouette and muscle highlights legible. Avoid incentives to skip rest or train through pain. |
 
-The milestones describe the order of demos. Work on the training log can begin with a single exercise after milestone 2. Illustration caching can be tested after milestone 3. Both can start before the full catalog is available.
+## Validation still needed
 
-## Program engine
-
-The [readiness audit](program-audit.md) defines three sample weeks. The [engine design](program-engine.md) now covers three read-only previews with weekly constraints. Manual programs support local versioning, planned sessions and repeatable cycles. Comparable history and optional load guidance are available. Validate the prompts against recorded responses and the repeat baseline before automating any changes. Current demonstrations await specialist review.
+- **History and offline use.** On physical phones, install the production build, enable airplane mode and repeat an older planned workout. Check that the selected set hints survive a cold start, a draft cannot be overwritten and the original week stays intact. Finish only part of the repeat. Check history after an app update and a backup round trip.
+- **Timers.** Verify elapsed time after locking and reopening the phone. Background alerts on iPhone and Apple Watch remain outside the release criteria. The Apple Shortcuts experiment is deferred.
+- **Guidance.** The [program engine](program-engine.md) has three read-only generation scenarios. Validate recommendations against recorded responses and a repeat baseline before automating changes. Check current research and comparable workout apps before expanding guidance.
+- **Technique.** Specialist review is pending. Ask first-time users to identify the movement endpoints and highlighted muscle and choose a view that reveals the grip without coaching. Record where they need help.
 
 ## Movement checks in the camera lab
 
-Use both characters for each check.
+Use both characters for each check. Switching views must preserve the pose.
 
-- **Bench press.** Check grip, elbow position and bar path.
+- **Standing dumbbell curl.** Compare the opening 70° view with the full arc at 90° and the grip at 0°.
+- **Back squat.** Inspect foot contact, depth and bar path in profile and at an angle.
+
+- **Bench press.** Check grip, elbow position and bar path from the side and overhead.
 - **Conventional deadlift.** Check when the plates leave the floor, how the hips and knees move together, how the bar clears the legs and whether the grip holds on the descent.
 - **Lat pulldown.** Check contact with the seat and thigh pads, handle clearance in front of the face and weight stack travel.
 - **Lateral raise.** Compare elbow heights, check clearance at the thighs and follow shoulder girdle rotation and both dumbbell paths.
 
-All 46 movements now share one contract. The catalog, technique previews and local training log use the same exercise IDs. Production builds include offline startup and versioned backup restore. Test both on physical phones before release. Repeating a completed free workout is still pending. The [tool review and ten reference exercises](motion-research.md) describe the next experiment and limitations of available motion sources.
+The [tool review and ten reference exercises](motion-research.md) describe the next experiment and limitations of available motion sources.
 
 ## Workflow for each exercise
 
@@ -50,6 +50,6 @@ All 46 movements now share one contract. The catalog, technique previews and loc
 
 ## Research and technical decisions
 
-Collect technique references alongside animation work. Before building the log, agree on weight units, how to record each side, substitutions and skipped exercises. Before automating program selection, assess how goals, experience, available equipment, training history and sex affect the applicability of each recommendation. Character selection only changes the illustration.
+Collect technique references alongside animation work. When extending the log, preserve measurement units, side labels, substitutions and skipped exercises. Before automating program selection, assess how goals, experience, available equipment, training history and sex affect the applicability of each recommendation. Character selection only changes the illustration.
 
 Measure SVG playback on a physical phone using the squat and bench press. Compare Canvas 2D if profiling shows that drawing takes a substantial share of frame time. The [engine guide](animation-engine.md#adding-an-exercise) covers how to add exercises. A free camera remains deferred.

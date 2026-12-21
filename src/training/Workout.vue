@@ -9,7 +9,9 @@ import ProgramPanel from "../programs/presentation/ProgramPanel.vue";
 import PlannedTarget from "../programs/presentation/PlannedTarget.vue";
 import { runningDay, type ProgramCommand } from "../programs/domain/program";
 import { computed } from "vue";
-import { t } from "../preferences";
+import { t, locale } from "../preferences";
+import { previousResults } from "./repeatSession";
+import { resultLabel } from "./resultLabel";
 import type { ExerciseId } from "../exercises/library";
 import ExerciseThumb from "../catalog/ExerciseThumb.vue";
 import { title, weightLabel, sideLabel } from "../catalog/catalog";
@@ -46,6 +48,23 @@ const emit = defineEmits<{
   remove: [entryId: string, setId: string];
   update: [entryId: string, setId: string, patch: DraftPatch];
 }>();
+const previous = computed(() => previousResults(journal));
+function hint(setId: string, id: ExerciseId) {
+  const last = previous.value.get(setId);
+  if (!last) return;
+  const date = new Date(last.at).toLocaleDateString(locale.value, {
+    day: "numeric",
+    month: "short",
+  });
+  return [
+    t("В истории", "History"),
+    date,
+    resultLabel(id, last.result),
+    last.result.pain ? t("Отмечена боль", "Pain recorded") : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
 const current = computed(() =>
   journal.draft.find((e) => e.entryId === journal.live?.entryId),
 );
@@ -226,6 +245,9 @@ function complete() {
           :data-set-id="s.setId"
           :class="{ upcoming: pending?.setId === s.setId }"
         >
+          <small class="previous" v-if="previous.has(s.setId)">{{
+            hint(s.setId, entry.id)
+          }}</small>
           <small v-if="requiresSide(entry.id)">{{ sideLabel(entry.id) }}</small>
           <div
             v-if="requiresSide(entry.id)"
@@ -385,6 +407,11 @@ function complete() {
   </div>
 </template>
 <style scoped>
+.previous {
+  display: block;
+  margin-block: 6px;
+  font: var(--type-label);
+}
 .flow,
 .bar {
   max-width: 640px;
