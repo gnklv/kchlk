@@ -1,3 +1,4 @@
+import { volumeTrend } from "./blockAdaptation";
 import { starterOptions } from "./starterPrograms";
 import { needsStation } from "../training/results";
 import { repsOnly } from "../training/log";
@@ -11,6 +12,7 @@ import {
 } from "./domain/program";
 import {
   cycleInput,
+  cycleSelection,
   cycleVariation,
   matchesDeload,
   nextCycle,
@@ -234,4 +236,133 @@ it("reviews all nine Auto routines after three calendar weeks", () => {
     increased += additions.length;
   }
   expect(increased).toBeGreaterThan(0);
+});
+
+it("counts increases across block boundaries but never counts restoring a temporary reduction", () => {
+  const { base, review, j } = simulate(4, [[{ ...bench, sets: 3 }, curl]]);
+  const older = structuredClone(base);
+  older.revisionId = "older";
+  older.days[0]!.slots[0]!.sets = 2;
+  base.parentId = older.revisionId;
+  base.version = 2;
+  j.programs!.versions.unshift(older);
+  expect(review().volume).toMatchObject({
+    initial: 4,
+    current: 5,
+    addedInBlock: true,
+    atLimit: false,
+  });
+  expect(review().adjustment).toBeUndefined();
+  older.block!.start = "2025-02-03";
+  // The increase is in the first revision of the new block.
+  expect(review().adjustment).toBeUndefined();
+  const renewed = structuredClone(base);
+  renewed.revisionId = "renewed";
+  renewed.parentId = base.revisionId;
+  renewed.version = 3;
+  renewed.block!.start = "2025-03-31";
+  const versions = [older, base, renewed];
+  expect(volumeTrend(renewed, versions).addedInBlock).toBe(false);
+  const light = structuredClone(renewed);
+  light.version = 4;
+  light.revisionId = "light";
+  light.parentId = renewed.revisionId;
+  light.deload = true;
+  light.days[0]!.slots[0]!.sets = 2;
+  const restored = {
+    ...renewed,
+    version: 5,
+    revisionId: "restore",
+    parentId: light.revisionId,
+  };
+  expect(volumeTrend(restored, [...versions, light, restored])).toMatchObject({
+    addedInBlock: false,
+    current: 5,
+    initial: 4,
+  });
+});
+
+it("retains the cumulative limit across rotations and resets on structural edits", () => {
+  const { base, review, j } = simulate(4, [[{ ...bench, sets: 4 }, curl]]);
+  const previous = structuredClone(base);
+  previous.revisionId = "previous";
+  previous.block!.start = "2025-02-03";
+  previous.days[0]!.slots[0]!.sets = 2;
+  previous.days[0]!.slots[1]!.slotId = "other";
+  previous.days[0]!.slots[1]!.exerciseId = "standingBarbellBicepsCurl";
+  base.parentId = previous.revisionId;
+  base.version = 2;
+  j.programs!.versions.unshift(previous);
+  expect(review().volume.atLimit).toBe(true);
+  expect(review().adjustment).toBeUndefined();
+  previous.days[0]!.slots.pop();
+  expect(review().volume.initial).toBe(6);
+  expect(review().adjustment?.reason).toBe("addSet");
+});
+
+function lateDecline() {
+  const { j, review, base } = simulate(4, [
+    [bench, curl].map((s) => ({ ...s, sets: 4, restSeconds: 120 })),
+  ]);
+  for (const session of j.sessions)
+    for (const entry of session.entries)
+      Object.assign(entry.sets.at(-1)!, { reps: 7, rir: 0 });
+  return {
+    j,
+    base,
+    review: () => review({ ...preferences, minutes: 30 }),
+    longer: review,
+  };
+}
+it("trades a single set for rest only after three comparable declines and explicit acceptance", () => {
+  const { review, longer, j } = lateDecline();
+  const r = review();
+  const rows = r.days[0]!.rows;
+  expect(
+    rows.filter((row) => row.restTrade).map((row) => row.slot.exerciseId),
+  ).toEqual([curl.exerciseId]);
+  const ids = rows.map((row) => row.slot.slotId);
+  expect(cycleInput(r, []).days).toEqual(r.active.days);
+  const fit = cycleSelection(r, ids);
+  expect(fit.blocked).toBe(false);
+  expect(fit.days[0]).toMatchObject({ before: 30, after: 30 });
+  expect(fit.input.days[0]!.slots.map((s) => [s.sets, s.restSeconds])).toEqual([
+    [4, 150],
+    [3, 150],
+  ]);
+  expect(matchesDeload(r, fit.input, ids)).toBe(false);
+  expect(longer().days[0]!.rows.some((row) => row.restTrade)).toBe(false);
+  j.sessions[2]!.entries.forEach((e) => (e.sets[0]!.pain = undefined));
+  expect(review().days[0]!.rows.some((row) => row.restTrade)).toBe(false);
+});
+it("requests manual review instead of repeatedly cutting volume on a constrained day", () => {
+  const { j, base, review } = lateDecline();
+  const original = structuredClone(base);
+  original.revisionId = "old";
+  original.days[0]!.slots[0]!.sets++;
+  base.parentId = original.revisionId;
+  base.version = 2;
+  j.programs!.versions.unshift(original);
+  const r = review();
+  expect(r.days[0]!.rows.every((row) => row.reviewRest && !row.restTrade)).toBe(
+    true,
+  );
+  expect(
+    cycleInput(
+      r,
+      r.days[0]!.rows.map((row) => row.slot.slotId),
+    ).days,
+  ).toEqual(base.days);
+});
+
+it("pauses the rest trade after an improved result or a skipped cycle", () => {
+  const { j, review } = lateDecline();
+  const prior = j.sessions[2]!;
+  for (const entry of prior.entries)
+    Object.assign(entry.sets.at(-1)!, { reps: 8, rir: 2 });
+  expect(review().days[0]!.rows.some((r) => r.restTrade)).toBe(false);
+  for (const entry of prior.entries)
+    Object.assign(entry.sets.at(-1)!, { reps: 7, rir: 0 });
+  j.programs!.occurrences[0]!.status = "skipped";
+  expect(review().days[0]!.rows.some((r) => r.restTrade)).toBe(false);
 });

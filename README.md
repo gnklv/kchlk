@@ -90,6 +90,8 @@ Run `pnpm --silent programs:simulate` to reproduce the [24-week recommendation a
 
 Two comparable workouts with low readiness or two with high effort pause progression suggestions. During a workout, today’s low readiness or recent work on the same muscles can also defer an increase. [See the feedback rules](docs/program-engine.md).
 
+**Next cycle** compares planned sets with the original cycle. Suggested additions stop after one increase per block or two extra attempts above the starting plan. After three comparable workouts with declining reps, you may see an option to remove one set and extend rest within your time limit. Selecting it changes future cycles. You can keep the current plan or review it manually.
+
 **Next cycle** checks the combined changes against each day's time limit. If a day would run over, deselect changes or use **Keep changes that fit** to review a smaller selection before saving. Existing rest intervals stay intact.
 
 After two comparable completed cycles with results on different local dates, **Next cycle** can offer a higher minimum within a repetition or hold range, a longer rest or one fewer set. Expand **Results** to inspect both cycles. Each change starts unchecked. Choose **Edit plan** to adjust the draft before saving, or **Repeat unchanged** to reuse the current version. Changes create a new version and an undated cycle together. Each set requires pain feedback. Rep targets also require a planned and recorded reserve. At the top of the range, check the [guidance for your load type](docs/progression-evidence.md) before changing weight, assistance or exercise. See [cycle review rules](docs/program-engine.md#next-cycle-review).

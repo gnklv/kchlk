@@ -126,7 +126,10 @@ try {
       accept && !baseline
         ? reductions.length
           ? reductions
-          : rows.filter((r) => ["raise", "rest", "addSet"].includes(r.reason))
+          : rows.filter(
+              (r) =>
+                !r.reviewRest && ["raise", "rest", "addSet"].includes(r.reason),
+            )
         : [];
     const requestedSwap =
       accept && !baseline && !reductions.length ? variation : undefined;
@@ -184,6 +187,7 @@ try {
     const original = structuredClone(j.programs.versions[0]);
     const trace = [];
     const previousSwap = new Map();
+    const increasedBlocks = new Set();
     const offsets = weekdays[p.days];
     for (let w = 1; w <= weeks; w++) {
       if (scenario === "disruption" && w >= 10 && w <= 13) continue;
@@ -312,6 +316,12 @@ try {
       const today = shiftDate(monday, 7);
       const review = nextCycle(j.programs, j.sessions, today, undefined, p);
       assert.ok(review);
+      event.restTrades = 0;
+      event.reviewRest = review.days.filter((d) =>
+        d.rows.some((r) => r.reviewRest),
+      ).length;
+      if (scenario === "steady")
+        assert.ok(event.attempts <= (trace[0]?.attempts ?? event.attempts) + 2);
       const variation = cycleVariation(
         review,
         p,
@@ -414,6 +424,13 @@ try {
           blockStatus(active.block, today).finished,
         );
         event.deferred = deferred;
+        event.restTrades = selected.filter((r) => r.restTrade).length;
+        for (const day of review.days)
+          assert.ok(day.rows.filter((r) => r.restTrade).length <= 1);
+        if (selected.some((r) => r.reason === "addSet")) {
+          assert.ok(!increasedBlocks.has(active.block.start));
+          increasedBlocks.add(active.block.start);
+        }
         event.taken = selected.map((r) => r.reason);
         if (swap) {
           event.swap = event.offerSwap;
@@ -435,6 +452,16 @@ try {
             estimateDay(day.slots).minutes <=
               Math.max(p.minutes, event.minutes[i]),
             name + " " + scenario + " week " + w,
+          );
+        }
+        for (const r of selected.filter((r) => r.restTrade)) {
+          const applied = next.days
+            .flatMap((d) => d.slots)
+            .find((s) => s.slotId === r.slot.slotId);
+          assert.ok(
+            applied.sets >= 2 &&
+              applied.sets === r.slot.sets - 1 &&
+              applied.restSeconds > r.slot.restSeconds,
           );
         }
         if (swap)
@@ -560,6 +587,8 @@ try {
       reversalWeeks: frequencies(
         events.flatMap((e) => (e.reversalAfter ? [e.reversalAfter] : [])),
       ),
+      restTrades: count("restTrades"),
+      reviewRest: count("reviewRest"),
       deferred: frequencies(events.flatMap((e) => e.deferred ?? [])),
       changes: frequencies(events.flatMap((e) => e.taken)),
       block: frequencies(events.flatMap((e) => (e.block ? [e.block] : []))),

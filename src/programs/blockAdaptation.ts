@@ -5,8 +5,63 @@ import { highEffort, lowReadiness, hasStrain } from "../training/feedback";
 import type { ProgramRevision, ProgramSlot } from "./domain/programState";
 import type { blockLog } from "./domain/trainingBlock";
 import { weeklyLoad } from "./domain/weeklyLoad";
-import { estimateDay } from "./firstWeek";
+import { attemptsFor, estimateDay } from "./firstWeek";
 import { manifests } from "../exercises/library";
+
+// Bound optional suggestions, never truncate an existing prescription.
+const extraAttempts = 2;
+function plannedAttempts(day: ProgramRevision["days"][number]) {
+  return day.slots.reduce((n, slot) => n + attemptsFor(slot), 0);
+}
+function total(revision: ProgramRevision) {
+  return revision.days.reduce((n, d) => n + plannedAttempts(d), 0);
+}
+export function volumeTrend(
+  active: ProgramRevision,
+  versions: readonly ProgramRevision[],
+) {
+  const byId = new Map(versions.map((v) => [v.revisionId, v]));
+  let base = active;
+  let addedInBlock = false;
+  while (base.parentId) {
+    const parent = byId.get(base.parentId);
+    if (
+      !parent ||
+      parent.programId !== active.programId ||
+      parent.version >= base.version ||
+      parent.days.length !== active.days.length ||
+      active.days.some(
+        (day) =>
+          parent.days.find((d) => d.dayId === day.dayId)?.slots.length !==
+          day.slots.length,
+      )
+    )
+      break;
+    // Restoring the previous volume after a deload is not a new increase.
+    if (
+      active.block &&
+      base.block?.start === active.block.start &&
+      !parent.deload &&
+      !base.deload &&
+      total(base) > total(parent)
+    )
+      addedInBlock = true;
+    base = parent;
+  }
+  const initial = total(base);
+  const current = total(active);
+  return {
+    initial,
+    current,
+    addedInBlock,
+    atLimit: current >= initial + extraAttempts,
+    dayChange: active.days.map(
+      (day) =>
+        plannedAttempts(day) -
+        plannedAttempts(base.days.find((d) => d.dayId === day.dayId)!),
+    ),
+  };
+}
 
 type BlockLog = NonNullable<ReturnType<typeof blockLog>>;
 type Observation = {

@@ -2,6 +2,7 @@ import { estimateDay } from "./firstWeek";
 import {
   blockSignal,
   chooseAdjustment,
+  volumeTrend,
   type BlockSignal,
 } from "./blockAdaptation";
 import type { TrainingPreferences } from "../profile/profile";
@@ -28,8 +29,9 @@ import {
   guidanceBlock,
   nextMinimum,
   progressionStep,
+  reassessDays,
 } from "../training/progression";
-import { localDate } from "./domain/calendar";
+import { localDate, shiftDate } from "./domain/calendar";
 import type { ExerciseId } from "../exercises/library";
 import type { Session } from "../training/log";
 import {
@@ -72,6 +74,9 @@ type Review = {
   evidence?: VolumeEvidence;
   plateau?: string[];
   signal?: BlockSignal;
+  persistentDrop?: boolean;
+  restTrade?: boolean;
+  reviewRest?: boolean;
 };
 
 function assess(
@@ -147,12 +152,31 @@ function assess(
       !h.knownBasis,
   );
 
+  const older = track[2];
+  const persistentDrop =
+    action === "rest" &&
+    !!prior &&
+    track[0] === current &&
+    track[1] === prior &&
+    !!older?.sessionId &&
+    completed.has(older.sessionId) &&
+    older.knownBasis &&
+    !older.problem &&
+    !older.pain &&
+    older.slot?.exerciseId === slot.exerciseId &&
+    older.slot.load === slot.load &&
+    older.slot.sideBasis === slot.sideBasis &&
+    localDate(new Date(older.time)) > shiftDate(today, -reassessDays) &&
+    !guidanceBlock(today, history, prior, older) &&
+    !mismatch(prior, older) &&
+    progressionStep(slot, prior, older) === "rest";
   const evidence =
     action === "keep" && track[0] === current && track[1] === prior
       ? volumeEvidence(slot, current, prior, today)
       : undefined;
   return {
     slot,
+    persistentDrop,
     signal:
       log && action === "keep" && track[0] === current && track[1] === prior
         ? blockSignal(slot, track, log, today)
@@ -247,7 +271,24 @@ export function nextCycle(
     new Set(reductions.map((r) => r.evidence?.[0]?.date)).size >= 2
       ? reductions.map((r) => r.slot.slotId)
       : [];
-  const adjustment = log && chooseAdjustment(active, days, log, preferences);
+  const volume = volumeTrend(active, state.versions);
+  const candidate = log && chooseAdjustment(active, days, log, preferences);
+  const adjustment =
+    candidate?.signal?.reason === "addSet" &&
+    (volume.addedInBlock || volume.atLimit)
+      ? undefined
+      : candidate;
+  if (
+    preferences &&
+    !active.deload &&
+    !reductions.length &&
+    !adjustment &&
+    rows.every((r) => ["keep", "raise", "rest", "check"].includes(r.reason))
+  ) {
+    for (const [i, day] of days.entries()) {
+      offerRestTrade(day.rows, preferences.minutes, volume.dayChange[i]!);
+    }
+  }
   if (adjustment?.signal) {
     adjustment.reason = adjustment.signal.reason;
     adjustment.plateau = undefined;
@@ -258,6 +299,7 @@ export function nextCycle(
   return {
     active,
     minuteLimit: preferences?.minutes,
+    volume,
     cycle,
     days,
     deload,
@@ -271,9 +313,38 @@ export function nextCycle(
   };
 }
 
+// One explicit trade per day. Prefer a later exercise and keep at least two sets.
+function offerRestTrade(rows: Review[], limit: number, dayChange: number) {
+  const constrained: Review[] = [];
+  let available = dayChange >= 0;
+  for (const row of [...rows].reverse()) {
+    if (!row.persistentDrop) continue;
+    const fits = (proposal: ProgramSlot) =>
+      estimateDay(rows.map((r) => (r === row ? proposal : r.slot)))!.minutes <=
+      limit;
+    const longer = proposedSlot(row);
+    if (fits(longer)) continue;
+    constrained.push(row);
+    if (
+      available &&
+      row.slot.sets >= 3 &&
+      fits({ ...longer, sets: row.slot.sets - 1 })
+    ) {
+      row.restTrade = true;
+      available = false;
+    }
+  }
+  // Allow combining the trade with other rest changes. Without a fitting trade,
+  // show a manual review instead of an impossible checkbox on every cycle.
+  if (!rows.some((r) => r.restTrade))
+    for (const row of constrained) row.reviewRest = true;
+}
+
 export function proposedSlot({
   slot,
   reason,
+  restTrade,
+  reviewRest,
   current,
   prior,
 }: Review): ProgramSlot {
@@ -281,8 +352,12 @@ export function proposedSlot({
   if (reason === "reduce") return { ...slot, sets: slot.sets - 1 };
   if (reason === "raise" && current && prior)
     return { ...slot, min: nextMinimum(slot, current, prior) };
-  if (reason === "rest")
-    return { ...slot, restSeconds: Math.min(180, slot.restSeconds + 30) };
+  if (reason === "rest" && !reviewRest)
+    return {
+      ...slot,
+      sets: slot.sets - (restTrade ? 1 : 0),
+      restSeconds: Math.min(180, slot.restSeconds + 30),
+    };
   return { ...slot };
 }
 
@@ -338,7 +413,8 @@ export function cycleSelection(
         variation.from === row.slot.exerciseId;
       if (
         !replacement &&
-        (!accepted.includes(row.slot.slotId) ||
+        (row.restTrade ||
+          !accepted.includes(row.slot.slotId) ||
           !["rest", "addSet"].includes(row.reason))
       )
         return [];
@@ -426,6 +502,9 @@ export function cycleVariation(
   if (
     active.deload ||
     review.adjustment ||
+    days.some((day) =>
+      day.rows.some((row) => row.restTrade || row.reviewRest),
+    ) ||
     review.deload.length ||
     days.some((day) =>
       day.rows.some((r) =>

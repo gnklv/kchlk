@@ -1,5 +1,22 @@
 # Recommendation audit over 24 weeks
 
+## Follow-up on cumulative volume and constrained rest
+
+Compared with commit `e699c2f` using identical initial selections, 182 runs, 11,454 sessions and 4,264 reviews. Only steady and lateDrop changed their accepting-policy aggregates. The Berlin and New York traces matched byte for byte.
+
+Under steady feedback, accepted additions fell from 22 to 8. Each side counts separately. The estimates below cover one full cycle in week 24 for the accepting profiles.
+
+| Profile | Initial attempts | Previous week 24 | New week 24 | Estimated minutes before → after |
+| --- | ---: | ---: | ---: | ---: |
+| balanced | 30 | 34 | 32 | 120 → 114 |
+| glutes | 34 | 43 | 36 | 147 → 126 |
+| short | 18 | 24 | 20 | 90 → 78 |
+| split | 40 | 43 | 42 | 153 → 150 |
+
+In tight × lateDrop, the final sets fell short from week 4 onward. At review 6 the accepting branch chose one fewer set on one exercise each day and longer rests on all nine slots. From week 7 onward planned attempts fell from 24 to 21 per cycle. All three sessions remained within 30 minutes. Across the entire simulation, accepted rest increases rose from 176 to 185. Deferred rest changes fell from 171 to 18. This count excludes manual reviews. The script continued to force low reps regardless of rest, so weeks 9–24 each produced three day-level prompts for manual review (48 total). The simulation cannot establish whether longer rests resolve the shortfall.
+
+The simulation checks the cumulative ceiling, one increase per block, trade size, rest increase and two-set floor. Across all runs there were zero time overruns, immediate swap reversals, conflicting increases under repeated adverse feedback or mismatches in 28,838 shared comparisons. There were 84 swaps, up from 83, as fewer increases took precedence over rotation.
+
 ## Follow-up with position history
 
 Compared the same 182 runs and 11,454 logged sessions with commit `8b46a63`. The simulator independently remembers each accepted replacement at a fixed day and position. It checks every new offer against the two previous movements and the block in which the last change was accepted. The simulation keeps positions fixed. Separate unit tests cover edits and reordering.

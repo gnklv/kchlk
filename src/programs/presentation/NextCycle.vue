@@ -26,6 +26,7 @@ import type {
   ProgramSlot,
 } from "../domain/programState";
 import { dose } from "./dose";
+import { attemptsFor } from "../firstWeek";
 import {
   canTemporarilyReduce,
   matchesDeload,
@@ -166,6 +167,13 @@ function fitSelection() {
   accepted.value = fit.ids;
   vary.value = !!fit.swap;
 }
+const selectedVolume = computed(() =>
+  plan.value?.days.reduce(
+    (sum, day) =>
+      sum + day.slots.reduce((count, slot) => count + attemptsFor(slot), 0),
+    0,
+  ),
+);
 const reasons = computed(() => ({
   ...progressionLabels(),
   addSet: t(
@@ -289,6 +297,40 @@ function save(input?: ProgramInput) {
           :weeks="review.blockWeeks"
           :adjustment="review.adjustment"
         />
+        <section
+          v-if="
+            block &&
+            (review.volume.current !== review.volume.initial ||
+              review.adjustment?.reason === 'addSet')
+          "
+        >
+          <strong
+            >{{ t("Подходы за цикл", "Sets per cycle") }} ·
+            {{ review.volume.initial }} → {{ review.volume.current }}</strong
+          >
+          <small>{{
+            t(
+              "Исходный план и текущий. Каждая сторона считается отдельно.",
+              "Original and current plan. Each side counts separately.",
+            )
+          }}</small>
+          <p v-if="review.volume.atLimit">
+            {{
+              t(
+                "Объём уже вырос. Прежде чем добавлять подходы, пересмотрите план и восстановление.",
+                "Volume has increased. Review your plan and recovery before adding sets.",
+              )
+            }}
+          </p>
+          <p v-else-if="review.volume.addedInBlock && !review.active.deload">
+            {{
+              t(
+                "В этом блоке объём уже увеличили. Сохраните его до следующего блока.",
+                "Volume already increased in this block. Keep it steady until the next block.",
+              )
+            }}
+          </p>
+        </section>
         <BlockPicker v-if="canStart" v-model="weeks" :renew="!!block" />
         <VariationOffer
           v-if="variation"
@@ -374,6 +416,14 @@ function save(input?: ProgramInput) {
             }}
             {{ t("мин", "min") }}
           </p>
+          <p v-if="day.rows.some((row) => row.reviewRest)">
+            {{
+              t(
+                "Три тренировки подряд не хватало повторов в конце. Более длинные паузы не помещаются в лимит. Пересмотрите нагрузку в редакторе или выделите больше времени в профиле.",
+                "Final sets fell short three times and longer rests exceed your time budget. Review the prescription in the editor or allow more time in your profile.",
+              )
+            }}
+          </p>
           <article v-for="(r, j) in day.rows" :key="r.slot.slotId">
             <strong
               >{{ title(r.slot.exerciseId)
@@ -454,10 +504,27 @@ function save(input?: ProgramInput) {
             <p v-else-if="r.reason === 'raise' && r.slot.load === 'duration'">
               {{ reasons.raiseTime }}
             </p>
+            <p v-else-if="r.restTrade">
+              {{
+                t(
+                  "Три тренировки подряд последний подход был ниже цели. Чтобы увеличить отдых в пределах лимита, можно убрать один подход. Это изменит план следующих циклов.",
+                  "The final set fell short three times. Removing one set makes room for longer rest. This updates future cycles.",
+                )
+              }}
+            </p>
+            <p v-else-if="r.reviewRest">
+              {{
+                t(
+                  "Проверьте число подходов и отдых вручную.",
+                  "Review sets and rest manually.",
+                )
+              }}
+            </p>
             <p v-else>{{ reasons[r.reason] }}</p>
             <label
               v-if="
                 (!temporary &&
+                  !r.reviewRest &&
                   ['raise', 'rest', 'addSet'].includes(r.reason)) ||
                 r.reason === 'reduce'
               "
@@ -467,7 +534,13 @@ function save(input?: ProgramInput) {
                 v-model="accepted"
                 :value="r.slot.slotId"
               />
-              {{
+              <span v-if="r.restTrade"
+                >{{ t("Подходы", "Sets") }} {{ r.slot.sets }} →
+                {{ proposedSlot(r).sets }} · {{ t("Отдых", "Rest") }}
+                {{ r.slot.restSeconds }} → {{ proposedSlot(r).restSeconds }}
+                {{ t("с", "s") }}</span
+              >
+              <span v-else>{{
                 r.reason === "reduce" || r.reason === "addSet"
                   ? t("Подходы", "Sets") +
                     " · " +
@@ -488,7 +561,7 @@ function save(input?: ProgramInput) {
                       " → " +
                       proposedSlot(r).restSeconds +
                       t(" с", " s")
-              }}
+              }}</span>
             </label>
             <small
               v-if="
@@ -514,6 +587,15 @@ function save(input?: ProgramInput) {
             {{ minutes.before }} → {{ minutes.after }}
             {{ t("мин", "min") }}</strong
           >
+          <p v-if="selectedVolume !== review.volume.current">
+            {{
+              t(
+                "Подходы за цикл с учётом изменений",
+                "Sets per cycle with changes",
+              )
+            }}
+            · {{ review.volume.current }} → {{ selectedVolume }}
+          </p>
           <template v-if="selection.blocked">
             <p>
               {{
