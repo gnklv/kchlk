@@ -1,6 +1,16 @@
 # Training program engine
 
-**Proposed design · baseline `c24b561`**. This document describes future contracts. The app still supports manual training with IndexedDB v2. The [coverage audit](program-audit.md) supplies paper scenarios and the [methodology](methodology.md) describes the evidence needed for a rule. Nothing here grants exercise eligibility or switches on recommendations.
+**Increment 1 · read-only preview**. Execution, persistence and progression remain proposed contracts. The app still supports manual training with IndexedDB v2. The [coverage audit](program-audit.md) supplies paper scenarios and the [methodology](methodology.md) describes the evidence needed for a rule. Nothing here grants exercise eligibility or switches on recommendations.
+
+## Running the first preview
+
+The [application entry point](../src/programs/previewTrainingProgram.ts) accepts training preferences, an explicit inventory and optional exclusions, unplayable IDs and previously validated comparable exercise IDs. It always projects the live registry. A selected profile category leaves availability unknown until confirmed. A deselected category excludes its equipment. No history is queried, no animation is loaded and no state is written.
+
+The [introduction](../src/programs/domain/introduction.ts) covers audit A for a beginner with the muscle goal, balanced focus and two training days. Other profiles return `unsupported-schedule`. The domain accepts a positive whole-minute budget independently of the profile UI presets. The test inventory yields 12 and 10 working attempts in 42 and 36 estimated minutes. Starting loads remain unset.
+
+An eligible manifest needs specialist review and explicit approval of the exact objective at its current positive planning revision. Bump the revision on material changes. The live catalog has no such approvals. The [tests](../src/programs/previewTrainingProgram.test.ts) supply synthetic candidates directly to the [pure selector](../src/programs/domain/preview.ts). Run `pnpm exec vitest run src/programs` to exercise the ready, needs-input and blocked paths.
+
+Every slot in A is required. Its duration is additive, so the selector can reserve the minimum cost of all remaining slots without a general search. It first tries a day with confirmed setups alone, then considers unknown capabilities if needed. It prefers fewer questions, comparable history and fewer new equipment requirements, breaking ties by ID. A hard conflict takes precedence over questions elsewhere in the week. The same unknown capability is requested once. The broader search and weekly workload policies below apply to future templates.
 
 ## Decision and boundaries
 
@@ -59,9 +69,10 @@ The following sketch names result shapes, independent of persistence. Each reaso
 
 ```ts
 type Blocker =
-  | { code: "confirm-capability"; capability: string }
-  | { code: "missing-setup"; missing: readonly string[] }
-  | { code: "unreviewed" | "unplayable" | "unsupported-log"; exerciseId: string }
+  | { code: "confirm-capability"; capability: string; exerciseId: string }
+  | { code: "missing-setup"; missing: readonly string[]; exerciseId: string }
+  | { code: "unreviewed" }
+  | { code: "excluded" | "unplayable" | "unsupported-log"; exerciseId: string }
   | { code: "time-limit"; requiredSeconds: number; availableSeconds: number }
   | { code: "unsupported-schedule" | "no-compatible-variant" | "search-limit" }
 

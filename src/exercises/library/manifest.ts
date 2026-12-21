@@ -34,7 +34,23 @@ export type LabSetup = {
   quick: readonly number[];
   closeUp: boolean;
 };
+export type PlanningObjective =
+  | "squat"
+  | "flatPress"
+  | "row"
+  | "romanianHinge"
+  | "frontPlank"
+  | "verticalPull"
+  | "overheadPress";
+
 export type Manifest = {
+  planning?: {
+    revision: number;
+    approval?: {
+      revision: number;
+      objectives: readonly PlanningObjective[];
+    };
+  };
   slug: string;
   catalogOrder: number;
   labOrder: number;
