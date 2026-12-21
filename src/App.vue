@@ -12,6 +12,7 @@ import RestBar from "./training/RestBar.vue";
 import WorkoutSummary from "./training/WorkoutSummary.vue";
 import type { Session } from "./training/log";
 import Workout from "./training/Workout.vue";
+import RecoveryMap from "./programs/presentation/RecoveryMap.vue";
 import HistoryLog from "./training/HistoryLog.vue";
 import { useJournal } from "./training/useJournal";
 import { indexedJournal } from "./platform/storage/indexedJournal";
@@ -314,6 +315,12 @@ function train(id: ExerciseId) {
       </main>
       <main v-show="route.page === 'history'">
         <h1>{{ t("История", "History") }}</h1>
+        <RecoveryMap
+          v-if="journal.sessions.length"
+          :sessions="journal.sessions"
+          :programs="journal.programs"
+          :woman
+        />
         <HistoryLog
           :journal
           @summary="summary = $event"
@@ -325,6 +332,7 @@ function train(id: ExerciseId) {
       <WorkoutSummary
         v-if="summary"
         :session="summary"
+        :woman
         :sessions="journal.sessions"
         :programs="journal.programs"
         @close="summary = undefined"

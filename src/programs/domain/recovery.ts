@@ -28,19 +28,21 @@ export function limitingSide({ left, right }: Sides): Work {
   if (left.sets !== right.sets) return left.sets > right.sets ? left : right;
   return left.hard >= right.hard ? left : right;
 }
-function add(
-  load: DailyLoad,
-  id: ExerciseId,
-  credits: SlotInput["credits"],
-  count: number,
-  rir?: number,
-  side?: SetSide,
-) {
+function targets(id: ExerciseId, credits: SlotInput["credits"]) {
   const roles = manifests[id].roles;
   const targets = new Set<MuscleId>(roles.primary);
   for (const m of roles.secondary)
     if (credits?.[m] === "direct") targets.add(m);
-  for (const muscle of targets) {
+  return targets;
+}
+function add(
+  load: DailyLoad,
+  muscles: ReadonlySet<MuscleId>,
+  count: number,
+  rir?: number,
+  side?: SetSide,
+) {
+  for (const muscle of muscles) {
     const sides = load.get(muscle) ?? { left: empty(), right: empty() };
     load.set(muscle, sides);
     for (const work of side ? [sides[side]] : [sides.left, sides.right]) {
@@ -59,8 +61,7 @@ export function plannedLoad(
   for (const slot of slots)
     add(
       load,
-      slot.exerciseId,
-      slot.credits,
+      targets(slot.exerciseId, slot.credits),
       slot.sets,
       manifests[slot.exerciseId].load === "duration"
         ? undefined
@@ -69,25 +70,30 @@ export function plannedLoad(
   return load;
 }
 
-export function loggedLoad(
-  session: Session,
-  state?: ProgramState,
-  load: DailyLoad = new Map(),
-) {
+export function* loggedSets(session: Session, state?: ProgramState) {
   const original = sessionReport(session, state)?.originalSlots;
   for (const entry of session.entries) {
     if (!isExerciseId(entry.id)) continue;
     for (const set of entry.sets) {
       if (set.warmup) continue;
-      add(
-        load,
-        entry.id,
-        original?.get(set.setId)?.credits,
-        1,
-        set.seconds === undefined ? set.rir : undefined,
-        set.side,
-      );
+      const credits = original?.get(set.setId)?.credits;
+      yield { id: entry.id, set, targets: targets(entry.id, credits) };
     }
+  }
+}
+export function loggedLoad(
+  session: Session,
+  state?: ProgramState,
+  load: DailyLoad = new Map(),
+) {
+  for (const { set, targets } of loggedSets(session, state)) {
+    add(
+      load,
+      targets,
+      1,
+      set.seconds === undefined ? set.rir : undefined,
+      set.side,
+    );
   }
   return load;
 }
@@ -108,11 +114,14 @@ export function dailyWork(
   }
   return days;
 }
+export function nextLoadDate(date: string, work: Work) {
+  return shiftDate(date, extraRest(work) ? 3 : 2);
+}
 export function recoveryRows(load: DailyLoad, date: string) {
   return [...load]
     .map(([muscle, sides]) => {
       const work = limitingSide(sides);
-      return { muscle, work, next: shiftDate(date, extraRest(work) ? 3 : 2) };
+      return { muscle, work, next: nextLoadDate(date, work) };
     })
     .sort((a, b) => b.next.localeCompare(a.next));
 }

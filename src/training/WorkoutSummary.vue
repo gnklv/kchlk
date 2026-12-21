@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RecoveryMap from "../programs/presentation/RecoveryMap.vue";
 import RecoverySummary from "../programs/presentation/RecoverySummary.vue";
 import SessionReport from "../programs/presentation/SessionReport.vue";
 import { sessionReport } from "../programs/sessionReport";
@@ -11,6 +12,7 @@ import { isExerciseId } from "../exercises/library";
 import UiButton from "../ui/UiButton.vue";
 import UiIcon from "../ui/UiIcon.vue";
 const props = defineProps<{
+  woman: boolean;
   session: Session;
   sessions: Session[];
   programs: Journal["programs"];
@@ -94,6 +96,7 @@ onMounted(() => sheet.value?.showModal());
       </div>
     </template>
     <RecoverySummary :sessions :programs :at="session.finishedAt" />
+    <RecoveryMap :sessions :programs :woman :at="session.finishedAt" />
     <UiButton class="history" @click="sheet?.close()">{{
       t("К истории", "View history")
     }}</UiButton>

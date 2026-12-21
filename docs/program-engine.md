@@ -50,6 +50,12 @@ New automatic dates carry a sorted list of selected weekdays (Monday is zero). T
 
 The command recomputes the proposed dates, checks occurrence IDs and previous dates against the preview, then submits all assignments in a single journal transaction. A running program workout blocks automatic scheduling. Manual calendar editing remains available.
 
+### Muscle map
+
+The [map](../src/programs/domain/recoveryMap.ts) uses the same daily work, effort thresholds and local calendar arithmetic as the scheduler. It shows recorded work and the remaining estimated interval on each side independently. Equal sides share a list row. The next date in each row is an estimate for that muscle and side. The scheduler considers both sides and all targets when proposing a workout. The view excludes future workouts, even on a forecast date. It does not interpolate recovery percentages.
+
+[Surface regions](../src/exercises/illustration/loadRegions.ts) use the neutral front and rear poses. Small and deep muscles can share an approximate surface projection. The list identifies the exact logged targets. See [OpenStax, muscular system](https://openstax.org/books/anatomy-and-physiology-2e/pages/11-chapter-review) for anatomical context.
+
 ## Manual muscle tracking
 
 The [weekly breakdown](../src/programs/muscleWeek.ts) lists catalog roles by day and slot. Each optional `credits` entry on a program slot records the user's classification for a primary or secondary muscle. Stabilizers remain visible for context only. Direct and indirect totals use planned sets per side. A missing mark conveys no information about effort. Counts across muscles can overlap. The [Pelland et al. meta-regression](https://pubmed.ncbi.nlm.nih.gov/41343037/) compares ways of counting indirect work. This view keeps the columns separate and assigns no fractional weights.

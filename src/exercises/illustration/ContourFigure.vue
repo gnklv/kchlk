@@ -362,6 +362,7 @@ const trail = computed(() => {
         :opacity="layer.opacity"
         :clip-path="`url(#${id}-surface-${layer.key})`"
       />
+      <slot name="overlay" :prefix="id" :masks="image.masks" />
       <g
         :mask="hairForeground ? `url(#${id}-press-hair)` : undefined"
         :clip-path="equipmentOverHair ? `url(#${id}-hair-visible)` : undefined"
