@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BlockStatus from "./BlockStatus.vue";
 import RecoveryNotice from "./RecoveryNotice.vue";
 import { computed } from "vue";
 import type { Session } from "../../training/log";
@@ -25,6 +26,7 @@ const emit = defineEmits<{
   nextCycle: [];
 }>();
 const today = useToday();
+const active = computed(() => props.state.versions.at(-1));
 const days = computed(() => cycleSchedule(props.state, props.sessions));
 const next = computed(() => nextWorkout(days.value, today.value));
 const week = computed(() =>
@@ -46,6 +48,10 @@ const when = computed(() => {
 </script>
 <template>
   <div class="home stack">
+    <BlockStatus v-if="active?.block" :block="active.block" :today />
+    <strong v-if="active?.deload">{{
+      t("Разгрузочный цикл", "Deload cycle")
+    }}</strong>
     <button
       class="week"
       type="button"

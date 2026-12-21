@@ -177,7 +177,13 @@ export function applyProgram(
     )
       return;
     const base = baseId ? current : undefined;
+    const block =
+      input.blockWeeks !== undefined
+        ? { weeks: input.blockWeeks, start: localDate(new Date(now)) }
+        : base?.block;
     const version: ProgramRevision = {
+      ...(block ? { block: { ...block } } : {}),
+      ...(command.kind === "advance" && command.deload ? { deload: true } : {}),
       revisionId: allocate(),
       programId: base?.programId ?? allocate(),
       version: (base?.version ?? 0) + 1,

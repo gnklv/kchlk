@@ -8,6 +8,7 @@
 - **History.** Repeat a saved workout as a free session. Reorder or omit exercises, start immediately or edit a blank draft. Previous results come from the selected session. A separate action opens the program editor with the selected work sets.
 - **Starter programs.** Nine editable routines support two to four training days. Recent familiarity breaks ties. Users confirm equipment and review optional feedback-based set changes before activation. [Rules and limitations](program-engine.md#manual-starter-programs) cover the current defaults.
 - **Programs.** Manual programs support local versions, recurring cycles, scheduling with recovery estimates, substitutions and weekly comparisons of planned and completed work.
+- **Training blocks.** Optional 4, 6 and 8 week blocks show calendar progress and a session recap. The [cycle review](program-engine.md#training-blocks) flags identical performance and offers optional grouped set reductions with a path back to the previous plan.
 - **Next cycle.** Review [optional changes](program-engine.md#next-cycle-review) to rep targets and rest, edit the next week or repeat unchanged.
 - **Personal records.** History shows best working sets by load, reps at a given load, hold time and minimum assistance. Summaries link each improvement to its original set.
 - **Trends.** Compare rolling 4, 8 or 12 week periods by exercise or muscle. Each week links to the recorded sets. Eligible barbell lifts have a separate estimated one-rep max view.
@@ -19,7 +20,7 @@
 | Priority | Feature | Acceptance check |
 | --- | --- | --- |
 | 1 | Specialist review of starter programs | Review the nine routines, movement demonstrations and dosage assumptions. Time the [sample weeks](program-audit.md) in the gym before considering automatic assignment. |
-| 2 | Validate cycle suggestions | Compare accepted changes with unchanged repeats and collect feedback on effort, time and clarity. |
+| 2 | Validate cycle suggestions | Compare accepted changes with unchanged repeats. Check possible plateau flags, deload selection, return to prior volume, effort, time and clarity. |
 | 3 | Optional rewards | Prototype cosmetic unlocks for shoes, clothing and equipment. Keep the exercise silhouette and muscle highlights legible. Avoid incentives to skip rest or train through pain. |
 
 ## Validation still needed

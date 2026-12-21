@@ -1,3 +1,4 @@
+import { blockResults, unchangedPerformance } from "./domain/trainingBlock";
 import { volumeEvidence, type VolumeEvidence } from "./domain/personalization";
 import { guidanceBlock, progressionStep } from "../training/progression";
 import { localDate } from "./domain/calendar";
@@ -38,6 +39,7 @@ type Review = {
   current?: Sample;
   prior?: Sample;
   evidence?: VolumeEvidence;
+  plateau?: string[];
 };
 
 function assess(
@@ -106,6 +108,13 @@ function assess(
       : undefined;
   return {
     slot,
+    plateau:
+      action === "keep" &&
+      !evidence &&
+      history[0] === current &&
+      history[1] === prior
+        ? unchangedPerformance(slot, history, today)
+        : undefined,
     reason: evidence ? "reduce" : action,
     current,
     prior,
@@ -156,7 +165,29 @@ export function nextCycle(
       }),
     };
   });
-  return { active, cycle, days };
+  const rows = days.flatMap((day) => day.rows);
+  const reductions = rows.filter((r) => r.reason === "reduce");
+  const deload =
+    !active.deload &&
+    rows.every((r) =>
+      ["reduce", "raise", "keep", "rest", "check"].includes(r.reason),
+    ) &&
+    new Set(reductions.map((r) => r.slot.exerciseId)).size >= 2 &&
+    new Set(reductions.map((r) => r.evidence?.[1]?.date)).size >= 2 &&
+    new Set(reductions.map((r) => r.evidence?.[0]?.date)).size >= 2
+      ? reductions.map((r) => r.slot.slotId)
+      : [];
+  const baseline = active.deload
+    ? state.versions.find((v) => v.revisionId === active.parentId)
+    : undefined;
+  return {
+    active,
+    cycle,
+    days,
+    deload,
+    baseline,
+    blockResults: blockResults(state, sessions, today),
+  };
 }
 
 export function proposedSlot({ slot, reason }: Review): ProgramSlot {
@@ -182,4 +213,34 @@ export function cycleInput(
       ),
     })),
   };
+}
+
+export function matchesDeload(
+  review: NonNullable<ReturnType<typeof nextCycle>>,
+  input: ProgramInput,
+) {
+  if (!review.deload.length) return false;
+  const expected = cycleInput(review, review.deload);
+  return (
+    input.days.length === expected.days.length &&
+    input.days.every((day, i) => {
+      const target = expected.days[i]!;
+      return (
+        day.dayId === target.dayId &&
+        day.slots.length === target.slots.length &&
+        day.slots.every((s, j) => {
+          const other = target.slots[j]!;
+          return (
+            s.slotId === other.slotId &&
+            s.sets === other.sets &&
+            s.exerciseId === other.exerciseId &&
+            s.min === other.min &&
+            s.max === other.max &&
+            s.restSeconds === other.restSeconds &&
+            s.targetRir === other.targetRir
+          );
+        })
+      );
+    })
+  );
 }

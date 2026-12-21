@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import BlockPicker from "./BlockPicker.vue";
+import BlockStatus from "./BlockStatus.vue";
+import { blockStatus, type BlockLength } from "../domain/trainingBlock";
+import { formatPlanDate } from "./formatPlanDate";
 import VolumeEvidence from "./VolumeEvidence.vue";
 import { computed, ref, watch, nextTick } from "vue";
 import { useToday } from "./useToday";
@@ -16,7 +20,12 @@ import type {
   ProgramSlot,
 } from "../domain/programState";
 import { dose } from "./dose";
-import { nextCycle, cycleInput, proposedSlot } from "../nextCycle";
+import {
+  matchesDeload,
+  nextCycle,
+  cycleInput,
+  proposedSlot,
+} from "../nextCycle";
 import { estimateDay } from "../firstWeek";
 import UiButton from "../../ui/UiButton.vue";
 import ProgramEditor from "./ProgramEditor.vue";
@@ -33,8 +42,27 @@ const review = computed(() =>
 );
 const accepted = ref<string[]>([]);
 const editing = ref(false);
+const restoring = ref(false);
+const weeks = ref<BlockLength>();
+const block = computed(() => review.value?.active.block);
+const canStart = computed(
+  () => !block.value || blockStatus(block.value, today.value).finished,
+);
+const unload = computed(
+  () =>
+    !!review.value?.deload.length &&
+    review.value.deload.length === accepted.value.length &&
+    review.value.deload.every((id) => accepted.value.includes(id)),
+);
+const changed = computed(() => !!weeks.value || accepted.value.length > 0);
+function toggleDeload() {
+  if (!review.value) return;
+  accepted.value = unload.value ? [] : [...review.value.deload];
+}
+
 const root = ref<HTMLElement>();
-function edit(value: boolean) {
+function edit(value: boolean, restore = false) {
+  restoring.value = restore;
   editing.value = value;
   nextTick(() => root.value?.closest("dialog")?.scrollTo(0, 0));
 }
@@ -56,6 +84,7 @@ const stale = computed(
 );
 watch(review, () => {
   accepted.value = [];
+  weeks.value = undefined;
 });
 const plan = computed(
   () => review.value && cycleInput(review.value, accepted.value),
@@ -129,9 +158,13 @@ function save(input?: ProgramInput) {
     input
       ? {
           kind: "advance",
+
+          ...(!restoring.value && unload.value && matchesDeload(current, input)
+            ? { deload: true as const }
+            : {}),
           baseId: current.active.revisionId,
           cycle: current.cycle,
-          input,
+          input: weeks.value ? { ...input, blockWeeks: weeks.value } : input,
         }
       : { kind: "repeat", revisionId: current.active.revisionId },
   );
@@ -151,7 +184,7 @@ function save(input?: ProgramInput) {
       <ProgramEditor
         :state
         v-if="editing"
-        :initial="plan"
+        :initial="restoring && review.baseline ? review.baseline : plan"
         :draft="[]"
         :sessions
         :preferences
@@ -170,6 +203,57 @@ function save(input?: ProgramInput) {
             "Select the changes you want. Other targets stay the same. Schedule dates separately.",
           )
         }}</small>
+        <BlockStatus v-if="block && !weeks" :block :today />
+        <small v-if="review.blockResults && !weeks"
+          >{{ t("За блок выполнено полностью", "Completed in this block") }} ·
+          {{ review.blockResults.completed }} · {{ t("частично", "partial") }} ·
+          {{ review.blockResults.partial }}</small
+        >
+        <BlockPicker v-if="canStart" v-model="weeks" :renew="!!block" />
+        <section v-if="review.baseline">
+          <strong>{{ t("После разгрузки", "After the deload") }}</strong>
+          <p>
+            {{
+              t(
+                "Можно оставить текущий объём или открыть прежний план и проверить цели перед возвратом.",
+                "Keep the current volume or open the previous plan to review targets before returning.",
+              )
+            }}
+          </p>
+          <UiButton variant="secondary" :disabled @click="edit(true, true)">{{
+            t("Проверить прежний план", "Review previous plan")
+          }}</UiButton>
+        </section>
+        <section v-if="review.deload.length">
+          <strong>{{ t("Возможна разгрузка", "Consider a deload") }}</strong>
+          <p>
+            {{
+              t(
+                "В двух циклах подряд на разных занятиях запас был ниже цели, а оценки нагрузки или самочувствия указывали на трудности.",
+                "Across different workouts in two cycles, reserve fell below target alongside high effort or low readiness.",
+              )
+            }}
+          </p>
+          <small>{{
+            t(
+              "На один подход меньше в каждом отмеченном упражнении. Другие изменения сбросятся. После цикла можно вернуться к прежнему объёму.",
+              "One fewer set per flagged exercise. This replaces other selections. Review the previous volume after this cycle.",
+            )
+          }}</small>
+          <button
+            class="pill"
+            type="button"
+            :aria-pressed="unload"
+            @click="toggleDeload"
+          >
+            {{
+              unload
+                ? t("Отменить разгрузку", "Undo deload")
+                : t("Выбрать разгрузку", "Select deload")
+            }}
+            · {{ review.deload.length }}
+          </button>
+        </section>
         <section v-for="(day, i) in review.days" :key="day.dayId">
           <div class="row">
             <b>{{ t("День", "Day") }} {{ i + 1 }}</b
@@ -203,11 +287,36 @@ function save(input?: ProgramInput) {
               :rows="r.evidence"
               :target="r.slot.targetRir!"
             />
-            <p>{{ reasons[r.reason] }}</p>
+            <div v-if="r.plateau" class="plateau">
+              <strong>{{ t("Возможное плато", "Possible plateau") }}</strong>
+              <small>{{
+                r.plateau.map((d) => formatPlanDate(d)).join(" · ")
+              }}</small>
+              <p>
+                {{
+                  t(
+                    "Четыре цикла подряд совпали вес, повторы и запас в каждом подходе. Проверьте технику и отдых перед изменением цели.",
+                    "Load, reps and reserve matched set for set over four cycles. Review technique and rest before changing targets.",
+                  )
+                }}
+              </p>
+            </div>
+            <p
+              v-else-if="
+                unload && ['raise', 'check', 'rest'].includes(r.reason)
+              "
+            >
+              {{
+                t(
+                  "В разгрузочном цикле цель остаётся прежней.",
+                  "Target unchanged for the deload.",
+                )
+              }}
+            </p>
+            <p v-else>{{ reasons[r.reason] }}</p>
             <label
               v-if="
-                r.reason === 'raise' ||
-                r.reason === 'rest' ||
+                (!unload && (r.reason === 'raise' || r.reason === 'rest')) ||
                 r.reason === 'reduce'
               "
             >
@@ -239,20 +348,20 @@ function save(input?: ProgramInput) {
             </label>
           </article>
         </section>
-        <UiButton
-          v-if="accepted.length"
-          :disabled
-          icon="check"
-          @click="save(plan)"
+        <UiButton v-if="changed" :disabled icon="check" @click="save(plan)"
           >{{ t("Применить и создать цикл", "Apply and create cycle") }} ·
-          {{ accepted.length }}</UiButton
+          <template v-if="accepted.length">{{
+            accepted.length
+          }}</template><template v-else
+            >{{ weeks }} {{ t("нед.", "wk") }}</template
+          ></UiButton
         >
         <UiButton :disabled variant="secondary" @click="edit(true)">{{
           t("Изменить план", "Edit plan")
         }}</UiButton>
         <UiButton
           :disabled
-          :variant="accepted.length ? 'ghost' : 'primary'"
+          :variant="changed ? 'ghost' : 'primary'"
           icon="reset"
           @click="save()"
           >{{ t("Повторить без изменений", "Repeat unchanged") }}</UiButton
@@ -262,6 +371,15 @@ function save(input?: ProgramInput) {
   </div>
 </template>
 <style scoped>
+.plateau {
+  border-inline-start: 3px solid var(--indicator);
+  padding-left: 10px;
+  margin-top: 10px;
+}
+.pill {
+  margin-top: 8px;
+}
+
 .stack {
   grid-template-columns: minmax(0, 1fr);
 }

@@ -17,6 +17,18 @@ These are optional product heuristics. [Plotkin et al.](https://pubmed.ncbi.nlm.
 
 The user selects individual changes or opens the manual editor. Saving checks the active revision and cycle again and appends a child revision and its undated schedule in one journal transaction. Repeat unchanged reuses the existing revision. Existing results and dates stay linked to their source revisions. No loads are entered automatically.
 
+## Training blocks
+
+A [block](../src/programs/domain/trainingBlock.ts) spans 4, 6 or 8 consecutive seven-day periods beginning on the local save date. The last day counts. A cycle ends when all its scheduled days close. Block length never forces a deload, creates future occurrences or makes a recommendation more permissive. The home strip shows calendar time elapsed. The review counts completed and partial sessions separately, matching occurrence, revision, program and block, using the local completion day. Future sessions, free workouts and other programs do not count.
+
+Starting a block creates a revision. Edits and advances preserve the original start and duration. Once a block ends, the user can choose another in the next review. Older revisions without a block remain valid. Repeating unchanged keeps the current version and ignores preview selections.
+
+**Possible plateau.** A hold decision may show a descriptive flag if the four most recent exposures belong to the same planned bilateral weighted slot across consecutive cycles. Require four distinct days within the latest 28 local days, matching dose, equipment setup and measurement basis, constant positive load and identical reps and RIR in each corresponding set. Each set must be in range and explicitly pain-free. Missing data, a different exercise attempt, a changed reserve or another actionable suggestion suppresses the flag. It does not diagnose stalled adaptation or change targets.
+
+**Deload.** Offer a group only if at least two distinct exercises qualify for the [set reduction](#history-and-feedback) on at least two dates in each of the two cycles. Every row must be eligible for normal progression review. A deload version cannot trigger another grouped reduction. Selecting the group replaces other selections and removes one set only from qualifying slots. The user confirms the preview. Only a matching prescription gets the deload marker. Its parent is the pre-deload plan. The next review can open that plan in the editor. Saving creates a new revision. Repeating unchanged keeps the lighter prescription. No weights are copied or automatically restored.
+
+[Research context and field checks](methodology.md#training-blocks-and-repeated-results) describe the limits of these choices.
+
 ## Exercise replacements
 
 The [replacement picker](../src/programs/domain/replacements.ts) offers manual choices for a single program slot or the remaining planned sets in a running workout. The exercise must share a movement family, side convention, timing mode and at least one primary muscle. Muscle roles are provisional catalog annotations. A match does not establish equivalent training effects or validated volume credits.

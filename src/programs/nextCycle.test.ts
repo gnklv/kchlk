@@ -6,7 +6,7 @@ import {
   type ProgramCommand,
   type SlotInput,
 } from "./domain/program";
-import { nextCycle, cycleInput } from "./nextCycle";
+import { nextCycle, cycleInput, matchesDeload } from "./nextCycle";
 import { checkProgramWrite } from "../platform/storage/programWrite";
 import { sessionReport } from "./sessionReport";
 beforeEach(() => {
@@ -297,4 +297,153 @@ it("offers one fewer set only on confirmation and preserves rest guidance", () =
   j.sessions.shift();
   delete j.sessions[0]!.readiness;
   expect(rows()[0]!.reason).toBe("keep");
+});
+
+function steady() {
+  vi.setSystemTime(new Date(2025, 2, 25, 12));
+  const result = setup({}, 4);
+  result.j.sessions.forEach((s, i) => {
+    s.finishedAt = new Date(2025, 2, 24 - i * 7, 12).getTime();
+    s.entries[0]!.sets.forEach((set) => (set.reps = 8));
+  });
+  return result;
+}
+it("flags only four identical consecutive results with known reserve", () => {
+  const { rows, j } = steady();
+  expect(rows()[0]!.plateau).toEqual([
+    "2025-03-03",
+    "2025-03-10",
+    "2025-03-17",
+    "2025-03-24",
+  ]);
+  expect(rows()[1]!.plateau).toBeUndefined();
+  j.sessions.pop();
+  expect(rows()[0]!.plateau).toBeUndefined();
+});
+it.each([
+  { rir: 4 },
+  { rir: undefined },
+  { reps: 9 },
+  { weight: 55 },
+  { pain: true },
+  { pain: undefined },
+])("withholds plateau for older changed feedback %j", (change) => {
+  const { rows, j } = steady();
+  Object.assign(j.sessions[2]!.entries[0]!.sets[0]!, change);
+  expect(rows()[0]!.plateau).toBeUndefined();
+});
+it("rejects stale observations and same-day repeats", () => {
+  const { rows, j } = steady();
+  j.sessions[3]!.finishedAt = new Date(2025, 1, 25).getTime();
+  expect(rows()[0]!.plateau).toBeUndefined();
+  j.sessions[3]!.finishedAt = j.sessions[2]!.finishedAt - 1;
+  expect(rows()[0]!.plateau).toBeUndefined();
+});
+function difficult() {
+  vi.setSystemTime(new Date(2025, 2, 25, 12));
+  let j = emptyJournal(),
+    seq = 0;
+  const allocate = () => "block" + ++seq;
+  const run = (cmd: ProgramCommand) => {
+    j = applyProgram(j, cmd, allocate, Date.now())!;
+    expect(validJournal(j)).toBe(true);
+  };
+  run({
+    kind: "save",
+    input: {
+      name: "Training",
+      blockWeeks: 6,
+      days: [
+        { slots: [slot] },
+        { slots: [{ ...slot, exerciseId: "barbellSquat" }] },
+      ],
+    },
+  });
+  const baseId = j.programs!.versions[0]!.revisionId;
+  for (let k = 0; k < 2; k++) {
+    if (k) run({ kind: "repeat", revisionId: baseId });
+    for (let d = 0; d < 2; d++) {
+      run({
+        kind: "start",
+        occurrenceId: j.programs!.occurrences.find(
+          (o) => o.status === "scheduled",
+        )!.id,
+      });
+      j.draft[0]!.sets.forEach((s) =>
+        Object.assign(s, {
+          weight: "55",
+          reps: "9",
+          rir: 1,
+          pain: false,
+          done: true,
+        }),
+      );
+      expect(
+        finish(j, new Date(2025, 2, 14 + 7 * k + d * 2, 12).getTime()),
+      ).toBe(true);
+      j.sessions[0]!.exertion = 9;
+    }
+  }
+  return {
+    j,
+    baseId,
+    allocate,
+    review: () => nextCycle(j.programs!, j.sessions)!,
+  };
+}
+it("saves a lighter revision with a link to the previous volume and keeps block dates", () => {
+  const { j, baseId, allocate, review } = difficult();
+  const r = review();
+  expect(r.blockResults).toEqual({ completed: 0, partial: 0 });
+  expect(r.deload).toHaveLength(2);
+  const input = cycleInput(r, r.deload);
+  expect(matchesDeload(r, input)).toBe(true);
+  expect(matchesDeload(r, cycleInput(r, []))).toBe(false);
+  let next = applyProgram(
+    j,
+    { kind: "advance", input, cycle: 2, baseId, deload: true },
+    allocate,
+    Date.now() + 86400000,
+  )!;
+  expect(validJournal(next)).toBe(true);
+  expect(next.programs!.versions.at(-1)?.block).toEqual({
+    start: "2025-03-25",
+    weeks: 6,
+  });
+  expect(next.programs!.versions.at(-1)?.days[0]!.slots[0]!.sets).toBe(1);
+  for (const o of next.programs!.occurrences.slice(-2))
+    next = applyProgram(
+      next,
+      { kind: "skip", occurrenceId: o.id },
+      allocate,
+      Date.now(),
+    )!;
+  const after = nextCycle(next.programs!, next.sessions)!;
+  expect(after.baseline?.days[0]!.slots[0]!.sets).toBe(2);
+  expect(after.deload).toEqual([]);
+});
+it("requires separate workout dates and complete feedback for a grouped reduction", () => {
+  const { j, review } = difficult();
+  const last = j.sessions[0]!;
+  const at = last.finishedAt;
+  last.finishedAt = j.sessions[1]!.finishedAt + 1;
+  expect(review().deload).toEqual([]);
+  last.finishedAt = at;
+  delete last.exertion;
+  expect(review().deload).toEqual([]);
+  last.exertion = 9;
+  last.entries[0]!.sets[0]!.pain = true;
+  expect(review().deload).toEqual([]);
+});
+
+it("counts only linked sessions inside the active block", () => {
+  const { j, review } = difficult();
+  j.programs!.versions[0]!.block = { start: "2025-03-17", weeks: 4 };
+  expect(review().blockResults).toEqual({ completed: 2, partial: 0 });
+  const day = j.programs!.occurrences.at(-1)!;
+  day.status = "partial";
+  j.sessions[0]!.program!.partial = true;
+  expect(review().blockResults).toEqual({ completed: 1, partial: 1 });
+  j.sessions[0]!.finishedAt = Date.now() + 86400000;
+  expect(review().blockResults).toEqual({ completed: 1, partial: 0 });
 });

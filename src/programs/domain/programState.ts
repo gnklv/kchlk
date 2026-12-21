@@ -1,3 +1,9 @@
+import {
+  blockLengths,
+  validBlock,
+  type TrainingBlock,
+  type BlockLength,
+} from "./trainingBlock";
 import type { ScheduleOptions, SuggestedDate } from "./autoSchedule";
 import {
   isExerciseId,
@@ -24,7 +30,11 @@ export type SlotInput = {
   targetRir?: number;
 };
 export type DayInput = { dayId?: string; slots: SlotInput[] };
-export type ProgramInput = { name: string; days: DayInput[] };
+export type ProgramInput = {
+  blockWeeks?: BlockLength;
+  name: string;
+  days: DayInput[];
+};
 export type ProgramSlot = SlotInput & {
   slotId: string;
   load: LoadBasis;
@@ -32,6 +42,8 @@ export type ProgramSlot = SlotInput & {
 };
 export type ProgramDay = { dayId: string; slots: ProgramSlot[] };
 export type ProgramRevision = {
+  block?: TrainingBlock;
+  deload?: true;
   programId: string;
   revisionId: string;
   parentId?: string;
@@ -90,7 +102,13 @@ export type ProgramCommand =
       occurrenceId: string;
       plannedDate: PlannedDate | null;
     }
-  | { kind: "advance"; baseId: string; cycle: number; input: ProgramInput }
+  | {
+      kind: "advance";
+      deload?: true;
+      baseId: string;
+      cycle: number;
+      input: ProgramInput;
+    }
   | { kind: "save"; input: ProgramInput; baseId?: string }
   | { kind: "accept"; name: string; week: Week }
   | { kind: "start" | "skip" | "cancel"; occurrenceId: string }
@@ -125,6 +143,8 @@ function validCredits(id: ExerciseId, credits: unknown) {
 export function validInput(input: ProgramInput) {
   return (
     !!input &&
+    (input.blockWeeks === undefined ||
+      blockLengths.includes(input.blockWeeks)) &&
     text(input.name) &&
     input.name.trim().length <= 60 &&
     Array.isArray(input.days) &&
@@ -166,6 +186,8 @@ export function validPrograms(value: unknown): value is ProgramState {
   for (const v of state.versions) {
     if (
       !validInput(v) ||
+      (v.block !== undefined && !validBlock(v.block)) ||
+      (v.deload !== undefined && (v.deload !== true || !v.parentId)) ||
       !text(v.programId) ||
       !text(v.revisionId) ||
       versions.has(v.revisionId) ||

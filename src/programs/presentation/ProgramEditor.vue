@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BlockPicker from "./BlockPicker.vue";
 import { timingText } from "./timingText";
 import type { TrainingPreferences } from "../../profile/profile";
 import { weekOverview } from "../weekOverview";
@@ -62,6 +63,7 @@ function day(source?: ProgramInput["days"][number]) {
     slots: source ? source.slots.map(slot) : [slot()],
   };
 }
+const blockWeeks = ref<ProgramInput["blockWeeks"]>();
 const name = ref(props.base?.name ?? props.initial?.name ?? "");
 const days = ref(
   props.base?.days.map(day) ?? props.initial?.days.map(day) ?? [day()],
@@ -158,6 +160,7 @@ function submit() {
   if (days.value.some((d) => d.slots.some((s) => !s.exerciseId))) return;
   if (!name.value.trim()) return;
   emit("save", {
+    ...(blockWeeks.value ? { blockWeeks: blockWeeks.value } : {}),
     name: name.value.trim(),
     days: days.value.map(({ dayId, slots }) => ({
       dayId,
@@ -420,6 +423,7 @@ function submit() {
         "Reps, hold time and rest are optional. Leave “Up to” blank for an exact target.",
       )
     }}</small>
+    <BlockPicker v-if="!base && !nextCycle" v-model="blockWeeks" />
     <UiButton
       type="submit"
       :disabled="
