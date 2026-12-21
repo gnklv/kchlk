@@ -139,3 +139,9 @@ Each suggestion includes the facts, proposed action, rationale, uncertainty, rul
 3. Test the log across breaks, substitutions and equipment changes. Review the accuracy of one-repetition maximum estimates and the limits of prediction formulas separately.
 4. For updates, maintain a search log covering PubMed, SPORTDiscus and systematic reviews. Record dates, search strings, exclusion criteria and full-text links. Keep numerical hypotheses out of automatic progression until validated.
 5. Check whether sex modifies the effects of specific volume, intensity and rest protocols at comparable experience levels and relative loads. Separate results by exercise, strength and hypertrophy. Look for studies directly comparing different protocols in both groups.
+
+## Subjective workout ratings
+
+Collect readiness before the first checked set and perceived effort for the whole session in the summary. [Day et al.](https://pubmed.ncbi.nlm.nih.gov/15142026/) studied whole-session perceived effort in resistance exercise. [Strava's activity rating](https://support.strava.com/en-us/articles/15401767-perceived-exertion) is a product reference for an editable 1–10 scale. KCHLK allows immediate or retrospective entry and makes no claim of protocol equivalence.
+
+The 1–5 readiness question is a product choice. A [review of single-item self-reports](https://pmc.ncbi.nlm.nih.gov/articles/PMC7534939/) describes limitations in team-sport settings. Neither answer measures muscle recovery or replaces set-level reserve and pain. Keep ratings descriptive until field tests establish how users interpret the questions. Do not infer a missing rating, multiply it by workout time or use it to modify the schedule or weights.

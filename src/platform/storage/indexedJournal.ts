@@ -1,3 +1,4 @@
+import { validRating } from "../../training/sessionRatings";
 import { checkProgramWrite, sameCompletion } from "./programWrite";
 import { validJournal, type Journal, type Session } from "../../training/log";
 import {
@@ -11,6 +12,7 @@ import { openWorkspace } from "./workspace";
 type Preferences = Pick<Journal, "layout" | "favorites">;
 type Draft = {
   revision: number;
+  readiness?: number;
   draft: Journal["draft"];
   live?: Journal["live"];
 };
@@ -38,6 +40,7 @@ export function indexedJournal(storage = openWorkspace()): JournalRepository {
         ...prefs,
         draft: active.draft,
         live: active.live,
+        readiness: active.readiness,
         sessions: rows.reverse(),
         ...(programs === undefined ? {} : { programs }),
       };
@@ -48,7 +51,32 @@ export function indexedJournal(storage = openWorkspace()): JournalRepository {
   }
   async function commit(write: JournalWrite, expectedRevision: number) {
     const { db, workspace } = await open();
-    if (write.kind === "draft") {
+    if (write.kind === "exertion") {
+      if (!validRating(write.value, 10))
+        throw new Error("Invalid session effort");
+      await transaction(db, ["drafts", "sessions"], "readwrite", async (tx) => {
+        const drafts = tx.objectStore("drafts");
+        const active: Draft = await result(drafts.get(workspace));
+        if (active.revision !== expectedRevision) throw new DraftConflict();
+        const cursor = await result(
+          tx
+            .objectStore("sessions")
+            .index("byId")
+            .openCursor([workspace, write.id]),
+        );
+        if (!cursor) throw new DraftConflict();
+        const session = { ...cursor.value };
+        if (write.value === undefined) delete session.exertion;
+        else session.exertion = write.value;
+        await result(cursor.update(session));
+        drafts.put({ ...active, revision: active.revision + 1 }, workspace);
+      });
+    } else if (write.kind === "draft") {
+      if (
+        !validRating(write.readiness, 5) ||
+        (!write.draft.length && write.readiness !== undefined)
+      )
+        throw new Error("Invalid readiness");
       await transaction(
         db,
         write.completed
@@ -82,7 +110,13 @@ export function indexedJournal(storage = openWorkspace()): JournalRepository {
             }
             throw new DraftConflict();
           }
-          checkProgramWrite(programs, active.draft, write, active.live);
+          checkProgramWrite(
+            programs,
+            active.draft,
+            write,
+            active.live,
+            active.readiness,
+          );
           if (write.programs)
             tx.objectStore("programs").put(write.programs, workspace);
           if (write.completed)
@@ -92,6 +126,7 @@ export function indexedJournal(storage = openWorkspace()): JournalRepository {
               revision: active.revision + 1,
               draft: write.draft,
               live: write.live,
+              readiness: write.readiness,
             },
             workspace,
           );

@@ -147,3 +147,21 @@ it("preserves weekday constraints and rejects invalid availability", () => {
     expect(() => parseBackup(JSON.stringify(copy))).toThrow(InvalidBackup);
   }
 });
+
+it("round trips optional ratings independently of set feedback", () => {
+  const data = fixture();
+  data.journal.readiness = 1;
+  Object.assign(data.journal.sessions[0]!, { readiness: 5, exertion: 10 });
+  expect(parseBackup(JSON.stringify(data))).toEqual(data);
+});
+it.each([0, -1, 11, 2.5, null, "3"])(
+  "rejects invalid workout ratings (%s)",
+  (value) => {
+    const data = fixture();
+    Object.assign(data.journal.sessions[0]!, { exertion: value });
+    expect(() => parseBackup(JSON.stringify(data))).toThrow(InvalidBackup);
+    delete data.journal.sessions[0]!.exertion;
+    Object.assign(data.journal, { readiness: value });
+    expect(() => parseBackup(JSON.stringify(data))).toThrow(InvalidBackup);
+  },
+);

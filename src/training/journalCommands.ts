@@ -77,6 +77,7 @@ export function prepareJournalCommand(
       draft: next.draft,
       live: next.live,
       programs: next.programs,
+      readiness: next.readiness,
     },
   };
 }

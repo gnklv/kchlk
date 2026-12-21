@@ -53,6 +53,7 @@ export function checkProgramWrite(
   draft: Entry[],
   write: DraftWrite,
   live?: Journal["live"],
+  readiness?: number,
 ) {
   const before = previous?.occurrences.find((o) => o.status === "running");
   const next = write.programs;
@@ -65,7 +66,13 @@ export function checkProgramWrite(
   if (completed) {
     // Derive the outcome again from the persisted draft while we hold the
     // transaction. This checks the pinned version, attempts and reserved ID.
-    const expected = { ...emptyJournal(), programs: previous, draft, live };
+    const expected = {
+      ...emptyJournal(),
+      programs: previous,
+      draft,
+      live,
+      readiness,
+    };
     if (
       !before ||
       write.draft.length ||

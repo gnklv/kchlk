@@ -95,6 +95,16 @@ const records = computed(() =>
         {{ t("Итоги", "Summary") }}<UiIcon name="right" />
       </button>
     </div>
+    <small class="ratings" v-if="s.readiness || s.exertion">{{
+      [
+        s.readiness
+          ? t("Самочувствие", "Readiness") + " " + s.readiness + "/5"
+          : "",
+        s.exertion ? t("Нагрузка", "Effort") + " " + s.exertion + "/10" : "",
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    }}</small>
     <small v-if="s.program" class="program-link"
       >{{ s.program.name }} · {{ t("День", "Day") }} {{ s.program.dayNumber }} ·
       {{ t("Версия", "Version") }} {{ s.program.version

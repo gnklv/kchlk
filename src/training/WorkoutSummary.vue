@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SessionRating from "./SessionRating.vue";
 import PersonalRecords from "./PersonalRecords.vue";
 import { personalRecords } from "./personalRecords";
 import RecoveryMap from "../programs/presentation/RecoveryMap.vue";
@@ -17,10 +18,15 @@ import UiIcon from "../ui/UiIcon.vue";
 const props = defineProps<{
   woman: boolean;
   session: Session;
+  storageError?: string;
   sessions: Session[];
   programs?: Journal["programs"];
 }>();
-defineEmits<{ close: []; reveal: [id: string] }>();
+defineEmits<{
+  exertion: [value: number | undefined];
+  close: [];
+  reveal: [id: string];
+}>();
 const achieved = computed(() => {
   const { improvements } = personalRecords(props.sessions);
   return props.session.entries.flatMap((e) =>
@@ -68,6 +74,18 @@ onMounted(() => sheet.value?.showModal());
         clock(session.durationSeconds)
       }}</b>
     </div>
+    <SessionRating
+      v-if="session.id"
+      kind="exertion"
+      :disabled="!!storageError"
+      :value="session.exertion"
+      @rate="$emit('exertion', $event)"
+    />
+    <small v-if="storageError" role="alert">{{ storageError }}</small>
+    <small v-if="session.readiness"
+      >{{ t("Самочувствие до тренировки", "Before training") }} ·
+      {{ session.readiness }} / 5</small
+    >
     <dl>
       <div>
         <dt>{{ t("Упражнения", "Exercises") }}</dt>

@@ -9,10 +9,12 @@ export type JournalWrite =
   | {
       kind: "draft";
       draft: Journal["draft"];
+      readiness?: number;
       live?: Journal["live"];
       programs?: Journal["programs"];
       completed?: Session;
     }
+  | { kind: "exertion"; id: string; value: number | undefined }
   | { kind: "favorite"; id: ExerciseId; selected: boolean }
   | { kind: "layout"; layout: Journal["layout"] };
 export interface JournalRepository {

@@ -92,3 +92,16 @@ it("allows scheduling separately but locks the planned date on start", () => {
     checkProgramWrite(dated.programs, [], transition(running)),
   ).toThrow(DraftConflict);
 });
+
+it("verifies the readiness snapshot against the persisted planned workout", () => {
+  const { running } = scenario();
+  running.readiness = 3;
+  Object.assign(running.draft[0]!.sets[0]!, { seconds: "25", done: true });
+  const next = structuredClone(running);
+  expect(finish(next, 102)).toBe(true);
+  const write = transition(next);
+  checkProgramWrite(running.programs, running.draft, write, running.live, 3);
+  expect(() =>
+    checkProgramWrite(running.programs, running.draft, write, running.live, 2),
+  ).toThrow(DraftConflict);
+});

@@ -1,3 +1,4 @@
+import { prepareRating, type RatingCommand } from "./sessionRatings";
 import { createDraftActions } from "./draftActions";
 import { prepareJournalCommand, type JournalCommand } from "./journalCommands";
 import type { PreviewInput } from "../programs/previewTrainingProgram";
@@ -77,7 +78,7 @@ export function useJournal(
       while (pending.length) {
         const write = pending[0]!;
         await repository.commit(write, revision);
-        if (write.kind === "draft") revision++;
+        if (write.kind === "draft" || write.kind === "exertion") revision++;
         pending.shift();
       }
     } catch (error) {
@@ -108,13 +109,21 @@ export function useJournal(
     journal.value = { ...journal.value, layout };
     submit({ kind: "layout", layout });
   }
+  function rate(command: RatingCommand) {
+    if (disposed || loading.value || finishing.value || problem.value) return;
+    const change = prepareRating(journal.value, command);
+    if (!change) return;
+    journal.value = change.next;
+    submit(change.write);
+  }
   const draftActions = createDraftActions({
     read: () => journal.value,
     createId,
     canEdit: () => !loading.value && !finishing.value && !disposed,
     publish(draft, live) {
-      journal.value = { ...journal.value, draft, live };
-      submit({ kind: "draft", draft, live });
+      const readiness = draft.length ? journal.value.readiness : undefined;
+      journal.value = { ...journal.value, draft, live, readiness };
+      submit({ kind: "draft", draft, live, readiness });
     },
   });
   async function transition(
@@ -185,6 +194,9 @@ export function useJournal(
     favorite,
     layout,
     ...draftActions,
+    setReadiness: (value?: number) => rate({ kind: "readiness", value }),
+    setExertion: (id: string, value?: number) =>
+      rate({ kind: "exertion", id, value }),
     repeatSession: (entryIds: string[], start: boolean) =>
       transition({ kind: "repeatSession", entryIds, start }),
     complete: () => transition({ kind: "complete" }),

@@ -47,6 +47,8 @@ const {
   remove,
   update,
   complete,
+  setReadiness,
+  setExertion,
   control,
   program,
   retry,
@@ -102,10 +104,15 @@ function download(legacy: boolean) {
     alert(t("Данные недоступны", "Data unavailable"));
   }
 }
-const summary = ref<Session>();
+const summaryId = ref<string>();
+const summary = computed(() =>
+  summaryId.value
+    ? journal.value.sessions.find((s) => s.id === summaryId.value)
+    : undefined,
+);
 const historyLog = ref<InstanceType<typeof HistoryLog>>();
 async function revealRecord(id: string) {
-  summary.value = undefined;
+  summaryId.value = undefined;
   await nextTick();
   historyLog.value?.reveal(id);
 }
@@ -123,7 +130,7 @@ async function saveFromHistory(input: ProgramInput) {
 }
 async function finishWorkout() {
   if (await complete()) {
-    summary.value = journal.value.sessions[0];
+    summaryId.value = journal.value.sessions[0]?.id;
     go("history");
   }
 }
@@ -328,6 +335,7 @@ function train(id: ExerciseId) {
           @open="open"
           @catalog="go('exercises')"
           @finish="finishWorkout"
+          @readiness="setReadiness"
           @repeat="scrollToEntry(repeat($event))"
           @advise="advise"
           @append="append"
@@ -347,7 +355,7 @@ function train(id: ExerciseId) {
           ref="historyLog"
           :journal
           @repeat="replay = $event"
-          @summary="summary = $event"
+          @summary="summaryId = $event.id"
           @open="open"
         /><UiButton v-if="!journal.sessions.length" @click="go('exercises')">{{
           t("К упражнениям", "Browse exercises")
@@ -371,7 +379,9 @@ function train(id: ExerciseId) {
         :woman
         :sessions="journal.sessions"
         :programs="journal.programs"
-        @close="summary = undefined"
+        @close="summaryId = undefined"
+        @exertion="summary.id && setExertion(summary.id, $event)"
+        :storage-error="problem ? errorText[problem] : undefined"
         @reveal="revealRecord"
       />
       <RestBar

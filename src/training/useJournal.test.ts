@@ -337,3 +337,41 @@ it("does not publish a repeated draft after a revision conflict", async () => {
   });
   expect(state.journal.value.live).toBeUndefined();
 });
+
+it("keeps readiness tied to one workout and queues effort edits under the same revision", async () => {
+  const { state, commit } = await setup();
+  state.setReadiness(2);
+  expect(commit).not.toHaveBeenCalled();
+  const entry = state.add(bench)!;
+  const set = state.journal.value.draft[0]!.sets[0]!.setId;
+  state.setReadiness(4);
+  state.update(entry, set, { weight: "50", reps: "8", done: true });
+  state.setReadiness(1);
+  expect(await state.complete()).toBe(true);
+  const session = state.journal.value.sessions[0]!;
+  expect(session.readiness).toBe(4);
+  expect(state.journal.value.readiness).toBeUndefined();
+  state.setExertion(session.id!, 10);
+  state.setExertion(session.id!, undefined);
+  state.setExertion(session.id!, 6);
+  state.add(bench);
+  await vi.waitFor(() => expect(state.saving.value).toBe(false));
+  expect(state.journal.value.sessions[0]?.exertion).toBe(6);
+  expect(session.exertion).toBeUndefined();
+  expect(state.journal.value.readiness).toBeUndefined();
+  expect(commit.mock.calls.map((c) => c[1])).toEqual([
+    12, 13, 14, 15, 16, 17, 18, 19,
+  ]);
+});
+it("drops readiness with the last draft set and rejects invalid or missing ratings", async () => {
+  const { state, commit } = await setup();
+  const entry = state.add(bench)!;
+  state.setReadiness(6);
+  state.setExertion("absent", 8);
+  expect(state.journal.value.readiness).toBeUndefined();
+  state.setReadiness(1);
+  state.remove(entry, state.journal.value.draft[0]!.sets[0]!.setId);
+  await vi.waitFor(() => expect(state.saving.value).toBe(false));
+  expect(state.journal.value.readiness).toBeUndefined();
+  expect(commit).toHaveBeenCalledTimes(3);
+});

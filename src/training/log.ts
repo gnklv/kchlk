@@ -1,3 +1,4 @@
+import { validRating } from "./sessionRatings";
 import { elapsed, validLive, type LiveWorkout } from "./live";
 import { basis } from "./results";
 import { validNotes, type EntryNotes } from "./progress";
@@ -49,6 +50,8 @@ export type Result = Effort &
       }
   );
 export type Session = {
+  readiness?: number;
+  exertion?: number;
   durationSeconds?: number;
   program?: ProgramLink;
   id?: string;
@@ -62,6 +65,7 @@ export type Session = {
   })[];
 };
 export type Journal = {
+  readiness?: number;
   live?: LiveWorkout;
   programs?: ProgramState;
   favorites: ExerciseId[];
@@ -172,6 +176,8 @@ export function finish(journal: Journal, finishedAt: number) {
   }
   if (!entries.length) return false;
   const session: Session = { finishedAt, entries };
+  if (journal.readiness !== undefined) session.readiness = journal.readiness;
+  delete journal.readiness;
   if (journal.live) session.durationSeconds = elapsed(journal.live, finishedAt);
   delete journal.live;
   closeOccurrence(journal, session);
@@ -211,6 +217,9 @@ function validResult(id: string, s: Result) {
 export function validJournal(value: unknown): value is Journal {
   return (
     validate(value, false) &&
+    validRating((value as Journal).readiness, 5) &&
+    ((value as Journal).readiness === undefined ||
+      (value as Journal).draft.length > 0) &&
     validLive((value as Journal).live, (value as Journal).draft) &&
     ((value as Journal).programs === undefined ||
       validPrograms((value as Journal).programs))
@@ -270,6 +279,8 @@ function validate(value: unknown, allowMissingIds: boolean) {
       (session) =>
         session &&
         (session.id === undefined || unique(sessions, session.id)) &&
+        validRating(session.readiness, 5) &&
+        validRating(session.exertion, 10) &&
         (session.durationSeconds === undefined ||
           (Number.isSafeInteger(session.durationSeconds) &&
             session.durationSeconds >= 0)) &&

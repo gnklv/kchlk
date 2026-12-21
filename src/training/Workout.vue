@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { TrainingPreferences } from "../profile/profile";
+import SessionRating from "./SessionRating.vue";
+import { beforeFirstSet } from "./sessionRatings";
 import WorkoutBar from "./WorkoutBar.vue";
 import { clock, nextEntry, plannedRest, type LiveCommand } from "./live";
 import SetEffort from "./SetEffort.vue";
@@ -44,6 +46,7 @@ const emit = defineEmits<{
   catalog: [];
   open: [id: ExerciseId];
   finish: [];
+  readiness: [value: number | undefined];
   repeat: [id: ExerciseId];
   append: [entryId: string];
   remove: [entryId: string, setId: string];
@@ -197,6 +200,18 @@ function complete() {
       @command="emit('program', $event)"
     />
     <div class="stack workout" ref="list">
+      <section class="checkin" v-if="beforeFirstSet(journal.draft) && !paused">
+        <SessionRating
+          kind="readiness"
+          :value="journal.readiness"
+          :disabled="!!storageError"
+          @rate="emit('readiness', $event)"
+        />
+        <small v-if="journal.sessions[0]?.exertion"
+          >{{ t("Прошлая тренировка · нагрузка", "Last workout · effort") }}
+          {{ journal.sessions[0].exertion }} / 10</small
+        >
+      </section>
       <UiButton
         v-if="!journal.live && journal.draft[0]"
         icon="play"
@@ -509,6 +524,13 @@ function complete() {
   </div>
 </template>
 <style scoped>
+.checkin {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+.checkin :deep(.rating) {
+  margin: 0;
+}
 .previous {
   display: block;
   margin-block: 6px;
