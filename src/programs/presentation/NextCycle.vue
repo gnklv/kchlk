@@ -21,6 +21,7 @@ import type {
 } from "../domain/programState";
 import { dose } from "./dose";
 import {
+  canTemporarilyReduce,
   matchesDeload,
   nextCycle,
   cycleInput,
@@ -53,6 +54,29 @@ const block = computed(() => review.value?.active.block);
 const canStart = computed(
   () => !block.value || blockStatus(block.value, today.value).finished,
 );
+const permanent = ref(false);
+const selectedReduction = computed(() =>
+  review.value?.days.some((day) =>
+    day.rows.some(
+      (r) => r.reason === "reduce" && accepted.value.includes(r.slot.slotId),
+    ),
+  ),
+);
+const temporary = computed(
+  () =>
+    !!review.value &&
+    !permanent.value &&
+    canTemporarilyReduce(review.value, accepted.value),
+);
+const minutes = computed(() => {
+  const total = (input: ProgramInput) =>
+    input.days.reduce(
+      (sum, day) => sum + (estimateDay(day.slots)?.minutes ?? 0),
+      0,
+    );
+  if (!review.value || !plan.value) return;
+  return { before: total(review.value.active), after: total(plan.value) };
+});
 const unload = computed(
   () =>
     !!review.value?.deload.length &&
@@ -60,8 +84,16 @@ const unload = computed(
     review.value.deload.every((id) => accepted.value.includes(id)),
 );
 const changed = computed(() => !!weeks.value || accepted.value.length > 0);
+function selectTemporary() {
+  if (!review.value) return;
+  accepted.value = accepted.value.filter((id) =>
+    canTemporarilyReduce(review.value!, [id]),
+  );
+  permanent.value = false;
+}
 function toggleDeload() {
   if (!review.value) return;
+  permanent.value = false;
   accepted.value = unload.value ? [] : [...review.value.deload];
 }
 
@@ -87,7 +119,11 @@ const stale = computed(
     review.value.active.revisionId !== initial?.active.revisionId ||
     review.value.cycle !== initial?.cycle,
 );
+watch(selectedReduction, (value) => {
+  if (!value) permanent.value = false;
+});
 watch(review, () => {
+  permanent.value = false;
   accepted.value = [];
   weeks.value = undefined;
 });
@@ -128,6 +164,10 @@ const reasons = computed(() => ({
     "Вес, план или условия изменились.",
     "Load, plan or conditions changed.",
   ),
+  unchanged: t(
+    "Объём этого упражнения не меняется.",
+    "This exercise keeps its current volume.",
+  ),
   unsupported: t(
     "Оставьте цель или скорректируйте её вручную.",
     "Keep this target or edit it manually.",
@@ -158,15 +198,16 @@ function result(sample: Sample, slot: ProgramSlot) {
 function save(input?: ProgramInput) {
   const current = review.value;
   if (!current || stale.value || props.disabled) return;
+  const lighter = !!input && !editing.value && temporary.value;
+  if (input && lighter && !matchesDeload(current, input, accepted.value))
+    return;
   emit(
     "command",
     input
       ? {
           kind: "advance",
 
-          ...(!restoring.value && unload.value && matchesDeload(current, input)
-            ? { deload: true as const }
-            : {}),
+          ...(lighter ? { deload: true as const } : {}),
           baseId: current.active.revisionId,
           cycle: current.cycle,
           input: weeks.value ? { ...input, blockWeeks: weeks.value } : input,
@@ -228,6 +269,18 @@ function save(input?: ProgramInput) {
           <UiButton variant="secondary" :disabled @click="edit(true, true)">{{
             t("Проверить прежний план", "Review previous plan")
           }}</UiButton>
+          <UiButton
+            v-if="!changed"
+            variant="ghost"
+            :disabled
+            @click="save(plan)"
+            >{{
+              t(
+                "Сохранить сниженный объём в плане",
+                "Keep reduced volume in plan",
+              )
+            }}</UiButton
+          >
         </section>
         <section v-if="review.deload.length">
           <strong>{{ t("Возможна разгрузка", "Consider a deload") }}</strong>
@@ -241,8 +294,8 @@ function save(input?: ProgramInput) {
           </p>
           <small>{{
             t(
-              "На один подход меньше в каждом отмеченном упражнении. Другие изменения сбросятся. После цикла можно вернуться к прежнему объёму.",
-              "One fewer set per flagged exercise. This replaces other selections. Review the previous volume after this cycle.",
+              "На один подход меньше в каждом отмеченном упражнении. Выбор заменит другие правки. Срок можно выбрать внизу.",
+              "One fewer set per flagged exercise. This replaces other selections. Choose how long the change lasts below.",
             )
           }}</small>
           <button
@@ -308,7 +361,7 @@ function save(input?: ProgramInput) {
             </div>
             <p
               v-else-if="
-                unload && ['raise', 'check', 'rest'].includes(r.reason)
+                temporary && ['raise', 'check', 'rest'].includes(r.reason)
               "
             >
               {{
@@ -318,10 +371,20 @@ function save(input?: ProgramInput) {
                 )
               }}
             </p>
+            <p
+              v-else-if="r.reason === 'feedback' && r.slot.load === 'duration'"
+            >
+              {{
+                t(
+                  "Для сравнения отметьте наличие боли в каждом подходе.",
+                  "Record whether each hold was painful to compare sessions.",
+                )
+              }}
+            </p>
             <p v-else>{{ reasons[r.reason] }}</p>
             <label
               v-if="
-                (!unload && (r.reason === 'raise' || r.reason === 'rest')) ||
+                (!temporary && (r.reason === 'raise' || r.reason === 'rest')) ||
                 r.reason === 'reduce'
               "
             >
@@ -353,29 +416,91 @@ function save(input?: ProgramInput) {
             </label>
           </article>
         </section>
+        <section v-if="changed && minutes" aria-live="polite">
+          <strong
+            >{{ t("Время за цикл", "Time per cycle") }} · ≈
+            {{ minutes.before }} → {{ minutes.after }}
+            {{ t("мин", "min") }}</strong
+          >
+          <fieldset v-if="selectedReduction && !review.active.deload">
+            <legend>{{ t("Снижение объёма", "Reduced volume") }}</legend>
+            <label
+              ><input
+                type="radio"
+                name="volume"
+                :checked="temporary"
+                @change="selectTemporary"
+              />{{ t("На один цикл", "One cycle") }}</label
+            >
+            <label
+              ><input
+                type="radio"
+                name="volume"
+                :checked="!temporary"
+                @change="permanent = true"
+              />{{ t("Внести в план", "Update plan") }}</label
+            >
+            <p>
+              {{
+                temporary
+                  ? t(
+                      "После цикла можно проверить прежний план и вернуть объём. Вес не меняется автоматически.",
+                      "Review the previous plan after this cycle to restore volume. Weights never change automatically.",
+                    )
+                  : t(
+                      "Изменения сохранятся в следующих циклах. Разгрузка на один цикл оставит только сокращения подходов.",
+                      "Changes carry forward. Choosing one cycle keeps only the set reductions.",
+                    )
+              }}
+            </p>
+          </fieldset>
+        </section>
         <UiButton v-if="changed" :disabled icon="check" @click="save(plan)"
-          >{{ t("Применить и создать цикл", "Apply and create cycle") }} ·
-          <template v-if="accepted.length">{{
-            accepted.length
-          }}</template><template v-else
-            >{{ weeks }} {{ t("нед.", "wk") }}</template
+          >{{
+            temporary
+              ? t("Создать разгрузочный цикл", "Create deload cycle")
+              : t("Применить и создать цикл", "Apply and create cycle")
+          }}
+          <template v-if="!accepted.length">
+            · {{ weeks }} {{ t("нед.", "wk") }}</template
           ></UiButton
         >
-        <UiButton :disabled variant="secondary" @click="edit(true)">{{
-          t("Изменить план", "Edit plan")
-        }}</UiButton>
+        <UiButton
+          v-if="!temporary"
+          :disabled
+          variant="secondary"
+          @click="edit(true)"
+          >{{ t("Изменить план", "Edit plan") }}</UiButton
+        >
         <UiButton
           :disabled
           :variant="changed ? 'ghost' : 'primary'"
           icon="reset"
           @click="save()"
-          >{{ t("Повторить без изменений", "Repeat unchanged") }}</UiButton
+          >{{
+            review.baseline
+              ? t("Повторить разгрузку", "Repeat deload")
+              : t("Повторить без изменений", "Repeat unchanged")
+          }}</UiButton
         >
       </template>
     </template>
   </div>
 </template>
 <style scoped>
+fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 14px 0 0;
+}
+legend {
+  padding: 0;
+  font: var(--type-label);
+}
+fieldset label {
+  min-height: 44px;
+}
 .plateau {
   border-inline-start: 3px solid var(--indicator);
   padding-left: 10px;

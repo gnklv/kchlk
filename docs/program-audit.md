@@ -88,19 +88,21 @@ The report prints template, level, goal and the eight numeric columns below. Thi
 
 | Template | Plateau W4 | Rest W8 | Reduce W10 | Grouped slots W10 | Repeat | W10 | W11 | W12 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| foundation | 2 | 8 | 5 | 0 | 78 | 86 | 68 | 68 |
-| full | 2 | 10 | 6 | 0 | 90 | 100 | 79 | 79 |
-| glutes | 6 | 10 | 8 | 0 | 120 | 130 | 102 | 102 |
-| bench | 0 | 12 | 6 | 0 | 114 | 126 | 105 | 105 |
-| pair | 1 | 7 | 4 | 0 | 78 | 85 | 71 | 71 |
-| express | 1 | 7 | 4 | 4 | 84 | 91 | 77 | 91 |
-| split | 2 | 8 | 5 | 5 | 120 | 128 | 110 | 128 |
-| barbell | 2 | 9 | 5 | 5 | 72 | 81 | 63 | 81 |
-| stations | 2 | 8 | 5 | 5 | 60 | 68 | 50 | 68 |
+| foundation | 8 | 8 | 8 | 8 | 78 | 86 | 58 | 86 |
+| full | 10 | 10 | 10 | 10 | 90 | 100 | 66 | 100 |
+| glutes | 10 | 10 | 10 | 10 | 120 | 130 | 95 | 130 |
+| bench | 12 | 12 | 12 | 12 | 114 | 126 | 84 | 126 |
+| pair | 7 | 7 | 7 | 7 | 78 | 85 | 60 | 85 |
+| express | 7 | 7 | 7 | 7 | 84 | 91 | 66 | 91 |
+| split | 8 | 8 | 8 | 8 | 120 | 128 | 100 | 128 |
+| barbell | 9 | 9 | 9 | 9 | 72 | 81 | 48 | 81 |
+| stations | 8 | 8 | 8 | 8 | 60 | 68 | 40 | 68 |
 
-Across all 81 cases, 54 offered reductions. The 27 returning cases start at one set. Of the 54, 24 allowed a grouped deload and restored the exact prior prescription on explicit selection. In 30, individual edits persisted. Timed holds block whole-cycle eligibility in four templates. In Dumbbell basics the latest qualifying exposures fall on one day. Repeated slots also limit plateau detection. A missing flag cannot establish progress. Longer rest added up to 16 minutes per week across the matrix.
+Across 81 paired cases, 54 offered reductions. The 27 returning cases start at one set. All 54 eligible cases now offered a grouped deload across the nine templates, up from 24 cases across four templates in the first replay. All 54 restored the exact prior prescription on explicit selection. Longer rest added up to 16 minutes per week across the matrix.
 
-**Decision for review.** Show the duration change and distinguish lasting set edits from a one-cycle reduction before confirmation. Preserve pain, comparability and missing-feedback checks. Any change to grouped eligibility needs separate review. The [ACSM overview](https://pubmed.ncbi.nlm.nih.gov/41843416/) and [deloading consensus](https://pubmed.ncbi.nlm.nih.gov/37730925/) provide context. The script tests software behavior only. It cannot establish training outcomes or validate thresholds.
+The first replay exposed two restrictions. Timed holds prevented grouping in four templates. Repeated movements obscured earlier slots in the week. The revised review preserves comparable, pain-free holds and evaluates repeated lifts by their scheduled slot. Each plateau count describes slots, so three bench flags can refer to one exercise on three different days.
+
+**Field decision.** Check whether users understand one cycle versus a lasting edit and whether the time estimate fits their gym. The [ACSM overview](https://pubmed.ncbi.nlm.nih.gov/41843416/) and [deloading consensus](https://pubmed.ncbi.nlm.nih.gov/37730925/) provide context. The script tests software behavior only. It cannot establish training outcomes or validate thresholds.
 
 ### Field record
 

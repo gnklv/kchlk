@@ -380,7 +380,44 @@ it("rejects stale observations and same-day repeats", () => {
   j.sessions[3]!.finishedAt = j.sessions[2]!.finishedAt - 1;
   expect(rows()[0]!.plateau).toBeUndefined();
 });
-function difficult() {
+it("separates a one-cycle cut from the same persistent edit", () => {
+  const { j, review, allocate, baseId } = difficult();
+  const r = review();
+  const selected = r.deload.slice(0, 1);
+  const input = cycleInput(r, selected);
+  expect(matchesDeload(r, input, selected)).toBe(true);
+  expect(matchesDeload(r, input)).toBe(false);
+  const advance = { kind: "advance", input, baseId, cycle: r.cycle } as const;
+  for (const temporary of [true, false]) {
+    let next = applyProgram(
+      j,
+      temporary ? { ...advance, deload: true } : advance,
+      allocate,
+      Date.now(),
+    )!;
+    for (const o of next.programs!.occurrences.slice(-2))
+      next = applyProgram(
+        next,
+        { kind: "skip", occurrenceId: o.id },
+        allocate,
+        Date.now(),
+      )!;
+    const after = nextCycle(next.programs!, next.sessions)!;
+    expect(!!after.baseline).toBe(temporary);
+    expect(after.active.days.map((d) => d.slots[0]!.sets)).toEqual([1, 2]);
+  }
+  input.days[1]!.slots[0]!.restSeconds += 30;
+  expect(matchesDeload(r, input, selected)).toBe(false);
+  expect(
+    applyProgram(j, { ...advance, deload: true }, allocate, Date.now()),
+  ).toBeUndefined();
+});
+
+function difficult(
+  withHold = false,
+  second: SlotInput["exerciseId"] = "barbellSquat",
+  cycles = 2,
+) {
   vi.setSystemTime(new Date(2025, 2, 25, 12));
   let j = emptyJournal(),
     seq = 0;
@@ -395,13 +432,26 @@ function difficult() {
       name: "Training",
       blockWeeks: 6,
       days: [
-        { slots: [slot] },
-        { slots: [{ ...slot, exerciseId: "barbellSquat" }] },
+        {
+          slots: withHold
+            ? [
+                slot,
+                {
+                  exerciseId: "forearmPlank",
+                  min: 15,
+                  max: 25,
+                  sets: 1,
+                  restSeconds: 60,
+                },
+              ]
+            : [slot],
+        },
+        { slots: [{ ...slot, exerciseId: second }] },
       ],
     },
   });
   const baseId = j.programs!.versions[0]!.revisionId;
-  for (let k = 0; k < 2; k++) {
+  for (let k = 0; k < cycles; k++) {
     if (k) run({ kind: "repeat", revisionId: baseId });
     for (let d = 0; d < 2; d++) {
       run({
@@ -410,6 +460,12 @@ function difficult() {
           (o) => o.status === "scheduled",
         )!.id,
       });
+      if (j.draft[1])
+        Object.assign(j.draft[1].sets[0]!, {
+          seconds: "20",
+          pain: false,
+          done: true,
+        });
       j.draft[0]!.sets.forEach((s) =>
         Object.assign(s, {
           weight: "55",
@@ -420,7 +476,10 @@ function difficult() {
         }),
       );
       expect(
-        finish(j, new Date(2025, 2, 14 + 7 * k + d * 2, 12).getTime()),
+        finish(
+          j,
+          new Date(2025, 2, 14 + 7 * (k + 2 - cycles) + d * 2, 12).getTime(),
+        ),
       ).toBe(true);
       j.sessions[0]!.exertion = 9;
     }
@@ -487,4 +546,39 @@ it("counts only linked sessions inside the active block", () => {
   expect(review().blockResults).toEqual({ completed: 1, partial: 1 });
   j.sessions[0]!.finishedAt = Date.now() + 86400000;
   expect(review().blockResults).toEqual({ completed: 1, partial: 0 });
+});
+
+it("preserves timed holds and requires comparable pain-free observations", () => {
+  const { j, review } = difficult(true);
+  expect(review().deload).toHaveLength(2);
+  expect(cycleInput(review(), review().deload).days[0]!.slots[1]!.sets).toBe(1);
+  const hold = j.sessions[1]!.entries[1]!.sets[0]!;
+  delete hold.pain;
+  expect(review().deload).toEqual([]);
+  hold.pain = true;
+  expect(review().deload).toEqual([]);
+  hold.pain = false;
+  j.sessions[3]!.program!.partial = true;
+  expect(review().deload).toEqual([]);
+});
+
+it("tracks two bench slots independently while sharing pain flags", () => {
+  const { j, review } = difficult(false, "barbellBenchPress", 4);
+  for (const [i, s] of j.sessions.entries()) {
+    delete s.exertion;
+    for (const set of s.entries[0]!.sets) {
+      set.weight = i % 2 ? 40 : 55;
+      set.reps = 8;
+      set.rir = 2;
+    }
+  }
+  const flags = () => review().days.map((day) => !!day.rows[0]!.plateau);
+  expect(flags()).toEqual([true, true]);
+  j.sessions[4]!.entries[0]!.sets[0]!.rir = 3;
+  expect(flags()).toEqual([true, false]);
+  j.sessions[0]!.entries[0]!.sets[0]!.pain = true;
+  expect(review().days.map((day) => day.rows[0]!.reason)).toEqual([
+    "pain",
+    "pain",
+  ]);
 });

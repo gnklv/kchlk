@@ -1,4 +1,5 @@
 import { clearMissingPairs } from "../../training/setGroups";
+import { reducedSlots } from "./trainingBlock";
 import { suggestDates } from "./autoSchedule";
 import { localDate } from "./calendar";
 export * from "./programState";
@@ -210,6 +211,12 @@ export function applyProgram(
     )
       return;
     const base = baseId ? current : undefined;
+    if (
+      command.kind === "advance" &&
+      command.deload &&
+      (!base || !reducedSlots(base, input))
+    )
+      return;
     const block =
       input.blockWeeks !== undefined
         ? { weeks: input.blockWeeks, start: localDate(new Date(now)) }

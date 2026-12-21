@@ -2,7 +2,12 @@ import { localDate, shiftDate, validPlannedDate } from "./calendar";
 import { mismatch, type Sample } from "../../training/exerciseHistory";
 import { reassessDays } from "../../training/progression";
 import type { Session } from "../../training/log";
-import type { ProgramSlot, ProgramState } from "./programState";
+import type {
+  ProgramInput,
+  ProgramRevision,
+  ProgramSlot,
+  ProgramState,
+} from "./programState";
 export const blockLengths = [4, 6, 8] as const;
 export type BlockLength = (typeof blockLengths)[number];
 export type TrainingBlock = { start: string; weeks: BlockLength };
@@ -20,6 +25,42 @@ export function blockStatus(block: TrainingBlock, today: string) {
     shiftDate(block.start, i * 7),
   ).filter((day) => day <= today).length;
   return { ...block, end, week, finished: today > end };
+}
+
+// A temporary revision can undo only set reductions. Never roll back unrelated edits.
+export function reducedSlots(base: ProgramRevision, input: ProgramInput) {
+  if (
+    base.deload ||
+    input.name !== base.name ||
+    base.days.length !== input.days.length
+  )
+    return;
+  const changed: string[] = [];
+  for (const [i, day] of input.days.entries()) {
+    const original = base.days[i]!;
+    if (
+      day.dayId !== original.dayId ||
+      day.slots.length !== original.slots.length
+    )
+      return;
+    for (const [k, s] of day.slots.entries()) {
+      const prior = original.slots[k]!;
+      if (
+        s.slotId !== prior.slotId ||
+        s.exerciseId !== prior.exerciseId ||
+        s.min !== prior.min ||
+        s.max !== prior.max ||
+        s.restSeconds !== prior.restSeconds ||
+        s.targetRir !== prior.targetRir ||
+        JSON.stringify(s.credits ?? {}) !== JSON.stringify(prior.credits ?? {})
+      )
+        return;
+      if (s.sets === prior.sets) continue;
+      if (s.sets < 1 || s.sets !== prior.sets - 1) return;
+      changed.push(prior.slotId);
+    }
+  }
+  return changed.length ? changed : undefined;
 }
 
 // A deliberately narrow observation. A changing reserve can represent progress.

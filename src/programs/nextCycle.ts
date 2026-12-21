@@ -1,6 +1,10 @@
 import { painFlags } from "../training/painFlags";
 import { needsStation } from "../training/results";
-import { blockResults, unchangedPerformance } from "./domain/trainingBlock";
+import {
+  blockResults,
+  reducedSlots,
+  unchangedPerformance,
+} from "./domain/trainingBlock";
 import { volumeEvidence, type VolumeEvidence } from "./domain/personalization";
 import { guidanceBlock, progressionStep } from "../training/progression";
 import { localDate } from "./domain/calendar";
@@ -31,6 +35,7 @@ type Reason =
   | "missing"
   | "first"
   | "changed"
+  | "unchanged"
   | "unsupported"
   | "keep"
   | "partial"
@@ -52,6 +57,7 @@ function assess(
   history: Sample[],
   today: string,
   flagged: boolean,
+  completed: ReadonlySet<string>,
   gymId?: string,
 ): Review {
   const current = history.find(
@@ -80,13 +86,7 @@ function assess(
       return "pain";
     if (day?.status === "partial") return "partial";
     if (!current || day?.status !== "completed") return "missing";
-    if (
-      slot.load === "duration" ||
-      slot.load === "bodyweight" ||
-      slot.load === "assistance" ||
-      !slot.min ||
-      !slot.max
-    )
+    if (!slot.min || !slot.max || slot.load === "assistance")
       return "unsupported";
     if (!prior || previous?.status !== "completed") return "first";
     if (blocked) return blocked;
@@ -107,11 +107,36 @@ function assess(
       prior.slot.sideBasis !== slot.sideBasis
     )
       return "changed";
+    if (slot.load === "duration" || slot.load === "bodyweight") {
+      const sets = [...current.sets, ...prior.sets];
+      if (
+        sets.some(
+          (s) =>
+            s.pain !== false ||
+            (slot.load === "bodyweight" && s.rir === undefined),
+        )
+      )
+        return "feedback";
+      return "unchanged";
+    }
     return progressionStep(slot, current, prior);
   }
   const action = reason();
+  // Other scheduled occurrences have their own targets. Keep unplanned
+  // entries and invalid observations as barriers, and check pain globally.
+  const track = history.filter(
+    (h) =>
+      !h.slot ||
+      h.slot.slotId === slot.slotId ||
+      !h.sessionId ||
+      !completed.has(h.sessionId) ||
+      h.pain ||
+      h.problem ||
+      !h.knownBasis,
+  );
+
   const evidence =
-    action === "keep" && history[0] === current
+    action === "keep" && track[0] === current && track[1] === prior
       ? volumeEvidence(slot, current, prior, today)
       : undefined;
   return {
@@ -119,9 +144,9 @@ function assess(
     plateau:
       action === "keep" &&
       !evidence &&
-      history[0] === current &&
-      history[1] === prior
-        ? unchangedPerformance(slot, history, today)
+      track[0] === current &&
+      track[1] === prior
+        ? unchangedPerformance(slot, track, today)
         : undefined,
     reason: evidence ? "reduce" : action,
     current,
@@ -151,6 +176,13 @@ export function nextCycle(
       .filter((v) => v.programId === active.programId)
       .map((v) => v.revisionId),
   );
+  const completed = new Set(
+    state.occurrences.flatMap((o) =>
+      revisions.has(o.revisionId) && o.status === "completed" && o.sessionId
+        ? [o.sessionId]
+        : [],
+    ),
+  );
   const recent = state.occurrences.filter(
     (o) =>
       revisions.has(o.revisionId) &&
@@ -171,7 +203,16 @@ export function nextCycle(
         const history =
           cache.get(id) ?? samples({ programs: state, sessions }, id);
         cache.set(id, history);
-        return assess(slot, now, before, history, today, flags.has(id), gymId);
+        return assess(
+          slot,
+          now,
+          before,
+          history,
+          today,
+          flags.has(id),
+          completed,
+          gymId,
+        );
       }),
     };
   });
@@ -180,7 +221,9 @@ export function nextCycle(
   const deload =
     !active.deload &&
     rows.every((r) =>
-      ["reduce", "raise", "keep", "rest", "check"].includes(r.reason),
+      ["reduce", "raise", "keep", "rest", "check", "unchanged"].includes(
+        r.reason,
+      ),
     ) &&
     new Set(reductions.map((r) => r.slot.exerciseId)).size >= 2 &&
     new Set(reductions.map((r) => r.evidence?.[1]?.date)).size >= 2 &&
@@ -225,32 +268,32 @@ export function cycleInput(
   };
 }
 
+export function canTemporarilyReduce(
+  review: NonNullable<ReturnType<typeof nextCycle>>,
+  selected: readonly string[],
+) {
+  const eligible = new Set(
+    review.days.flatMap((day) =>
+      day.rows.filter((r) => r.reason === "reduce").map((r) => r.slot.slotId),
+    ),
+  );
+  return (
+    !review.active.deload &&
+    selected.length > 0 &&
+    selected.every((id) => eligible.has(id))
+  );
+}
+
 export function matchesDeload(
   review: NonNullable<ReturnType<typeof nextCycle>>,
   input: ProgramInput,
+  selected: readonly string[] = review.deload,
 ) {
-  if (!review.deload.length) return false;
-  const expected = cycleInput(review, review.deload);
+  if (!canTemporarilyReduce(review, selected)) return false;
+  const reduced = reducedSlots(review.active, input);
   return (
-    input.days.length === expected.days.length &&
-    input.days.every((day, i) => {
-      const target = expected.days[i]!;
-      return (
-        day.dayId === target.dayId &&
-        day.slots.length === target.slots.length &&
-        day.slots.every((s, j) => {
-          const other = target.slots[j]!;
-          return (
-            s.slotId === other.slotId &&
-            s.sets === other.sets &&
-            s.exerciseId === other.exerciseId &&
-            s.min === other.min &&
-            s.max === other.max &&
-            s.restSeconds === other.restSeconds &&
-            s.targetRir === other.targetRir
-          );
-        })
-      );
-    })
+    !!reduced &&
+    reduced.length === selected.length &&
+    reduced.every((id) => selected.includes(id))
   );
 }

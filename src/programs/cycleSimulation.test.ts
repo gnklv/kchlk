@@ -232,16 +232,7 @@ for (const starter of starters) {
       expect(at(8).reasons.includes("rest")).toBe(
         level !== "returning" && goal !== "strength",
       );
-      // These four templates currently meet the whole-cycle eligibility rules.
-      const grouped =
-        level !== "returning" &&
-        ["express", "split", "barbell", "stations"].includes(starter.id);
-      expect(at(10).deload > 0).toBe(grouped);
-      if (!grouped && level !== "returning") {
-        expect(at(11).attempts).toBeLessThan(at(10).attempts);
-        expect(at(12).attempts).toBe(at(11).attempts);
-        expect(at(11).light).toBe(false);
-      }
+      expect(at(10).deload > 0).toBe(level !== "returning");
       if (at(10).deload) {
         expect(at(11).light).toBe(true);
         expect(at(11).attempts).toBe(at(10).attempts - at(10).deload);
@@ -253,7 +244,9 @@ for (const starter of starters) {
       }
       if (starter.id === "barbell") {
         expect(at(4).plateaus).toContain("romanianBarbellDeadlift");
-        expect(at(4).plateaus).not.toContain("barbellBenchPress");
+        expect(
+          at(4).plateaus.filter((id) => id === "barbellBenchPress"),
+        ).toHaveLength(3);
       }
       if (import.meta.env.VITE_SIM_REPORT)
         console.log(

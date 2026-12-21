@@ -20,7 +20,7 @@
 | Priority | Feature | Acceptance check |
 | --- | --- | --- |
 | 1 | Specialist review of starter programs | Review the nine routines, movement demonstrations and dosage assumptions. Time the [sample weeks](program-audit.md) in the gym before considering automatic assignment. |
-| 2 | Validate cycle suggestions | The [24-week simulation](program-audit.md#paired-cycle-replay) covers all nine starters. Review the difference between temporary deloads and lasting edits, then compare real accepted changes with unchanged repeats. Check possible plateau flags, deload selection, return to prior volume, effort, time and clarity. |
+| 2 | Validate cycle suggestions | The [24-week simulation](program-audit.md#paired-cycle-replay) covers all nine starters. Test the temporary and lasting choices in the gym and compare accepted changes with unchanged repeats. Check possible plateau flags, deload selection, return to prior volume, effort, time and clarity. |
 | 3 | Optional rewards | Prototype cosmetic unlocks for shoes, clothing and equipment. Keep the exercise silhouette and muscle highlights legible. Avoid incentives to skip rest or train through pain. |
 
 ## Validation still needed
