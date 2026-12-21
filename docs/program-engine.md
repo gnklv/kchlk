@@ -211,6 +211,21 @@ Return observations even when the proposed action is to hold, request more infor
 
 A suggestion never mutates history or the active plan. Apply an accepted adjustment to the next unstarted occurrence or explicitly revise future weeks. Reject stale suggestions when the source results or target changed.
 
+## Interpreting logged results
+
+[Result rules](../src/training/results.ts) classify saved entries without editing them. The workout summary counts recorded work even if the current catalog can no longer interpret it. [Exercise history](../src/training/exerciseHistory.ts) checks the complete exposure against the original program before [guidance](../src/training/progression.ts) evaluates pain, time and effort.
+
+| Evidence | Trends and recovery | Records and progression |
+| --- | --- | --- |
+| Warm-up | Exclude from work | No record. Reported pain still blocks progression. |
+| Pain during work | Include performed work | No record for that set. Suspend progression for the exercise. |
+| Missing side on unilateral work | Count only sets with a known side | Keep eligible records on known sides. Block progression for the incomplete exposure. |
+| Missing machine or cable label | Count sets and reps without comparing machine loads | No record or load recommendation. Trim labels before comparison. |
+| Missing legacy measurement basis | Count otherwise usable results | Allow historical records. Require a known basis to increase targets. |
+| Changed measurement basis or retired exercise | Exclude from current analytics | Keep history and raw session totals. Exclude from records and progression. |
+
+[Cross-module tests](../src/training/results.test.ts) apply the same saved entries to these consumers. Both program builders require balanced side counts for unilateral prescriptions.
+
 ## Progress and next-session guidance
 
 The [repeat-v2 policy](../src/training/progress.ts) reads finished entries by time and session ID. The chart shows up to eight consecutive comparable sessions, oldest first. Each side has its own series. Reps and seconds are separate. Matching reps at different uniform weights show the change in load or assistance without ranking it. Bodyweight results show reps only. A missing side, ambiguous repeated entry, mismatched station or partial session blocks inference. Marked warm-ups never contribute to totals.

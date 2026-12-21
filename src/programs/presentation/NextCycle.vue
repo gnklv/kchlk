@@ -6,7 +6,7 @@ import { title } from "../../catalog/catalog";
 import { resultLabel } from "../../training/resultLabel";
 import { t } from "../../preferences";
 import type { Session } from "../../training/log";
-import type { Sample } from "../../training/progress";
+import type { Sample } from "../../training/exerciseHistory";
 import type { TrainingPreferences } from "../../profile/profile";
 import type {
   ProgramCommand,

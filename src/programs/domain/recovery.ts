@@ -1,10 +1,7 @@
+import { countedSets } from "../../training/results";
 import { localDate, shiftDate } from "./calendar";
 import type { MuscleId } from "../../exercises/domain/muscleRoles";
-import {
-  isExerciseId,
-  manifests,
-  type ExerciseId,
-} from "../../exercises/library";
+import { manifests, type ExerciseId } from "../../exercises/library";
 import type { Session, SetSide } from "../../training/log";
 import { sessionReport } from "../sessionReport";
 import type { ProgramState, SlotInput } from "./programState";
@@ -72,13 +69,9 @@ export function plannedLoad(
 
 export function* loggedSets(session: Session, state?: ProgramState) {
   const original = sessionReport(session, state)?.originalSlots;
-  for (const entry of session.entries) {
-    if (!isExerciseId(entry.id)) continue;
-    for (const set of entry.sets) {
-      if (set.warmup || (manifests[entry.id].sideBasis && !set.side)) continue;
-      const credits = original?.get(set.setId)?.credits;
-      yield { id: entry.id, set, targets: targets(entry.id, credits) };
-    }
+  for (const { id, station, set } of countedSets(session)) {
+    const credits = original?.get(set.setId)?.credits;
+    yield { id, station, set, targets: targets(id, credits) };
   }
 }
 export function loggedLoad(

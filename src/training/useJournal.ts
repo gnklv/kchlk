@@ -1,6 +1,7 @@
 import { repeatDraft, type RepeatRequest } from "./repeatSession";
 import { begin, navigate, reconcile, type LiveCommand } from "./live";
-import { respond, needsStation, type AdviceCommand } from "./progress";
+import { needsStation } from "./results";
+import { respond, type AdviceCommand } from "./progress";
 import {
   previewTrainingProgram,
   type PreviewInput,

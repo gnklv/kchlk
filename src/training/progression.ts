@@ -1,14 +1,10 @@
 import { localDate, shiftDate } from "../programs/domain/calendar";
 import type { ProgramSlot } from "../programs/domain/programState";
-import type { Sample } from "./progress";
+import type { Sample } from "./exerciseHistory";
 
 // Product policy for evidence freshness, pending field validation.
 export const reassessDays = 28;
-export function needsReassessment(
-  today: string,
-  current: Sample,
-  prior?: Sample,
-) {
+function needsReassessment(today: string, current: Sample, prior?: Sample) {
   const last = localDate(new Date(current.time));
   if (
     current.time > Date.now() ||
@@ -21,6 +17,21 @@ export function needsReassessment(
     (prior.time >= current.time ||
       localDate(new Date(prior.time)) <= shiftDate(last, -reassessDays))
   );
+}
+
+export function guidanceBlock(
+  today: string,
+  history: readonly Sample[],
+  current: Sample,
+  prior?: Sample,
+) {
+  if (current.pain || history[0]?.pain) return "pain";
+  if (
+    prior?.pain ||
+    history.some((s) => s.time >= (prior?.time ?? current.time) && s.pain)
+  )
+    return "priorPain";
+  if (needsReassessment(today, current, prior)) return "stale";
 }
 
 // Called only for comparable exposures with a known measurement basis.

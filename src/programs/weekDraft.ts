@@ -1,7 +1,11 @@
 import { isExerciseId, manifests } from "../exercises/library";
 import type { TrainingPreferences } from "../profile/profile";
 import type { Session } from "../training/log";
-import { basis } from "../training/progress";
+import {
+  isWorkSet,
+  measurementBasis,
+  symmetricSets,
+} from "../training/results";
 import type { SlotInput } from "./domain/programState";
 
 export type DraftDay = { source?: number; slots: SlotInput[] };
@@ -23,30 +27,21 @@ export function weekDraft(
     const slots: SlotInput[] = [];
     for (const entry of session.entries) {
       const id = entry.id;
-      const work = entry.sets.filter((set) => !set.warmup);
+      const work = entry.sets.filter(isWorkSet);
       if (!work.length) continue;
       if (
         session.program?.partial ||
         !isExerciseId(id) ||
         flagged.has(id) ||
-        entry.basis !== basis(id) ||
+        measurementBasis(id, entry.basis) !== "current" ||
         !preferences.gear.includes(manifests[id].gear) ||
         slots.length >= 20
       ) {
         omitted++;
         continue;
       }
-      let sets = work.length;
-      if (manifests[id].sideBasis) {
-        const left = work.filter((set) => set.side === "left").length;
-        const right = work.filter((set) => set.side === "right").length;
-        if (left !== right || left + right !== sets) {
-          omitted++;
-          continue;
-        }
-        sets = left;
-      }
-      if (sets > 20) {
+      const sets = symmetricSets(id, work);
+      if (!sets || sets > 20) {
         omitted++;
         continue;
       }

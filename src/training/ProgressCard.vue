@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import { useToday } from "../programs/presentation/useToday";
 import { progressionLabels } from "./progressionLabels";
+import { isWorkSet, needsStation } from "./results";
 import { computed, ref } from "vue";
-import {
-  progress,
-  needsStation,
-  validWeight,
-  type AdviceCommand,
-} from "./progress";
+import { progress, validWeight, type AdviceCommand } from "./progress";
 import { assisted, repsOnly, timed, type Journal, type Entry } from "./log";
 import type { ExerciseId } from "../exercises/library";
 import { t, locale } from "../preferences";
@@ -125,7 +121,7 @@ const labels = computed(() => ({
 const custom = ref("");
 const canRepeat = computed(() =>
   props.entry?.sets
-    .filter((s) => !s.warmup)
+    .filter(isWorkSet)
     .every((s) => !s.done && s.weight === "" && s.reps === ""),
 );
 function delta(values: number[]) {

@@ -1,6 +1,6 @@
-import { isExerciseId, type ExerciseId } from "../exercises/library";
-import { repsOnly, requiresSide, type Session } from "./log";
-import { basis, needsStation } from "./progress";
+import type { ExerciseId } from "../exercises/library";
+import { repsOnly, type Session } from "./log";
+import { countedSets } from "./results";
 
 type Metric = "weight" | "reps" | "hold" | "assistance";
 export type PersonalRecord = {
@@ -29,45 +29,34 @@ export function personalRecords(
     .sort((a, b) => a.finishedAt - b.finishedAt);
   for (const session of ordered) {
     const local = new Map<string, PersonalRecord>();
-    for (const entry of session.entries) {
-      const { id } = entry;
-      if (!isExerciseId(id) || (only && id !== only)) continue;
-      const station = entry.station?.trim();
-      if (
-        (needsStation(id) && !station) ||
-        (entry.basis !== undefined && entry.basis !== basis(id))
-      )
-        continue;
-      for (const set of entry.sets) {
-        if (set.warmup || set.pain || (requiresSide(id) && !set.side)) continue;
-        const track = (metric: Metric, value: number, load?: number) => {
-          const key = JSON.stringify([id, station, set.side, metric, load]);
-          const candidate = {
-            id,
-            station,
-            at: session.finishedAt,
-            set,
-            metric,
-            value,
-          };
-          const current = local.get(key);
-          if (
-            !current ||
-            better(candidate, current) ||
-            (value === current.value &&
-              (set.reps ?? 0) > (current.set.reps ?? 0))
-          )
-            local.set(key, candidate);
+    for (const { id, station, set, canRecord } of countedSets(session, only)) {
+      if (!canRecord) continue;
+      const track = (metric: Metric, value: number, load?: number) => {
+        const key = JSON.stringify([id, station, set.side, metric, load]);
+        const candidate = {
+          id,
+          station,
+          at: session.finishedAt,
+          set,
+          metric,
+          value,
         };
-        if (set.seconds !== undefined) track("hold", set.seconds);
-        else if (repsOnly(id)) track("reps", set.reps);
-        else if (set.assistanceKg !== undefined) {
-          track("assistance", set.assistanceKg);
-          track("reps", set.reps, set.assistanceKg);
-        } else {
-          if (set.weight > 0) track("weight", set.weight);
-          track("reps", set.reps, set.weight);
-        }
+        const current = local.get(key);
+        if (
+          !current ||
+          better(candidate, current) ||
+          (value === current.value && (set.reps ?? 0) > (current.set.reps ?? 0))
+        )
+          local.set(key, candidate);
+      };
+      if (set.seconds !== undefined) track("hold", set.seconds);
+      else if (repsOnly(id)) track("reps", set.reps);
+      else if (set.assistanceKg !== undefined) {
+        track("assistance", set.assistanceKg);
+        track("reps", set.reps, set.assistanceKg);
+      } else {
+        if (set.weight > 0) track("weight", set.weight);
+        track("reps", set.reps, set.weight);
       }
     }
     for (const [key, record] of local) {

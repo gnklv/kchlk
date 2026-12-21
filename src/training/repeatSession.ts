@@ -1,13 +1,12 @@
 import { isExerciseId, type ExerciseId } from "../exercises/library";
 import { runningDay, type SlotInput } from "../programs/domain/program";
+import { newSet, type Journal, type Session, type Entry } from "./log";
 import {
-  newSet,
-  requiresSide,
-  type Journal,
-  type Session,
-  type Entry,
-} from "./log";
-import { basis } from "./progress";
+  isWorkSet,
+  measurementBasis,
+  symmetricSets,
+  stationLabel,
+} from "./results";
 
 type RecordedEntry = Session["entries"][number];
 export type RepeatEntry = RecordedEntry & { id: ExerciseId };
@@ -21,7 +20,7 @@ export function repeatable(e: RecordedEntry): e is RepeatEntry {
   return (
     isExerciseId(e.id) &&
     e.sets.length > 0 &&
-    (e.basis === undefined || e.basis === basis(e.id))
+    measurementBasis(e.id, e.basis) !== "changed"
   );
 }
 
@@ -90,7 +89,7 @@ export function previousResults(journal: Journal) {
         if (
           !target ||
           target.e.id !== entry.id ||
-          target.e.station !== entry.station ||
+          stationLabel(target.e.station) !== stationLabel(entry.station) ||
           target.s.side !== result.side ||
           !!target.s.warmup !== !!result.warmup
         )
@@ -107,15 +106,10 @@ export function programSlots(
 ): SlotInput[] | undefined {
   const slots: SlotInput[] = [];
   for (const entry of entries) {
-    const work = entry.sets.filter((s) => !s.warmup);
+    const work = entry.sets.filter(isWorkSet);
     if (!work.length) continue;
-    let sets = work.length;
-    if (requiresSide(entry.id)) {
-      const left = work.filter((s) => s.side === "left").length;
-      const right = work.filter((s) => s.side === "right").length;
-      if (left !== right || left + right !== sets) return;
-      sets = left;
-    }
+    const sets = symmetricSets(entry.id, work);
+    if (!sets) return;
     if (sets > 20 || slots.length >= 20) return;
     slots.push({ exerciseId: entry.id, sets, restSeconds: 0 });
   }

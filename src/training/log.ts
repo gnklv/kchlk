@@ -1,5 +1,6 @@
 import { elapsed, validLive, type LiveWorkout } from "./live";
-import { basis, validNotes, type EntryNotes } from "./progress";
+import { basis } from "./results";
+import { validNotes, type EntryNotes } from "./progress";
 import {
   closeOccurrence,
   validPrograms,

@@ -10,7 +10,7 @@ import {
   type Session,
   type SetSide,
 } from "./log";
-import { basis, needsStation } from "./progress";
+import { needsStation } from "./results";
 
 type Sample = {
   date: string;
@@ -32,13 +32,10 @@ export function tracks(journal: Journal) {
     muscles = new Map<MuscleId, Sample[]>();
   for (const session of journal.sessions) {
     const date = localDate(new Date(session.finishedAt));
-    const entries = new Map(
-      session.entries.flatMap((e) => e.sets.map((s) => [s.setId, e] as const)),
-    );
-    for (const { id, set, targets } of loggedSets(session, journal.programs)) {
-      const entry = entries.get(set.setId)!;
-      if (entry.basis !== undefined && entry.basis !== basis(id)) continue;
-      const station = entry.station?.trim() || undefined;
+    for (const { id, station, set, targets } of loggedSets(
+      session,
+      journal.programs,
+    )) {
       const key = JSON.stringify([id, set.side, station]);
       const sample = { date, at: session.finishedAt, id, set };
       let track = exercises.get(key);

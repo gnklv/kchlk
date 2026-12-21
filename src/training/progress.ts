@@ -1,46 +1,24 @@
-import { needsReassessment, progressionStep } from "./progression";
+import { guidanceBlock, progressionStep } from "./progression";
 import { localDate } from "../programs/domain/calendar";
 import { manifests, type ExerciseId } from "../exercises/library";
+import { runningDay } from "../programs/domain/programState";
+import type { Journal, Entry } from "./log";
+import { isWorkSet, needsStation, stationLabel } from "./results";
 import {
-  runningDay,
-  type ProgramState,
-  type ProgramSlot,
-  type Occurrence,
-} from "../programs/domain/programState";
-import type { Journal, Session, Entry } from "./log";
+  equalDose,
+  findSlot,
+  mismatch,
+  samples,
+  type ComparisonIssue,
+  type Sample,
+} from "./exerciseHistory";
 
 export const policy = "repeat-v2";
-export function basis(id: ExerciseId) {
-  const m = manifests[id];
-  return [m.load, m.sideBasis ?? "both", m.planning?.revision ?? 1].join("/");
-}
-export function needsStation(id: ExerciseId) {
-  return ["machine", "cable"].includes(manifests[id].gear);
-}
-type Work = Session["entries"][number]["sets"];
-export type Sample = {
-  time: number;
-  sessionId?: string;
-  sets: Work;
-  slot?: ProgramSlot;
-  cycle?: number;
-  station?: string;
-  problem?: Reason;
-  knownBasis: boolean;
-  pain: boolean;
-};
 type Reason =
+  | ComparisonIssue
   | "stale"
   | "priorPain"
   | "pain"
-  | "partial"
-  | "ambiguous"
-  | "station"
-  | "side"
-  | "changed"
-  | "dose"
-  | "gap"
-  | "different"
   | "first"
   | "range"
   | "effort"
@@ -91,116 +69,6 @@ export function validNotes(e: EntryNotes) {
         )))
   );
 }
-function findSlot(
-  state: ProgramState | undefined,
-  o: Occurrence | undefined,
-  entryId: string,
-) {
-  const attempt = o?.attempts?.find((a) => a.entryId === entryId);
-  if (!attempt || !o) return;
-  return state?.versions
-    .find((v) => v.revisionId === o.revisionId)
-    ?.days.find((d) => d.dayId === o.dayId)
-    ?.slots.find((s) => s.slotId === attempt.slotId);
-}
-function complete(slot: ProgramSlot, sets: Work) {
-  return slot.sideBasis
-    ? sets.length === slot.sets * 2 &&
-        sets.filter((s) => s.side === "left").length === slot.sets
-    : sets.length === slot.sets;
-}
-export function samples(
-  j: Pick<Journal, "sessions" | "programs">,
-  id: ExerciseId,
-) {
-  const state = j.programs;
-  const occurrences = new Map(state?.occurrences.map((o) => [o.id, o]));
-  const records: Sample[] = [];
-  for (const session of j.sessions) {
-    const entries = session.entries.filter((e) => e.id === id);
-    const work = entries.filter((e) => e.sets.some((s) => !s.warmup));
-    const entry = work[0];
-    const pain = entries.some((e) => e.sets.some((s) => s.pain));
-    if (!entry && !pain) continue;
-    const sets = work.flatMap((e) => e.sets.filter((s) => !s.warmup));
-    const o = session.program
-      ? occurrences.get(session.program.occurrenceId)
-      : undefined;
-    const slot = entry && findSlot(state, o, entry.entryId);
-    const station = entry?.station?.trim();
-    let problem: Reason | undefined;
-    if (!entry || work.length !== 1) problem = "ambiguous";
-    else if (session.program?.partial) problem = "partial";
-    else if (needsStation(id) && !station) problem = "station";
-    else if (manifests[id].sideBasis && sets.some((s) => !s.side))
-      problem = "side";
-    else if (entry.basis !== undefined && entry.basis !== basis(id))
-      problem = "changed";
-    else if (
-      session.program &&
-      (!slot ||
-        slot.exerciseId !== id ||
-        slot.load !== manifests[id].load ||
-        slot.sideBasis !== manifests[id].sideBasis ||
-        !complete(slot, sets) ||
-        sets.some(
-          (s) =>
-            !o?.attempts?.some(
-              (a) =>
-                a.slotId === slot.slotId &&
-                a.setId === s.setId &&
-                a.entryId === entry.entryId &&
-                a.exerciseId === id &&
-                a.side === s.side &&
-                a.outcome === "completed",
-            ),
-        ))
-    )
-      problem = "dose";
-    records.push({
-      time: session.finishedAt,
-      sessionId: session.id,
-      sets,
-      station,
-      slot,
-      cycle: o?.cycle,
-      pain,
-      problem,
-      knownBasis: entry?.basis === basis(id),
-    });
-  }
-  return records.sort(
-    (a, b) =>
-      b.time - a.time || (b.sessionId ?? "").localeCompare(a.sessionId ?? ""),
-  );
-}
-export function equalDose(a?: ProgramSlot, b?: ProgramSlot) {
-  return (
-    a?.slotId === b?.slotId &&
-    a?.sets === b?.sets &&
-    a?.min === b?.min &&
-    a?.max === b?.max &&
-    a?.restSeconds === b?.restSeconds &&
-    a?.targetRir === b?.targetRir
-  );
-}
-export function mismatch(a: Sample, b: Sample): Reason | undefined {
-  if (a.problem || b.problem) return a.problem ?? b.problem;
-  if (a.station !== b.station) return "station";
-  if (!equalDose(a.slot, b.slot) || a.sets.length !== b.sets.length)
-    return "dose";
-  if (a.cycle !== undefined && b.cycle !== undefined && a.cycle !== b.cycle + 1)
-    return "gap";
-  if (a.sets.some((s, i) => s.side !== b.sets[i]?.side)) return "side";
-  if (
-    a.sets.some(
-      (s, i) =>
-        s.weight !== b.sets[i]?.weight ||
-        s.assistanceKg !== b.sets[i]?.assistanceKg,
-    )
-  )
-    return "different";
-}
 function total(row: Sample, side?: "left" | "right") {
   return row.sets.reduce(
     (sum, s) => sum + (side === s.side ? (s.seconds ?? s.reps) : 0),
@@ -244,17 +112,10 @@ export function progress(
   const load = first?.assistanceKg ?? first?.weight;
   const uniform = last.sets.every((s) => (s.assistanceKg ?? s.weight) === load);
   function reason(latest: Sample): Reason {
-    if (
-      history[0]?.pain ||
-      latest.pain ||
-      j.draft.some((e) => e.id === id && e.sets.some((s) => s.pain))
-    )
+    if (j.draft.some((e) => e.id === id && e.sets.some((s) => s.pain)))
       return "pain";
-    if (
-      history.some((s) => s.time >= (previous?.time ?? latest.time) && s.pain)
-    )
-      return "priorPain";
-    if (needsReassessment(today, latest, previous)) return "stale";
+    const blocked = guidanceBlock(today, history, latest, previous);
+    if (blocked) return blocked;
     if (latest.problem) return latest.problem;
     if (!entry && slot && j.programs) {
       const day = j.programs.versions
@@ -274,7 +135,7 @@ export function progress(
         return "gap";
     }
     if (entry) {
-      if (needsStation(id) && entry.station?.trim() !== latest.station)
+      if (needsStation(id) && stationLabel(entry.station) !== latest.station)
         return "station";
       if (j.draft.filter((e) => e.id === id).length > 1) return "ambiguous";
       if (slot && slot.exerciseId !== id) return "dose";
@@ -297,7 +158,7 @@ export function progress(
       }
       if (slot && run && run.occurrence.cycle !== (latest.cycle ?? 0) + 1)
         return "gap";
-      const work = entry.sets.filter((s) => !s.warmup);
+      const work = entry.sets.filter(isWorkSet);
       if (
         !work.length ||
         work.length > latest.sets.length ||
@@ -387,7 +248,7 @@ export function respond(j: Journal, entry: Entry, answer: Answer) {
   const result = progress(j, entry.id, entry);
   if (!result || result.baseline === undefined || entry.decision) return false;
   const { baseline, action, last, previous } = result;
-  const sets = entry.sets.filter((s) => !s.warmup);
+  const sets = entry.sets.filter(isWorkSet);
   const { response } = answer;
   if (response === "custom" && !validWeight(answer.weight)) return false;
   const value = response === "custom" ? answer.weight : String(baseline);

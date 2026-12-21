@@ -1,3 +1,4 @@
+import { isWorkSet } from "../training/results";
 import type { MuscleId } from "../exercises/domain/muscleRoles";
 import type { ExerciseId } from "../exercises/library";
 import type { Session } from "../training/log";
@@ -52,7 +53,7 @@ export function dayReport(
   >();
   for (const entry of entries)
     for (const set of entry.sets) {
-      if (!set.warmup)
+      if (isWorkSet(set))
         recorded.set(set.setId, { entryId: entry.entryId, id: entry.id, set });
     }
   const originalSlots = new Map<string, ProgramDay["slots"][number]>();

@@ -1,7 +1,7 @@
 import { it, expect } from "vitest";
 import { emptyProfile } from "../profile/profile";
 import type { Session } from "../training/log";
-import { basis } from "../training/progress";
+import { basis } from "../training/results";
 import { weekDraft } from "./weekDraft";
 const bench = "barbellBenchPress";
 const plank = "forearmSidePlank";

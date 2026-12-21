@@ -1,3 +1,4 @@
+import { isWorkSet } from "./results";
 import type { Entry, Journal, Session } from "./log";
 import { runningDay } from "../programs/domain/programState";
 
@@ -158,7 +159,7 @@ export function reconcile(
 
 export function totals(session: Session) {
   const sets = session.entries.flatMap((e) => e.sets);
-  const work = sets.filter((s) => !s.warmup);
+  const work = sets.filter(isWorkSet);
   return {
     exercises: new Set(session.entries.map((e) => e.id)).size,
     sets: work.length,

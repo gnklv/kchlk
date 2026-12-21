@@ -1,4 +1,4 @@
-import { needsReassessment, progressionStep } from "../training/progression";
+import { guidanceBlock, progressionStep } from "../training/progression";
 import { localDate } from "./domain/calendar";
 import type { ExerciseId } from "../exercises/library";
 import type { Session } from "../training/log";
@@ -7,7 +7,7 @@ import {
   mismatch,
   samples,
   type Sample,
-} from "../training/progress";
+} from "../training/exerciseHistory";
 import type {
   ProgramState,
   ProgramSlot,
@@ -58,7 +58,15 @@ function assess(
   );
   function reason(): Reason {
     if (day?.status === "skipped") return "skipped";
-    if (current?.pain || prior?.pain || history[0]?.pain) return "pain";
+    const blocked = current
+      ? guidanceBlock(today, history, current, prior)
+      : undefined;
+    if (
+      blocked === "pain" ||
+      blocked === "priorPain" ||
+      (!current && (prior?.pain || history[0]?.pain))
+    )
+      return "pain";
     if (day?.status === "partial") return "partial";
     if (!current || day?.status !== "completed") return "missing";
     if (
@@ -70,8 +78,7 @@ function assess(
     )
       return "unsupported";
     if (!prior || previous?.status !== "completed") return "first";
-    if (history.some((s) => s.time >= prior.time && s.pain)) return "pain";
-    if (needsReassessment(today, current, prior)) return "stale";
+    if (blocked) return blocked;
     const diff = mismatch(current, prior);
     if (diff === "station") return "station";
     if (
