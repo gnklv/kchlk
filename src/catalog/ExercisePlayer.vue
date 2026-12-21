@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ExerciseNotes from "../profile/ExerciseNotes.vue";
 import type { GymRef } from "../profile/gyms";
 import { ref, computed, onBeforeUnmount } from "vue";
 import { t } from "../preferences";
@@ -190,6 +191,7 @@ onBeforeUnmount(() => {
             v-model.number="angle"
           />{{ angle }}°</label
         >
+        <ExerciseNotes :id />
         <small v-if="setup.preliminary">{{
           t("Предварительная демонстрация", "Preview")
         }}</small>

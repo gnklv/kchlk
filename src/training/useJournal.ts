@@ -1,6 +1,6 @@
 import { needsStation } from "./results";
 import type { GymRef } from "../profile/gyms";
-import { prepareRating, type RatingCommand } from "./sessionRatings";
+import { prepareFeedback, type FeedbackCommand } from "./sessionRatings";
 import { createDraftActions } from "./draftActions";
 import { prepareJournalCommand, type JournalCommand } from "./journalCommands";
 import type { PreviewInput } from "../programs/previewTrainingProgram";
@@ -82,7 +82,12 @@ export function useJournal(
       while (pending.length) {
         const write = pending[0]!;
         await repository.commit(write, revision);
-        if (write.kind === "draft" || write.kind === "exertion") revision++;
+        if (
+          write.kind === "draft" ||
+          write.kind === "exertion" ||
+          write.kind === "note"
+        )
+          revision++;
         pending.shift();
       }
     } catch (error) {
@@ -113,9 +118,9 @@ export function useJournal(
     journal.value = { ...journal.value, layout };
     submit({ kind: "layout", layout });
   }
-  function rate(command: RatingCommand) {
+  function editFeedback(command: FeedbackCommand) {
     if (disposed || loading.value || finishing.value || problem.value) return;
-    const change = prepareRating(journal.value, command);
+    const change = prepareFeedback(journal.value, command);
     if (!change) return;
     journal.value = change.next;
     submit(change.write);
@@ -143,9 +148,10 @@ export function useJournal(
       (!!journal.value.draft.length || !gymPending()),
     publish(draft, live) {
       bindGym(draft);
+      const note = draft.length ? journal.value.note : undefined;
       const readiness = draft.length ? journal.value.readiness : undefined;
-      journal.value = { ...journal.value, draft, live, readiness };
-      submit({ kind: "draft", draft, live, readiness });
+      journal.value = { ...journal.value, draft, live, readiness, note };
+      submit({ kind: "draft", draft, live, readiness, note });
     },
   });
   async function transition(
@@ -222,9 +228,16 @@ export function useJournal(
     favorite,
     layout,
     ...draftActions,
-    setReadiness: (value?: number) => rate({ kind: "readiness", value }),
+    setNote: (text: string, id?: string) => {
+      const value = text || undefined;
+      editFeedback(
+        id ? { kind: "note", id, value } : { kind: "draftNote", value },
+      );
+    },
+    setReadiness: (value?: number) =>
+      editFeedback({ kind: "readiness", value }),
     setExertion: (id: string, value?: number) =>
-      rate({ kind: "exertion", id, value }),
+      editFeedback({ kind: "exertion", id, value }),
     repeatSession: (entryIds: string[], start: boolean) =>
       transition({ kind: "repeatSession", entryIds, start }),
     complete: () => transition({ kind: "complete" }),

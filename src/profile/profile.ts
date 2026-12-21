@@ -1,3 +1,8 @@
+import {
+  validNotes,
+  type ExerciseNote,
+  type MachineSetup,
+} from "./exerciseNotes";
 import { validGyms, type Gym } from "./gyms";
 export const sexes = ["male", "female"] as const;
 export const goals = ["muscle", "strength", "maintenance"] as const;
@@ -34,6 +39,8 @@ export type TrainingPreferences = {
 };
 export type Profile = {
   gyms?: Gym[];
+  exerciseNotes?: ExerciseNote[];
+  machineSetups?: MachineSetup[];
   activeGymId?: string;
   sex: Sex | null;
   model: Sex | null;
@@ -88,6 +95,7 @@ export function validProfile(data: unknown): data is Profile {
     !!t &&
     t.gym === undefined &&
     validGyms(p, equipment) &&
+    validNotes(p) &&
     goals.includes(t.goal) &&
     levels.includes(t.level) &&
     priorities.includes(t.priority) &&

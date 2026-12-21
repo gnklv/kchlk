@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WorkoutNote from "./WorkoutNote.vue";
 import { availableAt, type Gym } from "../profile/gyms";
 import type { TrainingPreferences } from "../profile/profile";
 import SetGroups from "./SetGroups.vue";
@@ -47,6 +48,7 @@ const { journal } = defineProps<{
   storageError?: string;
 }>();
 const emit = defineEmits<{
+  note: [text: string];
   advise: [entryId: string, command: AdviceCommand];
   gym: [id?: string];
   control: [command: LiveCommand];
@@ -661,6 +663,11 @@ function complete() {
             </button>
           </template>
         </section>
+        <WorkoutNote
+          :value="journal.note"
+          :disabled
+          @note="emit('note', $event)"
+        />
         <small>{{
           t(
             "В историю попадут только подходы с галочкой.",

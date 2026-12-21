@@ -17,30 +17,48 @@ export function beforeFirstSet(draft: readonly Entry[]) {
   );
 }
 
-export type RatingCommand =
+export const noteLimit = 500;
+export function validNote(value: unknown) {
+  return (
+    value === undefined ||
+    (typeof value === "string" && value.length <= noteLimit)
+  );
+}
+export type FeedbackCommand =
   | { kind: "readiness"; value?: number }
-  | Extract<JournalWrite, { kind: "exertion" }>;
-export function prepareRating(
+  | { kind: "draftNote"; value?: string }
+  | Extract<JournalWrite, { kind: "exertion" | "note" }>;
+
+export function prepareFeedback(
   journal: Journal,
-  command: RatingCommand,
+  command: FeedbackCommand,
 ): { next: Journal; write: JournalWrite } | undefined {
-  const { value } = command;
-  if (command.kind === "readiness") {
-    if (!validRating(value, 5) || !beforeFirstSet(journal.draft)) return;
+  if (command.kind === "draftNote" || command.kind === "readiness") {
+    const { draft, live } = journal;
+    if (!draft.length) return;
+    if (
+      command.kind === "readiness" &&
+      (!validRating(command.value, 5) || !beforeFirstSet(draft))
+    )
+      return;
+    if (command.kind === "draftNote" && !validNote(command.value)) return;
+    const readiness =
+      command.kind === "readiness" ? command.value : journal.readiness;
+    const note = command.kind === "draftNote" ? command.value : journal.note;
     return {
-      next: { ...journal, readiness: value },
-      write: {
-        kind: "draft",
-        draft: journal.draft,
-        live: journal.live,
-        readiness: value,
-      },
+      next: { ...journal, readiness, note },
+      write: { kind: "draft", draft, live, readiness, note },
     };
   }
-  if (!validRating(value, 10)) return;
+  if (
+    command.kind === "note"
+      ? !validNote(command.value)
+      : !validRating(command.value, 10)
+  )
+    return;
   const index = journal.sessions.findIndex((s) => s.id === command.id);
   if (index < 0) return;
   const sessions = [...journal.sessions];
-  sessions[index] = { ...sessions[index]!, exertion: value };
+  sessions[index] = { ...sessions[index]!, [command.kind]: command.value };
   return { next: { ...journal, sessions }, write: command };
 }

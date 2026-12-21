@@ -5,6 +5,7 @@ import {
   watch,
   onScopeDispose,
   type Ref,
+  type InjectionKey,
 } from "vue";
 import {
   character,
@@ -16,6 +17,12 @@ import {
   type Profile,
 } from "./profile";
 
+export const notesKey: InjectionKey<
+  Pick<
+    ReturnType<typeof useProfile>,
+    "snapshot" | "save" | "busy" | "ready" | "error"
+  >
+> = Symbol("exercise notes");
 export function useProfile(
   repo: ProfileRepository,
   loading: Ref<boolean>,

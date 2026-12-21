@@ -116,6 +116,7 @@ const records = computed(() =>
       </button>
     </div>
     <small v-if="s.entries[0]?.gym">{{ s.entries[0].gym.name }}</small>
+    <small v-if="!only && s.note" class="comment">{{ s.note }}</small>
     <small class="ratings" v-if="s.readiness || s.exertion">{{
       [
         s.readiness
@@ -230,6 +231,12 @@ const records = computed(() =>
   </section>
 </template>
 <style scoped>
+.comment {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-block: 8px;
+}
 .repeat {
   width: 100%;
   margin-top: 12px;

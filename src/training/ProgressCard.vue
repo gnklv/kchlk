@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ExerciseNotes from "../profile/ExerciseNotes.vue";
 import type { GymRef } from "../profile/gyms";
 import { useToday } from "../programs/presentation/useToday";
 import { progressionLabels } from "./progressionLabels";
@@ -150,6 +151,12 @@ function delta(values: number[]) {
       "
     />
   </label>
+  <ExerciseNotes
+    v-if="entry"
+    :id
+    :entry
+    @station="$emit('advise', { station: $event })"
+  />
   <div
     v-if="view.warning && (!info || entry)"
     class="insight warning"

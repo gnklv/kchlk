@@ -89,3 +89,9 @@ Use a disposable origin or browser profile and preserve real user data.
 ## Set group metadata
 
 Draft and completed sets can carry an optional reciprocal `pair` set ID or a `drop: true` flag. The draft write includes group edits and timer state under the existing journal revision. No new store is required. Removing or replacing a pending partner clears dangling links. Completing part of a round preserves the logged measurement without a broken reference. A repeated session remaps paired IDs to the newly allocated sets and clears links to omitted exercises. Drop stages keep their order with blank measurements. Program versions and planned attempt IDs remain independent of these draft-only grouping choices.
+
+## Personal notes
+
+The optional profile arrays `exerciseNotes` and `machineSetups` use the profile revision. Each exercise has one shared cue. A setup belongs to the exercise, the pinned gym ID (or no gym) and a trimmed, case-sensitive station label. Renaming a gym preserves its setups. Deleting it removes them without changing historical entries. Setups show current preferences and are not historical snapshots.
+
+The draft and session each support an optional `note` of up to 500 UTF-16 code units. Draft edits share the journal revision. Finishing transfers the note to the session atomically. Repeating starts with a blank note. Editing a completed note uses the session ID and the same revision guard as effort edits. Existing backups remain valid. Exported JSON includes personal notes in plain text.

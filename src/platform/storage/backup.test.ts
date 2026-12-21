@@ -179,3 +179,28 @@ it("round trips gym inventory and preserved workout gym references", () => {
   gym.pairs[0] = -1;
   expect(() => parseBackup(JSON.stringify(b))).toThrow(InvalidBackup);
 });
+
+it("preserves draft, session and exercise notes and rejects corrupt settings", () => {
+  const copy = fixture();
+  copy.journal.note = "today";
+  copy.journal.sessions[0]!.note = "last week";
+  copy.profile.exerciseNotes = [{ id: "latPulldown", text: "pause" }];
+  copy.profile.machineSetups = [
+    {
+      id: "latPulldown",
+      station: "A",
+      seat: "6",
+      back: "B2",
+      details: "short handle",
+    },
+  ];
+  expect(parseBackup(JSON.stringify(copy))).toEqual(copy);
+  for (const field of [copy.journal, copy.journal.sessions[0]!]) {
+    const note = field.note!;
+    field.note = "x".repeat(501);
+    expect(() => parseBackup(JSON.stringify(copy))).toThrow(InvalidBackup);
+    field.note = note;
+  }
+  copy.profile.machineSetups[0]!.station = "";
+  expect(() => parseBackup(JSON.stringify(copy))).toThrow(InvalidBackup);
+});

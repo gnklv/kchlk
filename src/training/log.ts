@@ -1,5 +1,5 @@
 import { clearMissingPairs, validGroups, type SetGroup } from "./setGroups";
-import { validRating } from "./sessionRatings";
+import { validRating, validNote } from "./sessionRatings";
 import { elapsed, validLive, type LiveWorkout } from "./live";
 import { basis } from "./results";
 import { validNotes, type EntryNotes } from "./progress";
@@ -52,6 +52,7 @@ export type Result = Effort &
   );
 export type Session = {
   readiness?: number;
+  note?: string;
   exertion?: number;
   durationSeconds?: number;
   program?: ProgramLink;
@@ -67,6 +68,7 @@ export type Session = {
 };
 export type Journal = {
   readiness?: number;
+  note?: string;
   live?: LiveWorkout;
   programs?: ProgramState;
   favorites: ExerciseId[];
@@ -184,6 +186,8 @@ export function finish(journal: Journal, finishedAt: number) {
   const session: Session = { finishedAt, entries };
   if (journal.readiness !== undefined) session.readiness = journal.readiness;
   delete journal.readiness;
+  if (journal.note?.trim()) session.note = journal.note.trim();
+  delete journal.note;
   if (journal.live) session.durationSeconds = elapsed(journal.live, finishedAt);
   delete journal.live;
   closeOccurrence(journal, session);
@@ -223,6 +227,9 @@ function validResult(id: string, s: Result) {
 export function validJournal(value: unknown): value is Journal {
   return (
     validate(value, false) &&
+    validNote((value as Journal).note) &&
+    ((value as Journal).note === undefined ||
+      (value as Journal).draft.length > 0) &&
     validRating((value as Journal).readiness, 5) &&
     ((value as Journal).readiness === undefined ||
       (value as Journal).draft.length > 0) &&
@@ -286,6 +293,7 @@ function validate(value: unknown, allowMissingIds: boolean) {
       (session) =>
         session &&
         (session.id === undefined || unique(sessions, session.id)) &&
+        validNote(session.note) &&
         validRating(session.readiness, 5) &&
         validRating(session.exertion, 10) &&
         (session.durationSeconds === undefined ||

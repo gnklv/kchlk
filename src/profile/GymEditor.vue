@@ -64,12 +64,16 @@ function remove(gym: Gym) {
     gym.name.trim() &&
     !confirm(
       t(
-        "Удалить зал после сохранения? История тренировок сохранится.",
-        "Remove this gym on save? Workout history will be kept.",
+        "Удалить зал и настройки его тренажёров после сохранения? История тренировок сохранится.",
+        "Remove this gym and its machine settings on save? Workout history will be kept.",
       ),
     )
   )
     return;
+  if (props.profile.machineSetups)
+    props.profile.machineSetups = props.profile.machineSetups.filter(
+      (s) => s.gymId !== gym.id,
+    );
   gyms.value.splice(gyms.value.indexOf(gym), 1);
   select();
 }

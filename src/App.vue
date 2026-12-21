@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, nextTick, watch } from "vue";
+import { provide, computed, ref, nextTick, watch } from "vue";
 import { provideReplacements } from "./programs/presentation/replacementContext";
 import { trainingFor } from "./profile/gyms";
 import BrandLogo from "./BrandLogo.vue";
@@ -27,7 +27,7 @@ import type { ExerciseId } from "./exercises/library";
 import "./style.css";
 import ProfileDialog from "./profile/ProfileDialog.vue";
 import UiIcon from "./ui/UiIcon.vue";
-import { useProfile } from "./profile/useProfile";
+import { notesKey, useProfile } from "./profile/useProfile";
 import { openWorkspace } from "./platform/storage/workspace";
 import { indexedProfile } from "./platform/storage/indexedProfile";
 const storage = openWorkspace();
@@ -51,6 +51,7 @@ const {
   remove,
   update,
   complete,
+  setNote,
   setReadiness,
   setExertion,
   control,
@@ -145,6 +146,7 @@ async function finishWorkout() {
 }
 const positions = new Map<ExerciseId, { angle: number; cycle: number }>();
 const profileState = useProfile(indexedProfile(storage), loading, temporary);
+provide(notesKey, profileState);
 const { snapshot, woman, ready, busy, error: profileError } = profileState;
 const training = computed(() =>
   trainingFor(
@@ -381,6 +383,7 @@ function train(id: ExerciseId) {
           @open="open"
           @catalog="go('exercises')"
           @finish="finishWorkout"
+          @note="setNote"
           @readiness="setReadiness"
           @repeat="scrollToEntry(repeat($event))"
           @advise="advise"
@@ -429,6 +432,7 @@ function train(id: ExerciseId) {
         :sessions="journal.sessions"
         :programs="journal.programs"
         @close="summaryId = undefined"
+        @note="summary.id && setNote($event, summary.id)"
         @exertion="summary.id && setExertion(summary.id, $event)"
         :storage-error="problem ? errorText[problem] : undefined"
         @reveal="revealRecord"

@@ -116,6 +116,7 @@ async function snapshot(
       draft: Journal["draft"];
       revision: number;
       readiness?: number;
+      note?: string;
       live?: Journal["live"];
     },
     (Session & { workspace: string })[],
@@ -137,6 +138,7 @@ async function snapshot(
     journal: {
       ...preferences,
       draft: active.draft,
+      note: active.note,
       ...(active.readiness !== undefined
         ? { readiness: active.readiness }
         : {}),
@@ -194,6 +196,7 @@ export async function restoreBackup(incoming: Backup, expectedCurrent: Backup) {
           draft,
           revision,
           readiness: copy.journal.readiness,
+          note: copy.journal.note,
           live: copy.journal.live,
         },
         workspace,

@@ -335,6 +335,9 @@ export function applyProgram(
   }
   if (!validPrograms(state)) return;
   const next = { ...journal, programs: state, draft };
-  if (!draft.length) delete next.readiness;
+  if (!draft.length) {
+    delete next.readiness;
+    delete next.note;
+  }
   return next;
 }

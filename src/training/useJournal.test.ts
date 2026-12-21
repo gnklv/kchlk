@@ -571,3 +571,38 @@ it("pins a workout to its first gym and resets machine labels for a repeat elsew
   expect(copy.gym?.id).toBe("b");
   expect(copy.station).toBeUndefined();
 });
+
+it("moves a note to history, supports edits and does not repeat it", async () => {
+  const { state, commit } = await setup();
+  state.setNote("orphan");
+  expect(commit).not.toHaveBeenCalled();
+  const entry = state.add(bench)!;
+  const set = state.journal.value.draft[0]!.sets[0]!.setId;
+  state.setNote(" first ");
+  state.setReadiness(3);
+  state.setNote("x".repeat(501));
+  state.update(entry, set, { weight: "40", reps: "8", done: true });
+  expect(await state.complete()).toBe(true);
+  const session = state.journal.value.sessions[0]!;
+  expect(session).toMatchObject({ note: "first", readiness: 3 });
+  expect(state.journal.value.note).toBeUndefined();
+  state.setNote("updated", session.id);
+  state.setExertion(session.id!, 7);
+  expect(await state.repeatSession([entry], false)).toBe(true);
+  expect(state.journal.value.sessions[0]).toMatchObject({
+    note: "updated",
+    exertion: 7,
+  });
+  expect(state.journal.value.note).toBeUndefined();
+  state.setNote("new");
+  state.setNote("", session.id);
+  expect(state.journal.value.sessions[0]?.note).toBeUndefined();
+  expect(state.journal.value.note).toBe("new");
+  const repeated = state.journal.value.draft[0]!;
+  state.remove(repeated.entryId, repeated.sets[0]!.setId);
+  expect(state.journal.value.note).toBeUndefined();
+  await vi.waitFor(() => expect(state.saving.value).toBe(false));
+  expect(commit.mock.calls.map((c) => c[1])).toEqual(
+    commit.mock.calls.map((_, i) => i + 12),
+  );
+});

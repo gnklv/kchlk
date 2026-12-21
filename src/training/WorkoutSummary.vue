@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WorkoutNote from "./WorkoutNote.vue";
 import SessionRating from "./SessionRating.vue";
 import PersonalRecords from "./PersonalRecords.vue";
 import { personalRecords } from "./personalRecords";
@@ -23,6 +24,7 @@ const props = defineProps<{
   programs?: Journal["programs"];
 }>();
 defineEmits<{
+  note: [text: string];
   exertion: [value: number | undefined];
   close: [];
   reveal: [id: string];
@@ -80,6 +82,12 @@ onMounted(() => sheet.value?.showModal());
       :disabled="!!storageError"
       :value="session.exertion"
       @rate="$emit('exertion', $event)"
+    />
+    <WorkoutNote
+      v-if="session.id"
+      :value="session.note"
+      :disabled="!!storageError"
+      @note="$emit('note', $event)"
     />
     <small v-if="storageError" role="alert">{{ storageError }}</small>
     <small v-if="session.readiness"

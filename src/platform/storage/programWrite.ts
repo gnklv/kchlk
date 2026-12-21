@@ -54,6 +54,7 @@ export function checkProgramWrite(
   write: DraftWrite,
   live?: Journal["live"],
   readiness?: number,
+  note?: string,
 ) {
   const before = previous?.occurrences.find((o) => o.status === "running");
   const next = write.programs;
@@ -72,6 +73,7 @@ export function checkProgramWrite(
       draft,
       live,
       readiness,
+      note,
     };
     if (
       !before ||
