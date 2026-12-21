@@ -1,4 +1,4 @@
-import { policy } from "./prescription";
+import { timing } from "./timing";
 import type { SetContributions } from "../../exercises/library/manifest";
 import type { Volume, Week } from "./model";
 import type { Template } from "./templates";
@@ -40,8 +40,7 @@ export function assembleWeek(
       volume: daily,
       slots: selected.map((o) => o.slot),
       estimatedSeconds:
-        dayOverhead(selected.length) +
-        selected.reduce((sum, o) => sum + o.seconds, 0),
+        timing.preparation + selected.reduce((sum, o) => sum + o.seconds, 0),
     };
   });
   return {
@@ -56,7 +55,4 @@ export function assembleWeek(
 
 export function dayId(index: number) {
   return String.fromCharCode(65 + index);
-}
-export function dayOverhead(slots: number) {
-  return policy.preparation + (slots - 1) * policy.transition;
 }

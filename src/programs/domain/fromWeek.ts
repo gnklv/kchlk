@@ -1,3 +1,4 @@
+import { plannedTimer } from "./timing";
 import { manifests } from "../../exercises/library";
 import type { Week } from "./model";
 import type { ProgramInput, SlotInput } from "./programState";
@@ -7,7 +8,9 @@ export function fromWeek(name: string, week: Week): ProgramInput | undefined {
   const days: ProgramInput["days"] = [];
   for (const day of week.days) {
     const slots: SlotInput[] = [];
-    for (const slot of day.slots) {
+    for (const [index, slot] of day.slots.entries()) {
+      const hasNext =
+        index < day.slots.length - 1 && week.ruleVersion !== "weekly-v2";
       const def = manifests[slot.exerciseId];
       const first = slot.sets[0];
       if (
@@ -30,7 +33,7 @@ export function fromWeek(name: string, week: Week): ProgramInput | undefined {
             set.target.min !== min ||
             set.target.max !== max ||
             set.restAfterSeconds !==
-              (i === slot.sets.length - 1 ? 0 : restSeconds),
+              plannedTimer(restSeconds, i, slot.sets.length, hasNext),
         )
       )
         return;

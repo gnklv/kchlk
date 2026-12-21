@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { timingText } from "./timingText";
 import type { TrainingPreferences } from "../../profile/profile";
 import { weekOverview } from "../weekOverview";
 import type { CreditChange } from "../muscleWeek";
@@ -259,12 +260,7 @@ function submit() {
             {{ t("мин", "min") }}</span
           >
         </summary>
-        <small>{{
-          t(
-            "Ориентир включает 8 мин на подготовку, 2 мин на смену упражнения, от 1 мин на каждый подход и указанный отдых внутри упражнения. Стороны считаем отдельно.",
-            "Estimate includes 8 min to prepare, 2 min per exercise change, at least 1 min per set and the entered rest within each exercise. Each side counts separately.",
-          )
-        }}</small>
+        <small>{{ timingText() }}</small>
       </details>
       <div class="exercise" v-for="(s, j) in d.slots" :key="s.key">
         <div class="row">

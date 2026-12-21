@@ -1,3 +1,4 @@
+import { reconcile, remaining } from "../training/live";
 import { describe, it, expect } from "vitest";
 import {
   emptyProfile,
@@ -27,6 +28,7 @@ describe("manual starter programs", () => {
             d.slots.length,
           );
           expect(d.minutes).toBeGreaterThan(0);
+          expect(simulatedMinutes(d.slots)).toBe(d.minutes);
         }
       }
     },
@@ -42,7 +44,7 @@ describe("manual starter programs", () => {
           level: "regular",
           priority: "chest",
         })[0]!,
-        [42, 35, 42, 43],
+        [45, 37, 45, 45],
       ],
     ] as const)
       expect(plan.days.map((d) => d.minutes)).toEqual(durations);
@@ -152,3 +154,45 @@ describe("manual starter programs", () => {
     expect(planningCatalog().every((c) => !c.approvedFor)).toBe(true);
   });
 });
+
+// Simulate a day using actual journal timers. Setup starts when the last set ends.
+function simulatedMinutes(
+  slots: ReturnType<typeof options>[number]["days"][number]["slots"],
+) {
+  let seq = 0;
+  const allocate = () => String(++seq);
+  const saved = applyProgram(
+    emptyJournal(),
+    { kind: "save", input: { name: "Timing", days: [{ slots }] } },
+    allocate,
+    1,
+  )!;
+  const run = applyProgram(
+    saved,
+    { kind: "start", occurrenceId: saved.programs!.occurrences[0]!.id },
+    allocate,
+    2,
+  )!;
+  let seconds = 480;
+  for (const [i, entry] of run.draft.entries()) {
+    const slot = slots[i]!;
+    for (const set of entry.sets) {
+      seconds += Math.max(
+        60,
+        set.seconds === undefined ? 0 : (slot.max ?? slot.min ?? 0),
+      );
+      set.done = true;
+      const now = seconds * 1000;
+      run.live = reconcile(run, run.draft, now, {
+        entryId: entry.entryId,
+        setId: set.setId,
+      });
+      const timer = remaining(run.live!, now);
+      const change = set === entry.sets.at(-1) && i < slots.length - 1;
+      const final = set === entry.sets.at(-1) && i === slots.length - 1;
+      expect(timer).toBe(final ? 0 : slot.restSeconds);
+      seconds += Math.max(timer, change ? 120 : 0);
+    }
+  }
+  return Math.ceil(seconds / 60);
+}

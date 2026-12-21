@@ -1,3 +1,4 @@
+import { intervalAfter } from "../programs/domain/timing";
 import { isWorkSet } from "./results";
 import type { Entry, Journal, Session } from "./log";
 import { runningDay } from "../programs/domain/programState";
@@ -148,12 +149,22 @@ export function reconcile(
     delete live.rest;
   if (checked) {
     live.entryId = checked.entryId;
-    const seconds = plannedRest(journal, checked.setId) ?? live.freeRest;
+    const moreSets = draft
+      .find((e) => e.entryId === checked.entryId)
+      ?.sets.some((s) => !s.done);
+    const next = moreSets
+      ? "set"
+      : nextEntry(draft, checked.entryId)
+        ? "exercise"
+        : "finish";
+    const seconds = intervalAfter(
+      plannedRest(journal, checked.setId) ?? live.freeRest,
+      next,
+    ).timerSeconds;
     if (seconds)
       live.rest = { setId: checked.setId, endsAt: now + seconds * 1000 };
     else delete live.rest;
-  }
-  if (!draft.some((e) => e.sets.some((s) => !s.done))) delete live.rest;
+  } else if (!draft.some((e) => e.sets.some((s) => !s.done))) delete live.rest;
   return live;
 }
 

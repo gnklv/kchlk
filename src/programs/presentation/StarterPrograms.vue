@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { timingText } from "./timingText";
 import { computed, ref, nextTick, watch } from "vue";
 import { starterOptions, type Support } from "../starterPrograms";
 import { title } from "../../catalog/catalog";
@@ -268,6 +269,12 @@ function apply() {
           "Work sets × reps or seconds. RIR is reps left in reserve. Choose loads yourself.",
         )
       }}</small>
+      <details class="settings">
+        <summary>
+          {{ t("Как рассчитано время", "How time is estimated") }}
+        </summary>
+        <small>{{ timingText() }}</small>
+      </details>
       <p v-if="selected.minutes > settings.minutes">
         {{
           t(

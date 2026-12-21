@@ -93,7 +93,7 @@ it("reproduces audit A, including side attempts, time and distinct slot IDs", ()
     "right",
   ]);
   expect(slots[2]!.sets.map((s) => s.restAfterSeconds)).toEqual([
-    120, 120, 120, 0,
+    120, 120, 120, 120,
   ]);
   for (const slot of slots) {
     expect(slot.revision).toBe(2);

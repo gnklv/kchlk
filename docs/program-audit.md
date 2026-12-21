@@ -45,7 +45,7 @@ These counts include manual demonstrations. For example, a pull-up bar can fill 
 
 Use nonconsecutive days for A and B. C uses Monday, Tuesday, Thursday and Friday. Each number is a working-set count, per side where indicated. The ranges, rest and time allowances below are hypotheses for usability tests. Start with a manageable effort, leave a few repetitions in reserve and allow more rest or fewer sets. Never calculate a starting load from sex, height or body mass.
 
-For each session allow 8 minutes for setup and warm-up, 2 minutes per exercise change and 1 minute per logged set. Add 2 minutes between sets of the same exercise in A and B, 3 in C. Count each side as a separate timed effort, including the rest allowance. Extra warm-up sets, coaching and equipment queues may use the remaining buffer. Recheck the budget when a replacement changes the number of sides. These estimates need a stopwatch trial.
+For each session allow 8 minutes for setup and warm-up, at least 1 minute per logged set and 2 minutes of rest between attempts in A and B, 3 in C. Each 2-minute exercise change overlaps the preceding rest. Count the longer interval once. Exclude rest after the final attempt. Count each side as a separate timed effort, including the rest allowance. Extra warm-up sets, coaching and equipment queues may use the remaining buffer. Recheck the budget when a replacement changes the number of sides. These estimates need a stopwatch trial.
 
 ### A · Beginner, balanced, 2 × 45 min
 
@@ -76,10 +76,10 @@ Barbell, rack, flat bench, dumbbells, floor, pulldown and low row stations. Use 
 
 | Day | Ordered work | Logged sets | Minutes |
 | --- | --- | ---: | ---: |
-| Mon | Barbell bench press 3, seated cable row 3, standing dumbbell shoulder press 2, lat pulldown 2 | 10 | 42 |
-| Tue | Barbell squat 3, barbell Romanian deadlift 3, forearm plank 2 | 8 | 35 |
-| Thu | Barbell bench press 3, lat pulldown 3, standing dumbbell shoulder press 2, seated cable row 2 | 10 | 42 |
-| Fri | Barbell squat 3, barbell Romanian deadlift 3, side plank 2 per side | 10 | 43 |
+| Mon | Barbell bench press 3, seated cable row 3, standing dumbbell shoulder press 2, lat pulldown 2 | 10 | 45 |
+| Tue | Barbell squat 3, barbell Romanian deadlift 3, forearm plank 2 | 8 | 37 |
+| Thu | Barbell bench press 3, lat pulldown 3, standing dumbbell shoulder press 2, seated cable row 2 | 10 | 45 |
+| Fri | Barbell squat 3, barbell Romanian deadlift 3, side plank 2 per side | 10 | 45 |
 
 The two bench days preserve one comparison key. A dumbbell press can preserve a general press slot when the rack is busy, but cannot satisfy a barbell-specific practice request or inherit its weight.
 

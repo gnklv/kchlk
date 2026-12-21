@@ -2,8 +2,7 @@ import type { ManualCredits } from "./domain/programState";
 import { prioritize } from "../catalog/personalization";
 import { catalogIds, manifests, type ExerciseId } from "../exercises/library";
 import type { TrainingPreferences } from "../profile/profile";
-import { policy } from "./domain/prescription";
-import { dayOverhead } from "./domain/volume";
+import { timing, exerciseSeconds } from "./domain/timing";
 import type { DraftDay } from "./weekDraft";
 
 export function weekOptions(preferences: TrainingPreferences) {
@@ -32,9 +31,11 @@ export function attemptsFor(id: ExerciseId, sets: number) {
 }
 export function estimateDay(slots: readonly EditableSlot[]) {
   let attempts = 0,
-    seconds = 0,
-    exercises = 0;
-  for (const slot of slots) {
+    seconds: number = timing.preparation;
+  let last = slots.length - 1;
+  while (last >= 0 && !slots[last]?.exerciseId) last--;
+  if (last < 0) return;
+  for (const [index, slot] of slots.entries()) {
     if (!slot.exerciseId) continue;
     const def = manifests[slot.exerciseId];
     const count = Number(slot.sets);
@@ -53,12 +54,10 @@ export function estimateDay(slots: readonly EditableSlot[]) {
       def.load === "duration" ? Number(slot.max || slot.min || 0) : 0;
     if (!Number.isInteger(hold) || hold < 0 || hold > 3600) return;
     attempts += n;
-    seconds += n * Math.max(policy.attempt, hold) + (n - 1) * rest;
-    exercises++;
+    seconds += exerciseSeconds(n, rest, hold, index < last);
   }
-  if (!exercises) return;
   return {
     attempts,
-    minutes: Math.ceil((seconds + dayOverhead(exercises)) / 60),
+    minutes: Math.ceil(seconds / 60),
   };
 }

@@ -1,3 +1,5 @@
+import { fromWeek } from "./domain/fromWeek";
+import { estimateDay } from "./firstWeek";
 import { applyProgram } from "./domain/program";
 import { emptyJournal } from "../training/log";
 import { collectOptions } from "./domain/selection";
@@ -184,7 +186,7 @@ it("reproduces audit C with repeated main lifts and alternating pulling volume",
     ["barbellSquat", "romanianBarbellDeadlift", "forearmSidePlank"],
   ]);
   expect(week.days.map((d) => d.estimatedSeconds / 60)).toEqual([
-    42, 35, 42, 43,
+    45, 37, 45, 45,
   ]);
   expect(week.days.map((d) => d.slots.map((s) => s.sets.length))).toEqual([
     [3, 3, 2, 2],
@@ -201,7 +203,9 @@ it("reproduces audit C with repeated main lifts and alternating pulling volume",
           : { unit: "reps", min: 6, max: 10 };
     for (const set of slot.sets) expect(set.target).toEqual(target);
     expect(slot.sets[0]!.restAfterSeconds).toBe(180);
-    expect(slot.sets.at(-1)!.restAfterSeconds).toBe(0);
+    expect(slot.sets.at(-1)!.restAfterSeconds).toBe(
+      week.days.some((d) => d.slots.at(-1) === slot) ? 0 : 180,
+    );
   }
 });
 it.each([
@@ -247,7 +251,7 @@ it.each([glutes, strength])(
 );
 it.each([
   { request: glutes, minutes: 45 },
-  { request: strength, minutes: 43 },
+  { request: strength, minutes: 45 },
 ])(
   "includes paired attempts in the $minutes-minute limit",
   ({ request, minutes }) => {
@@ -419,4 +423,17 @@ it("pins the original week and expands each side once on start", () => {
     week.days[2]!.slots.flatMap((s) => s.sets.map((t) => t.side)),
   );
   expect(running.draft.flatMap((e) => e.sets)).toHaveLength(13);
+});
+
+it("round-trips transition timers into the editor and still accepts v2 previews", () => {
+  const week = ready(strength);
+  expect(week.ruleVersion).toBe("weekly-v3");
+  const minutes = (w: typeof week) =>
+    fromWeek("Test", w)?.days.map((day) => estimateDay(day.slots)?.minutes);
+  expect(minutes(week)).toEqual(week.days.map((d) => d.estimatedSeconds / 60));
+  for (const day of week.days)
+    for (const slot of day.slots) slot.sets.at(-1)!.restAfterSeconds = 0;
+  expect(minutes(week)).toBeUndefined();
+  week.ruleVersion = "weekly-v2";
+  expect(minutes(week)).toEqual([45, 37, 45, 45]);
 });

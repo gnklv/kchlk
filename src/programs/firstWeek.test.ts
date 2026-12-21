@@ -70,3 +70,32 @@ it("allows long holds and excludes empty lines", () => {
   expect(estimateDay([])).toBeUndefined();
   expect(estimateDay([{ ...bench, sets: "" }])).toBeUndefined();
 });
+
+it.each([
+  [0, 12],
+  [90, 12],
+  [120, 12],
+  [180, 13],
+  [181, 14],
+])(
+  "overlaps a %i-second timer with the equipment change",
+  (restSeconds, minutes) => {
+    expect(
+      estimateDay([
+        { ...bench, sets: 1, restSeconds },
+        { ...bench, exerciseId: "" },
+        { ...plank, exerciseId: "forearmPlank", sets: 1, restSeconds: 600 },
+      ]),
+    ).toEqual({ attempts: 2, minutes });
+  },
+);
+it("uses the outgoing exercise rest at each successive change and ignores trailing blanks", () => {
+  expect(
+    estimateDay([
+      { ...bench, sets: 1, restSeconds: 180 },
+      { ...bench, sets: 1, restSeconds: 30 },
+      { ...bench, sets: 1, restSeconds: 600 },
+      { ...bench, exerciseId: "" },
+    ])?.minutes,
+  ).toBe(16);
+});

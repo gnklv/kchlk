@@ -43,7 +43,7 @@ The [templates](../src/programs/domain/templates.ts) support three explicit pref
 | --- | --- | --- | --- |
 | A | Beginner, muscle, balanced, 2 days | 42 / 36 | No hard muscle target |
 | B | Regular, muscle, glutes, 3 days | 39 / 42 / 45 | Gluteus maximus 5 / 0 / 5 |
-| C | Regular, strength, chest, 4 days | 42 / 35 / 42 / 43 | Pectoralis major 3 / 0 / 3 / 0 |
+| C | Regular, strength, chest, 4 days | 45 / 37 / 45 / 45 | Pectoralis major 3 / 0 / 3 / 0 |
 
 These are versioned scenario targets. C pins both barbell bench and squat sessions. Other preferences, such as a barbell Romanian deadlift, allow substitution. The templates order sessions without assigning calendar dates.
 
@@ -192,7 +192,7 @@ Each slot has ordered target sets with a role, optional side, optional effort ta
 
 Expand a unilateral prescription into explicit left and right attempts before computing duration. Count each attempt once for time. Attribute sets per side for volume. Track direct and indirect contributions separately, with no automatic credit for stabilizers. Missing contribution data cannot satisfy a hard volume target.
 
-Use the [audit time assumptions](program-audit.md) only as a versioned test policy. Sum preparation, transitions, attempt time and rest intervals without a trailing rest. Report estimates and remaining minutes. Real session timing must be evaluated before adopting defaults.
+Use the [audit time assumptions](program-audit.md) only as a versioned test policy. The [weekly-v3 timing policy](../src/programs/domain/timing.ts) budgets 480 seconds for preparation and at least 60 seconds per attempt, or the upper hold target if longer. Each side is a separate attempt with the prescribed rest. At each exercise change, reserve the longer of 120 seconds and the outgoing exercise's rest. Start only the prescribed timer, including no timer when rest is disabled. The last attempt of the workout has no rest or transition. Round up once per day. Skipping or adjusting rest affects actual elapsed time without rewriting the plan. Equipment changes that cannot overlap rest and waiting for a station can extend the workout. Legacy weekly-v2 previews stored zero rest at the end of every slot. Report estimates and remaining minutes. Real session timing must be evaluated before adopting defaults.
 
 ## Execution and change
 

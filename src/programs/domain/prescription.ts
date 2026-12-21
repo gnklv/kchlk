@@ -1,3 +1,4 @@
+import { plannedTimer } from "./timing";
 import type { PlanningObjective } from "../../exercises/library/manifest";
 import type { Candidate, TargetSet } from "./model";
 import type { SlotSpec } from "./templates";
@@ -22,17 +23,13 @@ const requiredSide: Partial<Record<PlanningObjective, Candidate["sideBasis"]>> =
     lunge: "frontLeg",
     hipAbduction: "leg",
   };
-export const policy = {
-  version: "weekly-v2",
-  preparation: 480,
-  transition: 120,
-  attempt: 60,
-};
+export const policy = { version: "weekly-v3" };
 
 export function prescribe(
   spec: SlotSpec,
   candidate: Candidate,
   rest: number,
+  hasNext: boolean,
 ): TargetSet[] | undefined {
   const {
     objective,
@@ -59,7 +56,7 @@ export function prescribe(
   return attempts.map((side, i) => ({
     role: "work",
     side,
-    restAfterSeconds: i === attempts.length - 1 ? 0 : rest,
+    restAfterSeconds: plannedTimer(rest, i, attempts.length, hasNext),
     target: { unit: hold ? "seconds" : "reps", min, max },
   }));
 }

@@ -1,3 +1,5 @@
+import { applyProgram } from "../programs/domain/program";
+import { estimateDay } from "../programs/firstWeek";
 import { expect, it } from "vitest";
 import { emptyJournal, newEntry, finish } from "./log";
 import {
@@ -94,4 +96,51 @@ it("separates holds and warmups and counts distinct exercises", () => {
     reps: 8,
     seconds: 25,
   });
+});
+
+it("keeps actual time separate when skipping rest or moving equipment after the timer", () => {
+  let seq = 0;
+  const allocate = () => String(++seq);
+  const slots = [
+    { exerciseId: "barbellBenchPress", sets: 2, restSeconds: 180 },
+    { exerciseId: "barbellSquat", sets: 1, restSeconds: 90 },
+  ] as const;
+  const saved = applyProgram(
+    emptyJournal(),
+    {
+      kind: "save",
+      input: { name: "Transitions", days: [{ slots: [...slots] }] },
+    },
+    allocate,
+    0,
+  )!;
+  const run = applyProgram(
+    saved,
+    { kind: "start", occurrenceId: saved.programs!.occurrences[0]!.id },
+    allocate,
+    0,
+  )!;
+  run.live = begin(run.draft[0]!.entryId, 0);
+  function complete(index: number, seconds: number) {
+    const entry = run.draft[index]!;
+    const set = entry.sets.find((s) => !s.done)!;
+    Object.assign(set, { done: true, reps: "6", weight: "50" });
+    run.live = reconcile(run, run.draft, seconds * 1000, {
+      entryId: entry.entryId,
+      setId: set.setId,
+    });
+  }
+  complete(0, 540);
+  run.live = navigate(run.live, run.draft, { kind: "skipRest" }, 540000);
+  expect(run.live?.rest).toBeUndefined();
+  complete(0, 600);
+  expect(remaining(run.live!, 600000)).toBe(180);
+  // Finish resting, then spend two more minutes changing equipment.
+  complete(1, 600 + 180 + 120 + 60);
+  expect(run.live?.rest).toBeUndefined();
+  expect(finish(run, 960000)).toBe(true);
+  expect(run.sessions[0]?.durationSeconds).toBe(16 * 60);
+  expect(estimateDay(run.programs!.versions[0]!.days[0]!.slots)?.minutes).toBe(
+    17,
+  );
 });

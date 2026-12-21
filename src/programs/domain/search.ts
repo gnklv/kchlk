@@ -1,6 +1,6 @@
 import type { Template } from "./templates";
 import type { Group, Option } from "./selection";
-import { dayOverhead } from "./volume";
+import { timing } from "./timing";
 
 function ranked(group: Group, chosen: Option[][]) {
   const previous = chosen[group.day]![group.index - 1]?.slot.requirements ?? [];
@@ -33,7 +33,7 @@ export function search(
   const minimum = order.map((g) =>
     Math.min(...g.options.map((o) => o.seconds)),
   );
-  const time = template.days.map((slots) => dayOverhead(slots.length));
+  const time = template.days.map<number>(() => timing.preparation);
   order.forEach((group, i) => (time[group.day]! += minimum[i]!));
   if (time.some((t) => t > seconds)) return;
   const target = template.target;

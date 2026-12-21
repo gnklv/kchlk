@@ -1,7 +1,8 @@
+import { exerciseSeconds, timing } from "./timing";
 import type { SetContributions } from "../../exercises/library/manifest";
 import type { Request, Capability, Issue, Blocker, PlannedSlot } from "./model";
 import type { SlotSpec, Template } from "./templates";
-import { contributions, dayId, dayOverhead } from "./volume";
+import { contributions, dayId } from "./volume";
 import { families, policy, prescribe } from "./prescription";
 
 export function issue(location: string, cause: Blocker): Issue {
@@ -26,6 +27,7 @@ function candidates(
   day: number,
   spec: SlotSpec,
   rest: number,
+  hasNext: boolean,
 ) {
   const { objective, required } = spec;
   const location = dayId(day) + "." + objective;
@@ -44,7 +46,7 @@ function candidates(
       pending = true;
       continue;
     }
-    const sets = prescribe(spec, candidate, rest);
+    const sets = prescribe(spec, candidate, rest, hasNext);
     const missing = requirements.filter(
       (key) => request.inventory[key] === "absent",
     );
@@ -82,9 +84,11 @@ function candidates(
         unknown: requirements.filter(
           (key) => request.inventory[key] !== "available",
         ),
-        seconds: sets.reduce(
-          (sum, set) => sum + policy.attempt + set.restAfterSeconds,
-          0,
+        seconds: exerciseSeconds(
+          sets.length,
+          rest,
+          sets[0]!.target.unit === "seconds" ? spec.range[1] : 0,
+          hasNext,
         ),
         setsPerSide: spec.sets,
         mapping: contributions(candidate.volume),
@@ -104,20 +108,29 @@ export function collectOptions(template: Template, request: Request) {
   const blocked: Issue[] = [];
   const availableSeconds = request.preferences.minutes * 60;
   template.days.forEach((slots, day) => {
-    let requiredSeconds = dayOverhead(slots.length);
+    let requiredSeconds: number = timing.preparation;
     slots.forEach((spec, index) => {
+      const hasNext = index < slots.length - 1;
       const { options, rejected } = candidates(
         request,
         day,
         spec,
         template.rest,
+        hasNext,
       );
       if (!options.length) blocked.push(...rejected);
       groups.push({ day, index, spec, options });
       // Even an unavailable slot needs at least its bilateral sets and rest.
       requiredSeconds += options.length
         ? Math.min(...options.map((o) => o.seconds))
-        : spec.sets * policy.attempt + (spec.sets - 1) * template.rest;
+        : exerciseSeconds(
+            spec.sets,
+            template.rest,
+            spec.objective === "frontPlank" || spec.objective === "sidePlank"
+              ? spec.range[1]
+              : 0,
+            hasNext,
+          );
     });
     if (requiredSeconds > availableSeconds)
       blocked.push(
