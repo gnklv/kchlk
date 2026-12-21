@@ -39,7 +39,7 @@ Use both characters for each check.
 - **Lat pulldown.** Check contact with the seat and thigh pads, handle clearance in front of the face and weight stack travel.
 - **Lateral raise.** Compare elbow heights, check clearance at the thighs and follow shoulder girdle rotation and both dumbbell paths.
 
-All 46 movements now share one contract. The catalog, technique previews and local training log use the same exercise IDs. Repeating a completed workout and offline startup are still pending. The [tool review and ten reference exercises](motion-research.md) describe the next experiment and limitations of available motion sources.
+All 46 movements now share one contract. The catalog, technique previews and local training log use the same exercise IDs. Production builds include offline startup and versioned backup restore. Test both on physical phones before release. Repeating a completed free workout is still pending. The [tool review and ten reference exercises](motion-research.md) describe the next experiment and limitations of available motion sources.
 
 ## Workflow for each exercise
 

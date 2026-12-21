@@ -1,7 +1,13 @@
 <script setup lang="ts">
+import BackupSettings from "./BackupSettings.vue";
+import OfflineSettings from "./OfflineSettings.vue";
 import UiIcon from "./ui/UiIcon.vue";
 import { ref } from "vue";
 import { t, theme, themes, locale, locales } from "./preferences";
+defineProps<{ backupDisabled?: boolean }>();
+const busy = ref(false);
+const visible = ref(false);
+const production = import.meta.env.PROD;
 const gallery = import.meta.env.DEV
   ? {
       href: "/design-system",
@@ -22,7 +28,10 @@ const labels = {
     :aria-label="t('Настройки', 'Settings')"
     :title="t('Настройки', 'Settings')"
     aria-haspopup="dialog"
-    @click="dialog?.showModal()"
+    @click="
+      visible = true;
+      dialog?.showModal();
+    "
   >
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M3 7h3m6 0h9M3 17h9m6 0h3" />
@@ -34,13 +43,16 @@ const labels = {
     <dialog
       ref="dialog"
       aria-labelledby="settings-title"
-      @click.self="dialog?.close()"
+      @click.self="!busy && dialog?.close()"
+      @cancel="busy && $event.preventDefault()"
+      @close="visible = false"
     >
       <div class="sheet">
         <div class="heading">
           <h2 id="settings-title">{{ t("Настройки", "Settings") }}</h2>
           <button
             class="close"
+            :disabled="busy"
             type="button"
             :aria-label="t('Закрыть', 'Close')"
             @click="dialog?.close()"
@@ -54,6 +66,7 @@ const labels = {
         <div class="options" role="group" aria-labelledby="theme-label">
           <button
             type="button"
+            :disabled="busy"
             v-for="mode in themes"
             :key="mode"
             :aria-pressed="theme === mode"
@@ -67,6 +80,7 @@ const labels = {
         <div class="options" role="group" aria-labelledby="language-label">
           <button
             type="button"
+            :disabled="busy"
             v-for="lang in locales"
             :key="lang"
             :lang="lang"
@@ -76,6 +90,12 @@ const labels = {
             {{ lang === "ru" ? "Русский" : "English" }}
           </button>
         </div>
+        <OfflineSettings v-if="production" />
+        <BackupSettings
+          v-if="visible && backupDisabled !== undefined"
+          v-model:busy="busy"
+          :disabled="backupDisabled"
+        />
         <a v-if="gallery" href="/lab"
           >{{ t("Лаборатория ракурсов", "Camera lab") }} ↗</a
         ><a v-if="gallery" :href="gallery.href">{{ gallery.label() }} ↗</a>
@@ -129,6 +149,8 @@ dialog {
   padding: 0;
   width: min(370px, 94vw);
   max-width: 94vw;
+  max-height: 90dvh;
+  overscroll-behavior: contain;
   box-shadow: 0 20px 70px #081c1638;
 }
 dialog::backdrop {

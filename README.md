@@ -81,8 +81,8 @@ Start with the [library design](docs/exercise-library.md), [variant register](do
 ## Roadmap
 
 - Choose views for each exercise based on what they reveal, such as grip width, elbow position, or the path of the weight.
-- Support installation as a progressive web app and offline use.
-- Add reusable workout plans. Adapt training loads to goals, experience, available equipment, and training history. Consider sex when assessing how research applies to an individual. Character selection only affects the illustration.
+- Verify installation, updates and offline launches on physical iOS and Android devices.
+- Validate the load guidance against the repeat baseline. Adapt training loads to goals, experience, available equipment, and training history. Consider sex when assessing how research applies to an individual. Character selection only affects the illustration.
 
 See the [development plan and acceptance criteria](docs/roadmap.md) and the [research plan, sources, and validation scenarios](docs/methodology.md).
 
@@ -94,6 +94,23 @@ Use Node.js 24 and pnpm 11.
 pnpm install --frozen-lockfile
 pnpm dev
 ```
+
+### Install and test offline
+
+Use a production build on localhost or HTTPS. Development mode leaves the service worker off. Open Settings and wait for **Ready offline** after the first online load. Install with the KCHLK button when available or follow the browser instructions for [iPhone](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios) or [Android](https://support.google.com/chrome/answer/9658361?hl=en&co=GENIE.Platform%3DAndroid). Check readiness inside the installed app too.
+
+```sh
+pnpm build
+pnpm preview
+```
+
+For a GitHub Pages project named `kchlk`, use `pnpm build:pages` and `pnpm preview --mode pages`. This prepares `dist/` for the `/kchlk/` base. Hash routes such as `/kchlk/#/workout` allow direct opening on a static host. For another project name, change the Pages base in [vite.config.ts](vite.config.ts). Neither command publishes anything.
+
+The [build hook](build/offline.mjs) generates a release-specific [service worker](build/worker.js) with integrity checks for the shell, local font, icons and all movement chunks. Asset caching stays separate from IndexedDB. New releases wait for all KCHLK tabs and standalone windows to close. If files are evicted, reopen online to refill the cache. Clearing site data can also remove workouts.
+
+### Backups
+
+In Settings, choose **Download** under **Backup**. Keep the unencrypted JSON private. To transfer between devices or origins, choose **From file**, compare the counts and confirm **Replace data**. Download the destination's current data first if you want to keep a copy. This replaces the local profile, journal, programs, draft and preferences. There is no cloud sync or merge. See the [restore contract](docs/journal-storage.md#full-backups).
 
 ### Animation engine
 

@@ -1,0 +1,98 @@
+import { it, expect } from "vitest";
+import { emptyProfile } from "../../profile/profile";
+import { emptyJournal, finish } from "../../training/log";
+import { applyProgram } from "../../programs/domain/program";
+import {
+  parseBackup,
+  InvalidBackup,
+  restoreBackup,
+  type Backup,
+} from "./backup";
+
+function fixture(): Backup {
+  let next = 0;
+  const id = () => String(++next);
+  const saved = applyProgram(
+    emptyJournal(),
+    {
+      kind: "save",
+      input: {
+        name: "A",
+        days: [1, 2].map(() => ({
+          slots: [{ exerciseId: "forearmSidePlank", sets: 1, restSeconds: 30 }],
+        })),
+      },
+    },
+    id,
+    1,
+  )!;
+  const [a, b] = saved.programs!.occurrences;
+  const started = applyProgram(
+    saved,
+    { kind: "start", occurrenceId: a!.id },
+    id,
+    2,
+  )!;
+  Object.assign(started.draft[0]!.sets[0]!, { seconds: "30", done: true });
+  expect(finish(started, 3)).toBe(true);
+  const journal = applyProgram(
+    started,
+    { kind: "start", occurrenceId: b!.id },
+    id,
+    4,
+  )!;
+  journal.draft[0]!.sets[0]!.seconds = "12";
+  return {
+    format: "kchlk",
+    version: 1,
+    createdAt: 5,
+    theme: "dark",
+    locale: "en",
+    revision: 4,
+    profileRevision: 1,
+    profile: { ...emptyProfile(), weights: [{ at: 5, kg: 80 }] },
+    journal,
+  };
+}
+it("round trips an active day, a partial session and personal settings", () => {
+  const copy = fixture();
+  expect(parseBackup(JSON.stringify(copy))).toEqual(copy);
+});
+it("allows removing planned sets from the draft", () => {
+  const copy = fixture();
+  copy.journal.draft = [];
+  expect(parseBackup(JSON.stringify(copy))).toEqual(copy);
+});
+it("rejects legacy journal downloads, malformed JSON and unsupported versions", () => {
+  for (const raw of [
+    "{",
+    "null",
+    JSON.stringify(emptyJournal()),
+    JSON.stringify({ ...fixture(), version: 2 }),
+  ]) {
+    expect(() => parseBackup(raw)).toThrow(InvalidBackup);
+  }
+});
+it("rejects malformed profiles, identities, revisions and links before accessing storage", async () => {
+  const corruptions: ((b: Backup) => void)[] = [
+    (b) => (b.profile.weights[0]!.kg = -1),
+    (b) => (b.profileRevision = 1.5),
+    (b) => (b.revision = -1),
+    (b) => (b.journal.sessions = []),
+    (b) => (b.journal.sessions[0]!.program!.partial = false),
+    (b) =>
+      Object.assign(b.journal.sessions[0]!.entries[0]!.sets[0]!, {
+        setId: "missing",
+      }),
+    (b) => b.journal.sessions.push(b.journal.sessions[0]!),
+    (b) => (b.journal.programs!.occurrences[1]!.attempts![0]!.side = "right"),
+    (b) => delete b.journal.programs,
+  ];
+  for (const corrupt of corruptions) {
+    const broken = fixture();
+    corrupt(broken);
+    await expect(restoreBackup(broken, fixture())).rejects.toBeInstanceOf(
+      InvalidBackup,
+    );
+  }
+});

@@ -1,6 +1,6 @@
 # Local workout journal
 
-The journal is local to one browser origin. There is no cloud sync. IndexedDB stores application data only. Offline loading of the application shell is a separate milestone.
+The journal is local to one browser origin. There is no cloud sync. IndexedDB stores application data only. The production service worker caches application files separately.
 
 ## Storage contract
 
@@ -42,9 +42,15 @@ Schema upgrades run in ascending order during versionchange. Add new steps to th
 
 At first open, read and validate `kchlk.journal.v1`. Assign missing session, entry and set IDs. Store preferences, raw draft strings, completed flags, history and the import marker in one readwrite transaction. Check the marker inside the transaction to serialize simultaneous first launches. Never update or delete the old key. The legacy copy is a snapshot, not a current backup. A later change to the original is flagged on reopening when SHA-256 is available. It is not imported twice.
 
-An unreadable source prevents automatic migration. Download the original when possible, correct the source and retry. A temporary session is an explicit opt-in and never writes to either journal. A JSON download is for recovery or inspection. In-app file restore is not available yet.
+An unreadable source prevents automatic migration. Download the original when possible, correct the source and retry. A temporary session is an explicit opt-in and never writes to either journal. The emergency journal-only and legacy downloads are for recovery or inspection. They lack the full backup envelope and cannot replace a workspace.
 
 Each draft write checks its expected revision inside the transaction. A conflict keeps unsaved input visible. Download a copy before choosing to discard edits and reload the saved version. Other write failures retain pending edits for retry. After a failed finish, retry storage and confirm the finish again. Independent favorite changes use a transactional read-modify-write. BroadcastChannel and focus events trigger refreshes. Notifications are not needed for revision checks.
+
+## Full backups
+
+[Backup format v1](../src/platform/storage/backup.ts) serializes the persisted journal, program versions and occurrences, feedback, profile, measurement history, theme and locale. Export reads all IndexedDB stores in one transaction. Backup files contain personal information in plain JSON. Files are processed locally. The UI disables full backup operations during pending writes, storage errors and temporary mode.
+
+Restore validates the format, IDs, recorded sets, program links and profile before preview. Confirmation replaces the destination workspace. A single read-write transaction reads the current snapshot again and aborts on changes since preview, including favorites and layout. It preserves the destination workspace ID and legacy import marker, rebuilds session order, replaces drafts and programs and advances local draft and profile revisions. Tabs are notified after commit. Theme and locale use the existing best-effort localStorage writes outside that transaction. A browser that blocks localStorage may forget those two settings.
 
 ## Browser checks
 
@@ -55,3 +61,7 @@ Use a disposable origin or browser profile and preserve real user data.
 3. Submit two writes for the same draft revision. Exactly one should succeed. Force a duplicate session ID on completion. The unique index should abort both the insert and the draft clear.
 4. Upgrade an existing v2 database. Repeat an exercise, add a second set, delete its first set, reload and finish. Verify both cards retain their own measurements and IDs in history. Verify a malformed session rolls back the database version and all draft changes.
 5. Try malformed legacy JSON and denied storage. Verify an explicit warning, recovery controls and access to temporary mode. Confirm the original stays unchanged.
+
+6. Export a profile with body weights, a completed session and an active program draft. Restore on a fresh origin and compare all fields except local revisions and creation time.
+7. Reject a malformed file and a duplicate session ID. Change a draft in another tab after preview. Confirm replacement is refused and the newer draft survives.
+8. With a production build, wait for offline readiness, close the tab, stop the server and open an unseen exercise. Log a workout and restore a full backup offline. Test a new release with an active draft and verify the upgrade waits for all old clients to close.

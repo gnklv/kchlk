@@ -1,3 +1,4 @@
+import { startOffline } from "./platform/offline";
 import { createApp } from "vue";
 
 import "./theme.css";
@@ -19,4 +20,5 @@ async function mount() {
     createApp(App).mount("#app");
   }
 }
+if (import.meta.env.PROD) void startOffline();
 void mount();

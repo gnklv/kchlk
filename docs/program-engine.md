@@ -185,7 +185,7 @@ Read planner inputs in a consistent local snapshot. Perform search and compariso
 
 **Concurrency.** Two tabs accepting the same base revision cannot both win. Keep losing edits available for inspection. Use notifications to refresh views, never for correctness. On another device retain both conflicting child revisions for resolution. Deduplicate identical operations by ID. Preserve distinct completed sessions and flag conflicting claims on a single occurrence. Never use wall-clock last-write-wins for recorded sets.
 
-**Compatibility.** Append migrations to [database.ts](../src/platform/storage/database.ts). Preserve existing session IDs, legacy import markers and checked drafts. Decode historical measurements by stored schema and original basis. Missing source information stays unknown. Preserve retired exercise names and IDs even when playback is unavailable. Never infer the working side of the original single-arm curl. Extend recovery exports before relying on persisted programs. Offline shell and motion asset caching remain separate PWA work.
+**Compatibility.** Append migrations to [database.ts](../src/platform/storage/database.ts). Preserve existing session IDs, legacy import markers and checked drafts. Decode historical measurements by stored schema and original basis. Missing source information stays unknown. Preserve retired exercise names and IDs even when playback is unavailable. Never infer the working side of the original single-arm curl. Full backups include programs and their journal links. The service worker caches the shell and movement assets independently.
 
 ## Delivery order and acceptance tests
 

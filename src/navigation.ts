@@ -7,7 +7,16 @@ import {
 export type Page = "exercises" | "workout" | "history";
 type Route = { page: Page; exercise?: ExerciseId };
 const paths = { exercises: "/", workout: "/workout", history: "/history" };
-export function readRoute(url: URL): Route {
+// Subdirectory deployments keep the request on index.html on static hosts.
+export function routePath(path: string, base = import.meta.env.BASE_URL) {
+  return base === "/" ? path : base + (path === "/" ? "" : "#" + path);
+}
+export function readRoute(url: URL, base = import.meta.env.BASE_URL): Route {
+  if (base !== "/" && url.pathname === base)
+    url = new URL(
+      url.hash.startsWith("#/") ? url.hash.slice(1) : "/",
+      url.origin,
+    );
   const path = url.pathname.replace(/\/$/, "") || "/";
   const page =
     path === paths.workout
@@ -29,8 +38,9 @@ export function useNavigation() {
   onScopeDispose(() => window.removeEventListener("popstate", sync));
   function go(page: Page) {
     if (page === route.value.page && !route.value.exercise) return;
-    if (route.value.exercise) history.replaceState(null, "", paths[page]);
-    else history.pushState(null, "", paths[page]);
+    if (route.value.exercise)
+      history.replaceState(null, "", routePath(paths[page]));
+    else history.pushState(null, "", routePath(paths[page]));
     sync();
   }
   function open(id: ExerciseId) {
@@ -39,7 +49,9 @@ export function useNavigation() {
     history.pushState(
       { detail: true },
       "",
-      page === "exercises" ? path : paths[page] + "?view=" + path.slice(1),
+      routePath(
+        page === "exercises" ? path : paths[page] + "?view=" + path.slice(1),
+      ),
     );
     sync();
   }

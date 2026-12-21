@@ -175,7 +175,18 @@ function train(id: ExerciseId) {
         :active="starred"
         :label="t('Избранное', 'Favorites')"
         @click="starred = !starred"
-      /><PreferencesMenu />
+      /><PreferencesMenu
+        :backup-disabled="
+          loading ||
+          !ready ||
+          !!problem ||
+          !!profileError ||
+          temporary ||
+          finishing ||
+          saving ||
+          busy
+        "
+      />
       <button
         class="round"
         :aria-label="t('Профиль', 'Profile')"
