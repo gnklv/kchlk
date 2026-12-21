@@ -8,6 +8,7 @@
 - **History.** Repeat a saved workout as a free session. Reorder or omit exercises, start immediately or edit a blank draft. Previous results come from the selected session. A separate action opens the program editor with the selected work sets.
 - **Programs.** Manual programs support local versions, recurring cycles, scheduling with recovery estimates, substitutions and weekly comparisons of planned and completed work.
 - **Personal records.** History shows best working sets by load, reps at a given load, hold time and minimum assistance. Summaries link each improvement to its original set.
+- **Trends.** Compare rolling 4, 8 or 12 week periods by exercise or muscle. Each week links to the recorded sets. Eligible barbell lifts have a separate estimated one-rep max view.
 - **Progress.** Comparable exercise history, optional load suggestions and a muscle map with recorded work and estimated recovery intervals. The map cannot establish individual readiness.
 - **Delivery.** GitHub Pages deployment from master, an installable offline app after initial load, [IndexedDB storage](journal-storage.md) and versioned backup restore.
 
@@ -15,10 +16,9 @@
 
 | Priority | Feature | Acceptance check |
 | --- | --- | --- |
-| 1 | Longer-term trends | Compare periods by exercise and muscle group. Distinguish logged work from estimates, separate missing data from zero and link chart values to sessions. Evaluate volume and estimated one-rep max only for supported measurements. |
-| 2 | Reviewed starter programs | Validate the [sample weeks](program-audit.md) against equipment, experience, goals and catalog coverage. Require specialist review, an editable preview and explicit activation. |
-| 3 | Adaptive weeks | Compare suggestions with repeating the previous workload. Explain changes using completed work and feedback. Allow acceptance, editing or rejection without changing completed sessions. |
-| 4 | Optional rewards | Prototype cosmetic unlocks for shoes, clothing and equipment. Keep the exercise silhouette and muscle highlights legible. Avoid incentives to skip rest or train through pain. |
+| 1 | Reviewed starter programs | Validate the [sample weeks](program-audit.md) against equipment, experience, goals and catalog coverage. Require specialist review, an editable preview and explicit activation. |
+| 2 | Adaptive weeks | Compare suggestions with repeating the previous workload. Explain changes using completed work and feedback. Allow acceptance, editing or rejection without changing completed sessions. |
+| 3 | Optional rewards | Prototype cosmetic unlocks for shoes, clothing and equipment. Keep the exercise silhouette and muscle highlights legible. Avoid incentives to skip rest or train through pain. |
 
 ## Validation still needed
 

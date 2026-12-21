@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TrainingTrends from "./TrainingTrends.vue";
 import PersonalRecords from "./PersonalRecords.vue";
 import { personalRecords } from "./personalRecords";
 import ProgressCard from "./ProgressCard.vue";
@@ -62,6 +63,7 @@ const records = computed(() =>
 );
 </script>
 <template>
+  <TrainingTrends v-if="!only && ids.length" :journal @reveal="reveal" />
   <div class="stack progress" v-if="selected">
     <template v-if="!only"
       ><h2>{{ t("Прогресс", "Progress") }}</h2>
