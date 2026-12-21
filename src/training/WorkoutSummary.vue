@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PersonalRecords from "./PersonalRecords.vue";
+import { personalRecords } from "./personalRecords";
 import RecoveryMap from "../programs/presentation/RecoveryMap.vue";
 import RecoverySummary from "../programs/presentation/RecoverySummary.vue";
 import SessionReport from "../programs/presentation/SessionReport.vue";
@@ -15,9 +17,15 @@ const props = defineProps<{
   woman: boolean;
   session: Session;
   sessions: Session[];
-  programs: Journal["programs"];
+  programs?: Journal["programs"];
 }>();
-defineEmits<{ close: [] }>();
+defineEmits<{ close: []; reveal: [id: string] }>();
+const achieved = computed(() => {
+  const { improvements } = personalRecords(props.sessions);
+  return props.session.entries.flatMap((e) =>
+    e.sets.flatMap((s) => improvements.get(s.setId) ?? []),
+  );
+});
 const stats = computed(() => totals(props.session));
 const report = computed(() => sessionReport(props.session, props.programs));
 const sheet = ref<HTMLDialogElement>();
@@ -87,6 +95,11 @@ onMounted(() => sheet.value?.showModal());
         </dd>
       </div>
     </dl>
+    <PersonalRecords
+      :items="achieved"
+      summary
+      @reveal="$emit('reveal', $event)"
+    />
     <SessionReport v-if="report" :report />
     <template v-else>
       <div class="result" v-for="entry in session.entries" :key="entry.entryId">

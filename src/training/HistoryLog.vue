@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PersonalRecords from "./PersonalRecords.vue";
+import { personalRecords } from "./personalRecords";
 import ProgressCard from "./ProgressCard.vue";
 import ExercisePicker from "../catalog/ExercisePicker.vue";
 import { ref, computed, watch } from "vue";
@@ -34,6 +36,22 @@ const selected = computed(
       ? selection.value
       : ids.value[0]),
 );
+const bests = computed(() =>
+  selected.value
+    ? personalRecords(props.journal.sessions, selected.value).best
+    : [],
+);
+const setElements = new Map<string, HTMLElement>();
+function bindSet(id: string, el: unknown) {
+  if (el instanceof HTMLElement) setElements.set(id, el);
+  else setElements.delete(id);
+}
+function reveal(id: string) {
+  const set = setElements.get(id);
+  set?.focus({ preventScroll: true });
+  set?.scrollIntoView({ block: "center" });
+}
+defineExpose({ reveal });
 const records = computed(() =>
   props.journal.sessions
     .map((s) => ({
@@ -53,6 +71,7 @@ const records = computed(() =>
         :label="t('Упражнение', 'Exercise')"
         @pick="selection = $event"
     /></template>
+    <PersonalRecords :key="selected" :items="bests" @reveal="reveal" />
     <ProgressCard :journal :id="selected" />
   </div>
   <p v-if="!records.length">
@@ -128,6 +147,8 @@ const records = computed(() =>
           v-for="set in entry.sets"
           :key="set.setId"
           :data-set-id="set.setId"
+          tabindex="-1"
+          :ref="(el) => bindSet(set.setId, el)"
           ><template v-if="set.side || requiresSide(entry.id)"
             >{{
               set.side === "left"
@@ -208,6 +229,11 @@ button {
 small {
   display: block;
   margin-block: 6px;
+}
+strong:focus {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--outline);
 }
 strong {
   background: var(--panel);

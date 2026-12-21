@@ -103,6 +103,12 @@ function download(legacy: boolean) {
   }
 }
 const summary = ref<Session>();
+const historyLog = ref<InstanceType<typeof HistoryLog>>();
+async function revealRecord(id: string) {
+  summary.value = undefined;
+  await nextTick();
+  historyLog.value?.reveal(id);
+}
 const replay = ref<Session>();
 function showWorkout() {
   replay.value = undefined;
@@ -338,6 +344,7 @@ function train(id: ExerciseId) {
           :woman
         />
         <HistoryLog
+          ref="historyLog"
           :journal
           @repeat="replay = $event"
           @summary="summary = $event"
@@ -365,6 +372,7 @@ function train(id: ExerciseId) {
         :sessions="journal.sessions"
         :programs="journal.programs"
         @close="summary = undefined"
+        @reveal="revealRecord"
       />
       <RestBar
         v-if="journal.live?.rest && journal.live.pausedAt === undefined"
