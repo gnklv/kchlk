@@ -80,6 +80,10 @@ Open **Week overview** in the editor or saved plan. Select a day to jump to it. 
 
 Use **Plan a training block** in a new program or **Next cycle** to choose 4, 6 or 8 weeks. The block starts on the day you save it. Workout home shows calendar progress. Review completed and partial workouts at each cycle boundary. Dates are scheduled separately. A block can contain several cycles of different lengths.
 
+If **Auto** has no matching starter, review the suggested changes to frequency, equipment or session time before opening an alternative. The preview leaves your profile unchanged. Some kits still have no matching routine.
+
+Run `pnpm --silent programs:population` for the [648-profile Auto ranking audit](docs/recommendation-audit.md#auto-ranking-and-26-week-population-replay) and paired 26-week replay of exact matches.
+
 Run `pnpm --silent programs:simulate` to reproduce the [24-week recommendation audit](docs/recommendation-audit.md). Add `--trace` for weekly decisions.
 
 **Next cycle** shows sessions, working sets, readiness and effort by block week. After three comparable weeks, review [one optional set adjustment](docs/program-engine.md#adaptive-volume-review). Expand **View supporting results** to inspect each workout. Accept the change beside the exercise or repeat the plan unchanged. An increase is limited to a third set for regular trainees pursuing muscle growth.

@@ -13,6 +13,7 @@ import { starters } from "./starterCatalog";
 import {
   starterOptions,
   starterPreview,
+  starterMatch,
   movementDays,
   pressAlternative,
 } from "./starterPrograms";
@@ -387,3 +388,81 @@ it("adapts unavailable equipment and filters additions without changing fixed me
     )?.blocked,
   ).toBe(true);
 });
+
+describe("Auto ranking and alternatives", () => {
+  const rank = (p: TrainingPreferences) =>
+    starterOptions({ ...p, edition: "auto" }, []);
+  it("keeps the machine kit and explicitly suggests two days for a three-day request", () => {
+    const p: TrainingPreferences = {
+      ...defaults,
+      gear: ["machine"],
+      days: 3,
+      priority: "legs",
+    };
+    const result = starterMatch(p, rank(p), rank);
+    expect(result).toMatchObject({
+      kind: "frequency",
+      preferences: { days: 2, gear: ["machine"] },
+      plan: { id: "stations", blocked: false, distance: 0 },
+    });
+    expect(p.days).toBe(3);
+  });
+  it("checks the actual menu with extra equipment without modifying the floor profile", () => {
+    const p: TrainingPreferences = {
+      ...defaults,
+      gear: ["bodyweight"],
+      days: 2,
+      capacity: { pushUp: 12 },
+    };
+    const result = starterMatch(p, rank(p), rank);
+    expect(result).toMatchObject({
+      kind: "gear",
+      gear: "dumbbell",
+      plan: { blocked: false, distance: 0 },
+    });
+    expect(result!.plan.minutes).toBeLessThanOrEqual(p.minutes);
+    expect(p.gear).toEqual(["bodyweight"]);
+  });
+  it("keeps unavailable supports in every subsequent search", () => {
+    const p: TrainingPreferences = {
+      ...defaults,
+      gear: ["bodyweight"],
+      days: 2,
+    };
+    const search = (v: TrainingPreferences) =>
+      starterOptions({ ...v, edition: "auto" }, [], ["flatBench"]);
+    const result = starterMatch(p, search(p), search);
+    expect(result?.plan.supports ?? []).not.toContain("flatBench");
+  });
+  it("never relaxes an exact match", () => {
+    const plans = rank(defaults);
+    expect(
+      starterMatch(defaults, plans, () => {
+        throw Error("unexpected rerank");
+      }),
+    ).toMatchObject({ kind: "exact", plan: plans[0] });
+  });
+});
+
+it.each(["machine", "bodyweight"] as const)(
+  "shows both changes for a tight %s request",
+  (gear) => {
+    const p: TrainingPreferences = {
+      ...defaults,
+      days: 4,
+      minutes: 30,
+      level: "regular",
+      goal: "strength",
+      gear: [gear],
+    };
+    const rank = (v: TrainingPreferences) =>
+      starterOptions({ ...v, edition: "auto" }, []);
+    const m = starterMatch(p, rank(p), rank)!;
+    expect(m.kind).toBe("combined");
+    expect(m.plan.minutes).toBeGreaterThan(p.minutes);
+    expect(m.plan.blocked).toBe(false);
+    expect(
+      m.preferences.days === p.days && m.preferences.gear.length === 1,
+    ).toBe(false);
+  },
+);

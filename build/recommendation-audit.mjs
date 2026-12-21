@@ -10,7 +10,9 @@ const server = await createServer({
 try {
   const load = (path) => server.ssrLoadModule("/src/" + path + ".ts");
   const { emptyProfile, validProfile } = await load("profile/profile");
-  const { starterOptions } = await load("programs/starterPrograms");
+  const { starterOptions, starterMatch } = await load(
+    "programs/starterPrograms",
+  );
   const { starters } = await load("programs/starterCatalog");
   const { cycleSelection, cycleVariation, nextCycle, matchesDeload } =
     await load("programs/nextCycle");
@@ -115,7 +117,44 @@ try {
   const stamp = (date) => new Date(date + "T12:00:00").getTime();
   const sum = (xs) => xs.reduce((a, b) => a + b, 0);
   const weekdays = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4] };
-  const weeks = 24;
+  const broad = process.argv.includes("--population");
+  const weeks = broad ? 26 : 24;
+  const population = [];
+  if (broad) {
+    const { goals, levels, priorities, durations } =
+      await load("profile/profile");
+    const kits = [
+      base.gear,
+      db,
+      ["machine"],
+      ["bodyweight"],
+      ["bar"],
+      ["dumbbell", "bodyweight", "pullUpBar"],
+    ];
+    for (const [kit, gear] of kits.entries())
+      for (const [g, goal] of goals.entries())
+        for (const [l, level] of levels.entries())
+          for (const days of [2, 3, 4])
+            for (const [m, minutes] of durations.entries()) {
+              const key = population.length;
+              const priority =
+                priorities[
+                  (kit + g * 3 + l * 5 + days + m) % priorities.length
+                ];
+              const capacity = {
+                pushUp: 12,
+                pronatedPullUp: [0, 2, 10][(g + days + m) % 3],
+                forearmPlank: 20,
+              };
+              population.push([
+                "case-" + key,
+                null,
+                days,
+                [4, 6, 8][(g + l + days + m + kit) % 3],
+                { goal, level, priority, gear, minutes, capacity },
+              ]);
+            }
+  }
   const selection = [],
     runs = [];
   function policy(review, variation, accept, renew) {
@@ -507,28 +546,90 @@ try {
     };
   }
 
-  for (const [name, requested, days, blockWeeks, input] of profiles) {
+  for (const [name, requested, days, blockWeeks, input] of broad
+    ? population
+    : profiles) {
     const profile = {
       ...emptyProfile(),
       sex: selection.length % 2 ? "male" : "female",
       training: { ...base, days, ...input },
     };
     assert.ok(validProfile(profile));
-    const cards = starterOptions(
-      { ...profile.training, edition: "auto" },
-      [],
-      [],
-      undefined,
-      start,
-    ).filter((p) => p.distance === 0);
+    const rank = (p) =>
+      starterOptions({ ...p, edition: "auto" }, [], [], undefined, start);
+    const menu = rank(profile.training);
+    const cards = menu.filter((p) => !p.distance);
+    const match = starterMatch(profile.training, menu, rank);
+    const eligible = cards.filter(
+      (c) => !c.blocked && c.minutes <= profile.training.minutes,
+    );
+    assert.equal(match?.kind === "exact", !!eligible.length);
+    if (eligible.length) {
+      assert.equal(cards[0], eligible[0]);
+      assert.equal(
+        eligible[0].conflicts,
+        Math.min(...eligible.map((c) => c.conflicts)),
+      );
+    }
+    if (match) {
+      assert.ok(
+        !match.plan.blocked &&
+          match.plan.days.length === match.preferences.days,
+      );
+      assert.ok(
+        match.plan.gear.every((g) => match.preferences.gear.includes(g)),
+      );
+      const changes =
+        Number(match.plan.minutes > profile.training.minutes) +
+        Number(match.plan.days.length !== days) +
+        Number(!!match.gear);
+      assert.equal(
+        changes,
+        match.kind === "exact" ? 0 : match.kind === "combined" ? 2 : 1,
+      );
+    }
+    if (eligible.length) {
+      const best = eligible[0];
+      const peers = eligible.filter((c) => c.conflicts === best.conflicts);
+      assert.ok(!peers.some((c) => c.emphasis && !best.emphasis));
+      assert.ok(
+        !peers.some(
+          (c) =>
+            c.emphasis === best.emphasis &&
+            c.specificStrength &&
+            !best.specificStrength,
+        ),
+      );
+    }
     const first = cards.find((p) => !p.blocked);
-    const plan = requested ? cards.find((p) => p.id === requested) : first;
+    const plan = broad
+      ? match?.kind === "exact"
+        ? match.plan
+        : undefined
+      : requested
+        ? cards.find((p) => p.id === requested)
+        : first;
     const ok = plan && !plan.blocked;
     selection.push({
       name,
       requested,
       blockWeeks,
       profile,
+      match: match?.kind ?? "none",
+      alternative:
+        match && match.kind !== "exact"
+          ? {
+              id: match.plan.id,
+              days: match.plan.days.length,
+              minutes: match.plan.minutes,
+              gear: match.gear,
+            }
+          : undefined,
+      eligible: eligible.length,
+      focusMiss:
+        eligible.some(
+          (c) => c.emphasis && c.conflicts === eligible[0].conflicts,
+        ) && !eligible[0].emphasis,
       first: first?.id,
       choice: ok ? plan.id : null,
       minutes: plan?.minutes,
@@ -546,15 +647,18 @@ try {
       assert.ok(
         selection.at(-1).exercises.flat().includes("assistedNeutralPullUp"),
       );
-    for (const scenario of scenarios) {
+    for (const scenario of broad
+      ? [scenarios[(selection.length - 1) % scenarios.length]]
+      : scenarios) {
       for (const accept of [false, true])
         runs.push(replay(profile, name, plan, blockWeeks, scenario, accept));
     }
   }
-  assert.equal(
-    new Set(selection.map((x) => x.choice).filter(Boolean)).size,
-    starters.length,
-  );
+  if (!broad)
+    assert.equal(
+      new Set(selection.map((x) => x.choice).filter(Boolean)).size,
+      starters.length,
+    );
   const totals = (paths) => {
     const events = paths.flatMap((r) => r.trace);
     const count = (key) => sum(events.map((e) => Number(e[key] ?? 0)));
@@ -644,6 +748,12 @@ try {
     });
   const output = {
     weeks,
+    ranking: Object.fromEntries(
+      ["exact", "frequency", "gear", "time", "combined", "none"].map((k) => [
+        k,
+        selection.filter((s) => s.match === k).length,
+      ]),
+    ),
     distinctExercises: covered.size,
     totals: totals(runs),
     summary,

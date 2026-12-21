@@ -26,6 +26,10 @@ These are optional product heuristics. [Plotkin et al.](https://pubmed.ncbi.nlm.
 
 The user selects individual changes or opens the manual editor. Saving checks the active revision and cycle again and appends a child revision and its undated schedule in one journal transaction. Repeat unchanged reuses the existing revision. Existing results and dates stay linked to their source revisions. No loads are entered automatically.
 
+## Auto starter alternatives
+
+An exact match meets the selected frequency, equipment and time constraints and passes the existing pain, setup and capacity checks. When none exists, the picker looks first for a different frequency within budget using the current kit, then a single added equipment category at the requested frequency, then a longer plan. If none works, it can show a longer session paired with a frequency or equipment change, preferring existing equipment. A different frequency or equipment choice reruns the Auto menu with the same history, equipment exclusions, draft and favorites. The preview lists the required supports and flags excess minutes. Opening a preview changes only the current picker settings. The user must still confirm the routine. There is no guarantee of a match if other constraints remain.
+
 ## Optional exercise variation
 
 [Variation selection](../src/programs/domain/variation.ts) proposes at most one change. The user must opt in. A new Auto starter needs two comparable results on distinct dates in the last 28 local days with matching loads, reps or duration and reserve, and explicit pain-free feedback. This is familiarity, not a diagnosis of stalled progress. Original and alternate menus stay fixed.

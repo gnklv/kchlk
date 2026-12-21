@@ -18,6 +18,8 @@
 - **Progress.** Comparable exercise history, optional load suggestions and a muscle map with recorded work and estimated recovery intervals. The map cannot establish individual readiness.
 - **Delivery.** GitHub Pages deployment from master, an installable offline app after initial load, [IndexedDB storage](journal-storage.md) and versioned backup restore.
 
+The [648-profile ranking audit](recommendation-audit.md#auto-ranking-and-26-week-population-replay) found 365 exact matches and 283 conditional alternatives. Check whether users understand the proposed changes before accepting a plan. Evaluate additional machine and barbell schedules and lower-body and pulling coverage before offering a floor-only routine.
+
 ## Proposed delivery order
 
 [Variant selection](catalog-expansion.md) now covers presses and other movement groups. The [54 added demonstrations](expansion-evidence.md) have a [desk review and reproducible replacement matrix](variant-review.md). Auto considers the full registry for additions and compatible substitutions. Review draft selections in actual gyms. Each of the nine starters now has a [second manual edition](program-audit.md#current-starter-audit). Specialist validation remains pending.

@@ -5,6 +5,7 @@
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "dev": "vite",
+    "programs:population": "node build/recommendation-audit.mjs --population",
     "programs:simulate": "node build/recommendation-audit.mjs",
     "programs:audit": "node build/program-audit.mjs",
     "programs:replay": "VITE_CATALOG_REPLAY=1 vitest run --silent=false src/programs/cycleSimulation.test.ts -t 'replays Auto'",

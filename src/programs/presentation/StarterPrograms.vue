@@ -21,6 +21,7 @@ import {
   movementDays,
   pressAlternative,
   starterOptions,
+  starterMatch,
   type Support,
 } from "../starterPrograms";
 import { title } from "../../catalog/catalog";
@@ -62,17 +63,31 @@ const dialog = ref<HTMLDialogElement>();
 const today = useToday();
 const accepted = ref<string[]>([]);
 const context = inject(replacementKey, undefined);
-const options = computed(() =>
-  starterOptions(
-    { ...settings.value, days: frequency.value, edition: edition.value },
+const request = computed(() => ({ ...settings.value, days: frequency.value }));
+function rank(p: TrainingPreferences) {
+  return starterOptions(
+    { ...p, edition: edition.value },
     props.sessions,
     unavailable.value,
     props.state,
     today.value,
     props.draft,
     context?.value.favorites,
-  ),
-);
+  );
+}
+const options = computed(() => rank(request.value));
+const fallback = computed(() => {
+  if (edition.value !== "auto" || !request.value.gear.length) return;
+  const match = starterMatch(request.value, options.value, rank);
+  return match?.kind === "exact" ? undefined : match;
+});
+function previewFallback() {
+  const match = fallback.value;
+  if (!match) return;
+  settings.value.gear = [...match.preferences.gear];
+  frequency.value = match.preferences.days;
+  choose(match.plan.id);
+}
 const list = computed(() => options.value.filter((o) => !o.distance));
 const supports = computed(() =>
   edition.value === "auto"
@@ -354,7 +369,60 @@ function apply() {
           "When other criteria match, a higher share of familiar exercises ranks first.",
         )
       }}</small>
-      <small v-if="!list.some((p) => !p.blocked)">{{
+      <section v-if="fallback" class="stack">
+        <strong
+          >{{ t("Ближайший вариант", "Closest match") }} ·
+          {{ t(...fallback.plan.title) }}</strong
+        >
+        <small v-if="fallback.preferences.days !== frequency">
+          {{
+            t(
+              "С вашим инвентарём подойдёт другое расписание.",
+              "Your equipment works with a different schedule.",
+            )
+          }}
+          {{ t("Тренировок в неделю", "Days per week") }} · {{ frequency }} →
+          {{ fallback.preferences.days }}
+        </small>
+        <small v-if="'gear' in fallback && fallback.gear">
+          {{
+            t(
+              "Для этого варианта понадобится дополнительный инвентарь.",
+              "This option requires additional equipment.",
+            )
+          }}
+          {{ label(fallback.gear) }}.
+        </small>
+        <small v-if="fallback.plan.minutes > settings.minutes"
+          >{{
+            t(
+              "Самая длинная тренировка превышает лимит на",
+              "The longest session exceeds your limit by",
+            )
+          }}
+          {{ fallback.plan.minutes - settings.minutes }}
+          {{ t("мин", "min") }}.</small
+        >
+        <small
+          >{{ fallback.plan.days.map((d) => d.minutes).join(" / ") }}
+          {{ t("мин", "min") }} ·
+          {{
+            t("Профиль не изменится.", "Your profile stays unchanged.")
+          }}</small
+        >
+        <small v-if="fallback.plan.supports.length"
+          >{{ t("Также потребуется", "Also required") }} ·
+          {{
+            fallback.plan.supports.map((k) => supportNames[k] ?? k).join(", ")
+          }}</small
+        >
+        <UiButton variant="secondary" @click="previewFallback">{{
+          "gear" in fallback && fallback.gear
+            ? t("Посмотреть с этим инвентарём", "Preview with this equipment")
+            : t("Посмотреть программу", "Preview plan")
+        }}</UiButton>
+      </section>
+      <small v-else-if="!list.some((p) => !p.blocked)">{{
         t(
           "Нет совпадений. Проверьте инвентарь выше или выберите другое число дней.",
           "No matches. Review equipment above or try a different frequency.",

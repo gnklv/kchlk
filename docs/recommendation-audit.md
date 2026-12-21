@@ -1,5 +1,27 @@
 # Recommendation audit over 24 weeks
 
+## Auto ranking and 26-week population replay
+
+Run `pnpm --silent programs:population > population.json` to exercise the first-ranked Auto cards. The six equipment configurations are full access, dumbbells, machines, bodyweight, barbells, and dumbbells with bodyweight and a pull-up bar. Each crosses three goals, three experience levels, two to four training days and four time budgets. The resulting 648 cases rotate through eight priorities, pull-up capacity and 4-, 6- or 8-week blocks. All start with empty histories. The sample weights each kit equally and cannot estimate demand in actual gyms.
+
+The runner checks that an available in-budget card with the requested frequency ranks ahead of blocked or longer options, minimizes modeled conflicts and respects explicit template focus and strength tie-breaks. These checks measure ranking consistency. They do not establish that a template is optimal or that every priority has a dedicated plan.
+
+Only exact matches enter the longitudinal replay. Each gets one of seven response patterns, distributed deterministically, and two policies (repeat and accept). The compact audit below still runs all seven patterns on each eligible profile. The population run uses 26 calendar weeks with a final review only, starting on 6 January 2025. It runs in memory without touching personal records.
+
+| Kit (108 requests each) | Exact | Frequency | Equipment | Time | Two changes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Full gym | 102 | 6 | 0 | 0 | 0 |
+| Dumbbells | 97 | 11 | 0 | 0 | 0 |
+| Machines | 33 | 66 | 3 | 3 | 3 |
+| Bodyweight | 0 | 0 | 101 | 0 | 7 |
+| Barbell | 36 | 72 | 0 | 0 | 0 |
+| Dumbbells, bodyweight and pull-up bar | 97 | 11 | 0 | 0 | 0 |
+| Total | 365 | 166 | 104 | 3 | 10 |
+
+All nine starters ranked first at least once. The most frequent were Express (86), Split (82) and Stations (59). Bodyweight-only requests had no exact matches. Machine and barbell templates each support a single frequency. These are coverage gaps even when alternatives exist.
+
+The 365 matched pairs produced 730 journals, 54,200 sessions, 18,564 reviews and 337,094 planned attempts across 44 distinct exercises. All 116,614 matched history and cycle checks agreed. There were no estimated overruns, immediate reversals or conflicting increases under repeated adverse feedback. There were 70 recovery notices and 171 day-level prompts to review rest manually. The compact 24-week replay retained the same totals and paired results as the previous audit.
+
 ## Follow-up on cumulative volume and constrained rest
 
 Compared with commit `e699c2f` using identical initial selections, 182 runs, 11,454 sessions and 4,264 reviews. Only steady and lateDrop changed their accepting-policy aggregates. The Berlin and New York traces matched byte for byte.
@@ -100,7 +122,7 @@ The [runner](../build/recommendation-audit.mjs) uses the application modules and
 | limited | 3 | 4 | Machines only, leg priority, no exact match |
 | floor | 2 | 4 | Bodyweight only, 12 push-ups, no exact match |
 
-13 runnable profiles × 7 response patterns × 2 policies yielded 91 matched pairs, 182 journals, 11,454 logged sessions and 4,264 reviews. Initial plans and optional replacements used 38 distinct exercises. The separate catalog replay covers all 100. The two unmatched profiles remain coverage gaps. Offer an explicit change in frequency or equipment when feasible.
+13 runnable profiles × 7 response patterns × 2 policies yielded 91 matched pairs, 182 journals, 11,454 logged sessions and 4,264 reviews. Initial plans and optional replacements used 38 distinct exercises. The separate catalog replay covers all 100. The two unmatched profiles now have explicit alternatives. The machine-only request can preview Stations on two days. The floor-only request can preview Dumbbell basics if dumbbells and the listed supports are available. Neither is counted as an exact match.
 
 - Calendar starts Monday 6 January 2025 and ends Sunday 22 June. Both policies save the scheduler preview and execute on fixed weekdays (Mon/Thu, Mon/Wed/Fri or Mon/Tue/Thu/Fri). Both renew expired blocks at the next eligible review.
 - Repeat keeps the original plan. Accept takes reductions first for one cycle and then restores the previous plan. Otherwise it takes proposed minimum, rest and set increases plus one offered variation when available. A weight check stays advisory.

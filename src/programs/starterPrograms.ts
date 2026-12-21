@@ -417,6 +417,73 @@ export function starterOptions(
     });
 }
 
+type StarterCards = ReturnType<typeof starterOptions>;
+
+// Prefer one change. If that fails, show the shortest longer plan with
+// a schedule or equipment change. All changes stay local to the preview.
+export function starterMatch(
+  preferences: TrainingPreferences,
+  cards: StarterCards,
+  rerank: (p: TrainingPreferences) => StarterCards,
+) {
+  const fits = (card: StarterCards[number]) =>
+    !card.blocked && card.minutes <= preferences.minutes;
+  const exact = cards.find((c) => !c.distance && fits(c));
+  if (exact) return { kind: "exact" as const, plan: exact, preferences };
+  const frequencies = new Set(
+    cards.filter((c) => c.distance && fits(c)).map((c) => c.days.length),
+  );
+  for (const days of [...frequencies].sort(
+    (a, b) =>
+      Math.abs(a - preferences.days) - Math.abs(b - preferences.days) || a - b,
+  )) {
+    const next = { ...preferences, days };
+    const plan = rerank(next).find((c) => !c.distance && fits(c));
+    if (plan) return { kind: "frequency" as const, plan, preferences: next };
+  }
+  const shortest = (plans: StarterCards) =>
+    plans
+      .filter((c) => !c.distance && !c.blocked)
+      .sort((a, b) => a.minutes - b.minutes)[0];
+  const longer = shortest(cards);
+  const alternatives: {
+    kind: "combined";
+    plan: StarterCards[number];
+    preferences: TrainingPreferences;
+    gear?: TrainingPreferences["gear"][number];
+  }[] = [];
+  for (const gear of [
+    "dumbbell",
+    "machine",
+    "bar",
+    "cable",
+    "bodyweight",
+    "pullUpBar",
+  ] as const) {
+    if (preferences.gear.includes(gear)) continue;
+    const next = { ...preferences, gear: [...preferences.gear, gear] };
+    const menu = rerank(next).filter((c) => c.gear.includes(gear));
+    const plan = menu.find((c) => !c.distance && fits(c)) ?? shortest(menu);
+    if (plan && !fits(plan)) {
+      alternatives.push({ kind: "combined", gear, plan, preferences: next });
+      continue;
+    }
+    if (plan) return { kind: "gear" as const, gear, plan, preferences: next };
+  }
+  if (longer) return { kind: "time" as const, plan: longer, preferences };
+  for (const days of new Set(
+    cards.filter((c) => !c.blocked && c.distance).map((c) => c.days.length),
+  )) {
+    const next = { ...preferences, days };
+    const plan = shortest(rerank(next));
+    if (plan) alternatives.push({ kind: "combined", plan, preferences: next });
+  }
+  return alternatives.sort(
+    (a, b) =>
+      Number(!!a.gear) - Number(!!b.gear) || a.plan.minutes - b.plan.minutes,
+  )[0];
+}
+
 export function pressAlternative(
   plans: ReturnType<typeof starterOptions>,
   frequency: number,
