@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { StarterEdition } from "../starterCatalog";
 import { supportNames } from "./supportNames";
 import { useToday } from "./useToday";
 import VolumeEvidence from "./VolumeEvidence.vue";
@@ -42,6 +43,7 @@ const emit = defineEmits<{ apply: [input: ProgramInput] }>();
 const defaults = () => props.preferences ?? emptyProfile().training;
 const settings = ref({ ...defaults(), gear: [...defaults().gear] });
 const frequency = ref(3);
+const edition = ref<StarterEdition>("original");
 const unavailable = ref<Support[]>([]);
 const chosen = ref<string>();
 const confirmed = ref(false);
@@ -50,7 +52,7 @@ const today = useToday();
 const accepted = ref<string[]>([]);
 const options = computed(() =>
   starterOptions(
-    { ...settings.value, days: frequency.value },
+    { ...settings.value, days: frequency.value, edition: edition.value },
     props.sessions,
     unavailable.value,
     props.state,
@@ -93,6 +95,7 @@ function choose(id?: string) {
   nextTick(() => dialog.value?.scrollTo(0, 0));
 }
 function open() {
+  edition.value = "original";
   const p = defaults();
   settings.value = { ...p, gear: [...p.gear] };
   unavailable.value = [...(p.gym?.unavailable ?? [])];
@@ -119,7 +122,11 @@ function apply() {
   if (props.disabled || !item || item.blocked || !confirmed.value) return;
   dialog.value?.close();
   emit("apply", {
-    name: t(...item.title) + " · " + label(settings.value.goal),
+    name:
+      t(...item.title) +
+      (item.note ? t(" · Вариант 2", " · Option 2") : "") +
+      " · " +
+      label(settings.value.goal),
     days: preview.value.map(({ slots }) => ({ slots })),
   });
 }
@@ -205,6 +212,14 @@ function apply() {
           }))
         "
       />
+      <UiSegments
+        v-model="edition"
+        :label="t('Версия программы', 'Program edition')"
+        :options="[
+          { value: 'original', label: t('Исходные', 'Originals') },
+          { value: 'alternate', label: t('Новые варианты', 'New variants') },
+        ]"
+      />
       <details v-if="supports.length || unavailable.length" class="settings">
         <summary>
           {{ t("Чего нет в зале?", "Unavailable equipment")
@@ -266,6 +281,7 @@ function apply() {
           ><b>{{ t(...item.title) }}</b
           ><UiIcon v-if="!item.blocked" name="right"
         /></span>
+        <small v-if="item.note">{{ t(...item.note) }}</small>
         <small>{{ item.gear.map(label).join(" · ") }}</small>
         <small v-if="!item.coverage.press" class="match">{{
           t("Без жимов на грудь и плечи", "No chest or shoulder presses")
@@ -316,6 +332,7 @@ function apply() {
       }}</small>
     </div>
     <div v-else class="stack">
+      <strong v-if="selected.note">{{ t(...selected.note) }}</strong>
       <p>{{ label(settings.goal) }} · {{ label(settings.level) }}</p>
       <small>{{
         t(
@@ -579,7 +596,7 @@ input {
   border-top: 1px solid var(--border);
   font: var(--type-label);
 }
-strong {
+.line strong {
   white-space: nowrap;
   text-align: right;
 }

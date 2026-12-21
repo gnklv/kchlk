@@ -17,12 +17,12 @@
 
 ## Proposed delivery order
 
-[Variant selection](catalog-expansion.md) now covers presses and other movement groups. The [54 added demonstrations](expansion-evidence.md) have a [desk review and reproducible replacement matrix](variant-review.md). Review the 13 proposed planning candidates first. The nine starter programs are unchanged. Specialist approval for a planning objective and approval for a directed replacement are independent.
+[Variant selection](catalog-expansion.md) now covers presses and other movement groups. The [54 added demonstrations](expansion-evidence.md) have a [desk review and reproducible replacement matrix](variant-review.md). Review the 13 proposed planning candidates first. Each of the nine starters now has a [second manual edition](program-audit.md#current-starter-audit). Specialist approval for a planning objective and approval for a directed replacement are independent.
 
 | Priority | Feature | Acceptance check |
 | --- | --- | --- |
 | 1 | Specialist review of starter programs | Review the nine routines, movement demonstrations and dosage assumptions. Time the [sample weeks](program-audit.md) in the gym before considering automatic assignment. |
-| 2 | Validate cycle suggestions | The [24-week simulation](program-audit.md#paired-cycle-replay) covers all nine starters. Test the temporary and lasting choices in the gym and compare accepted changes with unchanged repeats. Check possible plateau flags, deload selection, return to prior volume, effort, time and clarity. |
+| 2 | Validate cycle suggestions | The [24-week simulation](program-audit.md#paired-cycle-replay) covers both editions of all nine starters. Test the temporary and lasting choices in the gym and compare accepted changes with unchanged repeats. Check possible plateau flags, deload selection, return to prior volume, effort, time and clarity. |
 | 3 | Optional rewards | Prototype cosmetic unlocks for shoes, clothing and equipment. Keep the exercise silhouette and muscle highlights legible. Avoid incentives to skip rest or train through pain. |
 
 ## Validation still needed

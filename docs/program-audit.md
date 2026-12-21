@@ -1,5 +1,47 @@
 # Program readiness audit
 
+## Current starter audit
+
+The [starter menu](../src/programs/starterCatalog.ts) contains two fixed editions of each routine. Originals remain the default. New variants are an explicit choice inside the manual picker. Twelve exercises from the [54 additions](variant-review.md) appear in these alternatives. Neither edition confers approval for generated weeks or exercise replacements. Existing journal revisions contain the selected slots and need no migration.
+
+### Timing and movement coverage
+
+Each slash separates training days. The first two time columns use a beginner building muscle. The third uses a regular lifter pursuing strength. All estimates are minutes before optional volume changes. Attempts count each side separately. A change in attempts does not measure a change in stimulus. The last column counts days with a press, pull, knee-dominant movement and posterior-chain movement in that order. A group counts at most once per day.
+
+| Routine | Original | Alternate | Alternate strength | Weekly attempts, original → alternate | Alternate movement days |
+| --- | --- | --- | --- | --- | --- |
+| Gym foundations | 42/36 | 36/36 | 53/53 | 22 → 20 | 2/2/2/2 |
+| Full body | 30/30/30 | 30/30/30 | 45/45/45 | 24 → 24 | 3/3/2/2 |
+| Glute focus | 36/42/42 | 36/42/36 | 49/53/49 | 34 → 32 | 2/2/2/2 |
+| Upper/lower · bench | 30/24/30/30 | 30/24/30/30 | 45/37/45/45 | 30 → 30 | 2/2/2/2 |
+| Dumbbell basics | 36/42 | 30/36 | 45/53 | 22 → 18 | 2/2/2/2 |
+| Short sessions | 30/30/24 | 24/24/24 | 29/29/29 | 22 → 18 | 3/2/2/2 |
+| Dumbbell upper/lower | 36/30/30/30 | 30/24/30/30 | 49/37/49/45 | 34 → 30 | 2/2/2/2 |
+| Barbell basics | 24/24/24 | 24/24/30 | 37/37/45 | 18 → 20 | 3/2/2/2 |
+| Machines and cables | 30/30 | 30/30 | 45/45 | 16 → 16 | 2/2/2/2 |
+
+### Decisions and trade-offs
+
+- **Gym foundations.** The original single-arm row extends day one. Supported presses and rows remove the bench and even out the time estimates. Confirm five station or attachment requirements, including a neutral handle.
+- **Full body.** The original repeats bench and cable work. Floor presses, supported machine rows, a supinated pulldown and reverse crunches keep the schedule. Check floor space, shoulder range and pelvic motion during review.
+- **Glute focus.** Retain hip thrusts and the Romanian hinge as leads. Forward lunges still count each leg. Seated abduction counts one bilateral attempt. Check the new station, stepping space and balance.
+- **Upper/lower · bench.** Keep both bench practices and lower sessions. Supported assistance work removes dumbbells but adds station dependencies. Track each machine separately.
+- **Dumbbell basics.** The original needs a flat bench. Floor presses and unsupported two-arm rows remove this dependency. Check trunk fatigue when a row and a hinge share a day.
+- **Short sessions.** Bilateral rows keep every initial estimate under 30 minutes, even at 180 seconds of rest. The 29-minute case leaves little room for setup delays. Do not shorten rest to force a fit.
+- **Dumbbell upper/lower.** Retain the bench for single-arm rows. Include hammer curls, calf raises, a floor press and forward lunges. Calf work takes one of the original lunge positions, reducing unilateral practice.
+- **Barbell basics.** The original has three bench exposures and one hinge day. The alternate has two bench exposures, one strict overhead press and two hinge days. Day three gains one slot. Check rack access and fatigue around unsupported rows.
+- **Machines and cables.** The original uses flyes without a press. The machine-only edition includes horizontal and vertical presses and two supported rows. It loses vertical pulling and needs five specific machines. Keep both editions visible.
+
+### Validation boundaries
+
+The [template tests](../src/programs/starterPrograms.test.ts) exercise both editions across three goals and three experience levels. They compare the estimates against simulated live timers. The [cycle replay](../src/programs/cycleSimulation.test.ts) covers 162 combinations, each with two scripted journals across 24 calendar weeks. Tests check exact equipment, pain exclusions and manual saves. The historical measurements below describe the original edition only.
+
+The [ACSM position stand](https://pubmed.ncbi.nlm.nih.gov/41843416/) informs the separation of strength and muscle goals. The [variation review](https://pubmed.ncbi.nlm.nih.gov/35438660/) supports examining deliberate variation. Neither verifies these routines or makes exercises interchangeable. The four movement counts are a product check. They do not establish balanced muscle volume or recovery.
+
+Before releasing recommendations, obtain specialist feedback on execution and dosage. Time actual sessions, including warm-ups, station queues and adjustments. Record exertion, pain and next-session readiness. Prioritize the short strength sessions and unsupported rows on hinge days.
+
+## Historical baseline
+
 Snapshot of the 46 variants at `ef4c19e`. Scope is healthy adults training in a gym. This is a desk review by Codex and research agents, pending external review. The examples test product requirements. They are neither individual prescriptions nor enabled plans. See the [register](exercise-register.md), [evidence policy](methodology.md) and [scenario tests](../src/exercises/library/programCoverage.test.ts).
 
 The [program engine design](program-engine.md) translates these findings into proposed contracts and acceptance tests.

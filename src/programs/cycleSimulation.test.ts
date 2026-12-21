@@ -17,7 +17,7 @@ import {
 } from "./domain/program";
 import { estimateDay } from "./firstWeek";
 import { nextCycle, cycleInput, matchesDeload } from "./nextCycle";
-import { starters } from "./starterCatalog";
+import { starters, type StarterEdition } from "./starterCatalog";
 import { starterOptions } from "./starterPrograms";
 
 beforeEach(() => vi.useFakeTimers({ toFake: ["Date"] }));
@@ -177,16 +177,18 @@ function simulate(input: ProgramInput, accept: boolean) {
   expect(journal.programs!.versions[0]!.days).toMatchObject(input.days);
   return trace;
 }
-function planFor(id: string, profile: Profile) {
-  const plan = starterOptions(trainingFor(profile), []).find(
+function planFor(id: string, profile: Profile, edition: StarterEdition) {
+  const plan = starterOptions({ ...trainingFor(profile), edition }, []).find(
     (p) => p.id === id,
   )!;
   expect(plan.blocked).toBe(false);
   return { name: id, days: plan.days.map(({ slots }) => ({ slots })) };
 }
-for (const starter of starters) {
+for (const { starter, edition } of starters.flatMap((starter) =>
+  (["original", "alternate"] as const).map((edition) => ({ starter, edition })),
+)) {
   it.each(levels.flatMap((level) => goals.map((goal) => ({ level, goal }))))(
-    "replays 24 weeks of " + starter.id + " for $level / $goal",
+    "replays 24 weeks of " + edition + " " + starter.id + " for $level / $goal",
     ({ level, goal }) => {
       const profile = emptyProfile();
       profile.sex = "female";
@@ -199,10 +201,13 @@ for (const starter of starters) {
       if (["pair", "express", "split"].includes(starter.id))
         profile.training.gear = ["dumbbell"];
       if (starter.id === "stations")
-        profile.training.gear = ["machine", "cable"];
+        profile.training.gear =
+          edition === "alternate" ? ["machine"] : ["machine", "cable"];
       if (starter.id === "barbell") profile.training.gear = ["bar"];
-      const input = planFor(starter.id, profile);
-      expect(planFor(starter.id, { ...profile, sex: "male" })).toEqual(input);
+      const input = planFor(starter.id, profile, edition);
+      expect(planFor(starter.id, { ...profile, sex: "male" }, edition)).toEqual(
+        input,
+      );
       const baseline = simulate(input, false);
       const accepted = simulate(input, true);
       const at = (week: number) => accepted.find((r) => r.week === week)!;
@@ -246,7 +251,7 @@ for (const starter of starters) {
         expect(at(4).plateaus).toContain("romanianBarbellDeadlift");
         expect(
           at(4).plateaus.filter((id) => id === "barbellBenchPress"),
-        ).toHaveLength(3);
+        ).toHaveLength(edition === "original" ? 3 : 2);
       }
       if (import.meta.env.VITE_SIM_REPORT)
         console.log(

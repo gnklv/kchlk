@@ -2,7 +2,7 @@ import { needsStation } from "../training/results";
 import { localDate } from "./domain/calendar";
 import { starterHistory, volumeEvidence } from "./domain/personalization";
 import type { ProgramState } from "./domain/programState";
-import { starters } from "./starterCatalog";
+import { starterMenu, type StarterEdition } from "./starterCatalog";
 import { manifests, type ExerciseId } from "../exercises/library";
 import type { TrainingPreferences } from "../profile/profile";
 import type { Entry, Session } from "../training/log";
@@ -31,6 +31,10 @@ function target(
     "standingBarbellBicepsCurl",
     "seatedMachineChestFly",
     "floorCrunch",
+    "reverseCrunch",
+    "seatedMachineHipAbduction",
+    "standingDumbbellHammerCurl",
+    "standingDumbbellCalfRaise",
   ].includes(exerciseId);
   const sets = returning
     ? 1
@@ -94,7 +98,7 @@ export function movementDays(days: readonly (readonly ExerciseId[])[]) {
 }
 
 export function starterOptions(
-  p: TrainingPreferences,
+  p: TrainingPreferences & { edition?: StarterEdition },
   sessions: readonly Session[],
   unavailable: readonly Support[] = p.gym?.unavailable ?? [],
   programs?: ProgramState,
@@ -102,7 +106,7 @@ export function starterOptions(
   draft: readonly Entry[] = [],
 ) {
   const recent = starterHistory(sessions, programs, today, draft);
-  return starters
+  return starterMenu(p.edition ?? "original")
     .map((plan) => {
       const ids = [...new Set(plan.days.flat())];
       const gear = [...new Set(ids.map((id) => manifests[id].gear))];

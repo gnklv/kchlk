@@ -7,6 +7,7 @@ import {
   type TrainingPreferences,
 } from "../profile/profile";
 import { emptyJournal, validJournal } from "../training/log";
+import { expanded } from "./domain/catalogPolicy";
 import { starters } from "./starterCatalog";
 import {
   starterOptions,
@@ -19,6 +20,74 @@ const defaults = emptyProfile().training;
 const options = (patch: Partial<TrainingPreferences> = {}) =>
   starterOptions({ ...defaults, ...patch }, []);
 describe("manual starter programs", () => {
+  it.each(levels.flatMap((level) => goals.map((goal) => ({ level, goal }))))(
+    "checks the alternate menu and live timers for $level / $goal",
+    ({ level, goal }) => {
+      const plans = starterOptions(
+        { ...defaults, level, goal, edition: "alternate" },
+        [],
+      );
+      expect(plans).toHaveLength(9);
+      for (const original of starters) {
+        const plan = plans.find((o) => o.id === original.id)!;
+        expect(plan.note).toBeDefined();
+        expect(plan.days).toHaveLength(original.days.length);
+        expect(
+          plan.days.flatMap((d) => d.slots).some((s) => expanded(s.exerciseId)),
+        ).toBe(true);
+        expect(validInput({ name: plan.title[0], days: plan.days })).toBe(true);
+        expect(
+          Math.min(...Object.values(plan.coverage)),
+        ).toBeGreaterThanOrEqual(2);
+        for (const { slots, minutes } of plan.days) {
+          expect(new Set(slots.map((s) => s.exerciseId)).size).toBe(
+            slots.length,
+          );
+          expect(simulatedMinutes(slots)).toBe(minutes);
+          if (plan.id === "express") expect(minutes).toBeLessThanOrEqual(30);
+        }
+      }
+    },
+  );
+  it("checks the actual edition for unavailable stations, floor-only dumbbells and pain", () => {
+    const p = { ...defaults, edition: "alternate" as const };
+    const machines = starterOptions({ ...p, gear: ["machine"] }, []).find(
+      (x) => x.id === "stations",
+    )!;
+    expect(machines.blocked).toBe(false);
+    expect(machines.coverage.press).toBe(2);
+    for (const station of machines.supports) {
+      const blocked = starterOptions(p, [], [station]).find(
+        (x) => x.id === "stations",
+      )!;
+      expect(blocked.blocked).toBe(true);
+      expect(blocked.absent).toContain(station);
+    }
+    const sessions = [
+      {
+        id: "session",
+        finishedAt: Date.now(),
+        entries: [
+          {
+            entryId: "e",
+            id: "dumbbellFloorPress" as const,
+            sets: [{ setId: "s", reps: 8, weight: 10, pain: true }],
+          },
+        ],
+      },
+    ];
+    for (const id of ["pair", "express"]) {
+      const only = { ...p, gear: ["dumbbell" as const] };
+      const plan = starterOptions(only, [], ["flatBench"]).find(
+        (x) => x.id === id,
+      )!;
+      expect(plan.supports).toEqual([]);
+      expect(plan.blocked).toBe(false);
+      const blocked = starterOptions(only, sessions).find((x) => x.id === id)!;
+      expect(blocked.pain).toContain("dumbbellFloorPress");
+      expect(blocked.blocked).toBe(true);
+    }
+  });
   it("audits movement days across all nine starters", () => {
     expect(
       Object.fromEntries(
