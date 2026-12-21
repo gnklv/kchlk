@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SessionReport from "../programs/presentation/SessionReport.vue";
+import { sessionReport } from "../programs/sessionReport";
 import { computed, ref, onMounted } from "vue";
 import type { Session, Journal } from "./log";
 import { totals, clock } from "./live";
@@ -13,12 +15,7 @@ const props = defineProps<{
 }>();
 defineEmits<{ close: [] }>();
 const stats = computed(() => totals(props.session));
-const attempts = computed(
-  () =>
-    props.programs?.occurrences.find(
-      (o) => o.id === props.session.program?.occurrenceId,
-    )?.attempts,
-);
+const report = computed(() => sessionReport(props.session, props.programs));
 const sheet = ref<HTMLDialogElement>();
 onMounted(() => sheet.value?.showModal());
 </script>
@@ -34,8 +31,7 @@ onMounted(() => sheet.value?.showModal());
         new Date(session.finishedAt).toLocaleDateString(locale, {
           dateStyle: "long",
         })
-      }}</small
-      ><button
+      }}</small><button
         class="round"
         :aria-label="t('Закрыть', 'Close')"
         @click="sheet?.close()"
@@ -54,8 +50,9 @@ onMounted(() => sheet.value?.showModal());
       }}
     </p>
     <div class="duration" v-if="session.durationSeconds !== undefined">
-      <span>{{ t("Время без пауз", "Time excluding pauses") }}</span
-      ><b>{{ clock(session.durationSeconds) }}</b>
+      <span>{{ t("Время без пауз", "Time excluding pauses") }}</span><b>{{
+        clock(session.durationSeconds)
+      }}</b>
     </div>
     <dl>
       <div>
@@ -78,19 +75,22 @@ onMounted(() => sheet.value?.showModal());
         <dt>{{ t("Разминка, подходы", "Warm-up sets") }}</dt>
         <dd>{{ stats.warmups }}</dd>
       </div>
-      <div v-if="attempts">
+      <div v-if="report">
         <dt>{{ t("Подходы по плану", "Planned sets done") }}</dt>
         <dd>
-          {{ attempts.filter((a) => a.outcome === "completed").length }} /
-          {{ attempts.length }}
+          {{ report.completed }} /
+          {{ report.planned }}
         </dd>
       </div>
     </dl>
-    <div class="result" v-for="entry in session.entries" :key="entry.entryId">
-      <strong>{{
-        isExerciseId(entry.id) ? title(entry.id) : entry.id
-      }}</strong><span><UiIcon name="check" />{{ entry.sets.length }}</span>
-    </div>
+    <SessionReport v-if="report" :report />
+    <template v-else>
+      <div class="result" v-for="entry in session.entries" :key="entry.entryId">
+        <strong>{{
+          isExerciseId(entry.id) ? title(entry.id) : entry.id
+        }}</strong><span><UiIcon name="check" />{{ entry.sets.length }}</span>
+      </div>
+    </template>
     <UiButton class="history" @click="sheet?.close()">{{
       t("К истории", "View history")
     }}</UiButton>
