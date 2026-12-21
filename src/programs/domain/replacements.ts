@@ -1,3 +1,4 @@
+import { assessCapacity, capacityFits } from "./capacity";
 import { weeklyLoad, type LoadDay, type RecentLoad } from "./weeklyLoad";
 import {
   catalogIds,
@@ -45,13 +46,19 @@ export function replacementContext(
   preferences: TrainingPreferences,
   today: string,
 ) {
-  const { pain, familiar } = starterHistory(
+  const { pain, familiar, demonstrated } = starterHistory(
     journal.sessions,
     journal.programs,
     today,
     journal.draft,
   );
-  return { preferences, pain, familiar, favorites: new Set(journal.favorites) };
+  return {
+    preferences,
+    pain,
+    familiar,
+    demonstrated,
+    favorites: new Set(journal.favorites),
+  };
 }
 export function rankReplacements(
   pool: ReturnType<typeof replacementPool>,
@@ -59,6 +66,7 @@ export function rankReplacements(
   used: readonly string[],
   gear: readonly Gear[] = context.preferences.gear,
   unavailable: readonly Support[] = context.preferences.gym?.unavailable ?? [],
+  dose?: LoadDay["slots"][number],
 ) {
   const { pain, familiar, favorites, preferences } = context;
   const filter = { pain, gear, unavailable };
@@ -66,6 +74,13 @@ export function rankReplacements(
   return rows
     .map((row) => ({
       ...row,
+      checkCapacity: !capacityFits(
+        assessCapacity(
+          { ...dose, sets: dose?.sets ?? 1, exerciseId: row.id },
+          preferences.capacity,
+          context,
+        ),
+      ),
       favorite: favorites.has(row.id),
       familiar: familiar(row.id),
       priority:
@@ -74,6 +89,7 @@ export function rankReplacements(
     }))
     .sort(
       (a, b) =>
+        Number(a.checkCapacity) - Number(b.checkCapacity) ||
         b.primary.length - a.primary.length ||
         Number(b.exact) - Number(a.exact) ||
         Number(b.priority) - Number(a.priority) ||

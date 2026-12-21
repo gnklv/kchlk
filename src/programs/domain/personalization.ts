@@ -58,7 +58,35 @@ export function starterHistory(
     }
     return false;
   }
-  return { pain, history, familiar };
+  // Familiarity alone says nothing about the number of repeatable reps.
+  function demonstrated(id: ExerciseId, sets: number, reserve: number) {
+    const [latest, prior] = history(id);
+    if (
+      !latest ||
+      !prior ||
+      date(latest) === date(prior) ||
+      mismatch(latest, prior) ||
+      [latest, prior].some(
+        (row) =>
+          !recent(row, today) ||
+          row.pain ||
+          !row.knownBasis ||
+          (symmetricSets(id, row.sets) ?? 0) < sets,
+      )
+    )
+      return;
+    const attempts = [...latest.sets, ...prior.sets];
+    if (
+      attempts.some(
+        (set) =>
+          set.pain !== false ||
+          (set.seconds === undefined && (set.rir ?? -1) < reserve),
+      )
+    )
+      return;
+    return Math.min(...attempts.map((set) => set.seconds ?? set.reps));
+  }
+  return { pain, history, familiar, demonstrated };
 }
 
 export type VolumeEvidence = {

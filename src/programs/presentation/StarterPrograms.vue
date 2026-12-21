@@ -307,8 +307,8 @@ function apply() {
       />
       <small v-if="edition === 'auto'">{{
         t(
-          "Учитываем инвентарь, время и знакомые упражнения. К каждому дню можно добавить упражнение из каталога.",
-          "Matched to your equipment, time and training history. You can add one exercise per day from the catalog.",
+          "Учитываем инвентарь, время и журнал. Комфортные повторы и время планки можно указать в профиле в разделе «Мои возможности».",
+          "Matched to your equipment, time and history. Set comfortable reps and hold times in Profile → My abilities.",
         )
       }}</small>
       <details v-if="supports.length || unavailable.length" class="settings">
@@ -406,6 +406,10 @@ function apply() {
         <small v-if="item.absent.length"
           >{{ t("Недоступно", "Unavailable") }} ·
           {{ item.absent.map((k) => supportNames[k] ?? k).join(", ") }}</small
+        >
+        <small v-if="item.beyondCapacity.length"
+          >{{ t("Исключено в профиле", "Excluded in profile") }} ·
+          {{ item.beyondCapacity.map(title).join(", ") }}</small
         >
         <small v-if="item.pain.length"
           >{{
@@ -540,6 +544,30 @@ function apply() {
               }}</small></strong
             >
           </div>
+          <small
+            v-if="
+              selected.days[i]!.slots[j]?.exerciseId === s.exerciseId &&
+              selected.days[i]!.abilities[j] === 'profile'
+            "
+            >{{
+              t(
+                "Минимум учитывает твои возможности из профиля.",
+                "The minimum accounts for your profile.",
+              )
+            }}</small
+          >
+          <small
+            v-else-if="
+              selected.days[i]!.slots[j]?.exerciseId === s.exerciseId &&
+              selected.days[i]!.abilities[j] === 'history'
+            "
+            >{{
+              t(
+                "Минимум учитывает последние две тренировки.",
+                "Based on the last two logged sessions.",
+              )
+            }}</small
+          >
           <template v-if="selected.days[i]!.adjustments[j]">
             <VolumeEvidence
               :rows="selected.days[i]!.adjustments[j]!"
@@ -587,12 +615,28 @@ function apply() {
               <small v-if="row.overlap">{{
                 t("Мало времени на восстановление", "Short recovery interval")
               }}</small>
-              <small v-if="row.advanced">{{
-                t(
-                  "Проверьте, сможете ли выполнить повторы",
-                  "Check that you can perform the target reps",
-                )
-              }}</small>
+              <small v-if="row.capacity !== 'open'">
+                {{ row.slot.sets }} × {{ row.slot.min }}–{{ row.slot.max
+                }}{{ timed(row.slot.exerciseId) ? t(" с", " s") : "" }} ·
+                {{
+                  row.capacity === "below"
+                    ? t(
+                        "Выше указанного или выполненного уровня. Можно изменить цель в редакторе.",
+                        "Above your reported or logged ability. Adjust the target in the editor.",
+                      )
+                    : row.capacity === "unknown"
+                      ? t(
+                          "Проверьте, посильна ли цель",
+                          "Check the target before adding",
+                        )
+                      : row.capacity === "profile"
+                        ? t("По данным профиля", "Based on your profile")
+                        : t(
+                            "По результатам тренировок",
+                            "Based on logged results",
+                          )
+                }}
+              </small>
               <small v-if="row.outsideKit">{{
                 t("Другой инвентарь", "Different equipment")
               }}</small>

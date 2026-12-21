@@ -427,7 +427,7 @@ it("pins the original week and expands each side once on start", () => {
 
 it("round-trips transition timers into the editor and still accepts v2 previews", () => {
   const week = ready(strength);
-  expect(week.ruleVersion).toBe("weekly-v5");
+  expect(week.ruleVersion).toBe("weekly-v6");
   const minutes = (w: typeof week) =>
     fromWeek("Test", w)?.days.map((day) => estimateDay(day.slots)?.minutes);
   expect(minutes(week)).toEqual(week.days.map((d) => d.estimatedSeconds / 60));

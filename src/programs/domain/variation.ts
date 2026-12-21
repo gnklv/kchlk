@@ -1,3 +1,4 @@
+import { assessCapacity, capacityFits } from "./capacity";
 import { manifests, type ExerciseId } from "../../exercises/library";
 import type { TrainingPreferences } from "../../profile/profile";
 import { localDate, shiftDate } from "./calendar";
@@ -131,6 +132,13 @@ export function suggestVariation(
         const to = row.id;
         if (
           !automaticMatch(from, to) ||
+          !capacityFits(
+            assessCapacity(
+              { ...slot, exerciseId: to },
+              preferences.capacity,
+              recent,
+            ),
+          ) ||
           (context.sameGear && row.gear !== manifests[from].gear)
         )
           continue;

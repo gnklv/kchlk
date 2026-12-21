@@ -65,6 +65,19 @@ For starters, compare the two latest exercise results. For a cycle review, compa
 
 Both workouts must also have effort of at least 8/10 or both must have readiness of at most 2/5. A single rating of each kind cannot qualify. Show the relevant ratings and dates. Offer one fewer set per qualifying slot, initially unchecked. Recalculate time after each choice. Store only the confirmed prescription through the existing editor or cycle version flow. Recomputing a preview never edits a saved plan.
 
+## Physical capacity
+
+**Profile → My abilities** stores optional comfortable repetitions per working set for pronated, neutral and supinated pull-ups, parallel-bar dips, floor push-ups and hanging knee raises. Forearm planks and side planks use seconds. Enter the shorter side for a shared hold. Each value is an integer from 0 to 3600, matching the editor bounds. Older profiles omit the field. Zero opts out of automatic selection. Clearing a field restores history-based selection. Equipment and pain filters still apply. Changes do not rewrite saved plans.
+
+[Capacity checks](../src/programs/domain/capacity.ts) compare the proposed minimum with the exact movement. A positive profile answer takes priority for that movement. It cannot qualify a weighted version. Added weight requires its own evidence, and a lower declared unweighted capacity still blocks the harder variant. Neither sex, body mass, experience nor favorites establish capacity.
+
+- Auto can use the latest two comparable logs on separate dates within 28 local days. Both must cover the prescribed number of sets, both sides where applicable, explicit absence of pain and the necessary rep reserve. Use the lowest recorded result across all attempts. A recent weak or incomplete log cannot be skipped to find a better one.
+- Without evidence, demanding repetitions remain searchable for manual use. Planks retain the standard target unless excluded. A shorter comfortable or demonstrated hold lowers the starting minimum while preserving the upper bound.
+- If compatible equipment is missing in a new mixed-equipment routine, try eligible pull-ups or a supported assisted station for vertical pulls and floor push-ups for flat presses. Preserve pinned lifts and equipment-specific menus. The weekly template selector consumes explicit answers only. A history ID alone supplies no performance data.
+- The variation engine checks the retained prescription before offering a change. The manual editor warns when capacity is unknown or insufficient. The original and alternate menus remain available for manual editing.
+
+See the [evidence review](progression-evidence.md) for limitations of self-reported reserve. [Fitbod](https://help.fitbod.me/hc/en-us/articles/360004429814-How-Fitbod-Creates-Your-Workout) provides an example of using equipment, logged performance and user preferences in workout selection. The thresholds here are product heuristics pending gym trials.
+
 ## Manual starter programs
 
 The preview counts days containing at least one movement in each of four groups. Presses and pulls include horizontal and vertical variants. Knee-dominant days include squats, lunges and leg presses. The last group counts hinges, supported hip extensions and leg curls. Counts are descriptive and independent of muscle volume, set counts and individual readiness. The [starter audit](program-audit.md#starter-template-checks) lists the nine profiles. A press-free template offers a separate preview only when a compatible template with a press fits the selected frequency, time budget, equipment and pain restrictions. No saved program changes on navigation.
@@ -73,7 +86,7 @@ The [nine starter routines](../src/programs/starterCatalog.ts) have two fixed ed
 
 The [selection policy](../src/programs/domain/selectionPolicy.ts) shares objective and logging checks between the registry search, generated-week acceptance and automatic replacements. Preserve the requested bench angle, Romanian hinge and working side. The typed weekly templates retain their exact set constraints. Starter menus retain their named equipment and pinned lifts. Manual replacements may broaden intent within the structural compatibility rules.
 
-[Weekly ranking](../src/programs/domain/rankWeek.ts) reserves the first suggestion on successive days and recomputes the forecast after an explicit choice or a set reduction. Eligible suggestions stay within the original time budget, avoid existing exercises, respect the routine's equipment and check recovery on both sides of the proposed day. Unfamiliar demanding bodyweight lifts and loaded bodyweight variants require a manual pick. Search and Show all retain compatible choices outside these suggestions. An exercise is never added without selection.
+[Weekly ranking](../src/programs/domain/rankWeek.ts) reserves the first suggestion on successive days and recomputes the forecast after an explicit choice or a set reduction. Eligible suggestions stay within the original time budget, avoid existing exercises, respect the routine's equipment and check recovery on both sides of the proposed day. Demanding bodyweight lifts and added-weight variants without sufficient [capacity evidence](#physical-capacity) require a manual pick. Search and Show all retain compatible choices outside these suggestions. An exercise is never added without selection.
 
 The original foundation, glute and bench routines reproduce the three [audit weeks](program-audit.md) under their respective settings. Other routines cover shorter sessions, dumbbells, a barbell or a combination of machines and cables. A user confirms the exact setup before opening the regular editor. Saving uses the same versioned manual path as a custom routine. No automatic selection approvals or reviewed volume credits are created. Specialist review remains pending.
 
@@ -110,7 +123,7 @@ The [templates](../src/programs/domain/templates.ts) support three explicit pref
 
 These are versioned scenario targets. C pins both barbell bench and squat sessions. Other preferences, such as a barbell Romanian deadlift, allow substitution. The templates order sessions without assigning calendar dates.
 
-The weekly-v5 selector projects all registered IDs. Pending revision-one entries may fill matching draft objectives subject to side, measurement and equipment checks. Formal approval requires specialist review and explicit approval of the exact objective at its current positive planning revision. Bump the revision on material changes. The live catalog has no such approvals. The [tests](../src/programs/previewTrainingProgram.test.ts) supply synthetic candidates directly to the [pure selector](../src/programs/domain/preview.ts). Run `pnpm exec vitest run src/programs` to exercise the ready, needs-input and blocked paths.
+The weekly-v6 selector projects all registered IDs. Pending revision-one entries may fill matching draft objectives subject to side, measurement and equipment checks. Formal approval requires specialist review and explicit approval of the exact objective at its current positive planning revision. Bump the revision on material changes. The live catalog has no such approvals. The [tests](../src/programs/previewTrainingProgram.test.ts) supply synthetic candidates directly to the [pure selector](../src/programs/domain/preview.ts). Run `pnpm exec vitest run src/programs` to exercise the ready, needs-input and blocked paths.
 
 The [weekly search](../src/programs/domain/search.ts) tries confirmed equipment first, then considers unknown capabilities. Both passes share a budget of 10,000 candidate attempts. The most constrained slots are assigned first. Ranking prefers fewer unknowns, no recovery overlap in the partial week, comparable history, the template preference, fewer setup changes and lower prior exposure. Callers can pass recent recovery offsets. This is a bounded search, so the first feasible week may still contain conflicts. Stable IDs break ties. The first feasible solution wins. Results retain the template order.
 
@@ -216,7 +229,7 @@ type Blocker =
   | { code: "confirm-capability"; capability: string; exerciseId: string }
   | { code: "missing-setup"; missing: readonly string[]; exerciseId: string }
   | { code: "unreviewed" }
-  | { code: "excluded" | "unplayable" | "unsupported-log"; exerciseId: string }
+  | { code: "capacity" | "excluded" | "unplayable" | "unsupported-log"; exerciseId: string }
   | { code: "time-limit"; requiredSeconds: number; availableSeconds: number }
   | { code: "unsupported-schedule" | "no-compatible-variant" }
   | { code: "search-limit"; nodes: number }

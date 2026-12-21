@@ -23,7 +23,7 @@ const requiredSide: Partial<Record<PlanningObjective, Candidate["sideBasis"]>> =
     lunge: "frontLeg",
     hipAbduction: "leg",
   };
-export const policy = { version: "weekly-v5" };
+export const policy = { version: "weekly-v6" };
 
 export function prescribe(
   spec: SlotSpec,
@@ -62,9 +62,11 @@ export function supportsPrescription(
       : sideBasis !== requiredSide[objective]
   )
     return false;
-  // No unassisted pull-ups until there is an explicit ability check.
+  // Selection checks capacity separately from the logging convention.
   if (
-    load === "bodyweight" ||
+    (load === "bodyweight" &&
+      objective !== "verticalPull" &&
+      objective !== "flatPress") ||
     load === "addedWeight" ||
     (load === "assistance" && objective !== "verticalPull")
   )

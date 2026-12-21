@@ -15,6 +15,10 @@ export const programReasons = {
     "Нет подходящего упражнения",
     "No compatible exercise",
   ],
+  capacity: [
+    "Проверьте, подходит ли цель по повторам или времени",
+    "Check your rep or hold capacity for this target",
+  ],
   unplayable: ["Демонстрация недоступна", "Demonstration unavailable"],
   "unsupported-log": [
     "Нельзя задать подходы для этого варианта",

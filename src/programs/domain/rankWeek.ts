@@ -1,3 +1,4 @@
+import type { assessCapacity } from "./capacity";
 import { manifests, type ExerciseId } from "../../exercises/library";
 import type { SlotInput } from "./programState";
 import { weeklyLoad, type LoadDay, type RecentLoad } from "./weeklyLoad";
@@ -9,6 +10,7 @@ export type Addition = {
   familiar: boolean;
   favorite: boolean;
   advanced: boolean;
+  capacity: ReturnType<typeof assessCapacity>;
   outsideKit: boolean;
   novel: boolean;
   related: boolean;

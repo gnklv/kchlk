@@ -1,3 +1,4 @@
+import { assessCapacity, capacityFits, holdMinimum } from "./capacity";
 import { matchesObjective } from "./selectionPolicy";
 import { verifiedCandidate } from "./catalogPolicy";
 import { exerciseSeconds, timing } from "./timing";
@@ -50,8 +51,15 @@ function candidates(
       pending = true;
       continue;
     }
+    const capacity = request.preferences.capacity;
+    const min = holdMinimum(id, spec.range[0], capacity);
     const sets = matchesObjective(id, objective)
-      ? prescribe(spec, candidate, rest, hasNext)
+      ? prescribe(
+          { ...spec, range: [min, spec.range[1]] },
+          candidate,
+          rest,
+          hasNext,
+        )
       : undefined;
     const missing = requirements.filter(
       (key) => request.inventory[key] === "absent",
@@ -64,6 +72,12 @@ function candidates(
       rejected.push(
         issue(location, { code: "unsupported-log", exerciseId: id }),
       );
+    else if (
+      !capacityFits(
+        assessCapacity({ exerciseId: id, min, sets: spec.sets }, capacity),
+      )
+    )
+      rejected.push(issue(location, { code: "capacity", exerciseId: id }));
     else if (missing.length)
       rejected.push(
         issue(location, { code: "missing-setup", exerciseId: id, missing }),

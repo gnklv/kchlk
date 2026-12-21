@@ -12,6 +12,7 @@ import UiButton from "../ui/UiButton.vue";
 import UiIcon from "../ui/UiIcon.vue";
 import UiSegments from "../ui/UiSegments.vue";
 import {
+  capacityExercises,
   character,
   durations,
   equipment,
@@ -27,6 +28,7 @@ import { label } from "./labels";
 import GymEditor from "./GymEditor.vue";
 import StandingModel from "./StandingModel.vue";
 import PriorityMap from "./PriorityMap.vue";
+import CapacityEditor from "./CapacityEditor.vue";
 import Measurements from "./Measurements.vue";
 import type { useProfile } from "./useProfile";
 const { state, first } = defineProps<{
@@ -55,6 +57,7 @@ const titles = computed(() => [
   t("Твой ритм", "Your schedule"),
   t("Параметры тела", "Body measurements"),
   t("Мои залы", "My gyms"),
+  t("Мои возможности", "My abilities"),
 ]);
 const stale = computed(
   () =>
@@ -212,6 +215,11 @@ onBeforeUnmount(() => panel.value?.close());
                 : t('Добавить', 'Add'),
               profile.gyms?.find((g) => g.id === profile.activeGymId)?.name ??
                 t('Без зала', 'No gym'),
+              training.capacity
+                ? Object.keys(training.capacity).length +
+                  ' / ' +
+                  capacityExercises.length
+                : t('Указать', 'Set up'),
             ]"
             class="plain setting"
             @click="edit(i + 1)"
@@ -225,6 +233,7 @@ onBeforeUnmount(() => panel.value?.close());
                 t("Режим и инвентарь", "Schedule and gear"),
                 t("Параметры тела", "Measurements"),
                 t("Мои залы", "My gyms"),
+                t("Мои возможности", "My abilities"),
               ][i]
             }}</span><small>{{ value }}</small
             ><UiIcon name="right" />
@@ -281,6 +290,12 @@ onBeforeUnmount(() => panel.value?.close());
           >
             {{ label(l) }}
           </button>
+          <details v-if="!editing" class="abilities">
+            <summary>
+              {{ t("Мои возможности · по желанию", "My abilities · optional") }}
+            </summary>
+            <CapacityEditor v-model="training.capacity" v-model:valid="valid" />
+          </details>
         </template>
         <PriorityMap
           v-else-if="step === 3"
@@ -332,6 +347,11 @@ onBeforeUnmount(() => panel.value?.close());
             }}
           </p>
         </template>
+        <CapacityEditor
+          v-else-if="step === 7"
+          v-model="training.capacity"
+          v-model:valid="valid"
+        />
         <GymEditor v-else-if="step === 6" :profile @valid="valid = $event" />
         <Measurements v-else :profile ref="metrics" v-model="valid" />
       </div>
@@ -494,6 +514,11 @@ small {
 }
 .summary strong + small {
   margin-top: 12px;
+}
+.abilities summary {
+  padding: 16px 0;
+  cursor: pointer;
+  font: var(--type-label);
 }
 .setting {
   justify-content: start;

@@ -28,7 +28,35 @@ export const equipment = [
 export const durations = [30, 45, 60, 90] as const;
 export type Sex = (typeof sexes)[number];
 export type Priority = (typeof priorities)[number];
+export const capacityExercises = [
+  "pronatedPullUp",
+  "neutralGripPullUp",
+  "chinUp",
+  "parallelBarDip",
+  "pushUp",
+  "hangingKneeRaise",
+  "forearmPlank",
+  "forearmSidePlank",
+] as const;
+export type CapacityExercise = (typeof capacityExercises)[number];
+export type Capacity = Partial<Record<CapacityExercise, number>>;
+export function validCapacity(value: unknown) {
+  return (
+    value === undefined ||
+    (!!value &&
+      typeof value === "object" &&
+      !Array.isArray(value) &&
+      Object.entries(value).every(
+        ([id, n]) =>
+          capacityExercises.some((key) => key === id) &&
+          Number.isInteger(n) &&
+          n >= 0 &&
+          n <= 3600,
+      ))
+  );
+}
 export type TrainingPreferences = {
+  capacity?: Capacity;
   gym?: Gym; // Resolved for consumers only.
   goal: (typeof goals)[number];
   level: (typeof levels)[number];
@@ -94,6 +122,7 @@ export function validProfile(data: unknown): data is Profile {
     (p.model === null || sexes.includes(p.model)) &&
     !!t &&
     t.gym === undefined &&
+    validCapacity(t.capacity) &&
     validGyms(p, equipment) &&
     validNotes(p) &&
     goals.includes(t.goal) &&

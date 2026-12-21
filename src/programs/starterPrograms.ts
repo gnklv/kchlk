@@ -1,3 +1,5 @@
+import { assessCapacity, capacityFits, holdMinimum } from "./domain/capacity";
+import { objectiveFor } from "./domain/catalogPolicy";
 import { mainMovement, suggestVariation, variedSlot } from "./domain/variation";
 import { rankWeek, type Addition } from "./domain/rankWeek";
 import { recentLoad, weeklyLoad } from "./domain/weeklyLoad";
@@ -23,6 +25,7 @@ function target(
   exerciseId: ExerciseId,
   p: TrainingPreferences,
   role: "lead" | "main" | "accessory",
+  recent?: ReturnType<typeof starterHistory>,
 ): SlotInput {
   const hold = manifests[exerciseId].load === "duration";
   const regular = p.level === "regular",
@@ -69,7 +72,15 @@ function target(
   return {
     exerciseId,
     sets,
-    min,
+    min:
+      recent && hold
+        ? holdMinimum(
+            exerciseId,
+            min,
+            p.capacity,
+            recent.demonstrated(exerciseId, sets, 0),
+          )
+        : min,
     max,
     restSeconds:
       strength && !returning ? 180 : p.goal === "maintenance" ? 90 : 120,
@@ -107,7 +118,15 @@ export function movementDays(days: readonly (readonly ExerciseId[])[]) {
   };
 }
 
+function roleFor(planId: string, day: number, index: number) {
+  if (index >= 2) return "accessory";
+  const lead =
+    planId === "glutes" ? day !== 1 && index === 0 : planId !== "express";
+  return lead ? "lead" : "main";
+}
+
 function autoDay(
+  dayIndex: number,
   day: readonly ExerciseId[],
   planId: string,
   main: ReadonlySet<ExerciseId>,
@@ -122,7 +141,7 @@ function autoDay(
     preferences: p,
     favorites,
   };
-  return day.map((id) => {
+  return day.map((id, index) => {
     if (
       recent.pain.has(id) ||
       (["barbell", "bench"].includes(planId) &&
@@ -148,9 +167,46 @@ function autoDay(
         (!["pair", "split", "barbell", "stations"].includes(planId) ||
           r.gear === m.gear),
     );
-    if (!match) return id;
-    used.push(match.id);
-    return match.id;
+    // A fresh routine can use another load mode. Never transfer a saved slot or its kilograms.
+    let choice = match?.id;
+    if (
+      !choice &&
+      !available &&
+      !["pair", "split", "barbell", "stations"].includes(planId)
+    ) {
+      const objective = objectiveFor(id);
+      const alternatives: ExerciseId[] =
+        objective === "verticalPull"
+          ? [
+              "pronatedPullUp",
+              "neutralGripPullUp",
+              "chinUp",
+              "assistedNeutralPullUp",
+            ]
+          : objective === "flatPress"
+            ? ["pushUp"]
+            : [];
+      choice = alternatives
+        .filter(
+          (other) =>
+            availableCandidate(
+              other,
+              { gear: p.gear, unavailable, pain: recent.pain },
+              used,
+            ) &&
+            capacityFits(
+              assessCapacity(
+                target(other, p, roleFor(planId, dayIndex, index)),
+                p.capacity,
+                recent,
+              ),
+            ),
+        )
+        .sort((a, b) => Number(favorites.has(b)) - Number(favorites.has(a)))[0];
+    }
+    if (!choice) return id;
+    used.push(choice);
+    return choice;
   });
 }
 
@@ -169,7 +225,8 @@ function additions(
   return catalogIds.flatMap((id) => {
     const m = manifests[id];
     if (!availableCandidate(id, filter, day)) return [];
-    const slot = target(id, p, "accessory");
+    const slot = target(id, p, "accessory", recent);
+    const capacity = assessCapacity(slot, p.capacity, recent);
     const minutes = estimateDay([...slots, slot])!.minutes;
     if (minutes > p.minutes) return [];
     const familiar = recent.familiar(id);
@@ -184,13 +241,8 @@ function additions(
         priority,
         novel: !families.has(m.family),
         related: groups.has(m.group),
-        advanced:
-          !familiar &&
-          (m.load === "addedWeight" ||
-            (m.load === "bodyweight" &&
-              ["verticalPull", "dip", "horizontalPress", "hipFlexion"].includes(
-                m.family,
-              ))),
+        advanced: !capacityFits(capacity),
+        capacity,
         favorite: favorites.has(id),
         outsideKit:
           (["pair", "split"].includes(planId) && m.gear !== "dumbbell") ||
@@ -218,8 +270,8 @@ export function starterOptions(
         plan.days.flatMap((day) => day.filter(mainMovement)),
       );
       const schedule = auto
-        ? plan.days.map((day) =>
-            autoDay(day, plan.id, main, p, recent, unavailable, favorites),
+        ? plan.days.map((day, i) =>
+            autoDay(i, day, plan.id, main, p, recent, unavailable, favorites),
           )
         : plan.days;
       const adapted = schedule.some((day, i) =>
@@ -235,12 +287,9 @@ export function starterOptions(
       const pain = ids.filter((id) => recent.pain.has(id));
       const familiar = ids.filter(recent.familiar);
       const days = schedule.map((day, i) => {
-        const slots = day.map((id, j) => {
-          if (j >= 2) return target(id, p, "accessory");
-          const lead =
-            plan.id === "glutes" ? i !== 1 && j === 0 : plan.id !== "express";
-          return target(id, p, lead ? "lead" : "main");
-        });
+        const slots = day.map((id, j) =>
+          target(id, p, roleFor(plan.id, i, j), auto ? recent : undefined),
+        );
         const adjustments = slots.map((slot) => {
           if (recent.pain.has(slot.exerciseId)) return;
           const [current, prior] = recent.history(slot.exerciseId);
@@ -251,7 +300,9 @@ export function starterOptions(
         return {
           slots,
           adjustments,
-
+          abilities: slots.map((slot) =>
+            auto ? assessCapacity(slot, p.capacity, recent) : "open",
+          ),
           minutes: estimateDay(slots)!.minutes,
         };
       });
@@ -261,8 +312,22 @@ export function starterOptions(
       const matches = ids.filter((id) =>
         manifests[id].priorities.some((tag) => tag === p.priority),
       ).length;
+      const beyondCapacity = auto
+        ? [
+            ...new Set(
+              days.flatMap((day) =>
+                day.slots
+                  .filter((_, j) => !capacityFits(day.abilities[j]!))
+                  .map((slot) => slot.exerciseId),
+              ),
+            ),
+          ]
+        : [];
       const blocked =
-        missing.length > 0 || pain.length > 0 || absent.length > 0;
+        beyondCapacity.length > 0 ||
+        missing.length > 0 ||
+        pain.length > 0 ||
+        absent.length > 0;
       const specificStrength =
         p.goal === "strength" &&
         p.level === "regular" &&
@@ -282,6 +347,7 @@ export function starterOptions(
         absent,
         pain,
         blocked,
+        beyondCapacity,
         distance,
         emphasis,
         matches,

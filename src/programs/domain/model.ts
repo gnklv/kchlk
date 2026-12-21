@@ -29,7 +29,10 @@ export type Candidate = {
 };
 export type Request = {
   preferences: Readonly<
-    Pick<TrainingPreferences, "level" | "goal" | "priority" | "days"> & {
+    Pick<
+      TrainingPreferences,
+      "level" | "goal" | "priority" | "days" | "capacity"
+    > & {
       minutes: number;
     }
   >;
@@ -90,7 +93,7 @@ export type Blocker =
   | { code: "unreviewed" }
   | { code: "unsupported-schedule" | "no-compatible-variant" }
   | {
-      code: "unplayable" | "unsupported-log" | "excluded";
+      code: "capacity" | "unplayable" | "unsupported-log" | "excluded";
       exerciseId: ExerciseId;
     }
   | { code: "missing-setup"; exerciseId: ExerciseId; missing: Capability[] }

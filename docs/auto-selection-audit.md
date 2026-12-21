@@ -2,6 +2,10 @@
 
 Snapshot of application code at `1981cbc`. This audit measures selection, storage and responses to scripted inputs. It does not estimate injury risk, actual session length, strength gains or individual recovery. No real user data was used.
 
+## Follow-up with weekly-v6
+
+[Capacity tests](../src/programs/domain/capacity.test.ts) cover grip-specific answers, insufficient or absent evidence, assisted stations, weaker-side holds and manual choices. The empty-history grid retained 5,680 fitting cards with no additional recovery conflicts or duplicate first picks. All 100 exercises remained available as manual additions somewhere in the grid. The single-set familiarity probes produced 85 distinct top-three additions. A single set cannot qualify a demanding movement for a two-set target. These numbers describe simulated selection coverage.
+
 ## Follow-up with weekly-v5
 
 The remaining sections describe the original baseline. The same 6,048-case grid still yielded 2,960 fitting profiles, 208 over budget and 2,880 blocked. The audit now distinguishes suggested exercises from the full searchable pool. Across 5,680 fitting cards with empty history, accepting the first suggestion on each day introduced zero additional recovery conflicts in the assumed week. There were 5,160 cards with two or more first picks and no repeated first picks within a card.

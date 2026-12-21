@@ -46,6 +46,7 @@ const rows = computed(() =>
       props.used,
       gear.value,
       missing.value,
+      props.schedule?.days[props.schedule.day]?.slots[props.schedule.index],
     ),
     props.schedule,
   ),
@@ -181,6 +182,12 @@ function pick(id: ExerciseId) {
                   .join(", ")
               }}</small
             >
+            <small v-if="r.checkCapacity">{{
+              t(
+                "Проверьте, посильна ли цель для этого варианта.",
+                "Check that you can meet the target for this variation.",
+              )
+            }}</small>
             <small v-if="r.overlap">{{
               t("Проверьте интервал восстановления", "Check recovery spacing")
             }}</small>

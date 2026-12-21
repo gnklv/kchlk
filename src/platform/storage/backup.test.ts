@@ -59,6 +59,25 @@ it("round trips an active day, a partial session and personal settings", () => {
   const copy = fixture();
   expect(parseBackup(JSON.stringify(copy))).toEqual(copy);
 });
+it("preserves unknown and excluded abilities separately and rejects invalid backups", () => {
+  const b = fixture();
+  b.profile.training.capacity = { pronatedPullUp: 0, forearmPlank: 10 };
+  expect(parseBackup(JSON.stringify(b)).profile.training.capacity).toEqual(
+    b.profile.training.capacity,
+  );
+  for (const invalid of [
+    { pushUp: -1 },
+    { forearmPlank: 3601 },
+    { pushUp: 1.5 },
+    { barbellSquat: 10 },
+    { pushUp: "3" },
+    null,
+    [],
+  ]) {
+    Object.assign(b.profile.training, { capacity: invalid });
+    expect(() => parseBackup(JSON.stringify(b))).toThrow(InvalidBackup);
+  }
+});
 it("allows removing planned sets from the draft", () => {
   const copy = fixture();
   copy.journal.draft = [];
