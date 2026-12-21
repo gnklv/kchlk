@@ -70,6 +70,8 @@ function replace(exerciseId: ExerciseId) {
         {{
           slot.load === "duration" ? t("с", "s") : t("повт.", "reps")
         }}</template
+      ><template v-if="slot.targetRir !== undefined">
+        · RIR {{ slot.targetRir }}</template
       ><template v-if="slot.restSeconds">
         · {{ t("Отдых", "Rest") }} {{ slot.restSeconds }}
         {{ t("с", "s") }}</template

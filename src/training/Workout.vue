@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import SetEffort from "./SetEffort.vue";
+import ProgressCard from "./ProgressCard.vue";
+import type { AdviceCommand } from "./progress";
 import ProgramPanel from "../programs/presentation/ProgramPanel.vue";
 import PlannedTarget from "../programs/presentation/PlannedTarget.vue";
 import { runningDay, type ProgramCommand } from "../programs/domain/program";
@@ -28,6 +31,7 @@ const { journal } = defineProps<{
   storageError?: string;
 }>();
 const emit = defineEmits<{
+  advise: [entryId: string, command: AdviceCommand];
   program: [command: ProgramCommand];
   catalog: [];
   open: [id: ExerciseId];
@@ -110,6 +114,12 @@ function complete() {
           }}<small>{{ t("Техника", "Technique") }} →</small></span
         ><UiIcon name="right" />
       </button>
+      <ProgressCard
+        :journal
+        :entry
+        :id="entry.id"
+        @advise="emit('advise', entry.entryId, $event)"
+      />
       <PlannedTarget
         v-if="run"
         :run
@@ -197,6 +207,11 @@ function complete() {
             <UiIcon name="remove" />
           </button>
         </div>
+        <SetEffort
+          :set="s"
+          :planned="linkedSets.has(s.setId)"
+          @update="emit('update', entry.entryId, s.setId, $event)"
+        />
         <small
           v-if="
             (s.seconds || ((repsOnly(entry.id) || s.weight) && s.reps)) &&

@@ -15,6 +15,7 @@ export type SlotInput = {
   min?: number;
   max?: number;
   restSeconds: number;
+  targetRir?: number;
 };
 export type DayInput = { dayId?: string; slots: SlotInput[] };
 export type ProgramInput = { name: string; days: DayInput[] };
@@ -108,6 +109,9 @@ export function validInput(input: ProgramInput) {
             slot &&
             isExerciseId(slot.exerciseId) &&
             within(slot.sets, 1, 20) &&
+            (slot.targetRir === undefined ||
+              (manifests[slot.exerciseId].load !== "duration" &&
+                within(slot.targetRir, 0, 10))) &&
             within(slot.restSeconds, 0, 1800) &&
             ((slot.min === undefined && slot.max === undefined) ||
               (slot.min !== undefined &&

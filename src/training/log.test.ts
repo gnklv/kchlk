@@ -70,6 +70,7 @@ it("keeps draft edits and records checked sets only", () => {
         {
           entryId: entry.entryId,
           id: "barbellBenchPress",
+          basis: "totalBarbell/both/1",
           sets: [{ setId: "first", weight: 62.5, reps: 9 }],
         },
       ],
@@ -134,11 +135,13 @@ it("keeps reps-only work and total added plates separate in the same workout", (
     {
       entryId: expect.any(String),
       id: "floorCrunch",
+      basis: "bodyweight/both/1",
       sets: [{ setId: "crunch", weight: 0, reps: 15 }],
     },
     {
       entryId: expect.any(String),
       id: "inclineSledLegPress",
+      basis: "plates/both/1",
       sets: [{ setId: "sled", weight: 62.5, reps: 8 }],
     },
   ]);

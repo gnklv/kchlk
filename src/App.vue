@@ -35,6 +35,7 @@ const {
   layout,
   add,
   repeat,
+  advise,
   append,
   remove,
   update,
@@ -272,6 +273,7 @@ function train(id: ExerciseId) {
           @catalog="go('exercises')"
           @finish="finishWorkout"
           @repeat="scrollToEntry(repeat($event))"
+          @advise="advise"
           @append="append"
           @remove="remove"
           @update="update"
@@ -279,7 +281,7 @@ function train(id: ExerciseId) {
       </main>
       <main v-show="route.page === 'history'">
         <h1>{{ t("История", "History") }}</h1>
-        <HistoryLog :sessions="journal.sessions" @open="open" /><UiButton
+        <HistoryLog :journal @open="open" /><UiButton
           v-if="!journal.sessions.length"
           @click="go('exercises')"
           >{{ t("К упражнениям", "Browse exercises") }}</UiButton

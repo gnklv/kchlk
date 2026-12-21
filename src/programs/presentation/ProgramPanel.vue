@@ -115,12 +115,13 @@ function restore(version: ProgramRevision) {
       days: version.days.map((d) => ({
         dayId: same ? d.dayId : undefined,
         slots: d.slots.map(
-          ({ slotId, exerciseId, sets, min, max, restSeconds }) => ({
+          ({ slotId, exerciseId, sets, min, max, restSeconds, targetRir }) => ({
             slotId: same ? slotId : undefined,
             exerciseId,
             sets,
             min,
             max,
+            targetRir,
             restSeconds,
           }),
         ),
@@ -157,6 +158,7 @@ function dose(s: ProgramSlot) {
   return [
     range ? s.sets + " × " + range : t("Подходы ", "Sets ") + s.sets,
     s.sideBasis ? t("на сторону", "per side") : "",
+    s.targetRir !== undefined ? "RIR " + s.targetRir : "",
     s.restSeconds ? t("пауза ", "rest ") + s.restSeconds + t(" с", " s") : "",
   ]
     .filter(Boolean)

@@ -28,6 +28,7 @@ function slot(source?: SlotInput) {
     sets: source?.sets ?? 1,
     min: source?.min ?? "",
     max: source?.max ?? "",
+    targetRir: source?.targetRir ?? "",
     restSeconds: source?.restSeconds ?? 0,
   };
 }
@@ -65,10 +66,11 @@ function submit() {
     days: days.value.map(({ dayId, slots }) => ({
       dayId,
       slots: slots.map(
-        ({ slotId, exerciseId, sets, min, max, restSeconds }) => ({
+        ({ slotId, exerciseId, sets, min, max, restSeconds, targetRir }) => ({
           slotId,
           exerciseId: exerciseId as ExerciseId,
           sets: Number(sets),
+          ...(targetRir !== "" ? { targetRir: Number(targetRir) } : {}),
           restSeconds: Number(restSeconds),
           ...(min !== "" ? { min: Number(min), max: Number(max || min) } : {}),
         }),
@@ -135,6 +137,7 @@ function submit() {
               s.min = '';
               s.max = '';
               s.slotId = undefined;
+              s.targetRir = '';
             "
           />
           <button
@@ -193,6 +196,27 @@ function submit() {
               v-model="s.restSeconds"
           /></label>
         </div>
+        <details
+          v-if="s.exerciseId && !timed(s.exerciseId)"
+          :open="s.targetRir !== ''"
+        >
+          <summary>{{ t("Запас повторов", "Reps in reserve") }} · RIR</summary>
+          <label
+            >{{
+              t(
+                "Сколько повторов оставлять в запасе после подхода",
+                "How many more reps you want left after each set",
+              )
+            }}
+            <input
+              type="number"
+              min="0"
+              max="10"
+              inputmode="numeric"
+              placeholder="—"
+              v-model="s.targetRir"
+          /></label>
+        </details>
         <small v-if="requiresSide(s.exerciseId)">{{
           t("Подходы на каждую сторону", "Sets per side")
         }}</small>
@@ -233,6 +257,12 @@ function submit() {
   </form>
 </template>
 <style scoped>
+summary {
+  cursor: pointer;
+  font: var(--type-label);
+  color: var(--muted);
+  padding: 6px 0;
+}
 form,
 section,
 .exercise {

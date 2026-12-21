@@ -186,7 +186,7 @@ onBeforeUnmount(() => {
         :roles="exercise.roles"
         :bench="setup.tools === 'bench'"
       />
-      <HistoryLog v-else :sessions="journal.sessions" :only="id" />
+      <HistoryLog v-else :journal :only="id" />
     </section>
   </div>
 </template>

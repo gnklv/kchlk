@@ -1,14 +1,37 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import ProgressCard from "./ProgressCard.vue";
+import ExercisePicker from "../catalog/ExercisePicker.vue";
+import { ref, computed, watch } from "vue";
 import { locale, t } from "../preferences";
 import { title, weightLabel, sideLabel } from "../catalog/catalog";
-import { requiresSide, repsOnly, type Session } from "./log";
+import { requiresSide, repsOnly, type Journal } from "./log";
 import { isExerciseId, type ExerciseId } from "../exercises/library";
 import UiIcon from "../ui/UiIcon.vue";
-const props = defineProps<{ sessions: Session[]; only?: ExerciseId }>();
+const props = defineProps<{ journal: Journal; only?: ExerciseId }>();
 defineEmits<{ open: [id: ExerciseId] }>();
+const selection = ref<ExerciseId>();
+watch(
+  () => props.journal.sessions[0]?.id,
+  () => {
+    selection.value = undefined;
+  },
+);
+const ids = computed(() => [
+  ...new Set(
+    props.journal.sessions.flatMap((s) =>
+      s.entries.map((e) => e.id).filter(isExerciseId),
+    ),
+  ),
+]);
+const selected = computed(
+  () =>
+    props.only ??
+    (selection.value && ids.value.includes(selection.value)
+      ? selection.value
+      : ids.value[0]),
+);
 const records = computed(() =>
-  props.sessions
+  props.journal.sessions
     .map((s) => ({
       ...s,
       entries: s.entries.filter((e) => !props.only || props.only === e.id),
@@ -17,6 +40,17 @@ const records = computed(() =>
 );
 </script>
 <template>
+  <div class="stack progress" v-if="selected">
+    <template v-if="!only"
+      ><h2>{{ t("Прогресс", "Progress") }}</h2>
+      <ExercisePicker
+        :options="ids"
+        :value="selected"
+        :label="t('Упражнение', 'Exercise')"
+        @pick="selection = $event"
+    /></template>
+    <ProgressCard :journal :id="selected" />
+  </div>
   <p v-if="!records.length">
     {{
       t(
@@ -69,6 +103,18 @@ const records = computed(() =>
         }}
         × {{ t("повторы", "reps") }}</small
       >
+      <small v-if="entry.station">{{ entry.station }}</small>
+      <small v-if="entry.decision"
+        >{{
+          entry.decision.response === "repeat"
+            ? t("Выбран прошлый вес", "Previous load selected")
+            : entry.decision.response === "custom"
+              ? t("Свой вес", "Custom load")
+              : t("Подсказка отклонена", "Suggestion dismissed")
+        }}
+        · {{ entry.decision.chosen ?? entry.decision.baseline }}
+        {{ t("кг", "kg") }}</small
+      >
       <div class="wrap">
         <strong
           v-for="set in entry.sets"
@@ -94,6 +140,14 @@ const records = computed(() =>
               }}
               × </template
             >{{ set.reps }}</template
+          ><template v-if="set.warmup">
+            · {{ t("Разминка", "Warm-up") }}</template
+          ><template v-if="set.rir !== undefined"> · RIR {{ set.rir }}</template
+          ><template v-if="set.pain !== undefined">
+            ·
+            {{
+              set.pain ? t("Боль", "Pain") : t("Без боли", "No pain")
+            }}</template
           ></strong
         >
       </div>
@@ -101,6 +155,14 @@ const records = computed(() =>
   </section>
 </template>
 <style scoped>
+.progress {
+  max-width: 640px;
+  gap: 10px;
+}
+.progress h2 {
+  margin: 0;
+  font-size: 22px;
+}
 .program-link {
   display: block;
   overflow-wrap: anywhere;

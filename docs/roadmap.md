@@ -28,7 +28,7 @@ The milestones describe the order of demos. Work on the training log can begin w
 
 ## Program engine
 
-The [readiness audit](program-audit.md) defines three sample weeks. The [engine design](program-engine.md) now covers three read-only previews with weekly constraints. Manual programs support local versioning, planned sessions and repeatable cycles. Comparable history and explainable progression are next. Current demonstrations await specialist review.
+The [readiness audit](program-audit.md) defines three sample weeks. The [engine design](program-engine.md) now covers three read-only previews with weekly constraints. Manual programs support local versioning, planned sessions and repeatable cycles. Comparable history and optional load guidance are available. Validate the prompts against recorded responses and the repeat baseline before automating any changes. Current demonstrations await specialist review.
 
 ## Movement checks in the camera lab
 

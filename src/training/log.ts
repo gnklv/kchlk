@@ -1,3 +1,4 @@
+import { basis, validNotes, type EntryNotes } from "./progress";
 import {
   closeOccurrence,
   validPrograms,
@@ -11,33 +12,48 @@ export type SetSide = (typeof sides)[number];
 type Measurement<T> =
   | { side?: SetSide; weight: T; reps: T; seconds?: never }
   | { seconds: T; weight?: never; reps?: never; side?: SetSide };
-type DraftInput = Measurement<string> & { done: boolean };
+type Effort = { rir?: number; pain?: boolean; warmup?: boolean };
+export function validEffort(set: Effort & { seconds?: unknown }) {
+  return (
+    (set.rir === undefined ||
+      (set.seconds === undefined &&
+        Number.isInteger(set.rir) &&
+        set.rir >= 0 &&
+        set.rir <= 10)) &&
+    (set.pain === undefined || typeof set.pain === "boolean") &&
+    (set.warmup === undefined || typeof set.warmup === "boolean")
+  );
+}
+type DraftInput = Effort & Measurement<string> & { done: boolean };
 export type DraftPatch = Partial<DraftInput>;
 export type DraftSet = DraftInput & { readonly setId: string };
-export type Entry = {
+export type Entry = EntryNotes & {
   readonly entryId: string;
   id: ExerciseId;
   sets: DraftSet[];
 };
-export type Result =
-  | (Measurement<number> & { assistanceKg?: never })
-  | {
-      assistanceKg: number;
-      reps: number;
-      weight?: never;
-      side?: never;
-      seconds?: never;
-    };
+export type Result = Effort &
+  (
+    | (Measurement<number> & { assistanceKg?: never })
+    | {
+        assistanceKg: number;
+        reps: number;
+        weight?: never;
+        side?: never;
+        seconds?: never;
+      }
+  );
 export type Session = {
   program?: ProgramLink;
   id?: string;
   finishedAt: number;
   // Completed work can outlive a catalog variant. Only active IDs open a viewer.
-  entries: {
+  entries: (EntryNotes & {
+    basis?: string;
     readonly entryId: string;
     id: string;
     sets: (Result & { readonly setId: string })[];
-  }[];
+  })[];
 };
 export type Journal = {
   programs?: ProgramState;
@@ -47,7 +63,8 @@ export type Journal = {
   sessions: Session[];
 };
 // Missing identities are permitted only at the import and upgrade boundaries.
-type LegacyEntry<Id, Set> = {
+type LegacyEntry<Id, Set> = EntryNotes & {
+  basis?: string;
   entryId?: string;
   id: Id;
   sets: (Set & { setId?: string })[];
@@ -87,6 +104,15 @@ function validSide(id: string, side: SetSide | undefined) {
   );
 }
 export function parseSet(id: ExerciseId, set: DraftInput): Result | null {
+  if (!validEffort(set)) return null;
+  const measurement = parseMeasurement(id, set);
+  if (!measurement) return null;
+  if (set.rir !== undefined) measurement.rir = set.rir;
+  if (set.pain !== undefined) measurement.pain = set.pain;
+  if (set.warmup !== undefined) measurement.warmup = set.warmup;
+  return measurement;
+}
+function parseMeasurement(id: ExerciseId, set: DraftInput): Result | null {
   if (!validSide(id, set.side) || (requiresSide(id) && !set.side)) return null;
   if (timed(id)) {
     if (
@@ -118,7 +144,7 @@ export function parseSet(id: ExerciseId, set: DraftInput): Result | null {
 }
 export function finish(journal: Journal, finishedAt: number) {
   const entries: Session["entries"] = [];
-  for (const { entryId, id, sets } of journal.draft) {
+  for (const { entryId, id, sets, station, decision } of journal.draft) {
     const completed: Session["entries"][number]["sets"] = [];
     for (const set of sets) {
       if (!set.done) continue;
@@ -127,7 +153,15 @@ export function finish(journal: Journal, finishedAt: number) {
       if (!result) return false;
       completed.push({ ...result, setId: set.setId });
     }
-    if (completed.length) entries.push({ entryId, id, sets: completed });
+    if (completed.length)
+      entries.push({
+        entryId,
+        id,
+        sets: completed,
+        basis: basis(id),
+        ...(station?.trim() ? { station: station.trim() } : {}),
+        ...(decision ? { decision } : {}),
+      });
   }
   if (!entries.length) return false;
   const session: Session = { finishedAt, entries };
@@ -137,7 +171,7 @@ export function finish(journal: Journal, finishedAt: number) {
   return true;
 }
 function validResult(id: string, s: Result) {
-  if (!s || !validSide(id, s.side)) return false;
+  if (!s || !validEffort(s) || !validSide(id, s.side)) return false;
   const archived = !isExerciseId(id);
   if (s.seconds !== undefined)
     return (
@@ -195,6 +229,7 @@ function validate(value: unknown, allowMissingIds: boolean) {
     data.draft.every(
       (e) =>
         e &&
+        validNotes(e) &&
         unique(entries, e.entryId) &&
         isExerciseId(e.id) &&
         Array.isArray(e.sets) &&
@@ -203,6 +238,7 @@ function validate(value: unknown, allowMissingIds: boolean) {
           (s) =>
             s &&
             unique(sets, s.setId) &&
+            validEffort(s) &&
             validSide(e.id, s.side) &&
             (timed(e.id)
               ? typeof s.seconds === "string" &&
@@ -227,6 +263,8 @@ function validate(value: unknown, allowMissingIds: boolean) {
         session.entries.every(
           (e) =>
             e &&
+            validNotes(e) &&
+            (e.basis === undefined || typeof e.basis === "string") &&
             unique(entries, e.entryId) &&
             typeof e.id === "string" &&
             e.id.trim().length > 0 &&

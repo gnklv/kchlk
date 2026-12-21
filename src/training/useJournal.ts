@@ -1,3 +1,4 @@
+import { respond, needsStation, type AdviceCommand } from "./progress";
 import {
   previewTrainingProgram,
   type PreviewInput,
@@ -14,6 +15,7 @@ import {
   emptyJournal,
   newEntry,
   parseSet,
+  validEffort,
   requiresSide,
   type DraftPatch,
   finish,
@@ -157,7 +159,7 @@ export function useJournal(
         if (patch.reps !== undefined) set.reps = patch.reps;
       }
       if (
-        patch.side !== undefined &&
+        (patch.side !== undefined || patch.warmup) &&
         runningDay(journal.value.programs)?.occurrence.attempts?.some(
           (a) => a.setId === setId,
         )
@@ -165,8 +167,30 @@ export function useJournal(
         return false;
       if (patch.side !== undefined && requiresSide(entry.id))
         set.side = patch.side;
+      if ("rir" in patch) set.rir = patch.rir;
+      if ("pain" in patch) set.pain = patch.pain;
+      if ("warmup" in patch) set.warmup = patch.warmup;
+      if (!validEffort(set)) return false;
       if (patch.done !== undefined) set.done = patch.done;
       return !set.done || !!parseSet(entry.id, set);
+    });
+  }
+  function advise(entryId: string, command: AdviceCommand) {
+    return edit((draft) => {
+      const entry = draft.find((e) => e.entryId === entryId);
+      if (!entry) return false;
+      if ("station" in command) {
+        if (
+          !needsStation(entry.id) ||
+          command.station.length > 48 ||
+          entry.sets.some((s) => s.done) ||
+          entry.decision
+        )
+          return false;
+        entry.station = command.station;
+        return true;
+      }
+      return respond(journal.value, entry, command);
     });
   }
   function append(entryId: string) {
@@ -272,6 +296,7 @@ export function useJournal(
     repeat,
     update,
     append,
+    advise,
     remove,
     complete: () => transition(),
     program: (command: ProgramCommand) => transition(command),

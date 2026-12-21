@@ -167,7 +167,7 @@ export function applyProgram(
       days: input.days.map((day) => ({
         dayId: base && day.dayId ? day.dayId : allocate(),
         slots: day.slots.map(
-          ({ exerciseId, slotId, sets, min, max, restSeconds }) => {
+          ({ exerciseId, slotId, sets, min, max, restSeconds, targetRir }) => {
             const { load, sideBasis } = manifests[exerciseId];
             return {
               slotId: base && slotId ? slotId : allocate(),
@@ -175,6 +175,7 @@ export function applyProgram(
               sets,
               min,
               max,
+              targetRir,
               restSeconds,
               load,
               sideBasis,

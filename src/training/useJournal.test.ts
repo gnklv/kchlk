@@ -167,11 +167,13 @@ it("keeps repeats independent through deletion, stale events, reload and finish"
     {
       id: bench,
       entryId: repeated,
+      basis: "totalBarbell/both/1",
       sets: [{ setId: kept, weight: 62.5, reps: 8 }],
     },
     {
       id: bench,
       entryId: original,
+      basis: "totalBarbell/both/1",
       sets: [{ setId: first, weight: 50, reps: 10 }],
     },
   ]);

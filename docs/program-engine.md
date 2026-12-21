@@ -1,6 +1,6 @@
 # Training program engine
 
-**Increment 4 · program execution**. Workouts and versioned programs share [IndexedDB v4](journal-storage.md). Progression remains a proposed contract. The [coverage audit](program-audit.md) supplies paper scenarios and the [methodology](methodology.md) describes the evidence needed for a rule. Nothing here grants exercise eligibility or switches on recommendations.
+**Increment 5 · progress and next-session guidance**. Workouts and versioned programs share [IndexedDB v4](journal-storage.md). The journal now compares completed work and offers optional load guidance. The [coverage audit](program-audit.md) supplies paper scenarios and the [methodology](methodology.md) describes the evidence needed for a rule. Automatic exercise selection remains subject to catalog review.
 
 ## Running the weekly preview
 
@@ -141,6 +141,19 @@ Compare performed work by exercise, definition compatibility, setup, basis, side
 Return observations even when the proposed action is to hold, request more information or suspend. Each decision references the sessions, matched sets, differences, missing facts, policy version and a repeat-previous baseline. For example, 10/9/8 followed by 10/10/9 at the same load is two additional reps. Missing effort leaves readiness for a heavier load unknown. Reported pain suspends automatic progression. No numerical threshold from the audit is enabled by this design.
 
 A suggestion never mutates history or the active plan. Apply an accepted adjustment to the next unstarted occurrence or explicitly revise future weeks. Reject stale suggestions when the source results or target changed.
+
+## Progress and next-session guidance
+
+The [repeat-v1 policy](../src/training/progress.ts) reads finished entries by time and session ID. The chart shows up to eight consecutive comparable sessions, oldest first. Each side has its own series. Reps and seconds are separate. Matching reps at different uniform weights show the change in load or assistance without ranking it. Bodyweight results show reps only. A missing side, ambiguous repeated entry, mismatched station or partial session blocks inference. Marked warm-ups never contribute to totals.
+
+For planned work, match the stable slot, target range, reserve, rest and set count across adjacent cycles. Exclude extras, substitutions and missing attempts from progression. A live session uses its pinned revision. For free workouts the user may copy a uniform load to fewer blank bilateral sets. The journal cannot verify technique, actual rest or the identity of a machine beyond the supplied label.
+
+**Decision rules**
+
+- Keep a first result as a reference. With a comparable load, repeat the prior weight or work within the current range. Below the minimum or requested reserve, invite review. Pain reported for the exercise in the draft or latest relevant result suspends the suggestion.
+- Only invite a check of the smallest available increase for a positive external load when two consecutive comparable planned exposures reached the upper target on every work set. Both require a known measurement basis, explicit absence of pain and recorded RIR above zero and at least the user-selected target. Exclude assisted, timed and bodyweight movements. Never add kilograms automatically.
+- This two-exposure check is an experimental product heuristic. It is not a validated training prescription. The [ACSM position stand](https://pubmed.ncbi.nlm.nih.gov/19204579/) discusses increasing load after exceeding a repetition target. The [review of RIR estimates](https://pubmed.ncbi.nlm.nih.gov/34542869/) describes uncertainty in predicting remaining repetitions. Neither establishes this exact rule.
+- The user can copy the previous weight, supply a different one or dismiss the prompt. Only empty work sets receive a weight. Actual performance remains editable. [Regression tests](../src/training/progress.test.ts) cover the observation and feedback paths.
 
 ## Saving and running a program
 
