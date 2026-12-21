@@ -20,17 +20,26 @@ self.addEventListener("install", (event) => {
     caches.open(cacheName).then((cache) => precache(cache, [...files.keys()])),
   );
 });
+async function removeOldReleases() {
+  const keys = await caches.keys();
+  // Check after the snapshot. A newer release may have started installing
+  // while Cache Storage was listing keys, or this worker may have retired.
+  const { active, installing, waiting } = self.registration;
+  if (!active || active !== self.serviceWorker || installing || waiting) return;
+  await Promise.all(
+    keys
+      .filter(
+        (key) =>
+          key !== cacheName &&
+          key.startsWith(prefix) &&
+          /^[a-f0-9]{64}$/.test(key.slice(prefix.length)),
+      )
+      .map((key) => caches.delete(key)),
+  );
+}
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    (async () => {
-      const keys = await caches.keys();
-      await Promise.all(
-        keys
-          .filter((k) => k.startsWith(prefix) && k !== cacheName)
-          .map((k) => caches.delete(k)),
-      );
-      await self.clients.claim();
-    })(),
+    Promise.all([self.clients.claim(), removeOldReleases().catch(() => {})]),
   );
 });
 self.addEventListener("fetch", (event) => {
@@ -61,7 +70,12 @@ self.addEventListener("message", (event) => {
       const missing = [...files.keys()].filter((url) => !cached.has(url));
       if (missing.length) await precache(cache, missing);
     })().then(
-      () => event.ports[0].postMessage(true),
+      () => {
+        event.ports[0].postMessage(true);
+        // Safari can retain a previous release across a process restart.
+        // Cache maintenance must not delay or invalidate the readiness reply.
+        return removeOldReleases().catch(() => {});
+      },
       () => event.ports[0].postMessage(false),
     ),
   );

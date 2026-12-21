@@ -9,9 +9,15 @@ Both runs used Pages production builds under the same `/kchlk/` path per browser
 | Upgrade with a draft | New worker waited. After Safari restarted, the set retained its values and no side was inferred. | New worker waited. Reopening offline showed the legacy set. |
 | Offline launch | Restarted Safari with the local server stopped. The repeated workout retained its previous result hint and zero completed sets. | Opened a fresh tab with browser networking disabled. The worker served the navigation. |
 | Backup | Captured the exported JSON in memory, finished the workout, cancelled the import preview, then restored the draft. | Downloaded the old build's JSON and imported it offline on the new build after finishing the workout. |
-| Cache cleanup | Both release caches still contained 68 entries each after activation. Recheck on hardware. | Only the current release cache remained. |
+| Cache cleanup | Before the fix, both release caches still contained 68 entries each after activation. | Only the current release cache remained. |
 
 Safari actions used a same-origin test page outside the worker scope. With the application path unavailable, the squat animation rendered, repeat from history kept the previous result as a hint, and a second repeat could not overwrite the draft. The final cold launch used the application URL directly. Safari's Files picker and standalone installation remain untested.
+
+## Cache cleanup retest
+
+On the same simulator, the original upgrade left two caches again on a fresh origin. After installing the patched worker and restarting Safari, only the patched release remained. With another update waiting, an explicit offline status check returned ready and preserved both sets of 68 resources. Desktop Chrome retained one cache after activation and restored the previous release's backup offline.
+
+The worker retries cleanup after a successful offline check. Only the active worker can remove previous release hashes for its own scope. During installation or while a worker waits, keep both releases. A cleanup failure must not change the readiness result.
 
 ## Physical device checklist
 
