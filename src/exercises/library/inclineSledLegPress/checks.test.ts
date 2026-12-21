@@ -1,4 +1,6 @@
 import { expect, it } from "vitest";
+import { buildSolids } from "../../illustration/model";
+import { muscleLayers } from "../../illustration/scene";
 import { legPressPose } from "./motion";
 import { getFigureProportions } from "../../domain/proportions";
 import { flexion } from "../../domain/body";
@@ -34,6 +36,45 @@ it.each([false, true])(
       }
       const { hip, knee, ankle } = pose.right;
       previous = flexion(hip, knee, ankle) * 180;
+    }
+  },
+);
+
+it.each([false, true])(
+  "emphasizes the quads during sled descent without varying the hip cue, woman=%s",
+  (woman) => {
+    const shape = getFigureProportions(woman);
+    for (const deep of [false, true]) {
+      let previous = 0;
+      let hip: number | undefined;
+      for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
+        const sled = legPressPose(progress, shape);
+        const figure = {
+          sled,
+          woman,
+          solids: buildSolids({ sled, woman }),
+          muscle: true,
+          trail: false,
+          path: [],
+          closeUp: false,
+          marker: sled.right.tip,
+          progress,
+        };
+        const layers = muscleLayers(
+          figure,
+          { azimuthDeg: 125, elevationDeg: 10 },
+          deep,
+          new Map(),
+        );
+        const quad = layers.find((l) => l.key === "quad1")!.torque!;
+        const glute = layers.find((l) => l.key === "glute1")!.torque!;
+        expect(quad).toBeGreaterThan(previous);
+        expect(quad).toBeLessThanOrEqual(1);
+        expect(glute).toBeGreaterThan(0);
+        hip ??= glute;
+        expect(glute).toBe(hip);
+        previous = quad;
+      }
     }
   },
 );

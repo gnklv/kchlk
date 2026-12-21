@@ -128,9 +128,15 @@ export function muscleLayers(
   // Project against the actual thigh surface through the whole camera sweep.
   if ("sled" in f)
     return [
-      ...projectQuadriceps(solids, camera, deep, undefined, 1),
-      ...projectGlutes(solids, camera),
-    ].map((layer) => ({ ...layer, torque: 0.78 - 0.4 * f.sled.progress }));
+      ...projectQuadriceps(solids, camera, deep, undefined, 1).map((layer) => ({
+        ...layer,
+        torque: 0.35 + 0.7 * f.sled.kneeLeverage,
+      })),
+      ...projectGlutes(solids, camera).map((layer) => ({
+        ...layer,
+        torque: 0.58,
+      })),
+    ];
   if ("legCurl" in f || "seatedCurl" in f)
     return projectPosterior(solids, camera, deep, {
       hamstrings:

@@ -28,8 +28,23 @@ for (const exercise of exerciseIds) {
         c.name.startsWith("Опора"),
       );
       expect(fixedSupports).toHaveLength(2);
-      for (const t of [0, 0.2, 0.5, 0.75, 1]) {
+      // Scan between the detailed inspection poses too. Aggregate the
+      // largest residual so dense sampling stays inexpensive in CI.
+      let worstContact = 0;
+      for (let step = 0; step <= 100; step++) {
+        const t = step / 100;
         const pose = getInspectionPose(exercise, woman, t);
+        for (const { point, target } of pose.contacts) {
+          worstContact = Math.max(
+            worstContact,
+            Math.hypot(
+              point[0] - target[0],
+              point[1] - target[1],
+              point[2] - target[2],
+            ),
+          );
+        }
+        if (![0, 20, 50, 75, 100].includes(step)) continue;
         expect(pose.bones).toHaveLength(
           ["latPulldown", "seatedCableRow", "floorCrunch"].includes(exercise)
             ? 16
@@ -49,19 +64,12 @@ for (const exercise of exerciseIds) {
             8,
           );
         }
-        for (const { point, target } of pose.contacts)
-          expect(
-            Math.hypot(
-              point[0] - target[0],
-              point[1] - target[1],
-              point[2] - target[2],
-            ),
-          ).toBeCloseTo(0, 8);
         for (const { degrees } of pose.angles) {
           expect(degrees).toBeGreaterThanOrEqual(0);
           expect(degrees).toBeLessThanOrEqual(180);
         }
       }
+      expect(worstContact).toBeCloseTo(0, 8);
     },
   );
 }

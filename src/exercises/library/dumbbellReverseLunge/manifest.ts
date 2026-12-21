@@ -21,7 +21,7 @@ export default {
   roles: {
     primary: ["quadriceps", "gluteusMaximus"],
     secondary: ["adductorMagnus"],
-    stabilizers: ["abdominals", "erectorSpinae"],
+    stabilizers: ["gluteusMedius", "abdominals", "erectorSpinae"],
   },
   preview: true,
   review: "pending",

@@ -64,15 +64,24 @@ export function legPressPose(
       tip: [sign * 111, hub[1], hub[2]] as Point3,
     };
   }
+  const left = side(-1),
+    right = side(1);
   return {
     center,
     pitch,
     progress,
+    // Normal to both 45-degree rails. Scale the visual cue by shin length.
+    kneeLeverage:
+      (Math.abs(
+        right.knee[1] - right.ankle[1] - (right.knee[2] - right.ankle[2]),
+      ) *
+        Math.SQRT1_2) /
+      lengths.shin,
     shoeAngle,
     plate,
     hub,
-    left: side(-1),
-    right: side(1),
+    left,
+    right,
     contacts,
   };
 }
