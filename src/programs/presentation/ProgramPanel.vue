@@ -14,6 +14,7 @@ import type {
 } from "../domain/program";
 import UiIcon from "../../ui/UiIcon.vue";
 import UiButton from "../../ui/UiButton.vue";
+import WeekReport from "./WeekReport.vue";
 import WeekOverview from "./WeekOverview.vue";
 import { weekOverview } from "../weekOverview";
 import ProgramEditor from "./ProgramEditor.vue";
@@ -57,10 +58,11 @@ const schedule = computed(
   () => props.state?.occurrences.filter((o) => o.status === "scheduled") ?? [],
 );
 const drawer = ref<HTMLDialogElement>();
-const screen = ref<"plan" | "new" | "edit" | "versions">("plan");
+const screen = ref<"plan" | "new" | "edit" | "versions" | "report">("plan");
 const heading = computed(
   () =>
     ({
+      report: t("План и факт за неделю", "Weekly results"),
       plan: t("Моя программа", "My program"),
       new: t("Новая программа", "New program"),
       edit: t("Изменить программу", "Edit program"),
@@ -275,6 +277,7 @@ const planned = computed(
           )
         }}
       </p>
+      <WeekReport v-else-if="screen === 'report' && state" :state :sessions />
       <div v-else-if="active && screen === 'versions'" class="stack">
         <details
           v-for="v in [...(state?.versions ?? [])].reverse()"
@@ -337,6 +340,11 @@ const planned = computed(
             )
           }}
         </p>
+        <button class="plain results" type="button" @click="navigate('report')">
+          <UiIcon name="history" />{{
+            t("План и факт за неделю", "Weekly results")
+          }}<UiIcon name="right" />
+        </button>
         <WeekOverview
           v-if="planned.length"
           :week="overview"
@@ -401,6 +409,18 @@ const planned = computed(
   </div>
 </template>
 <style scoped>
+.results {
+  width: 100%;
+  border: 1px solid var(--border);
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  font: var(--type-label);
+  text-align: left;
+  min-height: 48px;
+}
+.results svg:last-child {
+  margin-left: auto;
+}
 [data-plan-day] {
   scroll-margin-top: 88px;
 }

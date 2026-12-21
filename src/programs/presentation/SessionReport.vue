@@ -2,18 +2,20 @@
 import { t } from "../../preferences";
 import { title } from "../../catalog/catalog";
 import { isExerciseId } from "../../exercises/library";
-import { muscleNames } from "../../exercises/domain/muscleRoles";
-import { englishNames } from "../../exercises/presentation/englishNames";
+import ReportCredits from "./ReportCredits.vue";
 import type { sessionReport } from "../sessionReport";
 import UiIcon from "../../ui/UiIcon.vue";
-defineProps<{ report: NonNullable<ReturnType<typeof sessionReport>> }>();
+defineProps<{
+  compact?: boolean;
+  report: NonNullable<ReturnType<typeof sessionReport>>;
+}>();
 function sides(left: number, right: number) {
   return t("Л", "L") + " " + left + " · " + t("П", "R") + " " + right;
 }
 </script>
 <template>
   <section class="comparison">
-    <h3>{{ t("Выполнение плана", "Plan results") }}</h3>
+    <h3 v-if="!compact">{{ t("Выполнение плана", "Plan results") }}</h3>
     <div v-for="row in report.rows" :key="row.slot.slotId" class="item">
       <div class="line">
         <span>{{ title(row.slot.exerciseId) }}</span><strong
@@ -58,44 +60,11 @@ function sides(left: number, right: number) {
         }}</span><strong>+{{ extra.count }}</strong>
       </div>
     </template>
-    <details v-if="report.credits.length">
-      <summary>{{ t("Подходы по мышцам", "Sets by muscle") }}</summary>
-      <small>{{
-        t(
-          "Выполнено из запланированных по вашим отметкам. Парные подходы считаются по одной стороне.",
-          "Completed vs planned using your marks. Paired sets count once per side.",
-        )
-      }}</small>
-      <small v-if="report.replaced || report.extras.length">{{
-        t(
-          "Замены и дополнительные подходы в эту таблицу не входят.",
-          "Substitutions and extra sets are excluded here.",
-        )
-      }}</small>
-      <div
-        class="item line"
-        v-for="c in report.credits"
-        :key="c.muscle + c.kind"
-      >
-        <span
-          >{{ t(muscleNames[c.muscle], englishNames[c.muscle])
-          }}<small>{{
-            c.kind === "direct"
-              ? t("Прямые", "Direct")
-              : t("Косвенные", "Indirect")
-          }}</small></span
-        >
-        <strong v-if="c.left === c.right"
-          >{{ c.left }} / {{ c.planned }}</strong
-        >
-        <span v-else class="split"
-          >{{ t("Л", "L") }} {{ c.left }} / {{ c.planned }}<br />{{
-            t("П", "R")
-          }}
-          {{ c.right }} / {{ c.planned }}</span
-        >
-      </div>
-    </details>
+    <ReportCredits
+      v-if="!compact"
+      :credits="report.credits"
+      :exclusions="!!(report.replaced || report.extras.length)"
+    />
   </section>
 </template>
 <style scoped>
@@ -115,8 +84,7 @@ strong {
   justify-content: space-between;
   gap: 8px;
 }
-strong,
-.split {
+strong {
   flex: none;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -137,19 +105,5 @@ strong svg {
 small {
   display: block;
   margin: 3px 0;
-}
-details {
-  background: var(--panel);
-  padding: 0 12px;
-  border-radius: var(--radius);
-  margin-top: 6px;
-}
-summary {
-  font: var(--type-label);
-  padding: 14px 0;
-  cursor: pointer;
-}
-details .item:first-of-type {
-  margin-top: 12px;
 }
 </style>

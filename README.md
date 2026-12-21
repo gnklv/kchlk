@@ -30,6 +30,8 @@ Open **Profile** in the header to set sex, goal, experience, muscle focus, weekl
 
 Open **Week overview** in the editor or saved plan. Select a day to jump to it. The overview adds the displayed day estimates and counts each side separately. Each set belongs to one catalog group. These counts describe planned work and do not estimate individual muscle contributions. Moving an exercise to another day carries its targets and rest with it. Fill or remove any empty day before saving.
 
+Open **My program → Weekly results** to compare planned sets and estimated time with saved workouts. Each week follows a program cycle. Use the arrows to review earlier cycles and expand a day to inspect its exercises. Partial sessions count toward logged workouts. Scheduled and running days have no recorded result yet. Free workouts stay in History.
+
 Under **Muscles this week**, expand a muscle to see its role in each exercise. In the editor, mark a set group as **Direct** or **Indirect** for that muscle. Tap again to clear. Only your marks count. A dash indicates no entries. Two sets per side count as two in this view and four for session timing. These notes stay with the program version. They never affect automatic selection or progression. The preview does not prescribe new exercises or loads. The [program readiness audit](docs/program-audit.md) tests three sample weeks against the current inventory. The [program engine design](docs/program-engine.md) describes how to turn those scenarios into editable plans.
 
 Birth year, height and dated weight entries are optional under **Measurements**. Data stays in the local IndexedDB workspace. Deleting a weight in the editor takes effect on Save. A stale tab must reload the profile before it can save over newer changes.

@@ -1,7 +1,12 @@
 import type { MuscleId } from "../exercises/domain/muscleRoles";
 import type { ExerciseId } from "../exercises/library";
 import type { Session } from "../training/log";
-import type { ProgramState, SetCredit } from "./domain/programState";
+import type {
+  ProgramState,
+  SetCredit,
+  ProgramDay,
+  Attempt,
+} from "./domain/programState";
 
 type CreditResult = {
   muscle: MuscleId;
@@ -33,11 +38,19 @@ export function sessionReport(session: Session, programs?: ProgramState) {
     !["partial", "completed"].includes(occurrence.status)
   )
     return;
+  return dayReport(day, attempts, session.entries);
+}
+
+export function dayReport(
+  day: ProgramDay,
+  attempts: Attempt[] = [],
+  entries: Session["entries"] = [],
+) {
   const recorded = new Map<
     string,
     { entryId: string; id: string; set: Recorded }
   >();
-  for (const entry of session.entries)
+  for (const entry of entries)
     for (const set of entry.sets) {
       if (!set.warmup)
         recorded.set(set.setId, { entryId: entry.entryId, id: entry.id, set });
@@ -107,7 +120,7 @@ export function sessionReport(session: Session, programs?: ProgramState) {
     }
     return {
       slot,
-      planned: planned.length,
+      planned: slot.sets * (slot.sideBasis ? 2 : 1),
       done,
       left,
       right,
@@ -116,13 +129,13 @@ export function sessionReport(session: Session, programs?: ProgramState) {
       replacements: [...results],
     };
   });
-  const extras = session.entries.flatMap((entry) => {
+  const extras = entries.flatMap((entry) => {
     const count = entry.sets.filter((s) => recorded.has(s.setId)).length;
     return count ? [{ id: entry.id, entryId: entry.entryId, count }] : [];
   });
   return {
     rows,
-    planned: attempts.length,
+    planned: rows.reduce((total, row) => total + row.planned, 0),
     completed,
     replaced,
     extras,

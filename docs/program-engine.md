@@ -24,6 +24,12 @@ Each branch reserves the minimum remaining time and checks the maximum possible 
 
 [Volume accounting](../src/programs/domain/volume.ts) uses explicit `planning.approval.volume` mappings for the approved revision. Direct and indirect counts stay separate at both day and week level. Two sets on each leg take four attempts but contribute two sets per leg. Missing, empty or overlapping mappings appear in `unmeasuredSlots` and receive no credit. Reported totals cover measured slots only. No credit is inferred from illustrated roles.
 
+## Weekly results
+
+The [weekly report](../src/programs/weekReport.ts) groups occurrences by program ID and cycle number. A cycle can cross calendar weeks and revisions. Each occurrence resolves its original version and day. Superseded schedules are excluded. Skipped days remain in the plan. An unfinished workout contributes only its targets until saved.
+
+The [session comparison](../src/programs/sessionReport.ts) counts checked planned work, including substitutions. Extra sets, warm-ups and unrelated sessions cannot fill a missing planned set. Range accuracy uses completed attempts with a repetition or duration target. The time estimate sums the displayed daily estimates. Recorded time excludes pauses and flags missing durations. Muscle totals keep sides and credit types separate and use the marks on the original exercise only.
+
 ## Manual muscle tracking
 
 The [weekly breakdown](../src/programs/muscleWeek.ts) lists catalog roles by day and slot. Each optional `credits` entry on a program slot records the user's classification for a primary or secondary muscle. Stabilizers remain visible for context only. Direct and indirect totals use planned sets per side. A missing mark conveys no information about effort. Counts across muscles can overlap. The [Pelland et al. meta-regression](https://pubmed.ncbi.nlm.nih.gov/41343037/) compares ways of counting indirect work. This view keeps the columns separate and assigns no fractional weights.
