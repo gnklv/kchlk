@@ -96,3 +96,21 @@ it("rejects malformed profiles, identities, revisions and links before accessing
     );
   }
 });
+
+it("round trips paused rest and rejects dangling timer references", () => {
+  const copy = fixture();
+  const entry = copy.journal.draft[0]!;
+  const set = entry.sets[0]!;
+  set.done = true;
+  copy.journal.live = {
+    entryId: entry.entryId,
+    startedAt: 4,
+    pausedAt: 5,
+    pausedMs: 0,
+    freeRest: 90,
+    rest: { endsAt: 30005, setId: set.setId },
+  };
+  expect(parseBackup(JSON.stringify(copy))).toEqual(copy);
+  set.done = false;
+  expect(() => parseBackup(JSON.stringify(copy))).toThrow(InvalidBackup);
+});

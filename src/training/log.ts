@@ -1,3 +1,4 @@
+import { elapsed, validLive, type LiveWorkout } from "./live";
 import { basis, validNotes, type EntryNotes } from "./progress";
 import {
   closeOccurrence,
@@ -44,6 +45,7 @@ export type Result = Effort &
       }
   );
 export type Session = {
+  durationSeconds?: number;
   program?: ProgramLink;
   id?: string;
   finishedAt: number;
@@ -56,6 +58,7 @@ export type Session = {
   })[];
 };
 export type Journal = {
+  live?: LiveWorkout;
   programs?: ProgramState;
   favorites: ExerciseId[];
   layout: "tiles" | "list";
@@ -165,6 +168,8 @@ export function finish(journal: Journal, finishedAt: number) {
   }
   if (!entries.length) return false;
   const session: Session = { finishedAt, entries };
+  if (journal.live) session.durationSeconds = elapsed(journal.live, finishedAt);
+  delete journal.live;
   closeOccurrence(journal, session);
   journal.sessions.unshift(session);
   journal.draft = [];
@@ -202,6 +207,7 @@ function validResult(id: string, s: Result) {
 export function validJournal(value: unknown): value is Journal {
   return (
     validate(value, false) &&
+    validLive((value as Journal).live, (value as Journal).draft) &&
     ((value as Journal).programs === undefined ||
       validPrograms((value as Journal).programs))
   );
@@ -257,6 +263,9 @@ function validate(value: unknown, allowMissingIds: boolean) {
       (session) =>
         session &&
         (session.id === undefined || unique(sessions, session.id)) &&
+        (session.durationSeconds === undefined ||
+          (Number.isSafeInteger(session.durationSeconds) &&
+            session.durationSeconds >= 0)) &&
         Number.isFinite(session.finishedAt) &&
         !isNaN(new Date(session.finishedAt).valueOf()) &&
         Array.isArray(session.entries) &&

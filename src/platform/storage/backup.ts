@@ -112,7 +112,7 @@ async function snapshot(
 ): Promise<Backup> {
   const [preferences, active, rows, programs, profile]: [
     Pick<Journal, "favorites" | "layout">,
-    { draft: Journal["draft"]; revision: number },
+    { draft: Journal["draft"]; revision: number; live?: Journal["live"] },
     (Session & { workspace: string })[],
     Journal["programs"],
     Snapshot | undefined,
@@ -132,6 +132,7 @@ async function snapshot(
     journal: {
       ...preferences,
       draft: active.draft,
+      ...(active.live ? { live: active.live } : {}),
       sessions: rows.reverse().map(({ workspace: _, ...session }) => session),
       ...(programs === undefined ? {} : { programs }),
     },
@@ -180,7 +181,10 @@ export async function restoreBackup(incoming: Backup, expectedCurrent: Backup) {
       for (const session of [...sessions].reverse())
         history.add({ ...session, workspace });
       tx.objectStore("meta").put({ favorites, layout }, workspace);
-      tx.objectStore("drafts").put({ draft, revision }, workspace);
+      tx.objectStore("drafts").put(
+        { draft, revision, live: copy.journal.live },
+        workspace,
+      );
       if (programs) tx.objectStore("programs").put(programs, workspace);
       else tx.objectStore("programs").delete(workspace);
       tx.objectStore("profiles").put(

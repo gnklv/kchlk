@@ -10,6 +10,7 @@ import {
 import {
   emptyJournal,
   finish,
+  type Journal,
   type Entry,
   type Session,
 } from "../../training/log";
@@ -51,6 +52,7 @@ export function checkProgramWrite(
   previous: ProgramState | undefined,
   draft: Entry[],
   write: DraftWrite,
+  live?: Journal["live"],
 ) {
   const before = previous?.occurrences.find((o) => o.status === "running");
   const next = write.programs;
@@ -63,7 +65,7 @@ export function checkProgramWrite(
   if (completed) {
     // Derive the outcome again from the persisted draft while we hold the
     // transaction. This checks the pinned version, attempts and reserved ID.
-    const expected = { ...emptyJournal(), programs: previous, draft };
+    const expected = { ...emptyJournal(), programs: previous, draft, live };
     if (
       !before ||
       write.draft.length ||

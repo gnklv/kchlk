@@ -1,3 +1,4 @@
+import { begin, navigate, reconcile, type LiveCommand } from "./live";
 import { respond, needsStation, type AdviceCommand } from "./progress";
 import {
   previewTrainingProgram,
@@ -125,55 +126,87 @@ export function useJournal(
     journal.value = { ...journal.value, layout };
     submit({ kind: "layout", layout });
   }
-  function edit(change: (draft: Entry[]) => boolean) {
+  function edit(
+    change: (draft: Entry[]) => boolean,
+    command?: LiveCommand,
+    checked?: { entryId: string; setId: string },
+  ) {
     if (loading.value || finishing.value || disposed) return false;
     const draft = structuredClone(journal.value.draft);
     if (!change(draft)) return false;
-    journal.value = { ...journal.value, draft };
-    submit({ kind: "draft", draft });
+    const now = Date.now();
+    const live = command
+      ? navigate(journal.value.live, draft, command, now)
+      : reconcile(journal.value, draft, now, checked);
+    if (command && !live) return false;
+    journal.value = { ...journal.value, draft, live };
+    submit({ kind: "draft", draft, live });
+
     return true;
+  }
+  function control(command: LiveCommand) {
+    return edit(() => true, command);
   }
   // Catalog navigation reopens an existing card. Only an explicit repeat creates a second occurrence.
   function add(id: ExerciseId) {
-    return journal.value.draft.find((e) => e.id === id)?.entryId ?? repeat(id);
+    const entry = journal.value.draft.find((e) => e.id === id);
+    if (!entry) return repeat(id);
+    if (journal.value.live && entry.entryId !== journal.value.live.entryId)
+      control({ kind: "focus", entryId: entry.entryId });
+    return entry.entryId;
   }
   function repeat(id: ExerciseId) {
     const entry = newEntry(id, createId);
-    return edit((draft) => {
-      draft.unshift(entry);
-      return true;
-    })
+    return edit(
+      (draft) => {
+        draft.unshift(entry);
+        return true;
+      },
+      journal.value.live
+        ? { kind: "focus", entryId: entry.entryId }
+        : undefined,
+    )
       ? entry.entryId
       : undefined;
   }
   function update(entryId: string, setId: string, patch: DraftPatch) {
-    edit((draft) => {
-      const entry = draft.find((e) => e.entryId === entryId);
-      const set = entry?.sets.find((s) => s.setId === setId);
-      if (!entry || !set) return false;
-      // Only editable fields can cross the event boundary.
-      if (set.seconds !== undefined) {
-        if (patch.seconds !== undefined) set.seconds = patch.seconds;
-      } else {
-        if (patch.weight !== undefined) set.weight = patch.weight;
-        if (patch.reps !== undefined) set.reps = patch.reps;
-      }
-      if (
-        (patch.side !== undefined || patch.warmup) &&
-        runningDay(journal.value.programs)?.occurrence.attempts?.some(
-          (a) => a.setId === setId,
+    const checked =
+      patch.done === true &&
+      !journal.value.draft
+        .find((e) => e.entryId === entryId)
+        ?.sets.find((s) => s.setId === setId)?.done;
+    if (checked && journal.value.live?.pausedAt !== undefined) return;
+    edit(
+      (draft) => {
+        const entry = draft.find((e) => e.entryId === entryId);
+        const set = entry?.sets.find((s) => s.setId === setId);
+        if (!entry || !set) return false;
+        // Only editable fields can cross the event boundary.
+        if (set.seconds !== undefined) {
+          if (patch.seconds !== undefined) set.seconds = patch.seconds;
+        } else {
+          if (patch.weight !== undefined) set.weight = patch.weight;
+          if (patch.reps !== undefined) set.reps = patch.reps;
+        }
+        if (
+          (patch.side !== undefined || patch.warmup) &&
+          runningDay(journal.value.programs)?.occurrence.attempts?.some(
+            (a) => a.setId === setId,
+          )
         )
-      )
-        return false;
-      if (patch.side !== undefined && requiresSide(entry.id))
-        set.side = patch.side;
-      if ("rir" in patch) set.rir = patch.rir;
-      if ("pain" in patch) set.pain = patch.pain;
-      if ("warmup" in patch) set.warmup = patch.warmup;
-      if (!validEffort(set)) return false;
-      if (patch.done !== undefined) set.done = patch.done;
-      return !set.done || !!parseSet(entry.id, set);
-    });
+          return false;
+        if (patch.side !== undefined && requiresSide(entry.id))
+          set.side = patch.side;
+        if ("rir" in patch) set.rir = patch.rir;
+        if ("pain" in patch) set.pain = patch.pain;
+        if ("warmup" in patch) set.warmup = patch.warmup;
+        if (!validEffort(set)) return false;
+        if (patch.done !== undefined) set.done = patch.done;
+        return !set.done || !!parseSet(entry.id, set);
+      },
+      undefined,
+      checked ? { entryId, setId } : undefined,
+    );
   }
   function advise(entryId: string, command: AdviceCommand) {
     return edit((draft) => {
@@ -233,15 +266,32 @@ export function useJournal(
           return false;
         command = { kind: "accept", name: command.name, week: fresh.week };
       }
+      const now = Date.now();
       const next = command
-        ? applyProgram(journal.value, command, createId, Date.now())
+        ? applyProgram(journal.value, command, createId, now)
         : { ...journal.value, sessions: [...journal.value.sessions] };
       if (!next) return false;
-      if (!command && !finish(next, Date.now())) return false;
+      if (command) {
+        next.live =
+          command.kind === "start"
+            ? begin(next.draft[0]!.entryId, now)
+            : reconcile(journal.value, next.draft, now);
+        if (command.kind === "replace" && next.live) {
+          const replacement = next.draft.find(
+            (e) =>
+              !journal.value.draft.some((old) => old.entryId === e.entryId),
+          );
+          if (replacement) next.live.entryId = replacement.entryId;
+        }
+      } else if (!finish(next, now)) return false;
       const completed = command ? undefined : next.sessions[0];
       if (completed) completed.id ??= createId();
       if (!temporary.value) {
-        const write: JournalWrite = { kind: "draft", draft: next.draft };
+        const write: JournalWrite = {
+          kind: "draft",
+          draft: next.draft,
+          live: next.live,
+        };
         if (completed) write.completed = completed;
         if (command || completed?.program) write.programs = next.programs;
         await repository.commit(write, revision);
@@ -297,6 +347,7 @@ export function useJournal(
     update,
     append,
     advise,
+    control,
     remove,
     complete: () => transition(),
     program: (command: ProgramCommand) => transition(command),

@@ -8,6 +8,9 @@ import UiButton from "./ui/UiButton.vue";
 import Catalog from "./catalog/Catalog.vue";
 import ExerciseDetail from "./catalog/ExerciseDetail.vue";
 import Favorite from "./catalog/Favorite.vue";
+import RestBar from "./training/RestBar.vue";
+import WorkoutSummary from "./training/WorkoutSummary.vue";
+import type { Session } from "./training/log";
 import Workout from "./training/Workout.vue";
 import HistoryLog from "./training/HistoryLog.vue";
 import { useJournal } from "./training/useJournal";
@@ -40,6 +43,7 @@ const {
   remove,
   update,
   complete,
+  control,
   program,
   retry,
   reload,
@@ -94,8 +98,12 @@ function download(legacy: boolean) {
     alert(t("Данные недоступны", "Data unavailable"));
   }
 }
+const summary = ref<Session>();
 async function finishWorkout() {
-  if (await complete()) go("history");
+  if (await complete()) {
+    summary.value = journal.value.sessions[0];
+    go("history");
+  }
 }
 const positions = new Map<ExerciseId, { angle: number; cycle: number }>();
 const profileState = useProfile(indexedProfile(storage), loading, temporary);
@@ -130,6 +138,13 @@ watch(route, () => {
 });
 const starred = ref(false);
 const workout = ref<HTMLElement>();
+watch(
+  () => journal.value.live?.entryId,
+  async () => {
+    await nextTick();
+    workout.value?.scrollTo(0, 0);
+  },
+);
 const items = computed(
   () =>
     [
@@ -148,7 +163,7 @@ const items = computed(
     ] as const,
 );
 async function scrollToEntry(entryId: string | undefined) {
-  if (!entryId) return;
+  if (!entryId || journal.value.live) return;
   await nextTick();
   const cards = workout.value?.querySelectorAll<HTMLElement>("[data-entry-id]");
   if (cards)
@@ -277,6 +292,7 @@ function train(id: ExerciseId) {
           :temporary
           :disabled="!!problem || finishing || saving"
           :storage-error="problem ? errorText[problem] : undefined"
+          @control="control"
           @program="program"
           :woman
           :journal
@@ -292,12 +308,25 @@ function train(id: ExerciseId) {
       </main>
       <main v-show="route.page === 'history'">
         <h1>{{ t("История", "History") }}</h1>
-        <HistoryLog :journal @open="open" /><UiButton
-          v-if="!journal.sessions.length"
-          @click="go('exercises')"
-          >{{ t("К упражнениям", "Browse exercises") }}</UiButton
-        >
+        <HistoryLog
+          :journal
+          @summary="summary = $event"
+          @open="open"
+        /><UiButton v-if="!journal.sessions.length" @click="go('exercises')">{{
+          t("К упражнениям", "Browse exercises")
+        }}</UiButton>
       </main>
+      <WorkoutSummary
+        v-if="summary"
+        :session="summary"
+        :programs="journal.programs"
+        @close="summary = undefined"
+      />
+      <RestBar
+        v-if="journal.live?.rest && journal.live.pausedAt === undefined"
+        :live="journal.live"
+        @control="control"
+      />
       <UiNavigation
         :label="t('Разделы', 'Navigation')"
         :items

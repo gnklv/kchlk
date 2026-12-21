@@ -14,12 +14,14 @@ Database `kchlk`, schema version 4
 | meta | Workspace ID | Favorites and catalog layout |
 | profiles | Workspace ID | Profile, training preferences, model override, dated body weights and independent revision (added in v2) |
 | programs | Workspace ID | Program revisions, scheduled days, pinned attempts and outcomes (added in v4) |
-| drafts | Workspace ID | One active draft and monotonic revision |
+| drafts | Workspace ID | One active draft, optional live workout and monotonic revision |
 | sessions | Auto-incremented sequence | Completed workout with stable random ID, workspace, original finish time and entries |
 
 The sequence preserves insertion order even when timestamps collide. Indexes support lookup by workspace and enforce unique session IDs within a workspace. The first version reads all history on open and refresh. Editing a set writes only the active draft. Theme and language remain in localStorage.
 
 Version 2 adds only the profiles store. Existing session IDs, draft revisions and import markers remain untouched. Profile saves compare the expected profile revision and use a separate transaction and notification channel. Journal recovery downloads do not include profile data.
+
+Live state shares the draft revision and backup. It records the focused entry ID, start time, accumulated pauses, optional pause time, free rest preference and optional deadline linked to a checked set. The UI recomputes the countdown from wall time after backgrounding or reload. Clock ticks never write to storage. Finishing clears live state atomically and snapshots elapsed seconds excluding pauses. Older sessions have no inferred duration. Summaries count work reps and timed holds separately and exclude warm-ups from both.
 
 Progress fields are optional within v4. Existing records require no store migration. Set feedback distinguishes a missing rating from zero reserve or an explicit absence of pain. A completed entry snapshots its load basis, side convention and planning revision. Unversioned historical records can supply descriptive observations but cannot authorize a step check. Machine labels and decisions travel with draft entries. A response records its policy, reason, source session and set IDs, prior load and optional custom choice. It survives reload and is archived with the entry only if at least one set is saved. Discarded drafts have no separate decision log.
 

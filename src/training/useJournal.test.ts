@@ -258,3 +258,47 @@ it("refuses unverified program proposals before writing", async () => {
   ).toBe(false);
   expect(commit).not.toHaveBeenCalled();
 });
+
+it.each([0, 45])(
+  "uses %i seconds from the scheduled slot and clears live state on finish",
+  async (restSeconds) => {
+    const { state } = await setup();
+    await state.program({
+      kind: "save",
+      input: {
+        name: "Upper",
+        days: [{ slots: [{ exerciseId: bench, sets: 2, restSeconds }] }],
+      },
+    });
+    const occurrenceId = state.journal.value.programs!.occurrences[0]!.id;
+    await state.program({ kind: "start", occurrenceId });
+    const { entryId, sets } = state.journal.value.draft[0]!;
+    const started = state.journal.value.live!.startedAt;
+    const now = vi.spyOn(Date, "now").mockReturnValue(started + 10000);
+    try {
+      state.update(entryId, sets[0]!.setId, {
+        weight: "60",
+        reps: "8",
+        done: true,
+      });
+      expect(state.journal.value.live?.rest?.endsAt).toBe(
+        restSeconds ? started + 10000 + restSeconds * 1000 : undefined,
+      );
+      state.control({ kind: "pause" });
+      now.mockReturnValue(started + 30000);
+      state.control({ kind: "resume" });
+      now.mockReturnValue(started + 36000);
+      state.update(entryId, sets[1]!.setId, {
+        weight: "60",
+        reps: "8",
+        done: true,
+      });
+      expect(state.journal.value.live?.rest).toBeUndefined();
+      expect(await state.complete()).toBe(true);
+      expect(state.journal.value.live).toBeUndefined();
+      expect(state.journal.value.sessions[0]?.durationSeconds).toBe(16);
+    } finally {
+      now.mockRestore();
+    }
+  },
+);

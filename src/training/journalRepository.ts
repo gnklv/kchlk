@@ -9,6 +9,7 @@ export type JournalWrite =
   | {
       kind: "draft";
       draft: Journal["draft"];
+      live?: Journal["live"];
       programs?: Journal["programs"];
       completed?: Session;
     }

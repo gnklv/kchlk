@@ -9,7 +9,11 @@ import { result, stores, transaction } from "./database";
 import { openWorkspace } from "./workspace";
 
 type Preferences = Pick<Journal, "layout" | "favorites">;
-type Draft = { revision: number; draft: Journal["draft"] };
+type Draft = {
+  revision: number;
+  draft: Journal["draft"];
+  live?: Journal["live"];
+};
 
 export function indexedJournal(storage = openWorkspace()): JournalRepository {
   let channel: BroadcastChannel | undefined;
@@ -33,6 +37,7 @@ export function indexedJournal(storage = openWorkspace()): JournalRepository {
       const journal = {
         ...prefs,
         draft: active.draft,
+        live: active.live,
         sessions: rows.reverse(),
         ...(programs === undefined ? {} : { programs }),
       };
@@ -77,13 +82,17 @@ export function indexedJournal(storage = openWorkspace()): JournalRepository {
             }
             throw new DraftConflict();
           }
-          checkProgramWrite(programs, active.draft, write);
+          checkProgramWrite(programs, active.draft, write, active.live);
           if (write.programs)
             tx.objectStore("programs").put(write.programs, workspace);
           if (write.completed)
             tx.objectStore("sessions").add({ ...write.completed, workspace });
           drafts.put(
-            { revision: active.revision + 1, draft: write.draft },
+            {
+              revision: active.revision + 1,
+              draft: write.draft,
+              live: write.live,
+            },
             workspace,
           );
         },

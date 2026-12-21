@@ -1,0 +1,162 @@
+<script setup lang="ts">
+import { computed, ref, onMounted } from "vue";
+import type { Session, Journal } from "./log";
+import { totals, clock } from "./live";
+import { t, locale } from "../preferences";
+import { title } from "../catalog/catalog";
+import { isExerciseId } from "../exercises/library";
+import UiButton from "../ui/UiButton.vue";
+import UiIcon from "../ui/UiIcon.vue";
+const props = defineProps<{
+  session: Session;
+  programs: Journal["programs"];
+}>();
+defineEmits<{ close: [] }>();
+const stats = computed(() => totals(props.session));
+const attempts = computed(
+  () =>
+    props.programs?.occurrences.find(
+      (o) => o.id === props.session.program?.occurrenceId,
+    )?.attempts,
+);
+const sheet = ref<HTMLDialogElement>();
+onMounted(() => sheet.value?.showModal());
+</script>
+<template>
+  <dialog
+    class="drawer"
+    ref="sheet"
+    aria-labelledby="recap-title"
+    @close="$emit('close')"
+  >
+    <div class="row">
+      <small>{{
+        new Date(session.finishedAt).toLocaleDateString(locale, {
+          dateStyle: "long",
+        })
+      }}</small
+      ><button
+        class="round"
+        :aria-label="t('Закрыть', 'Close')"
+        @click="sheet?.close()"
+      >
+        <UiIcon name="close" />
+      </button>
+    </div>
+    <h2 id="recap-title">{{ t("Итоги тренировки", "Workout summary") }}</h2>
+    <p v-if="session.program">
+      {{ session.program.name }} · {{ t("День", "Day") }}
+      {{ session.program.dayNumber }} ·
+      {{
+        session.program.partial
+          ? t("Частично", "Partial")
+          : t("Выполнено", "Complete")
+      }}
+    </p>
+    <div class="duration" v-if="session.durationSeconds !== undefined">
+      <span>{{ t("Время без пауз", "Time excluding pauses") }}</span
+      ><b>{{ clock(session.durationSeconds) }}</b>
+    </div>
+    <dl>
+      <div>
+        <dt>{{ t("Упражнения", "Exercises") }}</dt>
+        <dd>{{ stats.exercises }}</dd>
+      </div>
+      <div>
+        <dt>{{ t("Рабочие подходы", "Work sets") }}</dt>
+        <dd>{{ stats.sets }}</dd>
+      </div>
+      <div v-if="stats.reps">
+        <dt>{{ t("Повторы", "Reps") }}</dt>
+        <dd>{{ stats.reps }}</dd>
+      </div>
+      <div v-if="stats.seconds">
+        <dt>{{ t("Удержания", "Holds") }}</dt>
+        <dd>{{ clock(stats.seconds) }}</dd>
+      </div>
+      <div v-if="stats.warmups">
+        <dt>{{ t("Разминка, подходы", "Warm-up sets") }}</dt>
+        <dd>{{ stats.warmups }}</dd>
+      </div>
+      <div v-if="attempts">
+        <dt>{{ t("Подходы по плану", "Planned sets done") }}</dt>
+        <dd>
+          {{ attempts.filter((a) => a.outcome === "completed").length }} /
+          {{ attempts.length }}
+        </dd>
+      </div>
+    </dl>
+    <div class="result" v-for="entry in session.entries" :key="entry.entryId">
+      <strong>{{
+        isExerciseId(entry.id) ? title(entry.id) : entry.id
+      }}</strong><span><UiIcon name="check" />{{ entry.sets.length }}</span>
+    </div>
+    <UiButton class="history" @click="sheet?.close()">{{
+      t("К истории", "View history")
+    }}</UiButton>
+  </dialog>
+</template>
+<style scoped>
+dialog {
+  padding: 14px var(--gutter) calc(20px + env(safe-area-inset-bottom));
+  max-height: 90dvh;
+  overflow-wrap: anywhere;
+}
+.row,
+.duration,
+.result,
+.result span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+h2 {
+  margin: 8px 0;
+  font-size: clamp(26px, 8vw, 36px);
+}
+p,
+.duration,
+.result {
+  font: var(--type-label);
+}
+.duration {
+  margin-top: 18px;
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 10px 16px;
+  box-shadow: var(--outline);
+  border-radius: var(--radius);
+}
+.duration b {
+  font: var(--type-title);
+  font-size: 36px;
+  white-space: nowrap;
+}
+dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 18px 0;
+}
+dt {
+  font: var(--type-label);
+  color: var(--muted);
+  font-size: 13px;
+}
+dd {
+  font: var(--type-heading);
+  margin: 4px 0 0;
+}
+.result {
+  border-top: 1px solid var(--border);
+  padding: 12px 0;
+}
+.result span {
+  gap: 3px;
+}
+.history {
+  width: 100%;
+  margin-top: 14px;
+}
+</style>

@@ -14,6 +14,7 @@ const props = defineProps<{
   journal: Journal;
   id: ExerciseId;
   entry?: Entry;
+  compact?: boolean;
 }>();
 defineEmits<{
   advise: [command: AdviceCommand];
@@ -143,161 +144,182 @@ function delta(values: number[]) {
       "
     />
   </label>
-  <div
-    class="insight"
+  <component
+    :is="compact ? 'details' : 'div'"
     v-if="info && (!entry?.decision || info.action === 'pain')"
+    :open="compact && info.action === 'pain'"
+    class="disclosure"
   >
-    <div class="line">
-      <strong>{{
-        entry
-          ? t("Прошлый раз", "Last time")
-          : t("Последняя тренировка", "Latest workout")
-      }}</strong><small
-        >{{ date(info.last.time) }} {{ info.last.station }}</small
+    <summary v-if="compact">
+      {{ t("Прошлый раз", "Last time") }} ·
+      {{ summary || t("Подробнее", "Details") }}
+    </summary>
+    <div class="insight">
+      <div class="line">
+        <strong>{{
+          entry
+            ? t("Прошлый раз", "Last time")
+            : t("Последняя тренировка", "Latest workout")
+        }}</strong><small
+          >{{ date(info.last.time) }} {{ info.last.station }}</small
+        >
+      </div>
+      <div v-if="summary" class="facts">{{ summary }}</div>
+      <small v-if="!repsOnly(id) && !timed(id)"
+        >{{ weightLabel(id) }} × {{ t("повторы", "reps") }}</small
       >
-    </div>
-    <div v-if="summary" class="facts">{{ summary }}</div>
-    <small v-if="!repsOnly(id) && !timed(id)"
-      >{{ weightLabel(id) }} × {{ t("повторы", "reps") }}</small
-    >
-    <small v-if="info.last.sets.some((s) => s.rir !== undefined)"
-      >RIR · {{ info.last.sets.map((s) => s.rir ?? "—").join(" / ") }}</small
-    >
-    <template v-if="info.trend.length > 1">
-      <div class="series" v-for="row in info.series" :key="row.side ?? 'both'">
-        <div class="line">
-          <strong
-            >{{
-              row.side
-                ? row.side === "left"
-                  ? t("Левая", "Left")
-                  : t("Правая", "Right")
-                : t("Всего", "Total")
-            }}
-            · {{ row.values.at(-1) }} {{ unit }}</strong
-          >
-          <b>{{ delta(row.values) }} {{ unit }}</b>
-        </div>
-        <div v-if="!entry" class="chart">
-          <div v-for="(v, i) in row.values" :key="i" class="column">
-            <span>{{ v }}</span>
-            <i
-              :style="{ height: (v / Math.max(...row.values)) * 42 + 'px' }"
-            ></i>
+      <small v-if="info.last.sets.some((s) => s.rir !== undefined)"
+        >RIR · {{ info.last.sets.map((s) => s.rir ?? "—").join(" / ") }}</small
+      >
+      <template v-if="info.trend.length > 1">
+        <div
+          class="series"
+          v-for="row in info.series"
+          :key="row.side ?? 'both'"
+        >
+          <div class="line">
+            <strong
+              >{{
+                row.side
+                  ? row.side === "left"
+                    ? t("Левая", "Left")
+                    : t("Правая", "Right")
+                  : t("Всего", "Total")
+              }}
+              · {{ row.values.at(-1) }} {{ unit }}</strong
+            >
+            <b>{{ delta(row.values) }} {{ unit }}</b>
           </div>
+          <div v-if="!entry" class="chart">
+            <div v-for="(v, i) in row.values" :key="i" class="column">
+              <span>{{ v }}</span>
+              <i
+                :style="{ height: (v / Math.max(...row.values)) * 42 + 'px' }"
+              ></i>
+            </div>
+          </div>
+          <small
+            >{{ t("К результату за", "Compared with") }}
+            {{ date(info.previous!.time) }} · {{ row.values.at(-2) }} →
+            {{ row.values.at(-1) }}</small
+          >
         </div>
-        <small
-          >{{ t("К результату за", "Compared with") }}
-          {{ date(info.previous!.time) }} · {{ row.values.at(-2) }} →
-          {{ row.values.at(-1) }}</small
+        <small v-if="!entry && info.trend.length > 2"
+          >{{ date(info.trend.at(-1)!.time) }} – {{ date(info.last.time) }} ·
+          {{ t("Сопоставимые занятия", "Comparable sessions") }}</small
         >
-      </div>
-      <small v-if="!entry && info.trend.length > 2"
-        >{{ date(info.trend.at(-1)!.time) }} – {{ date(info.last.time) }} ·
-        {{ t("Сопоставимые занятия", "Comparable sessions") }}</small
+      </template>
+      <strong v-if="info.loadChange"
+        >{{
+          assisted(id)
+            ? t("Противовес при тех же повторах", "Assistance at equal reps")
+            : t("Вес при тех же повторах", "Load at equal reps")
+        }}
+        · {{ number(info.loadChange.before) }} →
+        {{ number(info.loadChange.after) }} {{ t("кг", "kg") }}</strong
       >
-    </template>
-    <strong v-if="info.loadChange"
-      >{{
-        assisted(id)
-          ? t("Противовес при тех же повторах", "Assistance at equal reps")
-          : t("Вес при тех же повторах", "Load at equal reps")
-      }}
-      · {{ number(info.loadChange.before) }} →
-      {{ number(info.loadChange.after) }} {{ t("кг", "kg") }}</strong
-    >
-    <strong class="next"
-      >{{ entry ? t("На сегодня", "Today") : t("В следующий раз", "Next time")
-      }}<template v-if="info.baseline !== undefined && info.action !== 'check'">
-        · {{ assisted(id) ? t("Противовес ", "Assistance ") : ""
-        }}{{ number(info.baseline) }} {{ t("кг", "kg") }}</template
-      ></strong
-    >
-    <div :class="{ warning: info.action === 'pain' }">
-      {{ labels[info.action] }}
-    </div>
-    <small v-if="!entry && info.slot?.max && info.action !== 'dose'"
-      >{{ t("Цель", "Target") }} · {{ info.slot.min }}–{{ info.slot.max }}
-      {{ unit }}
-      <template v-if="info.slot.targetRir !== undefined">
-        · RIR {{ info.slot.targetRir }}</template
-      ></small
-    >
-    <details v-if="info.previous && !info.difference && !entry">
-      <summary>{{ t("Какие подходы сравнили", "Compared sets") }}</summary>
-      <div
-        v-for="row in [info.previous, info.last]"
-        :key="row.sessionId ?? row.time"
+      <strong class="next"
+        >{{
+          entry ? t("На сегодня", "Today") : t("В следующий раз", "Next time")
+        }}<template
+          v-if="info.baseline !== undefined && info.action !== 'check'"
+        >
+          · {{ assisted(id) ? t("Противовес ", "Assistance ") : ""
+          }}{{ number(info.baseline) }} {{ t("кг", "kg") }}</template
+        ></strong
       >
-        <small
-          >{{ date(row.time) }} ·
-          {{
-            row.sets
-              .map(
-                (s) =>
-                  (s.seconds ?? s.reps) +
-                  " " +
-                  unit +
-                  (s.rir !== undefined ? " (RIR " + s.rir + ")" : ""),
-              )
-              .join(" · ")
-          }}</small
-        >
+      <div :class="{ warning: info.action === 'pain' }">
+        {{ labels[info.action] }}
       </div>
-    </details>
-    <template v-if="entry && info.baseline !== undefined && canRepeat">
-      <div class="wrap">
-        <button
-          type="button"
-          class="pill acid"
-          @click="$emit('advise', { response: 'repeat' })"
+      <small v-if="!entry && info.slot?.max && info.action !== 'dose'"
+        >{{ t("Цель", "Target") }} · {{ info.slot.min }}–{{ info.slot.max }}
+        {{ unit }}
+        <template v-if="info.slot.targetRir !== undefined">
+          · RIR {{ info.slot.targetRir }}</template
+        ></small
+      >
+      <details v-if="info.previous && !info.difference && !entry">
+        <summary>{{ t("Какие подходы сравнили", "Compared sets") }}</summary>
+        <div
+          v-for="row in [info.previous, info.last]"
+          :key="row.sessionId ?? row.time"
         >
-          {{
-            assisted(id)
-              ? t("Взять противовес", "Use assistance")
-              : t("Повторить вес", "Repeat load")
-          }}
-        </button>
-        <button
-          type="button"
-          class="plain"
-          @click="$emit('advise', { response: 'dismiss' })"
-        >
-          {{ t("Пропустить", "Dismiss") }}
-        </button>
-      </div>
-      <details>
-        <summary>
-          {{
-            assisted(id)
-              ? t("Свой противовес", "Custom assistance")
-              : t("Указать другой вес", "Custom load")
-          }}
-        </summary>
-        <div class="custom">
-          <input
-            :aria-label="weightLabel(id)"
-            :placeholder="weightLabel(id)"
-            inputmode="decimal"
-            v-model="custom"
-          />
+          <small
+            >{{ date(row.time) }} ·
+            {{
+              row.sets
+                .map(
+                  (s) =>
+                    (s.seconds ?? s.reps) +
+                    " " +
+                    unit +
+                    (s.rir !== undefined ? " (RIR " + s.rir + ")" : ""),
+                )
+                .join(" · ")
+            }}</small
+          >
+        </div>
+      </details>
+      <template v-if="entry && info.baseline !== undefined && canRepeat">
+        <div class="wrap">
           <button
             type="button"
             class="pill acid"
-            :disabled="!validWeight(custom)"
-            @click="$emit('advise', { response: 'custom', weight: custom })"
+            @click="$emit('advise', { response: 'repeat' })"
           >
-            {{ t("Применить", "Apply") }}
+            {{
+              assisted(id)
+                ? t("Взять противовес", "Use assistance")
+                : t("Повторить вес", "Repeat load")
+            }}
+          </button>
+          <button
+            type="button"
+            class="plain"
+            @click="$emit('advise', { response: 'dismiss' })"
+          >
+            {{ t("Пропустить", "Dismiss") }}
           </button>
         </div>
-      </details>
-    </template>
-  </div>
+        <details>
+          <summary>
+            {{
+              assisted(id)
+                ? t("Свой противовес", "Custom assistance")
+                : t("Указать другой вес", "Custom load")
+            }}
+          </summary>
+          <div class="custom">
+            <input
+              :aria-label="weightLabel(id)"
+              :placeholder="weightLabel(id)"
+              inputmode="decimal"
+              v-model="custom"
+            />
+            <button
+              type="button"
+              class="pill acid"
+              :disabled="!validWeight(custom)"
+              @click="$emit('advise', { response: 'custom', weight: custom })"
+            >
+              {{ t("Применить", "Apply") }}
+            </button>
+          </div>
+        </details>
+      </template>
+    </div>
+  </component>
   <small v-else-if="entry?.decision && entry.decision.response !== 'dismiss'">{{
     t("Вес подставлен. Его можно изменить.", "Load filled in. You can edit it.")
   }}</small>
 </template>
 <style scoped>
+.disclosure > summary {
+  font: var(--type-label);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
 summary {
   cursor: pointer;
   padding: 6px 0;

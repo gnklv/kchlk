@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import WorkoutBar from "./WorkoutBar.vue";
+import { clock, nextEntry, plannedRest, type LiveCommand } from "./live";
 import SetEffort from "./SetEffort.vue";
 import ProgressCard from "./ProgressCard.vue";
 import type { AdviceCommand } from "./progress";
@@ -32,6 +34,7 @@ const { journal } = defineProps<{
 }>();
 const emit = defineEmits<{
   advise: [entryId: string, command: AdviceCommand];
+  control: [command: LiveCommand];
   program: [command: ProgramCommand];
   catalog: [];
   open: [id: ExerciseId];
@@ -41,6 +44,20 @@ const emit = defineEmits<{
   remove: [entryId: string, setId: string];
   update: [entryId: string, setId: string, patch: DraftPatch];
 }>();
+const current = computed(() =>
+  journal.draft.find((e) => e.entryId === journal.live?.entryId),
+);
+const visible = computed(() =>
+  current.value ? [current.value] : journal.draft,
+);
+const next = computed(
+  () => current.value && nextEntry(journal.draft, current.value.entryId),
+);
+const pending = computed(() => current.value?.sets.find((s) => !s.done));
+const paused = computed(() => journal.live?.pausedAt !== undefined);
+function focus(entryId: string) {
+  emit("control", { kind: "focus", entryId });
+}
 const run = computed(() => runningDay(journal.programs));
 const linkedSets = computed(
   () => new Set(run.value?.occurrence.attempts?.map((a) => a.setId)),
@@ -83,199 +100,338 @@ function complete() {
 }
 </script>
 <template>
-  <h1>{{ t("Тренировка", "Workout") }}</h1>
-  <ProgramPanel
-    :state="journal.programs"
+  <WorkoutBar
+    v-if="journal.live"
+    :live="journal.live"
     :draft="journal.draft"
-    :storage-error="storageError"
-    :temporary
-    :disabled
-    @command="emit('program', $event)"
+    @control="emit('control', $event)"
+    @catalog="emit('catalog')"
   />
-  <div class="stack workout">
-    <p v-if="!journal.draft.length">
-      {{
-        t(
-          "Выберите первое упражнение в каталоге.",
-          "Choose your first exercise from the catalog.",
-        )
-      }}
-    </p>
-    <article
-      class="stack"
-      v-for="entry in journal.draft"
-      :key="entry.entryId"
-      :data-entry-id="entry.entryId"
-      :data-entry="entry.id"
-    >
-      <button class="plain technique" @click="emit('open', entry.id)">
-        <ExerciseThumb :woman :id="entry.id" /><span
-          >{{ title(entry.id)
-          }}<small>{{ t("Техника", "Technique") }} →</small></span
-        ><UiIcon name="right" />
-      </button>
-      <ProgressCard
-        :journal
-        :entry
-        :id="entry.id"
-        @advise="emit('advise', entry.entryId, $event)"
-      />
-      <PlannedTarget
-        v-if="run"
-        :run
-        :entry
-        :disabled
-        @replace="emit('program', $event)"
-      />
-      <small v-if="assisted(entry.id)">{{
-        t(
-          "Чем больше противовес, тем легче подтягиваться.",
-          "More assistance makes each pull-up easier.",
-        )
-      }}</small>
-      <div v-for="(s, i) in entry.sets" :key="s.setId" :data-set-id="s.setId">
-        <small v-if="requiresSide(entry.id)">{{ sideLabel(entry.id) }}</small>
-        <div
-          v-if="requiresSide(entry.id)"
-          class="wrap sides"
-          role="group"
-          :aria-label="t('Сторона для подхода ', 'Side for set ') + (i + 1)"
+  <h1 v-else>{{ t("Тренировка", "Workout") }}</h1>
+  <div class="flow" :class="{ active: journal.live }">
+    <ProgramPanel
+      :state="journal.programs"
+      :draft="journal.draft"
+      :storage-error="storageError"
+      :temporary
+      :disabled
+      @command="emit('program', $event)"
+    />
+    <div class="stack workout">
+      <UiButton
+        v-if="!journal.live && journal.draft[0]"
+        icon="play"
+        @click="focus(journal.draft[0].entryId)"
+        >{{ t("Начать тренировку", "Start workout") }}</UiButton
+      >
+      <UiButton
+        v-if="paused"
+        icon="play"
+        @click="emit('control', { kind: 'resume' })"
+        >{{ t("Продолжить", "Resume") }}</UiButton
+      >
+      <p v-if="!journal.draft.length">
+        {{
+          t(
+            "Выберите первое упражнение в каталоге.",
+            "Choose your first exercise from the catalog.",
+          )
+        }}
+      </p>
+      <article
+        class="stack"
+        v-for="entry in visible"
+        :inert="paused"
+        :key="entry.entryId"
+        :data-entry-id="entry.entryId"
+        :data-entry="entry.id"
+      >
+        <button class="plain technique" @click="emit('open', entry.id)">
+          <ExerciseThumb :woman :id="entry.id" /><span
+            >{{ title(entry.id)
+            }}<small>{{ t("Техника", "Technique") }} →</small></span
+          ><UiIcon name="right" />
+        </button>
+        <ProgressCard
+          :compact="!!journal.live"
+          :journal
+          :entry
+          :id="entry.id"
+          @advise="emit('advise', entry.entryId, $event)"
+        />
+        <PlannedTarget
+          v-if="run"
+          :run
+          :entry
+          :disabled
+          @replace="emit('program', $event)"
+        />
+        <details
+          v-if="
+            journal.live &&
+            plannedRest(journal, pending?.setId ?? entry.sets[0]!.setId) ===
+              undefined
+          "
+          class="preset"
         >
-          <button
-            class="pill"
-            v-for="side in sides"
-            :key="side"
-            type="button"
-            :aria-pressed="s.side === side"
-            :disabled="s.done || linkedSets.has(s.setId)"
-            @click="emit('update', entry.entryId, s.setId, { side })"
-          >
-            {{ side === "left" ? t("Левая", "Left") : t("Правая", "Right") }}
-          </button>
+          <summary>
+            {{ t("Отдых между подходами", "Rest between sets") }} ·
+            {{
+              journal.live.freeRest
+                ? clock(journal.live.freeRest)
+                : t("Выкл.", "Off")
+            }}
+          </summary>
+          <div class="wrap">
+            <button
+              class="pill"
+              v-for="seconds in [0, 30, 60, 90, 120, 180]"
+              :key="seconds"
+              :aria-pressed="journal.live.freeRest === seconds"
+              @click="emit('control', { kind: 'freeRest', seconds })"
+            >
+              {{ seconds ? clock(seconds) : t("Выкл.", "Off") }}
+            </button>
+          </div>
+        </details>
+        <small v-if="assisted(entry.id)">{{
+          t(
+            "Чем больше противовес, тем легче подтягиваться.",
+            "More assistance makes each pull-up easier.",
+          )
+        }}</small>
+        <div v-if="current" class="set-label">
+          {{
+            pending
+              ? t("Подход ", "Set ") +
+                (entry.sets.indexOf(pending) + 1) +
+                " / " +
+                entry.sets.length
+              : t("Все подходы выполнены", "All sets complete")
+          }}
         </div>
         <div
-          class="set"
-          :class="{
-            'reps-only': s.seconds !== undefined || repsOnly(entry.id),
-          }"
+          v-for="(s, i) in entry.sets"
+          :key="s.setId"
+          :data-set-id="s.setId"
+          :class="{ upcoming: pending?.setId === s.setId }"
         >
-          <UiField
-            v-if="s.seconds !== undefined"
-            :label="weightLabel(entry.id)"
-            mode="numeric"
-            :model-value="s.seconds"
-            @update:model-value="
-              emit('update', entry.entryId, s.setId, { seconds: $event })
-            "
-            :disabled="s.done"
-          />
-          <template v-else>
+          <small v-if="requiresSide(entry.id)">{{ sideLabel(entry.id) }}</small>
+          <div
+            v-if="requiresSide(entry.id)"
+            class="wrap sides"
+            role="group"
+            :aria-label="t('Сторона для подхода ', 'Side for set ') + (i + 1)"
+          >
+            <button
+              class="pill"
+              v-for="side in sides"
+              :key="side"
+              type="button"
+              :aria-pressed="s.side === side"
+              :disabled="s.done || linkedSets.has(s.setId)"
+              @click="emit('update', entry.entryId, s.setId, { side })"
+            >
+              {{ side === "left" ? t("Левая", "Left") : t("Правая", "Right") }}
+            </button>
+          </div>
+          <div
+            class="set"
+            :class="{
+              'reps-only': s.seconds !== undefined || repsOnly(entry.id),
+            }"
+          >
             <UiField
-              v-if="!repsOnly(entry.id)"
+              v-if="s.seconds !== undefined"
               :label="weightLabel(entry.id)"
-              mode="decimal"
-              :model-value="s.weight"
+              mode="numeric"
+              :model-value="s.seconds"
               @update:model-value="
-                emit('update', entry.entryId, s.setId, { weight: $event })
+                emit('update', entry.entryId, s.setId, { seconds: $event })
               "
               :disabled="s.done"
             />
-            <UiField
-              :label="t('Повторы', 'Reps')"
-              mode="numeric"
-              :model-value="s.reps"
-              @update:model-value="
-                emit('update', entry.entryId, s.setId, { reps: $event })
-              "
-              :disabled="s.done"
-            /> </template
-          ><button
-            class="plain"
-            :class="{ acid: s.done }"
-            :disabled="!parseSet(entry.id, s)"
-            :aria-pressed="s.done"
-            :aria-label="t('Подход выполнен', 'Set complete') + ' ' + (i + 1)"
-            @click="emit('update', entry.entryId, s.setId, { done: !s.done })"
+            <template v-else>
+              <UiField
+                v-if="!repsOnly(entry.id)"
+                :label="weightLabel(entry.id)"
+                mode="decimal"
+                :model-value="s.weight"
+                @update:model-value="
+                  emit('update', entry.entryId, s.setId, { weight: $event })
+                "
+                :disabled="s.done"
+              />
+              <UiField
+                :label="t('Повторы', 'Reps')"
+                mode="numeric"
+                :model-value="s.reps"
+                @update:model-value="
+                  emit('update', entry.entryId, s.setId, { reps: $event })
+                "
+                :disabled="s.done"
+              /> </template
+            ><button
+              class="plain"
+              :class="{ acid: s.done }"
+              :disabled="!parseSet(entry.id, s)"
+              :aria-pressed="s.done"
+              :aria-label="t('Подход выполнен', 'Set complete') + ' ' + (i + 1)"
+              @click="emit('update', entry.entryId, s.setId, { done: !s.done })"
+            >
+              <UiIcon name="check" />
+            </button>
+            <button
+              class="plain"
+              :aria-label="t('Удалить подход', 'Remove set') + ' ' + (i + 1)"
+              @click="remove(entry.entryId, s)"
+            >
+              <UiIcon name="remove" />
+            </button>
+          </div>
+          <SetEffort
+            :set="s"
+            :planned="linkedSets.has(s.setId)"
+            @update="emit('update', entry.entryId, s.setId, $event)"
+          />
+          <small
+            v-if="
+              (s.seconds || ((repsOnly(entry.id) || s.weight) && s.reps)) &&
+              !parseSet(entry.id, s)
+            "
+            role="alert"
+            >{{
+              requiresSide(entry.id) && !s.side
+                ? t("Выберите сторону.", "Select a side.")
+                : s.seconds !== undefined
+                  ? t(
+                      "Введите целое число секунд от 1.",
+                      "Enter a positive whole number of seconds.",
+                    )
+                  : repsOnly(entry.id)
+                    ? t(
+                        "Введите целое число повторов от 1.",
+                        "Enter a positive whole number of reps.",
+                      )
+                    : t(
+                        "Введите вес и целое число повторов от 1.",
+                        "Enter a weight and a positive whole number of reps.",
+                      )
+            }}</small
           >
-            <UiIcon name="check" />
-          </button>
+        </div>
+        <UiButton
+          v-if="next"
+          :variant="pending ? 'ghost' : 'primary'"
+          class="next"
+          @click="focus(next.entryId)"
+          >{{ pending ? t("Перейти", "Switch to") : t("Далее", "Next") }} ·
+          {{ title(next.id) }}<UiIcon name="right"
+        /></UiButton>
+        <div class="row actions">
+          <UiButton
+            variant="secondary"
+            icon="plus"
+            @click="emit('append', entry.entryId)"
+            >{{ t("Подход", "Set") }}</UiButton
+          >
           <button
-            class="plain"
-            :aria-label="t('Удалить подход', 'Remove set') + ' ' + (i + 1)"
-            @click="remove(entry.entryId, s)"
+            type="button"
+            class="round"
+            :aria-label="repeatLabel"
+            :title="repeatLabel"
+            @click="emit('repeat', entry.id)"
           >
-            <UiIcon name="remove" />
+            <UiIcon name="copy" />
           </button>
         </div>
-        <SetEffort
-          :set="s"
-          :planned="linkedSets.has(s.setId)"
-          @update="emit('update', entry.entryId, s.setId, $event)"
-        />
-        <small
-          v-if="
-            (s.seconds || ((repsOnly(entry.id) || s.weight) && s.reps)) &&
-            !parseSet(entry.id, s)
-          "
-          role="alert"
-          >{{
-            requiresSide(entry.id) && !s.side
-              ? t("Выберите сторону.", "Select a side.")
-              : s.seconds !== undefined
-                ? t(
-                    "Введите целое число секунд от 1.",
-                    "Enter a positive whole number of seconds.",
-                  )
-                : repsOnly(entry.id)
-                  ? t(
-                      "Введите целое число повторов от 1.",
-                      "Enter a positive whole number of reps.",
-                    )
-                  : t(
-                      "Введите вес и целое число повторов от 1.",
-                      "Enter a weight and a positive whole number of reps.",
-                    )
-          }}</small
-        >
-      </div>
-      <div class="row actions">
+      </article>
+      <UiButton
+        :variant="journal.draft.length ? 'ghost' : 'primary'"
+        icon="plus"
+        @click="emit('catalog')"
+        >{{ t("Добавить упражнение", "Add exercise") }}</UiButton
+      >
+      <template v-if="journal.draft.length">
+        <small>{{
+          t(
+            "В историю попадут только подходы с галочкой.",
+            "Only checked sets will appear in history.",
+          )
+        }}</small>
         <UiButton
-          variant="secondary"
-          icon="plus"
-          @click="emit('append', entry.entryId)"
-          >{{ t("Подход", "Set") }}</UiButton
+          :variant="current && (pending || next) ? 'secondary' : 'primary'"
+          :disabled="!ready"
+          @click="complete"
+          >{{ t("Завершить тренировку", "Finish workout") }}</UiButton
         >
-        <button
-          type="button"
-          class="round"
-          :aria-label="repeatLabel"
-          :title="repeatLabel"
-          @click="emit('repeat', entry.id)"
-        >
-          <UiIcon name="copy" />
-        </button>
-      </div>
-    </article>
-    <UiButton
-      :variant="journal.draft.length ? 'ghost' : 'primary'"
-      icon="plus"
-      @click="emit('catalog')"
-      >{{ t("Добавить упражнение", "Add exercise") }}</UiButton
-    >
-    <template v-if="journal.draft.length">
-      <small>{{
-        t(
-          "В историю попадут только подходы с галочкой.",
-          "Only checked sets will appear in history.",
-        )
-      }}</small>
-      <UiButton :disabled="!ready" @click="complete">{{
-        t("Завершить тренировку", "Finish workout")
-      }}</UiButton>
-    </template>
+      </template>
+    </div>
   </div>
 </template>
 <style scoped>
+.flow,
+.bar {
+  max-width: 640px;
+}
+.flow {
+  display: flex;
+  flex-direction: column;
+}
+.active :deep(.program) {
+  order: 1;
+  margin-top: 16px;
+}
+.active .technique {
+  font: var(--type-action);
+  text-transform: uppercase;
+  line-height: 1.08;
+  --thumb-width: 86px;
+  --thumb-height: 86px;
+}
+.active .technique small {
+  font: var(--type-label);
+  text-transform: none;
+}
+.active article {
+  padding-top: 4px;
+  gap: 10px;
+}
+.set-label {
+  font: var(--type-label);
+}
+.upcoming {
+  position: relative;
+}
+.upcoming::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -10px;
+  border-inline-start: 4px solid var(--accent);
+  box-shadow: -1px 0 var(--accent-edge);
+}
+.preset summary {
+  font: var(--type-label);
+  cursor: pointer;
+  padding: 10px 0;
+  color: var(--muted);
+}
+.preset button {
+  min-height: 44px;
+}
+.next {
+  justify-content: space-between;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.next svg {
+  flex: none;
+}
+.active article[inert] {
+  opacity: 0.5;
+}
+
 .workout {
   max-width: 640px;
 }
@@ -324,6 +480,10 @@ small {
 .set button {
   height: 48px;
   border-radius: 10px;
+}
+.set button.acid {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .set button:not(.acid) {
   background: var(--panel);

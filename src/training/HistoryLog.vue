@@ -4,11 +4,11 @@ import ExercisePicker from "../catalog/ExercisePicker.vue";
 import { ref, computed, watch } from "vue";
 import { locale, t } from "../preferences";
 import { title, weightLabel, sideLabel } from "../catalog/catalog";
-import { requiresSide, repsOnly, type Journal } from "./log";
+import { requiresSide, repsOnly, type Session, type Journal } from "./log";
 import { isExerciseId, type ExerciseId } from "../exercises/library";
 import UiIcon from "../ui/UiIcon.vue";
 const props = defineProps<{ journal: Journal; only?: ExerciseId }>();
-defineEmits<{ open: [id: ExerciseId] }>();
+defineEmits<{ open: [id: ExerciseId]; summary: [session: Session] }>();
 const selection = ref<ExerciseId>();
 watch(
   () => props.journal.sessions[0]?.id,
@@ -60,12 +60,17 @@ const records = computed(() =>
     }}
   </p>
   <section v-for="s in records" :key="s.id ?? s.finishedAt">
-    <b>{{
-      new Date(s.finishedAt).toLocaleString(locale, {
-        dateStyle: "medium",
-        timeStyle: "short",
-      })
-    }}</b>
+    <div class="row stamp">
+      <b>{{
+        new Date(s.finishedAt).toLocaleString(locale, {
+          dateStyle: "medium",
+          timeStyle: "short",
+        })
+      }}</b
+      ><button v-if="!only" class="pill" @click="$emit('summary', s)">
+        {{ t("Итоги", "Summary") }}<UiIcon name="right" />
+      </button>
+    </div>
     <small v-if="s.program" class="program-link"
       >{{ s.program.name }} · {{ t("День", "Day") }} {{ s.program.dayNumber }} ·
       {{ t("Версия", "Version") }} {{ s.program.version
@@ -155,6 +160,12 @@ const records = computed(() =>
   </section>
 </template>
 <style scoped>
+.stamp {
+  justify-content: space-between;
+}
+.stamp button {
+  min-height: 44px;
+}
 .progress {
   max-width: 640px;
   gap: 10px;
