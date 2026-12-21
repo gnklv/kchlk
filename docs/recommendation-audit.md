@@ -1,0 +1,74 @@
+# Recommendation audit over 24 weeks
+
+Baseline commit `b5cc3b0`. The highest priority is to reconcile repeated poor readiness and high exertion with exercise progression. The second is to show the time cost of proposed changes before accepting them.
+
+## Reproduce
+
+```sh
+pnpm --silent programs:simulate > audit.json
+TZ=Europe/Berlin pnpm --silent programs:simulate --trace > berlin.json
+TZ=America/New_York pnpm --silent programs:simulate --trace > ny.json
+cmp berlin.json ny.json
+```
+
+The [runner](../build/recommendation-audit.mjs) uses the application modules and isolated in-memory journals. The two traces were byte-identical across different daylight saving transitions. Inspect `selection` for available choices, `summary` for scenario totals, `pairs` for differences from repeat and `runs[].trace` for weekly events with --trace. Week numbers identify the plan executed that week. Decisions at the end of week N affect week N+1. Week 24 has a review only.
+
+## Population and controls
+
+15 synthetic profiles requested Auto plans for exactly 2, 3 or 4 days. Ten explicitly chose eligible cards to cover all nine starter templates and assisted pull-ups. The others used the first eligible exact match. These choices do not measure ranking quality. Sex alternated across profiles and was not an experimental variable.
+
+| Profile | Days | Block weeks | Selection or constraint |
+| --- | ---: | ---: | --- |
+| new | 2 | 4 | Foundation, 45 minutes |
+| balanced | 3 | 6 | Full body, regular |
+| glutes | 3 | 8 | Glute priority |
+| strength | 4 | 6 | Bench focus, 90 minutes |
+| return | 2 | 4 | Returning, dumbbells, 30 minutes |
+| short | 3 | 4 | Express, dumbbells, 30 minutes |
+| split | 4 | 8 | Arm priority, dumbbells, 45 minutes |
+| bar | 3 | 6 | Barbell only, strength |
+| machines | 2 | 4 | Machines only, maintenance |
+| pull-low / pull-ready | 2 | 4 | Capacity 2 / 10 pull-ups, dumbbell plan / foundation with pull-ups |
+| assisted | 2 | 6 | Zero pull-ups, assisted neutral pull-up selected |
+| tight | 3 | 8 | Arm priority, 30 minutes, barbell plan |
+| limited | 3 | 4 | Machines only, leg priority, no exact match |
+| floor | 2 | 4 | Bodyweight only, 12 push-ups, no exact match |
+
+13 runnable profiles × 7 response patterns × 2 policies yielded 91 matched pairs, 182 journals, 11,454 logged sessions and 4,264 reviews. Initial plans and optional replacements used 38 distinct exercises. The separate catalog replay covers all 100. The two unmatched profiles remain coverage gaps. Offer an explicit change in frequency or equipment when feasible.
+
+- Calendar starts Monday 6 January 2025 and ends Sunday 22 June. Both policies save the scheduler preview and execute on fixed weekdays (Mon/Thu, Mon/Wed/Fri or Mon/Tue/Thu/Fri). Both renew expired blocks at the next eligible review.
+- Repeat keeps the original plan. Accept takes reductions first for one cycle and then restores the previous plan. Otherwise it takes proposed minimum, rest and set increases plus one offered variation when available. A weight check stays advisory.
+- Responses follow the original slot position and range even after swaps. External weight is a constant test input of 20 kg where applicable. Default readiness is 4/5 and effort 6/10. RIR means repetitions in reserve. Neither extra work nor a new movement changes the scripted response.
+- Minutes are estimates. The 101,910 planned set attempts count each side separately and include skipped work. The experiment tests decision rules and accumulated plan changes. It cannot estimate real training time, strength gains, fatigue, injury risk or the prevalence of these patterns.
+
+## Paired results
+
+Totals across 13 profiles per row. Changes count accepted slot decisions. Minutes and attempts are differences over the full period against repeat. Repeat totals are 28,656 minutes and 7,464 attempts per scenario except disruption (23,880 and 6,220).
+
+| Response | Accepted changes | Swaps | Δ minutes | Δ attempts |
+| --- | --- | ---: | ---: | ---: |
+| steady, minimum reps with one extra RIR | 22 added sets | 29 | +870 | +290 |
+| progress, gradual gains then upper bound from week 19 | 389 higher minima | 24 | 0 | 0 |
+| strain, zero RIR and low readiness with high effort in weeks 3–5, 11–12 and 19–20 | 333 set reductions | 15 | −1,050 | −333 |
+| alternating, zero RIR for three weeks per block with separate high effort and low readiness weeks | 55 set reductions | 15 | −167 | −55 |
+| conflict, progress with readiness 2/5 and effort 9/10 throughout | 389 higher minima | 24 | 0 | 0 |
+| disruption, interrupted progress and incomplete data | 378 higher minima | 6 | 0 | 0 |
+| lateDrop, below minimum after the first set on bilateral rep work from week 4 | 194 rest increases | 20 | +3,431 | 0 |
+
+## Findings and regression cases
+
+1. **High priority — mixed feedback.** Every weekly offer count by reason matched between progress and conflict in all 13 accepting profiles. There were 389 increases in the lower bound for reps or seconds and 755 prompts to check load, even after two consecutive poor ratings. The [exercise rule](../src/training/progression.ts) and block feedback need a shared decision for conflicting signals. Test that two poor ratings prompt an explicit review on both surfaces, preserve the target by default and explain why. Keep an isolated difficult day distinct. Check recovery of normal guidance when feedback improves.
+2. **High priority — duration.** For tight × lateDrop, all nine rest intervals increased after weeks 5 and 7. The three 30-minute sessions became 34 minutes in week 6 and 37 in week 8 through week 24. This accounts for all 57 over-budget days. Evaluate the combined [next cycle](../src/programs/nextCycle.ts) edit against the profile budget, show the affected days and allow partial acceptance. Preserve rest unless the user edits it.
+3. **Medium priority — repeated swaps.** 63 of 133 accepted swaps returned to the preceding exercise at the same day and position after 4, 6 or 8 weeks (31, 16 and 16 cases). In new × steady, seated dumbbell shoulder press changed to standing in week 8, back in week 12, then reversed again in weeks 16 and 20. Test a [variation](../src/programs/domain/variation.ts) cooldown based on recent replacements at that position. Allow keeping the current movement when eligible alternatives are exhausted.
+4. **Monitor accumulated volume.** In steady, glutes rose from 34 to 43 weekly attempts and 120 to 147 minutes. Short rose from 18 to 24 attempts and 72 to 90 minutes. Show cumulative changes across blocks and reassess before another addition. These examples alone cannot establish excessive volume.
+5. **Recheck recovery after logging.** No forecast spilled into the following week. On the forecast dates 210 notices appeared after other sessions had been logged (108 repeat, 102 accept). Logged intensity can change the estimate. Test an optional reschedule from the notice without silently changing dates.
+
+## Checks that passed
+
+- History and next-cycle review agreed in 28,838 matched comparisons for shared actions (raise, check, rest) referencing the same latest session and slot. Both use shared logic, so agreement alone cannot validate the decision.
+- Disruption probes covered pain in week 4, a skipped day in week 6, missing pain answers in week 8, absence in weeks 10–13, stale evidence in week 14, a station change in week 17 and partial completion in week 18. Progression required comparable problem-free results with explicit pain answers. No offered variation replaced a protected main movement or targeted a flagged exercise.
+- 91 temporary lighter cycles led to 86 verified restorations and five final-week cycles with no subsequent observation. Every original version stayed intact and every journal passed validation and a JSON backup round trip. Physical storage, device behavior and UI interactions require separate checks.
+
+## Research context
+
+[Autoregulation research](https://pubmed.ncbi.nlm.nih.gov/33312273/) and [accuracy of remaining-repetition estimates](https://pubmed.ncbi.nlm.nih.gov/34542869/) inform the mixed-feedback probe. [Exercise variation research](https://pubmed.ncbi.nlm.nih.gov/35438660/) motivates checking stability. [RP Hypertrophy](https://rpstrength.com/pages/hypertrophy-app) provides a product comparison for collecting feedback on training demands. The proposed thresholds and cooldown are product hypotheses. Validate them against consented training logs, actual session durations and user decisions before automating changes.

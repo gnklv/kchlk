@@ -32,7 +32,7 @@
 
 - **History and offline use.** Follow the [device checklist and local results](offline-validation.md). On physical phones, install the production build, enable airplane mode and repeat an older planned workout. Check that the selected set hints survive a cold start, a draft cannot be overwritten and the original week stays intact. Finish only part of the repeat. Check history after an app update and a backup round trip.
 - **Timers.** Verify elapsed time after locking and reopening the phone. Background alerts on iPhone and Apple Watch remain outside the release criteria. The Apple Shortcuts experiment is deferred.
-- **Guidance.** The [program engine](program-engine.md) has three read-only generation scenarios. Validate recommendations against recorded responses and a repeat baseline before automating changes. Check current research and comparable workout apps before expanding guidance.
+- **Guidance.** The [24-week paired simulation](recommendation-audit.md) identified conflicting feedback, session time overruns and repeated exercise swaps. Address these cases first. Validate recommendations against recorded responses and a repeat baseline before automating changes. Check current research and comparable workout apps before expanding guidance.
 - **Technique.** The [visual and motion audit](technique-audit.md) covers both models and the original 46 demonstrations. Specialist review is pending. Ask first-time users to identify the movement endpoints and highlighted muscle and choose a view that reveals the grip without coaching. Record where they need help.
 
 ## Catalog and workout accessibility checks
