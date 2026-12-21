@@ -22,7 +22,11 @@ function scenario() {
         {
           slots: [
             { exerciseId: "barbellBenchPress", sets: 2, restSeconds: 120 },
-            { exerciseId: "dumbbellBicepsCurl", sets: 2, restSeconds: 45 },
+            {
+              exerciseId: "standingDumbbellHammerCurl",
+              sets: 2,
+              restSeconds: 45,
+            },
           ],
         },
       ],

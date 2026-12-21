@@ -1,3 +1,4 @@
+import { singleArmCurl } from "../exercises/library/legacyCurl";
 import { manifests, isExerciseId } from "../exercises/library";
 import type { DraftSet, Entry } from "./log";
 
@@ -52,7 +53,14 @@ export function validGroups(entries: GroupEntry[]) {
     entry.sets.every((s, i) => {
       if (s.pair === undefined && s.drop === undefined) return true;
       if (s.warmup || !s.setId) return false;
-      if (isExerciseId(entry.id) && manifests[entry.id].sideBasis) return false;
+      // Older curls could be grouped. New pairs and drops still go through
+      // available() and allowsDrop(), which reject per-side movements.
+      if (
+        entry.id !== singleArmCurl &&
+        isExerciseId(entry.id) &&
+        manifests[entry.id].sideBasis
+      )
+        return false;
       if (s.pair !== undefined) {
         const other = byId.get(s.pair);
         return (
@@ -69,7 +77,9 @@ export function validGroups(entries: GroupEntry[]) {
         !!prev &&
         !prev.warmup &&
         !prev.pair &&
-        (!isExerciseId(entry.id) || allowsDrop(entry.id)) &&
+        (entry.id === singleArmCurl ||
+          !isExerciseId(entry.id) ||
+          allowsDrop(entry.id)) &&
         (s.done === false || lowerLoad(prev, s))
       );
     }),

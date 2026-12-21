@@ -220,6 +220,15 @@ function copy(start: boolean) {
                   .filter(Boolean)
                   .join(" · ")
               }}</small>
+              <small
+                v-if="requiresSide(entry.id) && entry.sets.some((s) => !s.side)"
+                >{{
+                  t(
+                    "Сторона неизвестна. Выберите её в новой тренировке.",
+                    "Side unknown. Choose it in the new workout.",
+                  )
+                }}</small
+              >
               <div class="wrap">
                 <span class="result" v-for="s in entry.sets" :key="s.setId">
                   {{

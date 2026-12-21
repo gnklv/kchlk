@@ -109,3 +109,21 @@ it("honors declined discard, skip and cancel confirmations", () => {
   nav.changeDay("cancel", "day");
   expect(dispatch).not.toHaveBeenCalled();
 });
+
+it("retains total curl counts when restoring a pre-arm version as another plan", () => {
+  const { nav, version, dispatch } = setup();
+  const old = version.days[0]!.slots[0]!;
+  old.exerciseId = "dumbbellBicepsCurl";
+  old.load = "perDumbbell";
+  nav.restore({ ...version, programId: "other" });
+  let seq = 0;
+  const saved = applyProgram(
+    emptyJournal(),
+    dispatch.mock.calls[0]![0],
+    () => String(++seq),
+    1,
+  )!;
+  expect(
+    saved.programs!.versions[0]!.days[0]!.slots[0]!.sideBasis,
+  ).toBeUndefined();
+});

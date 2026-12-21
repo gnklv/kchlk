@@ -1,3 +1,4 @@
+import { unassignedCurl } from "../../exercises/library/legacyCurl";
 import { locale, locales, theme, themes } from "../../preferences";
 import {
   validProfile,
@@ -59,12 +60,21 @@ function validLinks({ programs, sessions, draft }: Journal) {
     );
     for (const a of o.attempts ?? []) {
       const match = sets.get(a.setId);
+      const choosingArm =
+        !session &&
+        unassignedCurl(a) &&
+        versions
+          .get(o.revisionId)
+          ?.days.find((d) => d.dayId === o.dayId)
+          ?.slots.some(
+            (s) => s.slotId === a.slotId && s.sideBasis === undefined,
+          );
       if (session && !!match !== (a.outcome === "completed")) return false;
       if (
         match &&
         (match.entryId !== a.entryId ||
           match.id !== a.exerciseId ||
-          match.side !== a.side)
+          (match.side !== a.side && !choosingArm))
       )
         return false;
     }

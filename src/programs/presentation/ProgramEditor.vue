@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import {
+  legacyCurlSlot,
+  singleArmCurl,
+} from "../../exercises/library/legacyCurl";
 import { painFlags } from "../../training/painFlags";
 import { availableAt } from "../../profile/gyms";
 import { isWorkSet } from "../../training/results";
@@ -49,6 +53,7 @@ let key = 0;
 function slot(source?: SlotInput) {
   return {
     key: ++key,
+    legacyTotal: source && legacyCurlSlot(source) ? source.sets : undefined,
     credits: { ...source?.credits },
     slotId: source?.slotId,
     exerciseId: source?.exerciseId ?? ("" as ExerciseId | ""),
@@ -171,6 +176,18 @@ function importDraft() {
 function submit() {
   if (days.value.some((d) => d.slots.some((s) => !s.exerciseId))) return;
   if (!name.value.trim()) return;
+  if (
+    days.value.some((d) =>
+      d.slots.some((s) => s.exerciseId === singleArmCurl && s.legacyTotal),
+    ) &&
+    !confirm(
+      t(
+        "В старом плане сгибания считались суммарно. В новой версии указанное число подходов будет на каждую руку. Сохранить?",
+        "The old plan counted curls in total. The new version uses the entered set count for each arm. Save?",
+      ),
+    )
+  )
+    return;
   emit("save", {
     ...(blockWeeks.value ? { blockWeeks: blockWeeks.value } : {}),
     name: name.value.trim(),
@@ -432,6 +449,18 @@ function submit() {
             </template>
           </div>
         </details>
+        <small
+          class="warning"
+          v-if="s.exerciseId === singleArmCurl && s.legacyTotal"
+          >{{ t("В прежнем плане подходов всего", "Previous total sets") }} ·
+          {{ s.legacyTotal }}.
+          {{
+            t(
+              "Проверьте количество на каждую руку перед сохранением.",
+              "Check sets per arm before saving.",
+            )
+          }}</small
+        >
         <small v-if="requiresSide(s.exerciseId)">{{
           t("Подходы на каждую сторону", "Sets per side")
         }}</small>

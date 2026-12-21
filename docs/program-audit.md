@@ -94,7 +94,7 @@ The report prints template, level, goal and the eight numeric columns below. Thi
 | bench | 12 | 12 | 12 | 12 | 114 | 126 | 84 | 126 |
 | pair | 7 | 7 | 7 | 7 | 78 | 85 | 60 | 85 |
 | express | 7 | 7 | 7 | 7 | 84 | 91 | 66 | 91 |
-| split | 8 | 8 | 8 | 8 | 120 | 128 | 100 | 128 |
+| split | 7 | 7 | 7 | 7 | 126 | 133 | 109 | 133 |
 | barbell | 9 | 9 | 9 | 9 | 72 | 81 | 48 | 81 |
 | stations | 8 | 8 | 8 | 8 | 60 | 68 | 40 | 68 |
 
@@ -171,7 +171,7 @@ Abstract-level synthesis and published guidance. The exact weeks above have not 
 ## What blocks a reliable recommendation
 
 1. **Inventory.** Confirm supports and required attachments. Preserve unknown for existing profiles. A missing rack is different from a busy rack. Explain each rejection and allow a one-day substitution.
-2. **History.** The journal has 15 per-dumbbell, 10 total-bar, 13 stack, 3 added-plate, 2 reps-only, 2 timed and 1 assisted variant. Six require a side. The [single-arm curl](../src/exercises/library/dumbbellBicepsCurl/manifest.ts) lacks a side field despite the demonstration. Defer side-specific recommendations. Keep old sets and checked drafts readable with unknown side when migrating. Machine identity, load increments and effort are also absent from the current set contract.
+2. **History.** The journal has 15 per-dumbbell, 10 total-bar, 13 stack, 3 added-plate, 2 reps-only, 2 timed and 1 assisted variant. Seven require a side. The [single-arm curl](../src/exercises/library/dumbbellBicepsCurl/manifest.ts) now records the working arm. Earlier results with unknown side remain visible and cannot establish per-arm records.
 3. **Comparison.** Match variant, setup, load basis and side. More assistance makes an assisted pull-up easier. Never transfer stack kilograms to counterweight. Advance a hold in seconds. Preserve 30 seconds right and 20 left as separate observations. A skipped set is unknown performance.
 4. **Review.** Begin with the seven distinct variants in A, then expand to B and C. Require explicit eligibility, compatible history and a working demo. Test missing review and absent animation separately. Surface unmet requirements rather than auto-filling with a different movement.
 5. **Expansion.** First consider push-ups and a bilateral unsupported dumbbell row to recover both horizontal slots without a bench. A vertical pull would still need suitable equipment. For machine-only gyms, prioritize chest press, supported row and overhead press, then reassess the missing hinge. Validate demand before commissioning animations.

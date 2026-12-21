@@ -1,3 +1,4 @@
+import { unassignedCurl } from "../exercises/library/legacyCurl";
 import {
   changeGroup,
   clearMissingPairs,
@@ -13,6 +14,7 @@ import type { ExerciseId } from "../exercises/library";
 import {
   newEntry,
   parseSet,
+  readCheckedSet,
   validEffort,
   requiresSide,
   type DraftPatch,
@@ -96,21 +98,25 @@ export function createDraftActions({
           if (patch.weight !== undefined) set.weight = patch.weight;
           if (patch.reps !== undefined) set.reps = patch.reps;
         }
-        if (
-          (patch.side !== undefined || patch.warmup) &&
-          runningDay(read().programs)?.occurrence.attempts?.some(
-            (a) => a.setId === setId,
-          )
-        )
-          return false;
+        if (patch.side !== undefined || patch.warmup) {
+          const planned = runningDay(
+            read().programs,
+          )?.occurrence.attempts?.find((a) => a.setId === setId);
+          if (planned && (patch.warmup || !unassignedCurl(planned)))
+            return false;
+        }
         if (patch.side !== undefined && requiresSide(entry.id))
           set.side = patch.side;
         if ("rir" in patch) set.rir = patch.rir;
         if ("pain" in patch) set.pain = patch.pain;
         if ("warmup" in patch) set.warmup = patch.warmup;
         if (!validEffort(set)) return false;
+        const alreadyDone = set.done;
         if (patch.done !== undefined) set.done = patch.done;
-        return !set.done || !!parseSet(entry.id, set);
+        return (
+          !set.done ||
+          !!(alreadyDone ? readCheckedSet : parseSet)(entry.id, set)
+        );
       },
       undefined,
       checked ? { entryId, setId } : undefined,

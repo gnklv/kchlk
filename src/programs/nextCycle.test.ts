@@ -41,7 +41,11 @@ function setup(change: Partial<SlotInput> = {}, count = 2) {
         {
           slots: [
             { ...slot, ...change },
-            { ...slot, exerciseId: "dumbbellBicepsCurl", restSeconds: 170 },
+            {
+              ...slot,
+              exerciseId: "standingDumbbellHammerCurl",
+              restSeconds: 170,
+            },
           ],
         },
       ],

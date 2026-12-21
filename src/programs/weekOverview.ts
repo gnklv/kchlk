@@ -18,11 +18,7 @@ export function weekOverview(rows: WeekRows, limit?: number) {
     for (const slot of slots) {
       if (!slot.exerciseId) continue;
       const { group } = manifests[slot.exerciseId];
-      groups.set(
-        group,
-        (groups.get(group) ?? 0) +
-          attemptsFor(slot.exerciseId, Number(slot.sets)),
-      );
+      groups.set(group, (groups.get(group) ?? 0) + attemptsFor(slot));
     }
     return {
       estimate,

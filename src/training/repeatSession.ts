@@ -1,6 +1,12 @@
 import { isExerciseId, type ExerciseId } from "../exercises/library";
 import { runningDay, type SlotInput } from "../programs/domain/program";
-import { newSet, type Journal, type Session, type Entry } from "./log";
+import {
+  requiresSide,
+  newSet,
+  type Journal,
+  type Session,
+  type Entry,
+} from "./log";
 import {
   isWorkSet,
   measurementBasis,
@@ -104,6 +110,7 @@ export function previousResults(journal: Journal) {
           target.e.id !== entry.id ||
           (needsStation(entry.id) && target.e.gym?.id !== entry.gym?.id) ||
           stationLabel(target.e.station) !== stationLabel(entry.station) ||
+          (requiresSide(entry.id) && !result.side) ||
           target.s.side !== result.side ||
           !!target.s.warmup !== !!result.warmup
         )

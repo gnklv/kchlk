@@ -22,6 +22,8 @@ Choose **Add to workout** to build a draft. Select **Start workout** to start th
 
 Use **Exercise note** in the viewer or workout to keep a cue across gyms. For machines and cables, enter a label before the first set and open **Notes & setup**. Save the seat, backrest and other adjustments. Select a saved label next time to see them again. Clear the fields and save to remove a setup. **Workout note** is saved automatically for one session and can be edited in its summary.
 
+For the standing dumbbell curl, select the working arm for each set. New programs prescribe sets per arm. Older plans retain their original total until explicitly edited.
+
 Before checking a set, choose **Warm-up and plates** for a barbell or **Warm-up sets** for dumbbells, cable stacks and plate-loaded machines. Enter the working load in the same units as the exercise. Check the bar mass including collars and adjust **Plate pairs** to match your gym. Other equipment uses a configurable step. With **No gym**, calculator preferences stay on this device outside journal backups. For a named gym, edit defaults in the profile. Calculator overrides apply only while the calculator is open.
 
 Choose a two- or three-stage ramp. Review the actual loads and add the warm-up to the draft. You can opt into filling the first blank work weight. Existing inputs stay intact. Edit warm-up reps and loads before checking them. The plate calculator remains available after starting the exercise. See [calculation assumptions](docs/methodology.md#warm-up-sets-and-plate-loading).

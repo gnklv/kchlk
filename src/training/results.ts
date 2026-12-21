@@ -1,3 +1,4 @@
+import { singleArmCurl } from "../exercises/library/legacyCurl";
 import { isExerciseId, manifests, type ExerciseId } from "../exercises/library";
 import type { Session } from "./log";
 type RecordedEntry = Session["entries"][number];
@@ -16,6 +17,7 @@ export function needsStation(id: ExerciseId) {
 }
 
 export function measurementBasis(id: ExerciseId, saved?: string) {
+  if (id === singleArmCurl && saved === "perDumbbell/both/1") return "legacy";
   return saved === undefined
     ? "legacy"
     : saved === basis(id)

@@ -1,6 +1,6 @@
 import { manifests, type ExerciseId } from "../exercises/library";
 import type { MuscleId } from "../exercises/domain/muscleRoles";
-import type { EditableSlot } from "./firstWeek";
+import { perSide, type EditableSlot } from "./firstWeek";
 import type { SetCredit } from "./domain/programState";
 
 export type Source = {
@@ -32,7 +32,7 @@ export function muscleWeek(days: readonly (readonly EditableSlot[])[]) {
       if (!exerciseId) return;
       const sets = Number(slot.sets);
       if (!Number.isInteger(sets) || sets < 1 || sets > 20) return;
-      const { roles, sideBasis } = manifests[exerciseId];
+      const { roles } = manifests[exerciseId];
       for (const role of ["primary", "secondary", "stabilizers"] as const) {
         for (const muscle of roles[role]) {
           let row = rows.get(muscle);
@@ -50,7 +50,7 @@ export function muscleWeek(days: readonly (readonly EditableSlot[])[]) {
             role,
             sets,
             credit,
-            perSide: !!sideBasis,
+            perSide: perSide(slot),
           });
           if (credit) row[credit] += sets;
         }

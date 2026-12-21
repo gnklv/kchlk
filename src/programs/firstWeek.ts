@@ -1,3 +1,4 @@
+import { legacyCurlSlot } from "../exercises/library/legacyCurl";
 import { availableAt } from "../profile/gyms";
 import type { ManualCredits } from "./domain/programState";
 import { prioritize } from "../catalog/personalization";
@@ -27,8 +28,15 @@ export type EditableSlot = {
   min?: number | string;
   max?: number | string;
 };
-export function attemptsFor(id: ExerciseId, sets: number) {
-  return sets * (manifests[id].sideBasis ? 2 : 1);
+export function perSide(slot: EditableSlot) {
+  return (
+    !!slot.exerciseId &&
+    !legacyCurlSlot(slot) &&
+    !!manifests[slot.exerciseId].sideBasis
+  );
+}
+export function attemptsFor(slot: EditableSlot) {
+  return Number(slot.sets) * (perSide(slot) ? 2 : 1);
 }
 export function estimateDay(slots: readonly EditableSlot[]) {
   let attempts = 0,
@@ -50,7 +58,7 @@ export function estimateDay(slots: readonly EditableSlot[]) {
       rest > 1800
     )
       return;
-    const n = attemptsFor(slot.exerciseId, count);
+    const n = attemptsFor(slot);
     const hold =
       def.load === "duration" ? Number(slot.max || slot.min || 0) : 0;
     if (!Number.isInteger(hold) || hold < 0 || hold > 3600) return;

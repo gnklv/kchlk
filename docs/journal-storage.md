@@ -95,3 +95,9 @@ Draft and completed sets can carry an optional reciprocal `pair` set ID or a `dr
 The optional profile arrays `exerciseNotes` and `machineSetups` use the profile revision. Each exercise has one shared cue. A setup belongs to the exercise, the pinned gym ID (or no gym) and a trimmed, case-sensitive station label. Renaming a gym preserves its setups. Deleting it removes them without changing historical entries. Setups show current preferences and are not historical snapshots.
 
 The draft and session each support an optional `note` of up to 500 UTF-16 code units. Draft edits share the journal revision. Finishing transfers the note to the session atomically. Repeating starts with a blank note. Editing a completed note uses the session ID and the same revision guard as effort edits. Existing backups remain valid. Exported JSON includes personal notes in plain text.
+
+## Single-arm curl compatibility
+
+The standing dumbbell curl keeps its exercise ID. New free sets require a working arm. New plans count sets per arm and alternate left and right. A saved pre-arm slot has the per-dumbbell load basis and no side convention. Starting, repeating, advancing or restoring it preserves the original total. Choose a side on each pending attempt. Finishing binds that choice to the matching attempt. Editing the old prescription asks for confirmation before converting to counts per arm.
+
+Existing checked curls may be finished with an unknown side. Historical supersets and drops remain readable. Unknown sides stay in history and session totals, outside arm-specific records, trends, recovery and load hints. Repeating the historical workout leaves those sets blank for explicit arm selection. The previous per-dumbbell basis is recognized as legacy only for this movement. No data rewrite is required.

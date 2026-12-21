@@ -6,7 +6,14 @@ import { progressionLabels } from "./progressionLabels";
 import { isWorkSet, needsStation } from "./results";
 import { computed, ref } from "vue";
 import { progressView, validWeight, type AdviceCommand } from "./progress";
-import { assisted, repsOnly, timed, type Journal, type Entry } from "./log";
+import {
+  assisted,
+  repsOnly,
+  timed,
+  requiresSide,
+  type Journal,
+  type Entry,
+} from "./log";
 import type { ExerciseId } from "../exercises/library";
 import { t, locale } from "../preferences";
 import { weightLabel } from "../catalog/catalog";
@@ -44,7 +51,13 @@ const summary = computed(() =>
   info.value?.last.sets
     .map((s) =>
       [
-        s.side === "left" ? t("Л", "L") : s.side === "right" ? t("П", "R") : "",
+        s.side === "left"
+          ? t("Л", "L")
+          : s.side === "right"
+            ? t("П", "R")
+            : requiresSide(props.id)
+              ? "?"
+              : "",
         s.seconds !== undefined
           ? s.seconds + " " + unit.value
           : repsOnly(props.id)

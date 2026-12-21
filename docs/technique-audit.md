@@ -7,7 +7,7 @@ Scope at base revision `a78b99e` plus this review. All 46 demonstrations remain 
 - **Incline sled leg press.** The previous color curve faded as the knee bent. The revised cue follows the knee distance to a rail-parallel line through the ankle. The hip cue stays constant. [Review and limitations](../src/exercises/library/inclineSledLegPress/review.md).
 - **Reverse lunge.** Added gluteus medius to stabilizers. The shaded front leg identifies the recorded side. The rear leg also contributes. [Evidence and limits](../src/exercises/library/dumbbellReverseLunge/review.md).
 - **Straight-arm pulldown.** The elbows retain a slight bend. The display assigns the triceps one role for elbow control. The [review](../src/exercises/library/straightArmCablePulldown/review.md) also records the long head’s role at the shoulder.
-- **Open logging issue.** The standing dumbbell curl demonstrates a single right arm. The existing journal does not distinguish sides for that ID. Preserve older results with unknown side in any future migration.
+- **Arm logging.** The standing dumbbell curl demonstrates the right arm. Record the actual working arm for each set. [Existing results](journal-storage.md#single-arm-curl-compatibility) retain unknown sides.
 - **View selection.** Use an oblique view to separate the hands during flyes and see lateral travel in hip abduction. A profile can hide that motion. Compare the raised crunch from above and in profile to separate abdominal shading from shoulder travel. A rear pull-up view alone cannot establish chin clearance.
 
 ## Method

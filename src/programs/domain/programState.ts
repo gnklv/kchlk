@@ -1,3 +1,4 @@
+import { unassignedCurl } from "../../exercises/library/legacyCurl";
 import {
   blockLengths,
   validBlock,
@@ -312,6 +313,10 @@ export function closeOccurrence(journal: Journal, session: Session) {
         : set.seconds || set.weight || set.reps
           ? "incomplete"
           : "unrecorded";
+    // A pre-arm plan reserves a total number of attempts. Bind only the
+    // side explicitly recorded in this workout, never an inferred side.
+    if (unassignedCurl(attempt) && set?.side && set.done)
+      return { ...attempt, side: set.side, outcome };
     return { ...attempt, outcome };
   });
   const partial = attempts.some((a) => a.outcome !== "completed");

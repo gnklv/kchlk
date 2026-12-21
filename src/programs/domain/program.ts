@@ -1,3 +1,4 @@
+import { legacyCurlSlot } from "../../exercises/library/legacyCurl";
 import { clearMissingPairs } from "../../training/setGroups";
 import { reducedSlots } from "./trainingBlock";
 import { suggestDates } from "./autoSchedule";
@@ -71,7 +72,7 @@ function materialize(
     if (
       !isExerciseId(id) ||
       manifests[id].load !== slot.load ||
-      manifests[id].sideBasis !== slot.sideBasis
+      (manifests[id].sideBasis !== slot.sideBasis && !legacyCurlSlot(slot))
     )
       return;
     const entry: Entry = { id, entryId: allocate(), sets: [] };
@@ -232,8 +233,8 @@ export function applyProgram(
       createdAt: now,
       days: input.days.map((day) => ({
         dayId: base && day.dayId ? day.dayId : allocate(),
-        slots: day.slots.map(
-          ({
+        slots: day.slots.map((source) => {
+          const {
             exerciseId,
             slotId,
             sets,
@@ -242,24 +243,28 @@ export function applyProgram(
             restSeconds,
             targetRir,
             credits,
-          }) => {
-            const { load, sideBasis } = manifests[exerciseId];
-            return {
-              ...(credits && Object.keys(credits).length
-                ? { credits: { ...credits } }
-                : {}),
-              slotId: base && slotId ? slotId : allocate(),
-              exerciseId,
-              sets,
-              min,
-              max,
-              targetRir,
-              restSeconds,
-              load,
-              sideBasis,
-            };
-          },
-        ),
+          } = source;
+          const { load } = manifests[exerciseId];
+          // Restores and cycle previews carry a saved measurement basis.
+          // A new or explicitly edited slot uses the current manifest.
+          const sideBasis = legacyCurlSlot(source)
+            ? undefined
+            : manifests[exerciseId].sideBasis;
+          return {
+            ...(credits && Object.keys(credits).length
+              ? { credits: { ...credits } }
+              : {}),
+            slotId: base && slotId ? slotId : allocate(),
+            exerciseId,
+            sets,
+            min,
+            max,
+            targetRir,
+            restSeconds,
+            load,
+            sideBasis,
+          };
+        }),
       })),
     };
     state.versions.push(version);

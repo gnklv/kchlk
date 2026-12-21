@@ -74,7 +74,7 @@ it("restricts Epley estimates to matching lifts and eligible working sets", () =
   ];
   const [row, other] = series(
     session(end, data),
-    session(end, data, "dumbbellBicepsCurl"),
+    session(end, data, "standingDumbbellHammerCurl"),
   ).exercise;
   const r = trend(row!, "estimate", end, 12);
   expect(r.current.value).toBeCloseTo(90);

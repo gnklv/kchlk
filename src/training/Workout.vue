@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { unassignedCurl } from "../exercises/library/legacyCurl";
 import WorkoutNote from "./WorkoutNote.vue";
 import { availableAt, type Gym } from "../profile/gyms";
 import type { TrainingPreferences } from "../profile/profile";
@@ -102,6 +103,14 @@ function focus(entryId: string) {
   });
 }
 const run = computed(() => runningDay(journal.programs));
+const lockedSides = computed(
+  () =>
+    new Set(
+      run.value?.occurrence.attempts
+        ?.filter((a) => !unassignedCurl(a))
+        .map((a) => a.setId),
+    ),
+);
 const linkedSets = computed(() => {
   const active = run.value;
   const slots = new Map(active?.day.slots.map((slot) => [slot.slotId, slot]));
@@ -452,7 +461,7 @@ function complete() {
               :key="side"
               type="button"
               :aria-pressed="s.side === side"
-              :disabled="s.done || linkedSets.has(s.setId)"
+              :disabled="(s.done && !!s.side) || lockedSides.has(s.setId)"
               @click="emit('update', entry.entryId, s.setId, { side })"
             >
               {{ side === "left" ? t("Левая", "Left") : t("Правая", "Right") }}
@@ -507,7 +516,7 @@ function complete() {
               class="plain"
               :class="{ acid: s.done }"
               :disabled="
-                !parseSet(entry.id, s) ||
+                (!s.done && !parseSet(entry.id, s)) ||
                 (s.drop && !lowerLoad(entry.sets[i - 1], s)) ||
                 (!!entry.sets[i + 1]?.drop && entry.sets[i + 1]?.done)
               "
@@ -569,7 +578,12 @@ function complete() {
             role="alert"
             >{{
               requiresSide(entry.id) && !s.side
-                ? t("Выберите сторону.", "Select a side.")
+                ? s.done
+                  ? t(
+                      "Рука не указана. Можно оставить как есть.",
+                      "Arm unknown. You can leave this set as is.",
+                    )
+                  : t("Выберите сторону.", "Select a side.")
                 : s.seconds !== undefined
                   ? t(
                       "Введите целое число секунд от 1.",

@@ -1,3 +1,4 @@
+import { singleArmCurl } from "../exercises/library/legacyCurl";
 import { clearMissingPairs, validGroups, type SetGroup } from "./setGroups";
 import { validRating, validNote } from "./sessionRatings";
 import { elapsed, validLive, type LiveWorkout } from "./live";
@@ -118,8 +119,19 @@ function validSide(id: string, side: SetSide | undefined) {
   );
 }
 export function parseSet(id: ExerciseId, set: DraftInput): Result | null {
+  return readSet(id, set, false);
+}
+// Only previously checked sets may survive without an arm.
+export function readCheckedSet(id: ExerciseId, set: DraftInput) {
+  return readSet(id, set, id === singleArmCurl && set.done);
+}
+function readSet(
+  id: ExerciseId,
+  set: DraftInput,
+  allowUnknown: boolean,
+): Result | null {
   if (!validEffort(set)) return null;
-  const measurement = parseMeasurement(id, set);
+  const measurement = parseMeasurement(id, set, allowUnknown);
   if (!measurement) return null;
   if (set.rir !== undefined) measurement.rir = set.rir;
   if (set.pain !== undefined) measurement.pain = set.pain;
@@ -128,8 +140,16 @@ export function parseSet(id: ExerciseId, set: DraftInput): Result | null {
   if (set.drop) measurement.drop = true;
   return measurement;
 }
-function parseMeasurement(id: ExerciseId, set: DraftInput): Result | null {
-  if (!validSide(id, set.side) || (requiresSide(id) && !set.side)) return null;
+function parseMeasurement(
+  id: ExerciseId,
+  set: DraftInput,
+  allowUnknown: boolean,
+): Result | null {
+  if (
+    !validSide(id, set.side) ||
+    (requiresSide(id) && !set.side && !allowUnknown)
+  )
+    return null;
   if (timed(id)) {
     if (
       typeof set.seconds !== "string" ||
@@ -164,7 +184,7 @@ export function finish(journal: Journal, finishedAt: number) {
     const completed: Session["entries"][number]["sets"] = [];
     for (const set of sets) {
       if (!set.done) continue;
-      const result = parseSet(id, set);
+      const result = readCheckedSet(id, set);
       // Never discard a checked set when another exercise can be saved.
       if (!result) return false;
       completed.push({ ...result, setId: set.setId });
@@ -284,7 +304,7 @@ function validate(value: unknown, allowMissingIds: boolean) {
                 (!repsOnly(e.id) || s.weight === "") &&
                 typeof s.reps === "string") &&
             typeof s.done === "boolean" &&
-            (!s.done || !!parseSet(e.id, s)),
+            (!s.done || !!readCheckedSet(e.id, s)),
         ),
     ) &&
     validGroups(data.draft) &&

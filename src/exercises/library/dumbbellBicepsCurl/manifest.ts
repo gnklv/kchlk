@@ -9,6 +9,7 @@ export default {
   supports: [],
   priorities: ["arms"],
   load: "perDumbbell",
+  sideBasis: "arm",
   labels: {
     name: ["Сгибание руки с гантелью", "Dumbbell biceps curl"],
     phases: [

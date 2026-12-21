@@ -20,7 +20,7 @@ Planning inventory, December 2026. The running app has forty-six demonstrations.
 | 03 | `latPulldown` · [/pulldown](http://127.0.0.1:5173/pulldown) | Seated front pulldown | Stack | High pulley and seated support |
 | 04 | `dumbbellLateralRaise` · [/lateral-raise](http://127.0.0.1:5173/lateral-raise) | Standing bilateral lateral raise | Each | Paired dumbbell grips |
 | 05 | `conventionalBarbellDeadlift` · [/deadlift](http://127.0.0.1:5173/deadlift) | Conventional deadlift from floor | Bar | Hinge with shared bar |
-| 06 | `dumbbellBicepsCurl` · [/biceps](http://127.0.0.1:5173/biceps) | Standing single-arm dumbbell curl | Each | Elbow flexion and stationary limb |
+| 06 | `dumbbellBicepsCurl` · [/biceps](http://127.0.0.1:5173/biceps) | Standing single-arm dumbbell curl | Each + Side | Elbow flexion and stationary limb |
 | 07 | `romanianBarbellDeadlift` · [/romanian-deadlift](http://127.0.0.1:5173/romanian-deadlift) | Romanian deadlift from standing | Bar | [Hinge with suspended reversal](../src/exercises/library/romanianBarbellDeadlift/review.md) |
 | 08 | `seatedCableRow` · [/cable-row](http://127.0.0.1:5173/cable-row) | Seated low row with a close neutral handle and footplates | Stack | [Seated cable pull](../src/exercises/library/seatedCableRow/review.md) |
 | 09 | `barbellHipThrust` · [/hip-thrust](http://127.0.0.1:5173/hip-thrust) | Barbell hip thrust with back supported on a bench and a padded bar | Bar | [Bench pivot and hip extension](../src/exercises/library/barbellHipThrust/review.md) |

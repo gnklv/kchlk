@@ -143,27 +143,10 @@ export function useProgramNavigation(
         name: version.name,
         days: version.days.map((d) => ({
           dayId: same ? d.dayId : undefined,
-          slots: d.slots.map(
-            ({
-              slotId,
-              exerciseId,
-              sets,
-              min,
-              max,
-              restSeconds,
-              targetRir,
-              credits,
-            }) => ({
-              credits,
-              slotId: same ? slotId : undefined,
-              exerciseId,
-              sets,
-              min,
-              max,
-              targetRir,
-              restSeconds,
-            }),
-          ),
+          slots: d.slots.map((slot) => ({
+            ...slot,
+            slotId: same ? slot.slotId : undefined,
+          })),
         })),
       },
       same ? active.value?.revisionId : undefined,
