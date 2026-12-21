@@ -1,0 +1,102 @@
+# Program readiness audit
+
+Snapshot of the 46 variants at `ef4c19e`. Scope is healthy adults training in a gym. This is a desk review by Codex and research agents, pending external review. The examples test product requirements. They are neither individual prescriptions nor enabled plans. See the [register](exercise-register.md), [evidence policy](methodology.md) and [scenario tests](../src/exercises/library/programCoverage.test.ts).
+
+## Decision
+
+Prototype a planner against a confirmed inventory. Keep automatic assignment off. Every variant currently has `review: "pending"`. Even after review, eligibility needs an explicit decision, a playable demonstration and compatible logging. The profile defaults to all six gear categories and cannot confirm any of the 25 support types. Ask about missing details only when they affect the proposed week. Distinguish unknown, unavailable and temporarily occupied.
+
+## Coverage
+
+Count each variant once under its manifest family. Seven weekly slots form a product stress test. They do not define a universal training requirement or an equivalence class.
+
+| Slot | Variants | Constraint or counterexample |
+| --- | ---: | --- |
+| Knee dominant | 6 | Three squats, two lunges and a sled press. A single-leg slot also needs side tracking. |
+| Hip hinge | 3 | Two Romanian deadlifts and one conventional pull. The latter starts on the floor. A hip thrust cannot replace hinge practice. |
+| Horizontal press | 4 | All require a flat or incline bench. Barbell variants also need a rack. A chest fly misses elbow extension. |
+| Horizontal pull | 4 | Two dumbbell rows need a bench. A cable row needs its station. A bent-over barbell row removes chest support. |
+| Vertical press | 2 | Both require dumbbells. Only one works without a backrest. |
+| Vertical pull | 3 | Stack, bodyweight or assistance. A straight-arm pulldown misses the elbow-flexion component. |
+| Trunk | 3 | Crunches use reps. Planks use seconds. Only the side plank requires a support side. |
+
+The other 21 variants cover elbow flexion (4), elbow extension (3), supported hip extension (2), shoulder abduction (2), knee flexion (2), plantar flexion (2), horizontal adduction (2), knee extension (1), shoulder extension (1), hip abduction (1) and horizontal abduction (1). Eight of 22 families have one variant. A singleton matters when a required task has no acceptable alternative.
+
+All variants have a primary muscle and disjoint role lists. This checks data consistency only. Bench presses list triceps as primary alongside pectorals but rank for chest. Reverse fly ranks for back and shoulders with posterior deltoid primary. Calf raises differ in knee position and primary muscles. A shared priority, illustrated region or family alone cannot determine direct weekly sets.
+
+### Inventory stress tests
+
+32 of 46 entries declare supports, including the pull-up bar repeated as a gear category. Resolve that duplicate from a single answer. A category match alone leaves real setup requirements unresolved.
+
+| Confirmed setup | Structurally available | Missing weekly slots |
+| --- | ---: | --- |
+| All equipment and supports | 46 | None before review |
+| Dumbbells, floor | 10 | Both horizontal slots and vertical pull |
+| Dumbbells, floor, flat bench | 14 | Vertical pull |
+| Above plus cable with pulldown station only | 15 | None |
+| All machine stations and floor, no cables or free weights | 13 | Both horizontal slots, vertical press and hinge |
+| Floor only | 3 | All except trunk |
+
+These counts include manual demonstrations. For example, a pull-up bar can fill the vertical pull slot only for someone able to perform that variation. If ability is unknown, offer confirmation or a scalable alternative. Do not invent assisted equipment.
+
+## Three paper weeks
+
+Use nonconsecutive days for A and B. C uses Monday, Tuesday, Thursday and Friday. Each number is a working-set count, per side where indicated. The ranges, rest and time allowances below are hypotheses for usability tests. Start with a manageable effort, leave a few repetitions in reserve and allow more rest or fewer sets. Never calculate a starting load from sex, height or body mass.
+
+For each session allow 8 minutes for setup and warm-up, 2 minutes per exercise change and 1 minute per logged set. Add 2 minutes between sets of the same exercise in A and B, 3 in C. Count each side as a separate timed effort, including the rest allowance. Extra warm-up sets, coaching and equipment queues may use the remaining buffer. Recheck the budget when a replacement changes the number of sides. These estimates need a stopwatch trial.
+
+### A · Beginner, balanced, 2 × 45 min
+
+Dumbbells, floor, flat bench and pulldown station. Use 8–12 reps or a 15–25 second hold.
+
+| Day | Ordered work | Logged sets | Minutes |
+| --- | --- | ---: | ---: |
+| Mon | Goblet squat 2, flat dumbbell press 2, single-arm dumbbell row 2 per arm, dumbbell Romanian deadlift 2, forearm plank 2 | 12 | 42 |
+| Thu | Dumbbell Romanian deadlift 2, lat pulldown 2, standing dumbbell shoulder press 2, goblet squat 2, flat dumbbell press 2 | 10 | 36 |
+
+The first day has little slack. For a 30-minute cap, report the conflict and ask whether another day or a smaller scope is possible. Dropping the only horizontal pull silently would invalidate this test.
+
+### B · Regular, muscle growth with glute emphasis, 3 × 60 min
+
+A plus barbell, pad, low row station, seated leg curl station, low pulley and ankle cuff. Use 8–12 reps for compound movements, 10–15 for accessories and 20–30 seconds for holds.
+
+| Day | Ordered work | Logged sets | Minutes |
+| --- | --- | ---: | ---: |
+| Mon | Barbell hip thrust 3, goblet squat 2, seated leg curl 2, flat dumbbell press 2, seated cable row 2 | 11 | 39 |
+| Wed | Standing dumbbell shoulder press 2, lat pulldown 2, flat dumbbell press 2, seated cable row 2, side plank 2 per side | 12 | 42 |
+| Fri | Dumbbell Romanian deadlift 3, reverse lunge 2 per front leg, cable hip abduction 2 per leg, forearm plank 2 | 13 | 45 |
+
+Two lower-body days, one upper-body day and a second exposure to pressing and rowing on Monday. The thrust, squat, hinge and lunge supply 10 candidate glute-maximus sets per side across the week, subject to review. Keep the two abduction sets per side separate. Four logged lunge entries mean two sets per leg.
+
+### C · Regular, strength with bench emphasis, 4 × 60 min
+
+Barbell, rack, flat bench, dumbbells, floor, pulldown and low row stations. Use 4–6 reps for bench press and squat, 6–10 for other lifts and 20–30 seconds for holds.
+
+| Day | Ordered work | Logged sets | Minutes |
+| --- | --- | ---: | ---: |
+| Mon | Barbell bench press 3, seated cable row 3, standing dumbbell shoulder press 2, lat pulldown 2 | 10 | 42 |
+| Tue | Barbell squat 3, barbell Romanian deadlift 3, forearm plank 2 | 8 | 35 |
+| Thu | Barbell bench press 3, lat pulldown 3, standing dumbbell shoulder press 2, seated cable row 2 | 10 | 42 |
+| Fri | Barbell squat 3, barbell Romanian deadlift 3, side plank 2 per side | 10 | 43 |
+
+The two bench days preserve one comparison key. A dumbbell press can preserve a general press slot when the rack is busy, but cannot satisfy a barbell-specific practice request or inherit its weight.
+
+## Research decisions to test
+
+Abstract-level synthesis and published guidance. The exact weeks above have not been studied. Track each proposed rule separately under the [methodology](methodology.md) before adoption.
+
+| Evidence | Product hypothesis and limit |
+| --- | --- |
+| [ACSM 2026](https://pubmed.ncbi.nlm.nih.gov/41843416/) reviewed 137 systematic reviews in healthy adults. [Currier et al.](https://pubmed.ncbi.nlm.nih.gov/37414459/) compared combinations of frequency, sets and load. | Start with repeated weekly exposure to major groups. Prioritize the target lift early for strength. Heavier work tends to favor maximal strength. Higher weekly volume, around 10 or more sets per muscle, can favor growth. Avoid a mandatory minimum for beginners or a required maximum test. |
+| [Ramos-Campo et al.](https://pubmed.ncbi.nlm.nih.gov/38595233/) found comparable strength and growth from full-body and split routines at equal volume. | Choose the schedule to fit time and preferences. A, B and C differ in volume and cannot establish superiority. |
+| [Refalo et al.](https://pubmed.ncbi.nlm.nih.gov/40028215/) found similar relative muscle growth across sexes. [Roberts et al.](https://pubmed.ncbi.nlm.nih.gov/32218059/) reported differences in relative upper-body strength gains. | Hold goal, ability, history and inventory constant and swap sex or illustration. Keep the same proposed week and load. Track whether recommendations fit different groups. No fixed sex multiplier. |
+| [Pelland et al.](https://pubmed.ncbi.nlm.nih.gov/41343037/) found diminishing returns and support for separating direct and indirect volume in predominantly male samples. | Keep direct, indirect and stabilization work separate. Test fractional accounting independently before showing any totals. Avoid deriving contribution from muscle colour. |
+| [Progression trial](https://pubmed.ncbi.nlm.nih.gov/38286426/) compared more weight with more reps in early training. | Test adding reps first. After two comparable exposures at the top of the range with manageable effort, offer the smallest confirmed step. This threshold is a design choice. Missing effort or an unknown step means ask or repeat. |
+
+## What blocks a reliable recommendation
+
+1. **Inventory.** Confirm supports and required attachments. Preserve unknown for existing profiles. A missing rack is different from a busy rack. Explain each rejection and allow a one-day substitution.
+2. **History.** The journal has 15 per-dumbbell, 10 total-bar, 13 stack, 3 added-plate, 2 reps-only, 2 timed and 1 assisted variant. Six require a side. The [single-arm curl](../src/exercises/library/dumbbellBicepsCurl/manifest.ts) lacks a side field despite the demonstration. Defer side-specific recommendations. Keep old sets and checked drafts readable with unknown side when migrating. Machine identity, load increments and effort are also absent from the current set contract.
+3. **Comparison.** Match variant, setup, load basis and side. More assistance makes an assisted pull-up easier. Never transfer stack kilograms to counterweight. Advance a hold in seconds. Preserve 30 seconds right and 20 left as separate observations. A skipped set is unknown performance.
+4. **Review.** Begin with the seven distinct variants in A, then expand to B and C. Require explicit eligibility, compatible history and a working demo. Test missing review and absent animation separately. Surface unmet requirements rather than auto-filling with a different movement.
+5. **Expansion.** First consider push-ups and a bilateral unsupported dumbbell row to recover both horizontal slots without a bench. A vertical pull would still need suitable equipment. For machine-only gyms, prioritize chest press, supported row and overhead press, then reassess the missing hinge. Validate demand before commissioning animations.
