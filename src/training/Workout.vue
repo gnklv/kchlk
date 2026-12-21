@@ -92,6 +92,12 @@ const pending = computed(() => current.value?.sets.find((s) => !s.done));
 const paused = computed(() => journal.live?.pausedAt !== undefined);
 function focus(entryId: string) {
   emit("control", { kind: "focus", entryId });
+  nextTick(() => {
+    if (current.value?.entryId === entryId)
+      list.value
+        ?.querySelector<HTMLButtonElement>("[data-technique]")
+        ?.focus({ preventScroll: true });
+  });
 }
 const run = computed(() => runningDay(journal.programs));
 const linkedSets = computed(() => {
@@ -154,7 +160,7 @@ function reviewFeedback() {
   const first = feedback.value.incomplete[0];
   if (!first || paused.value) return;
   if (current.value && current.value.entryId !== first.entryId)
-    focus(first.entryId);
+    emit("control", { kind: "focus", entryId: first.entryId });
   reveal(first.setId, true);
 }
 const copy = computed(() => {
@@ -272,6 +278,7 @@ function complete() {
       </section>
       <UiButton
         v-if="!journal.live && journal.draft[0]"
+        data-workout-start
         icon="play"
         @click="focus(journal.draft[0].entryId)"
         >{{ t("Начать тренировку", "Start workout") }}</UiButton
@@ -303,7 +310,11 @@ function complete() {
         :data-entry-id="entry.entryId"
         :data-entry="entry.id"
       >
-        <button class="plain technique" @click="emit('open', entry.id)">
+        <button
+          data-technique
+          class="plain technique"
+          @click="emit('open', entry.id)"
+        >
           <ExerciseThumb :woman :id="entry.id" /><span
             >{{ title(entry.id)
             }}<small>{{ t("Техника", "Technique") }} →</small></span
@@ -667,6 +678,9 @@ function complete() {
   </div>
 </template>
 <style scoped>
+[data-workout-start] {
+  scroll-margin-block: 8px;
+}
 .gym {
   font: var(--type-label);
   overflow-wrap: anywhere;

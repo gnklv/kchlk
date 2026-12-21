@@ -101,6 +101,7 @@ onBeforeUnmount(() => {
             max="1"
             step=".001"
             :aria-label="t('Ход повторения', 'Rep progress')"
+            :aria-valuetext="Math.round(cycle * 100) + '% · ' + phase"
             v-model.number="cycle"
             @pointerdown="pause"
             @input="pause"
@@ -122,7 +123,11 @@ onBeforeUnmount(() => {
       />
     </div>
     <section v-if="!quick">
-      <div class="row tabs">
+      <div
+        class="row tabs"
+        role="group"
+        :aria-label="t('Раздел упражнения', 'Exercise section')"
+      >
         <button
           v-for="(name, i) in [
             holding ? t('Положение', 'Position') : t('Движение', 'Movement'),
@@ -155,8 +160,13 @@ onBeforeUnmount(() => {
               )
         }}</small>
         <div class="wrap">
-          <button class="pill" :aria-pressed="muscle" @click="muscle = !muscle">
-            {{ t("Мышцы", "Muscles") }}</button><button
+          <button
+            class="pill"
+            :aria-label="t('Подсветка мышц', 'Muscle highlights')"
+            :aria-pressed="muscle"
+            @click="muscle = !muscle"
+          >
+            {{ t("Подсветка", "Muscle highlights") }}</button><button
             class="pill"
             v-if="!holding"
             :aria-pressed="trail"
@@ -171,9 +181,14 @@ onBeforeUnmount(() => {
           t("Не удалось сохранить модель", "Could not save model")
         }}</small><label class="row note"
           >{{ t("Поворот", "Rotation")
-          }}<input type="range" min="0" max="180" v-model.number="angle" />{{
-            angle
-          }}°</label
+          }}<input
+            type="range"
+            min="0"
+            max="180"
+            :aria-label="t('Поворот', 'Rotation')"
+            :aria-valuetext="angle + '°'"
+            v-model.number="angle"
+          />{{ angle }}°</label
         >
         <small v-if="setup.preliminary">{{
           t("Предварительная демонстрация", "Preview")
@@ -230,9 +245,12 @@ input {
   flex: 1;
   min-width: 0;
   accent-color: var(--indicator);
-  height: 30px;
+  height: var(--touch);
   margin: 0;
   cursor: pointer;
+}
+.pill {
+  min-height: var(--touch);
 }
 .views {
   margin: 12px 0;
@@ -247,7 +265,8 @@ input {
 }
 .tabs {
   justify-content: start;
-  gap: 17px;
+  gap: 14px;
+  flex-wrap: wrap;
   border-bottom: 1px solid var(--border);
   margin-bottom: 14px;
 }

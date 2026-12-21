@@ -227,13 +227,26 @@ const items = computed(
     ] as const,
 );
 async function scrollToEntry(entryId: string | undefined) {
-  if (!entryId || journal.value.live) return;
+  if (!entryId) return;
   await nextTick();
-  const cards = workout.value?.querySelectorAll<HTMLElement>("[data-entry-id]");
-  if (cards)
-    Array.from(cards)
-      .find((card) => card.dataset.entryId === entryId)
-      ?.scrollIntoView({ block: "start" });
+  const screen = workout.value;
+  if (!screen || route.value.page !== "workout") return;
+  if (!journal.value.live && journal.value.draft.length === 1) {
+    screen.scrollTo(0, 0);
+    const start = screen.querySelector<HTMLButtonElement>(
+      "[data-workout-start]",
+    );
+    start?.focus({ preventScroll: true });
+    start?.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  const card = Array.from(
+    screen.querySelectorAll<HTMLElement>("[data-entry-id]"),
+  ).find((el) => el.dataset.entryId === entryId);
+  const technique = card?.querySelector<HTMLButtonElement>("[data-technique]");
+  technique?.focus({ preventScroll: true });
+  if (journal.value.live) technique?.scrollIntoView({ block: "nearest" });
+  else card?.scrollIntoView({ block: "start" });
 }
 function train(id: ExerciseId) {
   const entryId = add(id);

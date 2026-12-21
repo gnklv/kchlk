@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { t } from "../preferences";
 import type { ExerciseId } from "../exercises/library";
 import type { Journal } from "../training/log";
@@ -15,7 +15,7 @@ const props = defineProps<{
   woman: boolean;
   preferences?: TrainingPreferences;
 }>();
-defineEmits<{
+const emit = defineEmits<{
   layout: [mode: Journal["layout"]];
   open: [id: ExerciseId];
   favorite: [id: ExerciseId];
@@ -31,20 +31,54 @@ const results = computed(() =>
     props.preferences,
   ),
 );
+const equipmentLabel = computed(() => {
+  const key = filters.value.gear;
+  return key ? t(gear[key][0], gear[key][1]) : "";
+});
 const panel = ref<HTMLDialogElement>();
 const heading = ref<HTMLElement>();
 function reset() {
   filters.value = emptyFilters();
   starred.value = false;
 }
-watch([results, () => props.journal.layout], () =>
-  heading.value?.parentElement?.scrollTo(0, 0),
+// Journal writes also refresh the results array. Only a change of view resets position.
+watch(
+  [
+    () => filters.value.query,
+    () => filters.value.group,
+    () => filters.value.gear,
+    starred,
+    () => props.journal.layout,
+  ],
+  () => heading.value?.parentElement?.scrollTo(0, 0),
 );
+const cards = ref<HTMLElement>();
+const clearStarred = ref<HTMLButtonElement>();
+const filterButton = ref<HTMLButtonElement>();
+function removeFilter(key: "starred" | "gear") {
+  if (key === "starred") starred.value = false;
+  else filters.value.gear = null;
+  filterButton.value?.focus({ preventScroll: true });
+}
+async function toggleFavorite(id: ExerciseId, index: number) {
+  const removing = starred.value;
+  emit("favorite", id);
+  if (!removing) return;
+  await nextTick();
+  const stars = cards.value?.querySelectorAll<HTMLButtonElement>(".star");
+  const target = stars?.[index] ?? stars?.[index - 1] ?? clearStarred.value;
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: "nearest" });
+}
 </script>
 <template>
   <div class="row head" ref="heading">
     <h1>{{ t("Упражнения", "Exercises") }}</h1>
-    <div class="switch">
+    <div
+      class="switch"
+      role="group"
+      :aria-label="t('Вид каталога', 'Catalog layout')"
+    >
       <button
         class="plain"
         v-for="mode in ['tiles', 'list'] as const"
@@ -68,7 +102,9 @@ watch([results, () => props.journal.layout], () =>
         :aria-label="t('Найти упражнение', 'Find an exercise')"
     /></label>
     <button
+      ref="filterButton"
       class="plain filter"
+      aria-haspopup="dialog"
       :class="{ acid: filters.gear }"
       :aria-label="t('Фильтры', 'Filters')"
       @click="panel?.showModal()"
@@ -76,7 +112,11 @@ watch([results, () => props.journal.layout], () =>
       <UiIcon name="filter" />
     </button>
   </div>
-  <div class="chips">
+  <div
+    class="chips"
+    role="group"
+    :aria-label="t('Группа мышц', 'Muscle group')"
+  >
     <button
       class="pill"
       :aria-pressed="!filters.group"
@@ -93,16 +133,35 @@ watch([results, () => props.journal.layout], () =>
     </button>
   </div>
   <div v-if="filters.gear || starred" class="wrap applied">
-    <button v-if="starred" class="pill" @click="starred = false">
+    <button
+      v-if="starred"
+      ref="clearStarred"
+      :aria-label="t('Избранное · убрать фильтр', 'Favorites · remove filter')"
+      class="pill"
+      @click="removeFilter('starred')"
+    >
       {{ t("Избранное", "Favorites") }} ×
     </button>
-    <button v-if="filters.gear" class="pill" @click="filters.gear = null">
-      {{ t(gear[filters.gear][0], gear[filters.gear][1]) }} ×
+    <button
+      v-if="filters.gear"
+      class="pill"
+      :aria-label="equipmentLabel + t(' · убрать фильтр', ' · remove filter')"
+      @click="removeFilter('gear')"
+    >
+      {{ equipmentLabel }} ×
     </button>
   </div>
-  <div :class="journal.layout">
-    <div v-for="id in results" :key="id" class="card">
-      <button class="plain exercise" @click="$emit('open', id)">
+  <span class="result-count" role="status"
+    >{{ t("Найдено упражнений", "Exercises found") }} ·
+    {{ results.length }}</span
+  >
+  <div ref="cards" :class="journal.layout">
+    <div v-for="(id, index) in results" :key="id" class="card">
+      <button
+        aria-haspopup="dialog"
+        class="plain exercise"
+        @click="$emit('open', id)"
+      >
         <ExerciseThumb :woman :id
           ><span
             class="added acid"
@@ -118,7 +177,7 @@ watch([results, () => props.journal.layout], () =>
       <Favorite
         :label="t('Избранное', 'Favorite') + ' · ' + title(id)"
         :active="journal.favorites.includes(id)"
-        @click="$emit('favorite', id)"
+        @click="toggleFavorite(id, index)"
       />
     </div>
   </div>
@@ -169,6 +228,18 @@ watch([results, () => props.journal.layout], () =>
   </dialog>
 </template>
 <style scoped>
+.result-count {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.pill {
+  min-height: var(--touch);
+  min-width: var(--touch);
+}
+
 .head,
 .filters .row {
   justify-content: space-between;
@@ -185,8 +256,8 @@ h1 {
   padding: 3px;
 }
 .switch button {
-  min-width: 39px;
-  min-height: 38px;
+  min-width: var(--touch);
+  min-height: var(--touch);
   border-radius: 9px;
 }
 .switch [aria-pressed="true"] {
@@ -223,11 +294,19 @@ input::placeholder {
   display: flex;
   gap: 5px;
   overflow: auto;
-  padding: 12px 0;
+  padding: 8px 0;
   scrollbar-width: none;
 }
 .chips button {
   flex: none;
+  scroll-margin-inline: 6px;
+}
+.chips button:focus-visible {
+  outline-offset: -3px;
+  outline-color: var(--text);
+}
+.chips button[aria-pressed="true"]:focus-visible {
+  outline-color: var(--on-accent);
 }
 .applied {
   margin-bottom: 12px;

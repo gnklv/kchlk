@@ -418,11 +418,15 @@ small,
   color: var(--muted);
   font-size: 13px;
 }
+input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
 input {
   min-width: 0;
   background: var(--bg);
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 1px solid var(--muted);
   border-radius: var(--radius);
   font: 16px var(--font-body);
   min-height: 44px;

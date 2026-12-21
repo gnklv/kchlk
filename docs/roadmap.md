@@ -30,6 +30,15 @@
 - **Guidance.** The [program engine](program-engine.md) has three read-only generation scenarios. Validate recommendations against recorded responses and a repeat baseline before automating changes. Check current research and comparable workout apps before expanding guidance.
 - **Technique.** Specialist review is pending. Ask first-time users to identify the movement endpoints and highlighted muscle and choose a view that reveals the grip without coaching. Record where they need help.
 
+## Catalog and workout accessibility checks
+
+Run in both languages and themes with a narrow viewport and keyboard. Repeat with VoiceOver on a physical iPhone.
+
+1. Scroll to the last exercise in grid and list views. Toggle the star twice. The same card should remain in view. Changing a filter should return to the top.
+2. In Favorites, remove a focused item. Focus should move to the next star, the previous star at the end, or the active filter when no cards remain. Removing the filter should focus the filter button.
+3. Open a dynamic exercise. Check that the Muscles section and Muscle highlights toggle have distinct names. Use arrow keys on the sliders and check the announced phase, percentage and angle. Escape should return focus to the exercise.
+4. Add the first exercise. Start workout should be fully visible and focused. Press Enter and verify that focus reaches the technique button. Check subsequent additions and switches separately.
+
 ## Movement checks in the camera lab
 
 Use both characters for each check. Switching views must preserve the pose.
