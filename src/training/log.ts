@@ -158,7 +158,7 @@ function parseMeasurement(id: ExerciseId, set: DraftInput): Result | null {
 }
 export function finish(journal: Journal, finishedAt: number) {
   const entries: Session["entries"] = [];
-  for (const { entryId, id, sets, station, decision } of journal.draft) {
+  for (const { entryId, id, sets, gym, station, decision } of journal.draft) {
     const completed: Session["entries"][number]["sets"] = [];
     for (const set of sets) {
       if (!set.done) continue;
@@ -173,6 +173,7 @@ export function finish(journal: Journal, finishedAt: number) {
         id,
         sets: completed,
         basis: basis(id),
+        ...(gym ? { gym: { ...gym } } : {}),
         ...(station?.trim() ? { station: station.trim() } : {}),
         ...(decision ? { decision } : {}),
       });

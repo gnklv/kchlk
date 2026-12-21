@@ -16,7 +16,7 @@ afterEach(() => {
   for (const scope of scopes.splice(0)) scope.stop();
 });
 
-async function setup() {
+async function setup(gym?: () => { id: string; name: string }) {
   let sequence = 0;
   const scope = effectScope();
   scopes.push(scope);
@@ -41,6 +41,7 @@ async function setup() {
         },
       },
       () => "id-" + ++sequence,
+      gym,
     ),
   )!;
   await vi.waitFor(() => expect(state.loading.value).toBe(false));
@@ -438,4 +439,22 @@ it("inserts both sides and leaves a blank work set unchanged by default", async 
     { side: "right", weight: "5" },
     { weight: "" },
   ]);
+});
+
+it("pins a workout to its first gym and resets machine labels for a repeat elsewhere", async () => {
+  let gym = { id: "a", name: "Home" };
+  const { state } = await setup(() => gym);
+  const id = state.add("latPulldown")!;
+  state.advise(id, { station: "A" });
+  const set = state.journal.value.draft[0]!.sets[0]!;
+  state.update(id, set.setId, { weight: "30", reps: "10", done: true });
+  gym = { id: "b", name: "Club" };
+  state.add("barbellBenchPress");
+  expect(state.journal.value.draft.every((e) => e.gym?.id === "a")).toBe(true);
+  expect(await state.complete()).toBe(true);
+  expect(state.journal.value.sessions[0]!.entries[0]!.gym?.id).toBe("a");
+  expect(await state.repeatSession([id], false)).toBe(true);
+  const copy = state.journal.value.draft[0]!;
+  expect(copy.gym?.id).toBe("b");
+  expect(copy.station).toBeUndefined();
 });

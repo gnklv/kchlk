@@ -1,3 +1,4 @@
+import { validGymRef, type GymRef } from "../profile/gyms";
 import { guidanceBlock, progressionStep } from "./progression";
 import { localDate } from "../programs/domain/calendar";
 import { manifests, type ExerciseId } from "../exercises/library";
@@ -45,10 +46,15 @@ export function validWeight(value: string) {
     Number.isFinite(Number(value.replace(",", ".")))
   );
 }
-export type EntryNotes = { station?: string; decision?: Decision };
+export type EntryNotes = {
+  gym?: GymRef;
+  station?: string;
+  decision?: Decision;
+};
 export function validNotes(e: EntryNotes) {
   const d = e.decision;
   return (
+    (e.gym === undefined || validGymRef(e.gym)) &&
     (e.station === undefined ||
       (typeof e.station === "string" && e.station.length <= 48)) &&
     (d === undefined ||
@@ -89,7 +95,11 @@ export function progress(
   const matching = slot
     ? history.filter((s) => s.slot?.slotId === slot.slotId)
     : history;
-  const records = matching.length ? matching : history;
+  const candidates = matching.length ? matching : history;
+  const records =
+    entry && needsStation(id)
+      ? candidates.filter((s) => s.gymId === entry.gym?.id)
+      : candidates;
   const [last, previous] = records;
   if (!last) return;
 
@@ -136,7 +146,11 @@ export function progress(
         return "gap";
     }
     if (entry) {
-      if (needsStation(id) && stationLabel(entry.station) !== latest.station)
+      if (
+        needsStation(id) &&
+        (entry.gym?.id !== latest.gymId ||
+          stationLabel(entry.station) !== latest.station)
+      )
         return "station";
       if (j.draft.filter((e) => e.id === id).length > 1) return "ambiguous";
       if (slot && slot.exerciseId !== id) return "dose";

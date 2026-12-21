@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { availableAt } from "../../profile/gyms";
 import { isWorkSet } from "../../training/results";
 import BlockPicker from "./BlockPicker.vue";
 import { timingText } from "./timingText";
@@ -304,6 +305,17 @@ function submit() {
             <UiIcon name="remove" />
           </button>
         </div>
+        <small
+          v-if="
+            s.exerciseId &&
+            preferences?.gym &&
+            !availableAt(s.exerciseId, preferences)
+          "
+          >{{ preferences.gym.name }} ·
+          {{
+            t("Нет нужного оборудования", "Required equipment unavailable")
+          }}</small
+        >
         <ReplacementPicker
           v-if="s.exerciseId"
           :source="s.exerciseId"

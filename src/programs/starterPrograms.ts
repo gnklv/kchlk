@@ -1,3 +1,4 @@
+import { needsStation } from "../training/results";
 import { localDate } from "./domain/calendar";
 import { starterHistory, volumeEvidence } from "./domain/personalization";
 import type { ProgramState } from "./domain/programState";
@@ -73,7 +74,7 @@ function target(
 export function starterOptions(
   p: TrainingPreferences,
   sessions: readonly Session[],
-  unavailable: readonly Support[] = [],
+  unavailable: readonly Support[] = p.gym?.unavailable ?? [],
   programs?: ProgramState,
   today = localDate(new Date()),
 ) {
@@ -98,6 +99,8 @@ export function starterOptions(
         });
         const adjustments = slots.map((slot) => {
           const [current, prior] = recent.history(slot.exerciseId);
+          if (needsStation(slot.exerciseId) && current?.gymId !== p.gym?.id)
+            return;
           return volumeEvidence(slot, current, prior, today);
         });
         return { slots, adjustments, minutes: estimateDay(slots)!.minutes };

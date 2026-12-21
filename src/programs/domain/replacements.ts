@@ -54,7 +54,7 @@ export function rankReplacements(
   context: ReturnType<typeof replacementContext>,
   used: readonly string[],
   gear: readonly Gear[] = context.preferences.gear,
-  unavailable: readonly Support[] = [],
+  unavailable: readonly Support[] = context.preferences.gym?.unavailable ?? [],
 ) {
   const { pain, familiar, favorites, preferences } = context;
   const rows = pool.filter(

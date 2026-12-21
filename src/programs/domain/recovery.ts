@@ -69,9 +69,9 @@ export function plannedLoad(
 
 export function* loggedSets(session: Session, state?: ProgramState) {
   const original = sessionReport(session, state)?.originalSlots;
-  for (const { id, station, set } of countedSets(session)) {
+  for (const { id, gym, station, set } of countedSets(session)) {
     const credits = original?.get(set.setId)?.credits;
-    yield { id, station, set, targets: targets(id, credits) };
+    yield { id, gym, station, set, targets: targets(id, credits) };
   }
 }
 export function loggedLoad(

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { availableAt, type Gym } from "../profile/gyms";
 import type { TrainingPreferences } from "../profile/profile";
 import SetGroups from "./SetGroups.vue";
 import { peer, lowerLoad, type GroupCommand } from "./setGroups";
@@ -39,12 +40,15 @@ const { journal } = defineProps<{
   journal: Journal;
   woman: boolean;
   preferences?: TrainingPreferences;
+  gyms?: Gym[];
+  gymBusy: boolean;
   disabled: boolean;
   temporary: boolean;
   storageError?: string;
 }>();
 const emit = defineEmits<{
   advise: [entryId: string, command: AdviceCommand];
+  gym: [id?: string];
   control: [command: LiveCommand];
   program: [command: ProgramCommand];
   catalog: [];
@@ -210,6 +214,38 @@ function complete() {
   />
   <h1 v-else>{{ t("Тренировка", "Workout") }}</h1>
   <div class="flow" :class="{ active: journal.live }">
+    <details v-if="gyms?.length && !journal.draft.length" class="gym">
+      <summary>
+        {{ t("Зал", "Gym") }} ·
+        {{ preferences?.gym?.name ?? t("Без зала", "No gym") }}
+      </summary>
+      <div class="wrap">
+        <button
+          class="pill"
+          type="button"
+          :disabled="gymBusy || disabled"
+          :aria-pressed="!preferences?.gym"
+          @click="emit('gym')"
+        >
+          {{ t("Без зала", "No gym") }}
+        </button>
+        <button
+          class="pill"
+          v-for="g in gyms"
+          :key="g.id"
+          type="button"
+          :aria-pressed="g.id === preferences?.gym?.id"
+          :disabled="gymBusy || disabled"
+          @click="emit('gym', g.id)"
+        >
+          {{ g.name }}
+        </button>
+      </div>
+    </details>
+    <small v-else-if="journal.draft[0]?.gym" class="gym"
+      >{{ t("Зал", "Gym") }} ·
+      {{ preferences?.gym?.name ?? journal.draft[0].gym.name }}</small
+    >
     <ProgramPanel
       :woman
       :preferences
@@ -273,6 +309,16 @@ function complete() {
             }}<small>{{ t("Техника", "Technique") }} →</small></span
           ><UiIcon name="right" />
         </button>
+        <small
+          v-if="preferences?.gym && !availableAt(entry.id, preferences)"
+          class="warning"
+          >{{
+            t(
+              "В этом зале не хватает оборудования для упражнения.",
+              "Equipment for this exercise is missing at this gym.",
+            )
+          }}</small
+        >
         <ProgressCard
           :compact="!!journal.live"
           :journal
@@ -323,6 +369,7 @@ function complete() {
           @change="emit('group', entry.entryId, $event)"
         />
         <WarmupPicker
+          :gym="preferences?.gym"
           v-if="warmupKind(entry.id)"
           :entry
           :disabled
@@ -613,6 +660,21 @@ function complete() {
   </div>
 </template>
 <style scoped>
+.gym {
+  font: var(--type-label);
+  overflow-wrap: anywhere;
+  display: block;
+  margin: 8px 0;
+}
+.gym summary {
+  padding: 10px 0;
+  cursor: pointer;
+}
+.gym .pill {
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .separate {
   font-size: 13px;
   min-height: 36px;

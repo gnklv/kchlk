@@ -1,4 +1,5 @@
 import { it, expect } from "vitest";
+import { newGym } from "../../profile/gyms";
 import { emptyProfile } from "../../profile/profile";
 import { emptyJournal, finish } from "../../training/log";
 import { applyProgram } from "../../programs/domain/program";
@@ -165,3 +166,16 @@ it.each([0, -1, 11, 2.5, null, "3"])(
     expect(() => parseBackup(JSON.stringify(data))).toThrow(InvalidBackup);
   },
 );
+
+it("round trips gym inventory and preserved workout gym references", () => {
+  const b = fixture();
+  const gym = newGym("club", ["machine"]);
+  gym.name = "Club";
+  gym.loads.stack = "1,25";
+  b.profile.gyms = [gym];
+  b.profile.activeGymId = gym.id;
+  b.journal.sessions[0]!.entries[0]!.gym = { id: "old", name: "Archived" };
+  expect(parseBackup(JSON.stringify(b))).toEqual(b);
+  gym.pairs[0] = -1;
+  expect(() => parseBackup(JSON.stringify(b))).toThrow(InvalidBackup);
+});

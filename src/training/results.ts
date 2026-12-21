@@ -39,6 +39,7 @@ export function readResult(entry: RecordedEntry) {
   return {
     id,
     entryId: entry.entryId,
+    gym: needsStation(id) ? entry.gym : undefined,
     station,
     work,
     basis: measurementBasis(id, entry.basis),
@@ -59,6 +60,7 @@ export function* countedSets(session: Session, only?: ExerciseId) {
       yield {
         id: result.id,
         station: result.station,
+        gym: result.gym,
         set,
         canRecord: !result.missingStation && !set.pain,
       };

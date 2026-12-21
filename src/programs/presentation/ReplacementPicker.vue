@@ -50,7 +50,7 @@ const heading = computed(() =>
 );
 function show() {
   gear.value = [...context.value.preferences.gear];
-  missing.value = [];
+  missing.value = [...(context.value.preferences.gym?.unavailable ?? [])];
   open.value = true;
   dialog.value?.showModal();
   dialog.value?.scrollTo(0, 0);

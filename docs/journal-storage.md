@@ -56,6 +56,14 @@ An unreadable source prevents automatic migration. Download the original when po
 
 Each draft write checks its expected revision inside the transaction. A conflict keeps unsaved input visible. Download a copy before choosing to discard edits and reload the saved version. Other write failures retain pending edits for retry. After a failed finish, retry storage and confirm the finish again. Independent favorite changes use a transactional read-modify-write. BroadcastChannel and focus events trigger refreshes. Notifications are not needed for revision checks.
 
+## Gym profiles
+
+The profile optionally stores gyms and an active gym ID. These fields use the existing profile revision and full backup format. The active ID must refer to a saved gym. Older profiles use general equipment preferences and device-local calculator settings.
+
+The first exercise pins a gym ID and display name to the draft. Later entries inherit that reference through completion. Renaming or removing a gym leaves historical names intact. Equipment settings resolve by ID and fall back to general settings if the gym was removed. Repeating a workout uses the selected gym and drops machine labels when changing gyms.
+
+Machine and cable loads require a matching gym ID and station label for comparison. Unassigned entries retain their own history. Free weights remain comparable across gyms, and pain feedback remains relevant across locations.
+
 ## Full backups
 
 [Backup format v1](../src/platform/storage/backup.ts) serializes the persisted journal, program versions and occurrences, feedback, profile, measurement history, theme and locale. Export reads all IndexedDB stores in one transaction. Backup files contain personal information in plain JSON. Files are processed locally. The UI disables full backup operations during pending writes, storage errors and temporary mode.

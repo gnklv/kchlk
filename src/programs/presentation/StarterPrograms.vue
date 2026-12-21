@@ -73,7 +73,7 @@ function choose(id?: string) {
 function open() {
   const p = defaults();
   settings.value = { ...p, gear: [...p.gear] };
-  unavailable.value = [];
+  unavailable.value = [...(p.gym?.unavailable ?? [])];
   frequency.value = Math.min(4, Math.max(2, p.days));
   choose();
   dialog.value?.showModal();
@@ -210,8 +210,8 @@ function apply() {
         }}</small>
       </details>
       <small v-if="preferences"
-        >{{ t("В профиле", "Profile") }} · {{ preferences.days }} ×
-        {{ settings.minutes }} {{ t("мин", "min") }} ·
+        >{{ preferences.gym?.name ?? t("В профиле", "Profile") }} ·
+        {{ preferences.days }} × {{ settings.minutes }} {{ t("мин", "min") }} ·
         {{ label(settings.priority) }}</small
       >
       <small v-if="settings.days < 2 || settings.days > 4">{{

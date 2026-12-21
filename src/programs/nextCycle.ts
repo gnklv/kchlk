@@ -1,3 +1,4 @@
+import { needsStation } from "../training/results";
 import { blockResults, unchangedPerformance } from "./domain/trainingBlock";
 import { volumeEvidence, type VolumeEvidence } from "./domain/personalization";
 import { guidanceBlock, progressionStep } from "../training/progression";
@@ -48,6 +49,7 @@ function assess(
   previous: Occurrence | undefined,
   history: Sample[],
   today: string,
+  gymId?: string,
 ): Review {
   const current = history.find(
     (h) =>
@@ -84,6 +86,8 @@ function assess(
       return "unsupported";
     if (!prior || previous?.status !== "completed") return "first";
     if (blocked) return blocked;
+    if (needsStation(slot.exerciseId) && current.gymId !== gymId)
+      return "station";
     const diff = mismatch(current, prior);
     if (diff === "station") return "station";
     if (
@@ -126,6 +130,7 @@ export function nextCycle(
   state: ProgramState,
   sessions: Session[],
   today = localDate(new Date()),
+  gymId?: string,
 ) {
   const active = state.versions.at(-1);
   const cycle = state.occurrences.at(-1)?.cycle;
@@ -161,7 +166,7 @@ export function nextCycle(
         const history =
           cache.get(id) ?? samples({ programs: state, sessions }, id);
         cache.set(id, history);
-        return assess(slot, now, before, history, today);
+        return assess(slot, now, before, history, today, gymId);
       }),
     };
   });

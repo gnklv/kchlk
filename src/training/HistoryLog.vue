@@ -110,6 +110,7 @@ const records = computed(() =>
         {{ t("Итоги", "Summary") }}<UiIcon name="right" />
       </button>
     </div>
+    <small v-if="s.entries[0]?.gym">{{ s.entries[0].gym.name }}</small>
     <small class="ratings" v-if="s.readiness || s.exertion">{{
       [
         s.readiness

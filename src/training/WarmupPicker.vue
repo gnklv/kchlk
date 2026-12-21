@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Gym } from "../profile/gyms";
 import { computed, ref } from "vue";
 import { manifests } from "../exercises/library";
 import { t, locale } from "../preferences";
@@ -18,7 +19,7 @@ import {
   type WarmupRow,
   type Ramp,
 } from "./warmup";
-const props = defineProps<{ entry: Entry; disabled: boolean }>();
+const props = defineProps<{ gym?: Gym; entry: Entry; disabled: boolean }>();
 const emit = defineEmits<{ add: [rows: WarmupRow[], weight?: number] }>();
 const kind = computed(() => warmupKind(props.entry.id));
 const barbell = computed(() => kind.value === "totalBarbell");
@@ -51,22 +52,28 @@ function show() {
       : "5";
   pairs.value = [...defaultPairs];
   fill.value = false;
-  try {
-    const saved = localStorage.getItem(key.value);
-    if (saved && kg(saved)) unit.value = saved;
-    const stock = JSON.parse(
-      localStorage.getItem("kchlk.platePairs") ?? "null",
-    );
-    if (validPairs(stock)) pairs.value = stock;
-  } catch {
-    /* Device preferences are optional. */
-  }
+  const gym = props.gym;
+  if (gym && kind.value) {
+    unit.value = gym.loads[ez.value ? "ez" : kind.value];
+    pairs.value = [...gym.pairs];
+  } else
+    try {
+      const saved = localStorage.getItem(key.value);
+      if (saved && kg(saved)) unit.value = saved;
+      const stock = JSON.parse(
+        localStorage.getItem("kchlk.platePairs") ?? "null",
+      );
+      if (validPairs(stock)) pairs.value = stock;
+    } catch {
+      /* Device preferences are optional. */
+    }
   open.value = true;
   dialog.value?.showModal();
   dialog.value?.scrollTo(0, 0);
 }
 function close() {
   open.value = false;
+  if (props.gym) return;
   try {
     if (kg(unit.value)) localStorage.setItem(key.value, unit.value);
     if (barbell.value && validPairs(pairs.value))
@@ -146,6 +153,15 @@ function add() {
       </header>
       <template v-if="open">
         <strong>{{ title(entry.id) }}</strong>
+        <small v-if="gym"
+          >{{ gym.name }} ·
+          {{
+            t(
+              "Изменения только для этого расчёта",
+              "Changes apply to this calculation only",
+            )
+          }}</small
+        >
         <div class="fields">
           <UiField
             v-model="target"

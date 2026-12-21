@@ -29,13 +29,23 @@ export function personalRecords(
     .sort((a, b) => a.finishedAt - b.finishedAt);
   for (const session of ordered) {
     const local = new Map<string, PersonalRecord>();
-    for (const { id, station, set, canRecord } of countedSets(session, only)) {
+    for (const { id, gym, station, set, canRecord } of countedSets(
+      session,
+      only,
+    )) {
       if (!canRecord) continue;
       const track = (metric: Metric, value: number, load?: number) => {
-        const key = JSON.stringify([id, station, set.side, metric, load]);
+        const key = JSON.stringify([
+          id,
+          gym?.id,
+          station,
+          set.side,
+          metric,
+          load,
+        ]);
         const candidate = {
           id,
-          station,
+          station: gym && station ? gym.name + " · " + station : station,
           at: session.finishedAt,
           set,
           metric,

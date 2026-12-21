@@ -24,6 +24,7 @@ import {
   type Snapshot,
 } from "./profile";
 import { label } from "./labels";
+import GymEditor from "./GymEditor.vue";
 import StandingModel from "./StandingModel.vue";
 import PriorityMap from "./PriorityMap.vue";
 import Measurements from "./Measurements.vue";
@@ -53,6 +54,7 @@ const titles = computed(() => [
   t("На чём акцент?", "Your focus"),
   t("Твой ритм", "Your schedule"),
   t("Параметры тела", "Body measurements"),
+  t("Мои залы", "My gyms"),
 ]);
 const stale = computed(
   () =>
@@ -101,6 +103,7 @@ async function submit() {
     return;
   }
   const next: Profile = structuredClone(toRaw(profile.value));
+  if (step.value === 6) next.gyms?.forEach((g) => (g.name = g.name.trim()));
   if (!next.sex || !next.training.gear.length || stale.value) return;
   if (step.value === 5 && !metrics.value?.apply(next)) return;
   if (!(await save(next, draft.value.revision))) return;
@@ -207,6 +210,8 @@ onBeforeUnmount(() => panel.value?.close());
               profile.weights[0]
                 ? profile.weights[0].kg.toLocaleString(locale) + t(' кг', ' kg')
                 : t('Добавить', 'Add'),
+              profile.gyms?.find((g) => g.id === profile.activeGymId)?.name ??
+                t('Без зала', 'No gym'),
             ]"
             class="plain setting"
             @click="edit(i + 1)"
@@ -219,6 +224,7 @@ onBeforeUnmount(() => panel.value?.close());
                 t("Приоритет", "Focus"),
                 t("Режим и инвентарь", "Schedule and gear"),
                 t("Параметры тела", "Measurements"),
+                t("Мои залы", "My gyms"),
               ][i]
             }}</span><small>{{ value }}</small
             ><UiIcon name="right" />
@@ -296,7 +302,13 @@ onBeforeUnmount(() => panel.value?.close());
             :options="durations.map((n) => ({ value: n, label: String(n) }))"
             :label="t('Длительность, мин', 'Duration, min')"
           />
-          <h2>{{ t("Твой зал", "Equipment") }}</h2>
+          <h2>
+            {{
+              profile.activeGymId
+                ? t("Инвентарь без зала", "Gear without a gym")
+                : t("Твой зал", "Equipment")
+            }}
+          </h2>
           <button
             class="plain option"
             v-for="g in equipment"
@@ -320,6 +332,7 @@ onBeforeUnmount(() => panel.value?.close());
             }}
           </p>
         </template>
+        <GymEditor v-else-if="step === 6" :profile @valid="valid = $event" />
         <Measurements v-else :profile ref="metrics" v-model="valid" />
       </div>
       <footer>

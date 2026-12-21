@@ -51,5 +51,7 @@ export function inventoryForProfile(
   const inventory = { ...confirmed };
   for (const gear of equipment)
     if (!preferences.gear.includes(gear)) inventory[gear] = "absent";
+  for (const support of preferences.gym?.unavailable ?? [])
+    inventory[support] = "absent";
   return inventory;
 }

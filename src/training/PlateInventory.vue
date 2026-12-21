@@ -14,8 +14,8 @@ function adjust(i: number, by: number) {
     </summary>
     <small>{{
       t(
-        "Число пар каждого веса. Настройки сохраняются на устройстве.",
-        "Pairs per size. Saved on this device.",
+        "Укажите число доступных пар каждого веса.",
+        "Set the number of available pairs per size.",
       )
     }}</small>
     <div class="stock">

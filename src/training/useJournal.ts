@@ -1,3 +1,5 @@
+import { needsStation } from "./results";
+import type { GymRef } from "../profile/gyms";
 import { prepareRating, type RatingCommand } from "./sessionRatings";
 import { createDraftActions } from "./draftActions";
 import { prepareJournalCommand, type JournalCommand } from "./journalCommands";
@@ -19,6 +21,7 @@ type Problem = "conflict" | "invalid" | "blocked" | "storage";
 export function useJournal(
   repository: JournalRepository,
   createId: () => string,
+  selectedGym: () => GymRef | undefined = () => undefined,
 ) {
   const journal = shallowRef(emptyJournal());
   const loading = ref(true),
@@ -116,11 +119,25 @@ export function useJournal(
     journal.value = change.next;
     submit(change.write);
   }
+  function bindGym(draft: Journal["draft"], repeating = false) {
+    const previous = journal.value.draft;
+    if (!draft.length || previous === draft) return;
+    const gym = previous.length ? previous[0]?.gym : selectedGym();
+    const existing = new Set(previous.map((e) => e.entryId));
+    for (const entry of draft) {
+      if (existing.has(entry.entryId)) continue;
+      if (repeating && needsStation(entry.id) && entry.gym?.id !== gym?.id)
+        delete entry.station;
+      if (gym) entry.gym = { id: gym.id, name: gym.name };
+      else delete entry.gym;
+    }
+  }
   const draftActions = createDraftActions({
     read: () => journal.value,
     createId,
     canEdit: () => !loading.value && !finishing.value && !disposed,
     publish(draft, live) {
+      bindGym(draft);
       const readiness = draft.length ? journal.value.readiness : undefined;
       journal.value = { ...journal.value, draft, live, readiness };
       submit({ kind: "draft", draft, live, readiness });
@@ -146,6 +163,7 @@ export function useJournal(
         previewInput,
       );
       if (!prepared) return false;
+      bindGym(prepared.next.draft, command.kind === "repeatSession");
       if (!temporary.value) await repository.commit(prepared.write, revision);
       revision++;
       journal.value = prepared.next;

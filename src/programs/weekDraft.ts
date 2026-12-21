@@ -1,4 +1,5 @@
-import { isExerciseId, manifests } from "../exercises/library";
+import { availableAt } from "../profile/gyms";
+import { isExerciseId } from "../exercises/library";
 import type { TrainingPreferences } from "../profile/profile";
 import type { Session } from "../training/log";
 import {
@@ -27,14 +28,14 @@ export function weekDraft(
     const slots: SlotInput[] = [];
     for (const entry of session.entries) {
       const id = entry.id;
-      const work = entry.sets.filter(isWorkSet);
+      const work = entry.sets.filter((s) => isWorkSet(s) && !s.drop);
       if (!work.length) continue;
       if (
         session.program?.partial ||
         !isExerciseId(id) ||
         flagged.has(id) ||
         measurementBasis(id, entry.basis) !== "current" ||
-        !preferences.gear.includes(manifests[id].gear) ||
+        !availableAt(id, preferences) ||
         slots.length >= 20
       ) {
         omitted++;

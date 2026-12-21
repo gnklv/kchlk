@@ -5,6 +5,7 @@ import {
   isWorkSet,
   measurementBasis,
   symmetricSets,
+  needsStation,
   stationLabel,
 } from "./results";
 
@@ -55,6 +56,7 @@ export function repeatDraft(
     return {
       entryId: allocate(),
       id: e.id,
+      ...(e.gym ? { gym: { ...e.gym } } : {}),
       ...(e.station ? { station: e.station } : {}),
       sets: e.sets.map((s) => ({
         ...newSet(e.id, allocate()),
@@ -100,6 +102,7 @@ export function previousResults(journal: Journal) {
         if (
           !target ||
           target.e.id !== entry.id ||
+          (needsStation(entry.id) && target.e.gym?.id !== entry.gym?.id) ||
           stationLabel(target.e.station) !== stationLabel(entry.station) ||
           target.s.side !== result.side ||
           !!target.s.warmup !== !!result.warmup

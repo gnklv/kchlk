@@ -32,15 +32,20 @@ export function tracks(journal: Journal) {
     muscles = new Map<MuscleId, Sample[]>();
   for (const session of journal.sessions) {
     const date = localDate(new Date(session.finishedAt));
-    for (const { id, station, set, targets } of loggedSets(
+    for (const { id, gym, station, set, targets } of loggedSets(
       session,
       journal.programs,
     )) {
-      const key = JSON.stringify([id, set.side, station]);
+      const key = JSON.stringify([id, set.side, station, gym?.id]);
       const sample = { date, at: session.finishedAt, id, set };
       let track = exercises.get(key);
       if (!track) {
-        track = { exercise: id, station, side: set.side, samples: [] };
+        track = {
+          exercise: id,
+          station: gym && station ? gym.name + " · " + station : station,
+          side: set.side,
+          samples: [],
+        };
         exercises.set(key, track);
       }
       track.samples.push(sample);

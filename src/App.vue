@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, nextTick, watch } from "vue";
 import { provideReplacements } from "./programs/presentation/replacementContext";
+import { trainingFor } from "./profile/gyms";
 import BrandLogo from "./BrandLogo.vue";
 import PreferencesMenu from "./PreferencesMenu.vue";
 import { t } from "./preferences";
@@ -58,7 +59,11 @@ const {
   reload,
   temporary,
   continueInMemory,
-} = useJournal(indexedJournal(storage), createId);
+} = useJournal(
+  indexedJournal(storage),
+  createId,
+  () => trainingFor(snapshot.value.profile).gym,
+);
 const errorText = computed(() => ({
   conflict: t(
     "Тренировка изменена в другой вкладке. Ввод на этом экране не сохранён.",
@@ -140,9 +145,22 @@ async function finishWorkout() {
 const positions = new Map<ExerciseId, { angle: number; cycle: number }>();
 const profileState = useProfile(indexedProfile(storage), loading, temporary);
 const { snapshot, woman, ready, busy, error: profileError } = profileState;
-provideReplacements(journal, () =>
-  profileError.value ? undefined : snapshot.value.profile.training,
+const training = computed(() =>
+  trainingFor(
+    snapshot.value.profile,
+    journal.value.draft.length
+      ? (journal.value.draft[0]?.gym?.id ?? null)
+      : undefined,
+  ),
 );
+provideReplacements(journal, () =>
+  profileError.value ? undefined : training.value,
+);
+async function switchGym(id?: string) {
+  const { profile, revision } = snapshot.value;
+  if (!journal.value.draft.length && !busy.value)
+    await profileState.save({ ...profile, activeGymId: id }, revision);
+}
 const showProfile = ref(false);
 const first = ref(false);
 watch(
@@ -315,9 +333,7 @@ function train(id: ExerciseId) {
         <Catalog
           @layout="layout"
           :woman
-          :preferences="
-            snapshot.profile.sex ? snapshot.profile.training : undefined
-          "
+          :preferences="snapshot.profile.sex ? training : undefined"
           :journal
           v-model:starred="starred"
           @open="open"
@@ -326,10 +342,11 @@ function train(id: ExerciseId) {
       </main>
       <main v-show="route.page === 'workout'" ref="workout">
         <Workout
+          :gyms="snapshot.profile.gyms"
+          :gym-busy="busy || !!profileError"
+          @gym="switchGym"
           :preferences="
-            snapshot.profile.sex && !profileError
-              ? snapshot.profile.training
-              : undefined
+            snapshot.profile.sex && !profileError ? training : undefined
           "
           :temporary
           :disabled="!!problem || finishing || saving"

@@ -1,3 +1,4 @@
+import { validGyms, type Gym } from "./gyms";
 export const sexes = ["male", "female"] as const;
 export const goals = ["muscle", "strength", "maintenance"] as const;
 export const levels = ["beginner", "regular", "returning"] as const;
@@ -23,6 +24,7 @@ export const durations = [30, 45, 60, 90] as const;
 export type Sex = (typeof sexes)[number];
 export type Priority = (typeof priorities)[number];
 export type TrainingPreferences = {
+  gym?: Gym; // Resolved for consumers only.
   goal: (typeof goals)[number];
   level: (typeof levels)[number];
   priority: Priority;
@@ -31,6 +33,8 @@ export type TrainingPreferences = {
   gear: (typeof equipment)[number][];
 };
 export type Profile = {
+  gyms?: Gym[];
+  activeGymId?: string;
   sex: Sex | null;
   model: Sex | null;
   training: TrainingPreferences;
@@ -82,6 +86,8 @@ export function validProfile(data: unknown): data is Profile {
     (p.sex === null || sexes.includes(p.sex)) &&
     (p.model === null || sexes.includes(p.model)) &&
     !!t &&
+    t.gym === undefined &&
+    validGyms(p, equipment) &&
     goals.includes(t.goal) &&
     levels.includes(t.level) &&
     priorities.includes(t.priority) &&

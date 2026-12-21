@@ -38,7 +38,12 @@ const props = defineProps<{
 const emit = defineEmits<{ command: [command: ProgramCommand] }>();
 const today = useToday();
 const review = computed(() =>
-  nextCycle(props.state, props.sessions, today.value),
+  nextCycle(
+    props.state,
+    props.sessions,
+    today.value,
+    props.preferences?.gym?.id,
+  ),
 );
 const accepted = ref<string[]>([]);
 const editing = ref(false);

@@ -145,6 +145,17 @@ it.each([
   }
   expect(["raise", "rest"]).not.toContain(rows()[0]!.reason);
 });
+it("keeps cycle recommendations on the same gym machine", () => {
+  const { j, rows } = setup({ exerciseId: "latPulldown" });
+  for (const session of j.sessions)
+    session.entries[0]!.gym = { id: "a", name: "A" };
+  const review = (gymId: string) =>
+    nextCycle(j.programs!, j.sessions, undefined, gymId)!.days[0]!.rows[0]!
+      .reason;
+  expect(rows()[0]!.reason).toBe("station");
+  expect(review("b")).toBe("station");
+  expect(review("a")).toBe("raise");
+});
 it("requires comparable stations, all sides and room in the range", () => {
   const machine = setup({ exerciseId: "latPulldown" });
   expect(machine.rows()[0]!.reason).toBe("raise");

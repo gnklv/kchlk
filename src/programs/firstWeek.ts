@@ -1,3 +1,4 @@
+import { availableAt } from "../profile/gyms";
 import type { ManualCredits } from "./domain/programState";
 import { prioritize } from "../catalog/personalization";
 import { catalogIds, manifests, type ExerciseId } from "../exercises/library";
@@ -7,7 +8,7 @@ import type { DraftDay } from "./weekDraft";
 
 export function weekOptions(preferences: TrainingPreferences) {
   return prioritize(
-    catalogIds.filter((id) => preferences.gear.includes(manifests[id].gear)),
+    catalogIds.filter((id) => availableAt(id, preferences)),
     preferences,
   );
 }

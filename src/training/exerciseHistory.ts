@@ -25,6 +25,7 @@ export type Sample = {
   slot?: ProgramSlot;
   cycle?: number;
   station?: string;
+  gymId?: string;
   problem?: ComparisonIssue;
   knownBasis: boolean;
   pain: boolean;
@@ -98,6 +99,7 @@ export function samples(
       sessionId: session.id,
       sets,
       station,
+      gymId: entry?.gym?.id,
       slot,
       cycle: o?.cycle,
       pain,
@@ -122,7 +124,7 @@ export function equalDose(a?: ProgramSlot, b?: ProgramSlot) {
 }
 export function mismatch(a: Sample, b: Sample): ComparisonIssue | undefined {
   if (a.problem || b.problem) return a.problem ?? b.problem;
-  if (a.station !== b.station) return "station";
+  if (a.gymId !== b.gymId || a.station !== b.station) return "station";
   if (!equalDose(a.slot, b.slot) || a.sets.length !== b.sets.length)
     return "dose";
   if (a.cycle !== undefined && b.cycle !== undefined && a.cycle !== b.cycle + 1)
