@@ -9,7 +9,7 @@ import type { StarterEdition } from "../starterCatalog";
 import { supportNames } from "./supportNames";
 import { useToday } from "./useToday";
 import VolumeEvidence from "./VolumeEvidence.vue";
-import { feedbackPolicy } from "../domain/personalization";
+import { feedbackPolicy } from "../../training/feedback";
 import { timingText } from "./timingText";
 import { replacementKey } from "./replacementContext";
 import VariationOffer from "./VariationOffer.vue";

@@ -1,8 +1,25 @@
 # Recommendation audit over 24 weeks
 
-Baseline commit `b5cc3b0`. The highest priority is to reconcile repeated poor readiness and high exertion with exercise progression. The second is to show the time cost of proposed changes before accepting them.
+## Follow-up with shared feedback rules
 
-## Reproduce
+Compared the simulation in commit `8c55b81` with repeat-v6. Both used identical initial choices, 182 journals and 11,454 logged sessions. The six scenarios outside conflict retained every original aggregate metric under both policies. The following results cover the 13 accepting profiles in conflict over 24 weeks.
+
+| Decision | Baseline | repeat-v6 |
+| --- | ---: | ---: |
+| Higher minimum for reps or seconds | 389 | 0 |
+| Review at the top of the range | 755 | 0 |
+| Explicit feedback hold | 0 | 2,565 |
+| Accepted swaps | 24 | 3 |
+
+Holds can recur every week while the target stays unchanged. They are not unique prevented increases. Across both policies, offers to raise, check or add a set after two sessions with both adverse ratings fell from 3,709 to zero. The 28,838 matched comparisons now include holds and still show zero discrepancies. All 91 lighter cycles and 86 restorations were preserved.
+
+The scripted dates and ratings triggered no additional live-only vetoes. To isolate those checks, the runner also probed 4,333 eligible active exercise hints twice each without saving changes. Setting current readiness to 2 and separately returning one day after the last exposure each suppressed the increase and the load shortcut in every probe. These are counterfactual checks, not additional sessions.
+
+The Berlin and New York JSON traces matched byte for byte. Duration remains the next priority (57 over-budget sessions). Swap reversals still occurred 51 times in 112 accepted swaps. The change in swaps reflects fewer eligible cycles under conflicting feedback. The rotation algorithm itself is unchanged.
+
+The original baseline findings below describe the engine at `b5cc3b0` using the runner introduced in `8c55b81`.
+
+## Reproduce the current policy
 
 ```sh
 pnpm --silent programs:simulate > audit.json
@@ -41,7 +58,7 @@ The [runner](../build/recommendation-audit.mjs) uses the application modules and
 - Responses follow the original slot position and range even after swaps. External weight is a constant test input of 20 kg where applicable. Default readiness is 4/5 and effort 6/10. RIR means repetitions in reserve. Neither extra work nor a new movement changes the scripted response.
 - Minutes are estimates. The 101,910 planned set attempts count each side separately and include skipped work. The experiment tests decision rules and accumulated plan changes. It cannot estimate real training time, strength gains, fatigue, injury risk or the prevalence of these patterns.
 
-## Paired results
+## Baseline paired results
 
 Totals across 13 profiles per row. Changes count accepted slot decisions. Minutes and attempts are differences over the full period against repeat. Repeat totals are 28,656 minutes and 7,464 attempts per scenario except disruption (23,880 and 6,220).
 
@@ -55,7 +72,7 @@ Totals across 13 profiles per row. Changes count accepted slot decisions. Minute
 | disruption, interrupted progress and incomplete data | 378 higher minima | 6 | 0 | 0 |
 | lateDrop, below minimum after the first set on bilateral rep work from week 4 | 194 rest increases | 20 | +3,431 | 0 |
 
-## Findings and regression cases
+## Baseline findings and regression cases
 
 1. **High priority — mixed feedback.** Every weekly offer count by reason matched between progress and conflict in all 13 accepting profiles. There were 389 increases in the lower bound for reps or seconds and 755 prompts to check load, even after two consecutive poor ratings. The [exercise rule](../src/training/progression.ts) and block feedback need a shared decision for conflicting signals. Test that two poor ratings prompt an explicit review on both surfaces, preserve the target by default and explain why. Keep an isolated difficult day distinct. Check recovery of normal guidance when feedback improves.
 2. **High priority — duration.** For tight × lateDrop, all nine rest intervals increased after weeks 5 and 7. The three 30-minute sessions became 34 minutes in week 6 and 37 in week 8 through week 24. This accounts for all 57 over-budget days. Evaluate the combined [next cycle](../src/programs/nextCycle.ts) edit against the profile budget, show the affected days and allow partial acceptance. Preserve rest unless the user edits it.

@@ -1,18 +1,12 @@
 import { manifests, type ExerciseId } from "../../exercises/library";
 import { localDate, shiftDate } from "./calendar";
 import { mismatch, samples, type Sample } from "../../training/exerciseHistory";
-import { reassessDays } from "../../training/progression";
+import { feedbackPolicy, repeatedStrain } from "../../training/feedback";
 import { symmetricSets } from "../../training/results";
 import { painFlags } from "../../training/painFlags";
 import type { Entry, Session } from "../../training/log";
 import type { ProgramState, SlotInput } from "./programState";
 
-// Experimental preview rules. No inferred answers or automatic prescription changes.
-export const feedbackPolicy = {
-  highEffort: 8,
-  lowReadiness: 2,
-  days: reassessDays,
-} as const;
 const date = (s: Sample) => localDate(new Date(s.time));
 function recent(sample: Sample, today: string) {
   const day = date(sample);
@@ -147,15 +141,7 @@ export function volumeEvidence(
     )
   )
     return;
-  const hard = pair.every(
-    (row) =>
-      row.exertion !== undefined && row.exertion >= feedbackPolicy.highEffort,
-  );
-  const low = pair.every(
-    (row) =>
-      row.readiness !== undefined &&
-      row.readiness <= feedbackPolicy.lowReadiness,
-  );
+  const { hard, low } = repeatedStrain(pair[0]!, pair[1]!);
   if (!hard && !low) return;
   return pair.map((row) => ({
     date: date(row),

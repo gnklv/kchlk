@@ -4,6 +4,18 @@ import { t } from "../preferences";
 import { reassessDays } from "./progression";
 export function progressionLabels() {
   return {
+    hold: t(
+      "Цель выполнена, но на двух тренировках подряд вы отмечали низкое самочувствие или высокую нагрузку. Пока сохраните прежнюю цель.",
+      "You met the target, but reported low readiness twice or high effort twice. Keep the current target for now.",
+    ),
+    readiness: t(
+      "Сегодня вы отметили низкое самочувствие. Отложите прибавку и оцените нагрузку после разминки.",
+      "You reported low readiness today. Hold off on increasing the load and reassess after warming up.",
+    ),
+    recovery: t(
+      "Эти мышцы недавно работали и могут ещё восстанавливаться. Пока отложите прибавку.",
+      "These muscles worked recently and may still be recovering. Hold off on increasing the load for now.",
+    ),
     rest: t(
       "Дважды не хватило повторов в последнем подходе. Можно увеличить отдых между подходами.",
       "The final set fell short twice. Try more rest between sets.",

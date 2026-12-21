@@ -1,8 +1,8 @@
 import {
+  pendingRecovery,
   extraRest,
   limitingSide,
   dailyWork,
-  recoveryRows,
   plannedLoad,
   type DailyLoad,
   type Work,
@@ -76,10 +76,7 @@ export function recoveryNotice(
   const date = item.plannedDate?.date;
   const intended = date && date > today ? date : today;
   const history = dailyWork(sessions, state, shiftDate(today, -2), today);
-  const targets = plannedLoad(day.slots);
-  const affected = [...history]
-    .flatMap(([date, load]) => recoveryRows(load, date))
-    .filter((row) => targets.has(row.muscle) && row.next > intended);
+  const affected = pendingRecovery(history, day.slots, intended);
   if (!affected.length) return;
   const earliest = affected
     .map((row) => row.next)

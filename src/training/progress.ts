@@ -1,7 +1,9 @@
+import { lowReadiness } from "./feedback";
+import { dailyWork, pendingRecovery } from "../programs/domain/recovery";
 import { painFlags } from "./painFlags";
 import { validGymRef, type GymRef } from "../profile/gyms";
 import { guidanceBlock, nextMinimum, progressionStep } from "./progression";
-import { localDate } from "../programs/domain/calendar";
+import { localDate, shiftDate } from "../programs/domain/calendar";
 import { manifests, type ExerciseId } from "../exercises/library";
 import { runningDay } from "../programs/domain/programState";
 import type { Journal, Entry } from "./log";
@@ -15,9 +17,12 @@ import {
   type Sample,
 } from "./exerciseHistory";
 
-export const policy = "repeat-v5";
+export const policy = "repeat-v6";
 type Reason =
   | ComparisonIssue
+  | "hold"
+  | "readiness"
+  | "recovery"
   | "sameDay"
   | "stale"
   | "priorPain"
@@ -220,8 +225,25 @@ export function progress(
     if (difference) return difference;
     if (!slot?.min || !slot.max) return "repeat";
     if (!latest.knownBasis || !previous.knownBasis) return "changed";
-    if (!equalDose(slot, latest.slot)) return "range";
-    if (step === "check" || step === "raise" || step === "changed") return step;
+    const raisedTarget = !equalDose(slot, latest.slot);
+    if (entry && (step === "check" || step === "raise" || raisedTarget)) {
+      if (lowReadiness(j.readiness)) return "readiness";
+      const recent = dailyWork(
+        j.sessions,
+        j.programs,
+        shiftDate(today, -2),
+        today,
+      );
+      if (pendingRecovery(recent, [slot], today).length) return "recovery";
+    }
+    if (raisedTarget) return "range";
+    if (
+      step === "hold" ||
+      step === "check" ||
+      step === "raise" ||
+      step === "changed"
+    )
+      return step;
     if (slot.load === "duration")
       return step === "feedback" ? "confirm" : "range";
     if (slot.targetRir === undefined) return "reserve";

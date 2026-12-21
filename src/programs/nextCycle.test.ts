@@ -288,6 +288,10 @@ it.each([true, false])(
       allocate,
       600,
     )!;
+    expect(progress(running, slot.exerciseId, running.draft[0])?.action).toBe(
+      "recovery",
+    );
+    vi.setSystemTime(Date.now() + 3 * 86400000);
     const result = progress(running, slot.exerciseId, running.draft[0]);
     expect(result).toMatchObject({
       baseline: 50,
@@ -719,6 +723,7 @@ it.each([
     expect(validJournal(running)).toBe(true);
     const entry = running.draft[0]!;
     if (needsStation(exerciseId)) entry.station = "A";
+    vi.setSystemTime(Date.now() + 3 * 86400000);
     const info = progress(running, exerciseId, entry)!;
     expect(info.action).toBe("range");
     expect(info.suggestedMin).toBeUndefined();
@@ -768,3 +773,53 @@ it("distinguishes zero assistance from a smaller counterweight and checks the st
   j.sessions[1]!.entries[0]!.station = "B";
   expect(rows()[0]!.reason).toBe("station");
 });
+
+it.each([{ readiness: 2 }, { exertion: 8 }, { readiness: 1, exertion: 9 }])(
+  "holds increases after repeated feedback %o without suppressing rest",
+  (feedback) => {
+    const { j, rows, review } = setup();
+    Object.assign(j.sessions[0]!, feedback);
+    expect(rows()[0]!.reason).toBe("raise");
+    Object.assign(j.sessions[1]!, feedback);
+    expect(rows().map((r) => r.reason)).toEqual(["hold", "rest"]);
+    expect(progress(j, slot.exerciseId)).toMatchObject({
+      action: "hold",
+      baseline: undefined,
+      suggestedMin: undefined,
+    });
+    expect(cycleInput(review(), [rows()[0]!.slot.slotId])).toEqual(
+      cycleInput(review(), []),
+    );
+    Object.assign(j.sessions[0]!, { readiness: 3, exertion: 7 });
+    expect(rows()[0]!.reason).toBe("raise");
+    expect(progress(j, slot.exerciseId)?.action).toBe("raise");
+  },
+);
+it.each([
+  "forearmPlank",
+  "pronatedPullUp",
+  "assistedNeutralPullUp",
+  "weightedPronatedPullUp",
+  "singleArmDumbbellRow",
+  "barbellBenchPress",
+] as const)(
+  "defers ceiling advice for %s and respects missing feedback and pain",
+  (exerciseId) => {
+    const { j, rows } = setup({
+      exerciseId,
+      ...(exerciseId === "forearmPlank"
+        ? { min: 15, max: 25, targetRir: undefined }
+        : { max: 10 }),
+    });
+    expect(rows()[0]!.reason).toBe("check");
+    for (const s of j.sessions) s.exertion = 9;
+    expect(rows()[0]!.reason).toBe("hold");
+    expect(progress(j, exerciseId)?.action).toBe("hold");
+    const set = j.sessions[0]!.entries[0]!.sets[0]!;
+    delete set.pain;
+    expect(rows()[0]!.reason).toBe("feedback");
+    set.pain = true;
+    expect(rows()[0]!.reason).toBe("pain");
+    expect(progress(j, exerciseId)?.action).toBe("pain");
+  },
+);

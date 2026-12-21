@@ -1,7 +1,7 @@
 import type { TrainingPreferences } from "../profile/profile";
 import { mismatch, type Sample } from "../training/exerciseHistory";
 import { localDate, shiftDate } from "./domain/calendar";
-import { feedbackPolicy } from "./domain/personalization";
+import { highEffort, lowReadiness, hasStrain } from "../training/feedback";
 import type { ProgramRevision, ProgramSlot } from "./domain/programState";
 import type { blockLog } from "./domain/trainingBlock";
 import { weeklyLoad } from "./domain/weeklyLoad";
@@ -94,13 +94,10 @@ export function blockSignal(
       exertion: row.exertion,
     });
   }
-  const hard = (o: Observation) =>
-    o.exertion >= feedbackPolicy.highEffort ||
-    o.readiness <= feedbackPolicy.lowReadiness;
   if (
     strained &&
-    hard(observations[0]!) &&
-    observations.filter(hard).length >= 2
+    hasStrain(observations[0]!) &&
+    observations.filter(hasStrain).length >= 2
   )
     return { reason: "reduce", observations: observations.reverse() };
   if (easy && slot.sets === 2)
@@ -136,7 +133,9 @@ export function chooseAdjustment<T extends Row>(
   if (
     rows.some(
       ({ row }) =>
-        !["keep", "raise", "check", "reduce", "rest"].includes(row.reason),
+        !["keep", "hold", "raise", "check", "reduce", "rest"].includes(
+          row.reason,
+        ),
     )
   )
     return;
@@ -147,7 +146,10 @@ export function chooseAdjustment<T extends Row>(
     preferences.level !== "regular" ||
     rows.some(
       ({ row }) =>
-        row.reason === "reduce" || row.reason === "rest" || underTarget(row),
+        row.reason === "hold" ||
+        row.reason === "reduce" ||
+        row.reason === "rest" ||
+        underTarget(row),
     )
   )
     return;
@@ -167,8 +169,8 @@ export function chooseAdjustment<T extends Row>(
         active.days.some((d) => !period.completedDays.has(d.dayId)) ||
         period.readiness.length !== period.completed ||
         period.exertion.length !== period.completed ||
-        period.readiness.some((r) => r <= feedbackPolicy.lowReadiness) ||
-        period.exertion.some((r) => r >= feedbackPolicy.highEffort)
+        period.readiness.some(lowReadiness) ||
+        period.exertion.some(highEffort)
       )
         return false;
     }

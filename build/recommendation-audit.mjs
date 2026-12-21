@@ -18,7 +18,7 @@ try {
   const { suggestDates, recoveryNotice } = await load(
     "programs/domain/autoSchedule",
   );
-  const { shiftDate } = await load("programs/domain/calendar");
+  const { shiftDate, localDate } = await load("programs/domain/calendar");
   const { blockStatus } = await load("programs/domain/trainingBlock");
   const { estimateDay } = await load("programs/firstWeek");
   const { mainMovement } = await load("programs/domain/variation");
@@ -213,6 +213,9 @@ try {
         compared: 0,
         mismatches: [],
         badContext: 0,
+        liveProbes: 0,
+        liveRecovery: 0,
+        liveReadiness: 0,
       };
       const disrupted = scenario === "disruption";
       const hard =
@@ -238,6 +241,26 @@ try {
         for (const [i, e] of j.draft.entries()) {
           const slot = initial[day].slots[i];
           if (needsStation(e.id)) e.station = disrupted && w >= 17 ? "B" : "A";
+          const live = progress(j, e.id, e, date);
+          if (live?.action === "recovery") event.liveRecovery++;
+          if (live?.action === "readiness") event.liveReadiness++;
+          // Probe a low-readiness draft and an early return independently.
+          // Both are read-only and leave the paired workloads unchanged.
+          if (live?.action === "raise" || live?.action === "check") {
+            const tired = progress({ ...j, readiness: 2 }, e.id, e, date);
+            const early = progress(
+              j,
+              e.id,
+              e,
+              shiftDate(localDate(new Date(live.last.time)), 1),
+            );
+            assert.equal(tired.action, "readiness");
+            assert.equal(early.action, "recovery");
+            assert.equal(tired.baseline, undefined);
+            assert.equal(early.baseline, undefined);
+            event.liveProbes++;
+          }
+          if (low) assert.ok(!["raise", "check"].includes(live?.action));
           for (const [k, s] of e.sets.entries()) {
             s.done = true;
             if (!disrupted || w !== 8) s.pain = false;
@@ -301,7 +324,7 @@ try {
           continue;
         seen.add(id);
         event.compared++;
-        const shared = ["raise", "rest", "check"];
+        const shared = ["raise", "rest", "check", "hold"];
         if (
           (shared.includes(reason) || shared.includes(info.action)) &&
           info.action !== reason
@@ -328,6 +351,8 @@ try {
         )
           event.badContext++;
       }
+      assert.equal(event.badContext, 0, name + " " + scenario + " " + w);
+      assert.deepEqual(event.mismatches, []);
       if (variation) {
         event.offerSwap = [variation.from, variation.to];
         assert.ok(!mainMovement(variation.from, variation.index));
@@ -504,6 +529,9 @@ try {
       restores: count("restore"),
       swaps: events.filter((e) => e.swap).length,
       badContext: count("badContext"),
+      liveProbes: count("liveProbes"),
+      liveRecovery: count("liveRecovery"),
+      liveReadiness: count("liveReadiness"),
     };
   };
   const summary = Object.fromEntries(

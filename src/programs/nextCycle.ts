@@ -46,6 +46,7 @@ import type {
 type Reason =
   | "addSet"
   | "reduce"
+  | "hold"
   | "sameDay"
   | "stale"
   | "check"
@@ -237,7 +238,7 @@ export function nextCycle(
   const deload =
     !active.deload &&
     rows.every((r) =>
-      ["reduce", "raise", "keep", "rest", "check"].includes(r.reason),
+      ["reduce", "hold", "raise", "keep", "rest", "check"].includes(r.reason),
     ) &&
     new Set(reductions.map((r) => r.slot.exerciseId)).size >= 2 &&
     new Set(reductions.map((r) => r.evidence?.[1]?.date)).size >= 2 &&
@@ -350,9 +351,15 @@ export function cycleVariation(
     review.deload.length ||
     days.some((day) =>
       day.rows.some((r) =>
-        ["pain", "reduce", "partial", "skipped", "stale", "missing"].includes(
-          r.reason,
-        ),
+        [
+          "pain",
+          "hold",
+          "reduce",
+          "partial",
+          "skipped",
+          "stale",
+          "missing",
+        ].includes(r.reason),
       ),
     )
   )

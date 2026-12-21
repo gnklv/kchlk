@@ -1,9 +1,10 @@
+import { feedbackPolicy, repeatedStrain } from "./feedback";
 import { localDate, shiftDate } from "../programs/domain/calendar";
 import type { ProgramSlot } from "../programs/domain/programState";
 import type { Sample } from "./exerciseHistory";
 
 // Product policy for evidence freshness, pending field validation.
-export const reassessDays = 28;
+export const reassessDays = feedbackPolicy.days;
 function needsReassessment(today: string, current: Sample, prior?: Sample) {
   const last = localDate(new Date(current.time));
   if (
@@ -59,13 +60,19 @@ export function progressionStep(
   current: Sample,
   prior: Sample,
 ) {
+  const increase = (action: "raise" | "check") => {
+    const { hard, low } = repeatedStrain(current, prior);
+    return hard || low ? "hold" : action;
+  };
   if (!slot.min || !slot.max) return "keep";
   const sets = [...prior.sets, ...current.sets];
   if (!sets.length) return "changed";
   if (slot.load === "duration") {
     if (sets.some((s) => s.pain !== false)) return "feedback";
-    if (sets.every((s) => s.seconds! >= slot.max!)) return "check";
-    return nextMinimum(slot, current, prior)! > slot.min ? "raise" : "keep";
+    if (sets.every((s) => s.seconds! >= slot.max!)) return increase("check");
+    return nextMinimum(slot, current, prior)! > slot.min
+      ? increase("raise")
+      : "keep";
   }
   const first = sets[0]!;
   if (slot.load === "assistance") {
@@ -86,8 +93,9 @@ export function progressionStep(
     return "feedback";
   const min = slot.min;
   if (sets.every((s) => s.rir! >= target && s.rir! > 0)) {
-    if (sets.every((s) => s.reps! >= slot.max!)) return "check";
-    if (min < slot.max && sets.every((s) => s.reps! > min)) return "raise";
+    if (sets.every((s) => s.reps! >= slot.max!)) return increase("check");
+    if (min < slot.max && sets.every((s) => s.reps! > min))
+      return increase("raise");
   }
   // A late decline at constant load is a reason to try more rest, not to add weight.
   if (

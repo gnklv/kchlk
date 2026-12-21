@@ -121,3 +121,14 @@ export function recoveryRows(load: DailyLoad, date: string) {
     })
     .sort((a, b) => b.next.localeCompare(a.next));
 }
+
+export function pendingRecovery(
+  history: Map<string, DailyLoad>,
+  slots: readonly SlotInput[],
+  intended: string,
+) {
+  const targets = plannedLoad(slots);
+  return [...history]
+    .flatMap(([date, load]) => recoveryRows(load, date))
+    .filter((row) => targets.has(row.muscle) && row.next > intended);
+}

@@ -70,7 +70,7 @@ function plan() {
         rir: 2,
         pain: false,
       });
-    expect(finish(j, Date.now() - (1 - i) * 86400000)).toBe(true);
+    expect(finish(j, Date.now() - (6 - i * 3) * 86400000)).toBe(true);
     run({ kind: "repeat", revisionId });
   }
   return j;
@@ -236,6 +236,8 @@ it("does not apply a suggested weight from two planned logs on one date", () => 
   expect(respond(j, e, { response: "repeat" })).toBe(false);
   expect(e.sets[0]!.weight).toBe("");
   j.sessions[1]!.finishedAt = new Date(2026, 11, 21, 20).getTime();
+  expect(progress(j, bench, e)?.action).toBe("recovery");
+  vi.setSystemTime(new Date(2026, 11, 24, 12));
   expect(progress(j, bench, e)?.action).toBe("check");
 });
 it("never reuses a partial workout or bridges a skipped cycle", () => {
@@ -258,7 +260,7 @@ it("keeps the source, decision and actuals distinct, even after a manual correct
   expect(finish(j, 10)).toBe(true);
   const saved = j.sessions[0]!.entries[0]!;
   expect(saved.decision).toMatchObject({
-    policy: "repeat-v5",
+    policy: "repeat-v6",
     baseline: 60,
     chosen: 62.5,
     response: "custom",
@@ -326,7 +328,7 @@ it("keeps history but refuses stale or future weights at response time", () => {
   const j = plan(),
     entry = j.draft[0]!;
   expect(progress(j, bench, entry)?.baseline).toBe(60);
-  for (const time of [120 * 86400000, -86400000]) {
+  for (const time of [120 * 86400000, j.sessions[0]!.finishedAt - 1]) {
     vi.setSystemTime(time);
     expect(progress(j, bench, entry)).toMatchObject({
       action: "stale",
@@ -336,4 +338,31 @@ it("keeps history but refuses stale or future weights at response time", () => {
     expect(respond(j, entry, { response: "repeat" })).toBe(false);
     expect(entry.sets[0]!.weight).toBe("");
   }
+});
+
+it("checks current readiness and recent muscle work only for the active prescription", () => {
+  const j = plan();
+  const entry = j.draft[0]!;
+  const hint = () => progress(j, bench, entry);
+  j.readiness = 2;
+  expect(hint()).toMatchObject({ action: "readiness", baseline: undefined });
+  expect(progress(j, bench)?.action).toBe("check");
+  expect(respond(j, entry, { response: "repeat" })).toBe(false);
+  j.readiness = 3;
+  expect(hint()?.action).toBe("check");
+  const extra = free().sessions[0]!;
+  extra.id = "extra";
+  extra.finishedAt = Date.now() - 86400000;
+  extra.entries[0]!.id = "barbellSquat";
+  j.sessions.unshift(extra);
+  expect(hint()?.action).toBe("check");
+  extra.entries[0]!.id = "dumbbellBenchPress";
+  expect(hint()).toMatchObject({ action: "recovery", baseline: undefined });
+  expect(respond(j, entry, { response: "repeat" })).toBe(false);
+  extra.finishedAt -= 86400000;
+  expect(hint()?.action).toBe("check");
+  extra.entries[0]!.sets.forEach((s) => (s.rir = 1));
+  expect(hint()?.action).toBe("recovery");
+  extra.finishedAt -= 86400000;
+  expect(hint()?.action).toBe("check");
 });
