@@ -14,6 +14,8 @@ import type {
 } from "../domain/program";
 import UiIcon from "../../ui/UiIcon.vue";
 import UiButton from "../../ui/UiButton.vue";
+import WeekOverview from "./WeekOverview.vue";
+import { weekOverview } from "../weekOverview";
 import ProgramEditor from "./ProgramEditor.vue";
 
 const props = defineProps<{
@@ -27,6 +29,15 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ command: [command: ProgramCommand] }>();
 const active = computed(() => props.state?.versions.at(-1));
+const overview = computed(() =>
+  weekOverview(active.value?.days ?? [], props.preferences?.minutes),
+);
+function jump(index: number) {
+  const heading =
+    drawer.value?.querySelectorAll<HTMLElement>("[data-plan-day]")[index];
+  heading?.focus({ preventScroll: true });
+  heading?.scrollIntoView({ block: "start" });
+}
 const running = computed(() =>
   props.state?.occurrences.find((o) => o.status === "running"),
 );
@@ -316,8 +327,16 @@ const planned = computed(
             )
           }}
         </p>
+        <WeekOverview
+          v-if="planned.length > 1"
+          :week="overview"
+          :limit="preferences?.minutes"
+          @jump="jump"
+        />
         <section v-for="d in planned" :key="d.dayId">
-          <h3>{{ t("День", "Day") }} {{ d.index + 1 }}</h3>
+          <h3 data-plan-day tabindex="-1">
+            {{ t("День", "Day") }} {{ d.index + 1 }}
+          </h3>
           <p v-for="s in d.slots" :key="s.slotId">
             {{ isExerciseId(s.exerciseId) ? title(s.exerciseId) : s.exerciseId
             }}<small>{{ dose(s) }}</small>
@@ -372,6 +391,9 @@ const planned = computed(
   </div>
 </template>
 <style scoped>
+[data-plan-day] {
+  scroll-margin-top: 88px;
+}
 .program {
   max-width: 640px;
   margin-bottom: 14px;

@@ -18,13 +18,16 @@ export function toggleExercise(day: DraftDay, id: ExerciseId) {
     day.slots.push({ exerciseId: id, sets: 1, restSeconds: 0 });
 }
 
-type EditableSlot = {
+export type EditableSlot = {
   exerciseId: ExerciseId | "";
   sets: number | string;
   restSeconds: number | string;
-  min: number | string;
-  max: number | string;
+  min?: number | string;
+  max?: number | string;
 };
+export function attemptsFor(id: ExerciseId, sets: number) {
+  return sets * (manifests[id].sideBasis ? 2 : 1);
+}
 export function estimateDay(slots: readonly EditableSlot[]) {
   let attempts = 0,
     seconds = 0,
@@ -43,8 +46,9 @@ export function estimateDay(slots: readonly EditableSlot[]) {
       rest > 1800
     )
       return;
-    const n = count * (def.sideBasis ? 2 : 1);
-    const hold = def.load === "duration" ? Number(slot.max || slot.min) : 0;
+    const n = attemptsFor(slot.exerciseId, count);
+    const hold =
+      def.load === "duration" ? Number(slot.max || slot.min || 0) : 0;
     if (!Number.isInteger(hold) || hold < 0 || hold > 3600) return;
     attempts += n;
     seconds += n * Math.max(policy.attempt, hold) + (n - 1) * rest;

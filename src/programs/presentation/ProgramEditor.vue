@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { TrainingPreferences } from "../../profile/profile";
-import { estimateDay } from "../firstWeek";
+import { weekOverview } from "../weekOverview";
+import WeekOverview from "./WeekOverview.vue";
 import WeekDraft from "./WeekDraft.vue";
 import { prioritize } from "../../catalog/personalization";
 import { label } from "../../profile/labels";
 import type { DraftDay } from "../weekDraft";
-import { computed, ref } from "vue";
+import { computed, ref, nextTick } from "vue";
 import ExercisePicker from "../../catalog/ExercisePicker.vue";
 import { catalogIds } from "../../catalog/catalog";
 import { t } from "../../preferences";
@@ -54,9 +55,45 @@ function day(source?: ProgramInput["days"][number]) {
 }
 const name = ref(props.base?.name ?? "");
 const days = ref(props.base?.days.map(day) ?? [day()]);
-const estimates = computed(() =>
-  days.value.map((day) => estimateDay(day.slots)),
+const week = computed(() =>
+  weekOverview(days.value, props.preferences?.minutes),
 );
+const summary = ref<InstanceType<typeof WeekOverview>>();
+const form = ref<HTMLFormElement>();
+function jump(index: number) {
+  const heading =
+    form.value?.querySelectorAll<HTMLElement>("[data-day]")[index];
+  heading?.focus({ preventScroll: true });
+  heading?.scrollIntoView({ block: "start" });
+}
+function untouched(s: ReturnType<typeof slot>) {
+  return (
+    !s.exerciseId &&
+    s.sets === 1 &&
+    s.min === "" &&
+    s.max === "" &&
+    s.restSeconds === 0 &&
+    s.targetRir === ""
+  );
+}
+function move(from: number, index: number, to: number) {
+  const source = days.value[from],
+    target = days.value[to];
+  if (
+    !source ||
+    !target ||
+    source === target ||
+    !source.slots[index]?.exerciseId ||
+    target.slots.length >= 20
+  )
+    return;
+  const [item] = source.slots.splice(index, 1);
+  if (!source.slots.length) source.slots.push(slot());
+  if (target.slots.length === 1 && target.slots.every(untouched))
+    target.slots = [];
+  target.slots.push(item!);
+  nextTick(() => jump(to));
+}
 const options = computed(() => prioritize([...catalogIds], props.preferences));
 const applied = ref(false);
 const blank = computed(
@@ -65,14 +102,7 @@ const blank = computed(
     !applied.value &&
     days.value.length === 1 &&
     days.value[0]?.slots.length === 1 &&
-    days.value[0].slots.every(
-      (s) =>
-        !s.exerciseId &&
-        s.sets === 1 &&
-        s.min === "" &&
-        s.max === "" &&
-        s.restSeconds === 0,
-    ),
+    days.value[0].slots.every(untouched),
 );
 function applyWeek(week: DraftDay[]) {
   if (!props.preferences || !blank.value) return;
@@ -121,7 +151,7 @@ function submit() {
 }
 </script>
 <template>
-  <form class="stack" @submit.prevent="submit">
+  <form ref="form" class="stack" @submit.prevent="submit">
     <WeekDraft
       v-if="preferences && blank"
       :preferences
@@ -153,9 +183,17 @@ function submit() {
         t("Взять упражнения из тренировки", "Use current workout exercises")
       }}</UiButton
     >
+    <WeekOverview
+      v-if="days.length > 1"
+      ref="summary"
+      :week
+      :limit="preferences?.minutes"
+      expanded
+      @jump="jump"
+    />
     <section v-for="(d, i) in days" :key="d.key" class="stack">
       <div class="row">
-        <h3>{{ t("День", "Day") }} {{ i + 1 }}</h3>
+        <h3 data-day tabindex="-1">{{ t("День", "Day") }} {{ i + 1 }}</h3>
         <button
           v-if="days.length > 1"
           type="button"
@@ -167,21 +205,17 @@ function submit() {
         </button>
       </div>
       <details
-        v-if="estimates[i]"
+        v-if="week.days[i]!.estimate"
         class="estimate"
         :class="{
-          over: preferences && estimates[i]!.minutes > preferences.minutes,
+          over: week.days[i]!.extra > 0,
         }"
       >
         <summary>
-          {{ t("Подходы", "Sets") }} · {{ estimates[i]!.attempts }} · ≈
-          {{ estimates[i]!.minutes }} {{ t("мин", "min")
-          }}<span
-            v-if="preferences && estimates[i]!.minutes > preferences.minutes"
-          >
-            · {{ t("Сверх плана", "Over budget") }} +{{
-              estimates[i]!.minutes - preferences.minutes
-            }}
+          {{ t("Подходы", "Sets") }} · {{ week.days[i]!.estimate!.attempts }} ·
+          ≈ {{ week.days[i]!.estimate!.minutes }} {{ t("мин", "min")
+          }}<span v-if="week.days[i]!.extra > 0">
+            · {{ t("Сверх плана", "Over budget") }} +{{ week.days[i]!.extra }}
             {{ t("мин", "min") }}</span
           >
         </summary>
@@ -284,6 +318,24 @@ function submit() {
               v-model="s.targetRir"
           /></label>
         </details>
+        <details v-if="days.length > 1 && s.exerciseId" class="move">
+          <summary>
+            {{ t("Перенести в другой день", "Move to another day") }}
+          </summary>
+          <div class="wrap">
+            <template v-for="(other, k) in days" :key="other.key">
+              <button
+                type="button"
+                class="pill"
+                v-if="i !== k"
+                :disabled="disabled || other.slots.length >= 20"
+                @click="move(i, j, k)"
+              >
+                {{ t("День", "Day") }} {{ k + 1 }}
+              </button>
+            </template>
+          </div>
+        </details>
         <small v-if="requiresSide(s.exerciseId)">{{
           t("Подходы на каждую сторону", "Sets per side")
         }}</small>
@@ -296,6 +348,13 @@ function submit() {
         >{{ t("Добавить упражнение", "Add exercise") }}</UiButton
       >
     </section>
+    <UiButton
+      v-if="days.length > 1"
+      variant="ghost"
+      icon="list"
+      @click="summary?.reveal()"
+      >{{ t("К обзору недели", "Back to week overview") }}</UiButton
+    >
     <UiButton
       v-if="days.length < 7"
       variant="secondary"
@@ -324,6 +383,12 @@ function submit() {
   </form>
 </template>
 <style scoped>
+[data-day] {
+  scroll-margin-top: 88px;
+}
+.move .pill {
+  min-height: 44px;
+}
 .estimate.over summary {
   color: var(--error);
 }
