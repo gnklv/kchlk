@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { TrainingPreferences } from "../../profile/profile";
+import { estimateDay } from "../firstWeek";
 import WeekDraft from "./WeekDraft.vue";
 import { prioritize } from "../../catalog/personalization";
 import { label } from "../../profile/labels";
@@ -53,10 +54,15 @@ function day(source?: ProgramInput["days"][number]) {
 }
 const name = ref(props.base?.name ?? "");
 const days = ref(props.base?.days.map(day) ?? [day()]);
+const estimates = computed(() =>
+  days.value.map((day) => estimateDay(day.slots)),
+);
 const options = computed(() => prioritize([...catalogIds], props.preferences));
+const applied = ref(false);
 const blank = computed(
   () =>
     !props.base &&
+    !applied.value &&
     days.value.length === 1 &&
     days.value[0]?.slots.length === 1 &&
     days.value[0].slots.every(
@@ -70,6 +76,7 @@ const blank = computed(
 );
 function applyWeek(week: DraftDay[]) {
   if (!props.preferences || !blank.value) return;
+  applied.value = true;
   days.value = week.map((row) => day(row.slots.length ? row : undefined));
   if (!name.value.trim())
     name.value =
@@ -159,6 +166,32 @@ function submit() {
           <UiIcon name="remove" />{{ t("Убрать день", "Remove day") }}
         </button>
       </div>
+      <details
+        v-if="estimates[i]"
+        class="estimate"
+        :class="{
+          over: preferences && estimates[i]!.minutes > preferences.minutes,
+        }"
+      >
+        <summary>
+          {{ t("Подходы", "Sets") }} · {{ estimates[i]!.attempts }} · ≈
+          {{ estimates[i]!.minutes }} {{ t("мин", "min")
+          }}<span
+            v-if="preferences && estimates[i]!.minutes > preferences.minutes"
+          >
+            · {{ t("Сверх плана", "Over budget") }} +{{
+              estimates[i]!.minutes - preferences.minutes
+            }}
+            {{ t("мин", "min") }}</span
+          >
+        </summary>
+        <small>{{
+          t(
+            "Ориентир включает 8 мин на подготовку, 2 мин на смену упражнения, от 1 мин на каждый подход и указанный отдых внутри упражнения. Стороны считаем отдельно.",
+            "Estimate includes 8 min to prepare, 2 min per exercise change, at least 1 min per set and the entered rest within each exercise. Each side counts separately.",
+          )
+        }}</small>
+      </details>
       <div class="exercise" v-for="(s, j) in d.slots" :key="s.key">
         <div class="row">
           <ExercisePicker
@@ -291,6 +324,9 @@ function submit() {
   </form>
 </template>
 <style scoped>
+.estimate.over summary {
+  color: var(--error);
+}
 summary {
   cursor: pointer;
   font: var(--type-label);

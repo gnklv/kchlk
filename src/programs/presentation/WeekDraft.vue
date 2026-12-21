@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import FirstWeek from "./FirstWeek.vue";
+import { computed, ref } from "vue";
 import { requiresSide } from "../../training/log";
 import { title } from "../../catalog/catalog";
 import { locale, t } from "../../preferences";
@@ -14,6 +15,7 @@ const props = defineProps<{
   disabled: boolean;
 }>();
 defineEmits<{ apply: [days: DraftDay[]] }>();
+const manual = ref(false);
 const preview = computed(() => weekDraft(props.preferences, props.sessions));
 const date = (ts: number) =>
   new Date(ts).toLocaleDateString(locale.value, {
@@ -32,15 +34,21 @@ const date = (ts: number) =>
         >{{ label(preferences.goal) }} · {{ label(preferences.priority) }} ·
         {{ label(preferences.level) }}</small
       >
-      <p>
-        {{
-          t(
-            "Число дней берём из профиля. При выборе упражнений сначала покажем те, что подходят под ваше оборудование и приоритет.",
-            "Day count comes from your profile. Exercise lists prioritize your equipment and focus.",
-          )
-        }}
-      </p>
-      <template v-if="sessions.length">
+      <div class="modes" v-if="sessions.length">
+        <button type="button" :aria-pressed="!manual" @click="manual = false">
+          {{ t("Из истории", "History") }}
+        </button>
+        <button type="button" :aria-pressed="manual" @click="manual = true">
+          {{ t("С нуля", "From scratch") }}
+        </button>
+      </div>
+      <FirstWeek
+        v-show="manual || !sessions.length"
+        :preferences
+        :disabled
+        @apply="$emit('apply', $event)"
+      />
+      <template v-if="sessions.length && !manual">
         <p>
           {{
             t(
@@ -80,20 +88,33 @@ const date = (ts: number) =>
             )
           }}</small
         >
+        <UiButton :disabled icon="list" @click="$emit('apply', preview.days)">{{
+          t("Заполнить неделю", "Fill week")
+        }}</UiButton>
       </template>
-      <small v-else>{{
-        t(
-          "История пока пуста. Создадим дни, а упражнения вы выберете сами.",
-          "No history yet. Create the days and choose exercises yourself.",
-        )
-      }}</small>
-      <UiButton :disabled icon="list" @click="$emit('apply', preview.days)">{{
-        t("Заполнить неделю", "Fill week")
-      }}</UiButton>
     </div>
   </details>
 </template>
 <style scoped>
+.modes {
+  display: flex;
+  gap: 4px;
+}
+.modes button {
+  flex: 1;
+  cursor: pointer;
+  border: none;
+  border-radius: 8px;
+  background: var(--control);
+  color: inherit;
+  min-height: 44px;
+  font: var(--type-label);
+}
+.modes [aria-pressed="true"] {
+  background: var(--text);
+  color: var(--bg);
+}
+
 .week {
   background: var(--panel);
   padding: 0 12px;
