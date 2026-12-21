@@ -30,6 +30,10 @@ The [648-profile ranking audit](recommendation-audit.md#auto-ranking-and-26-week
 | 2 | Validate cycle suggestions | The [24-week simulation](program-audit.md#paired-cycle-replay) covers both editions of all nine starters. Test the temporary and lasting choices in the gym and compare accepted changes with unchanged repeats. Check possible plateau flags, deload selection, return to prior volume, effort, time and clarity. |
 | 3 | Optional rewards | Prototype cosmetic unlocks for shoes, clothing and equipment. Keep the exercise silhouette and muscle highlights legible. Avoid incentives to skip rest or train through pain. |
 
+## Journey review
+
+The [first launch through block renewal audit](journey-audit.md) identifies four high-priority tasks. Restore setup navigation, show partial-day consequences before saving, distinguish early starts and identify the exact day and duration at renewal. Retest these flows on a phone before closing the findings.
+
 ## Validation still needed
 
 - **History and offline use.** Follow the [device checklist and local results](offline-validation.md). On physical phones, install the production build, enable airplane mode and repeat an older planned workout. Check that the selected set hints survive a cold start, a draft cannot be overwritten and the original week stays intact. Finish only part of the repeat. Check history after an app update and a backup round trip.
