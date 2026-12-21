@@ -38,7 +38,8 @@ export function replacementPool(source: ExerciseId) {
 }
 
 export function replacementContext(
-  journal: Pick<Journal, "favorites" | "programs" | "sessions">,
+  journal: Pick<Journal, "favorites" | "programs" | "sessions"> &
+    Partial<Pick<Journal, "draft">>,
   preferences: TrainingPreferences,
   today: string,
 ) {
@@ -46,6 +47,7 @@ export function replacementContext(
     journal.sessions,
     journal.programs,
     today,
+    journal.draft,
   );
   return { preferences, pain, familiar, favorites: new Set(journal.favorites) };
 }

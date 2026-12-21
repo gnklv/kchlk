@@ -3,7 +3,8 @@ import { localDate, shiftDate } from "./calendar";
 import { mismatch, samples, type Sample } from "../../training/exerciseHistory";
 import { reassessDays } from "../../training/progression";
 import { symmetricSets } from "../../training/results";
-import type { Session } from "../../training/log";
+import { painFlags } from "../../training/painFlags";
+import type { Entry, Session } from "../../training/log";
 import type { ProgramState, SlotInput } from "./programState";
 
 // Experimental preview rules. No inferred answers or automatic prescription changes.
@@ -25,17 +26,10 @@ export function starterHistory(
   sessions: readonly Session[],
   programs: ProgramState | undefined,
   today: string,
+  draft: readonly Entry[] = [],
 ) {
   const ordered = [...sessions].sort((a, b) => b.finishedAt - a.finishedAt);
-  const pain = new Set(
-    ordered
-      .slice(0, 4)
-      .flatMap((s) =>
-        s.entries
-          .filter((e) => e.sets.some((set) => set.pain))
-          .map((e) => e.id),
-      ),
-  );
+  const pain = painFlags(ordered, draft);
   const start = shiftDate(today, -feedbackPolicy.days);
   const journal = {
     programs,

@@ -5,7 +5,7 @@ import type { ProgramState } from "./domain/programState";
 import { starters } from "./starterCatalog";
 import { manifests, type ExerciseId } from "../exercises/library";
 import type { TrainingPreferences } from "../profile/profile";
-import type { Session } from "../training/log";
+import type { Entry, Session } from "../training/log";
 import type { SlotInput } from "./domain/programState";
 import { estimateDay } from "./firstWeek";
 
@@ -77,8 +77,9 @@ export function starterOptions(
   unavailable: readonly Support[] = p.gym?.unavailable ?? [],
   programs?: ProgramState,
   today = localDate(new Date()),
+  draft: readonly Entry[] = [],
 ) {
-  const recent = starterHistory(sessions, programs, today);
+  const recent = starterHistory(sessions, programs, today, draft);
   return starters
     .map((plan) => {
       const ids = [...new Set(plan.days.flat())];
@@ -98,6 +99,7 @@ export function starterOptions(
           return target(id, p, lead ? "lead" : "main");
         });
         const adjustments = slots.map((slot) => {
+          if (recent.pain.has(slot.exerciseId)) return;
           const [current, prior] = recent.history(slot.exerciseId);
           if (needsStation(slot.exerciseId) && current?.gymId !== p.gym?.id)
             return;

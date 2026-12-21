@@ -33,7 +33,7 @@ Starting a block creates a revision. Edits and advances preserve the original st
 
 The [replacement picker](../src/programs/domain/replacements.ts) offers manual choices for a single program slot or the remaining planned sets in a running workout. The exercise must share a movement family, side convention, timing mode and at least one primary muscle. Muscle roles are provisional catalog annotations. A match does not establish equivalent training effects or validated volume credits.
 
-Exclude exercises already in the day or draft, pain flags from the latest four sessions, unavailable gear and excluded stations. Start with profile gear. Equipment changes expire when the picker closes. Users must check actual station availability. If nothing qualifies, keep the original exercise. The editor also retains its unrestricted manual catalog.
+Exclude exercises already in the day or draft, exercises with active pain flags, unavailable gear and excluded stations. Start with profile gear. Equipment changes expire when the picker closes. Users must check actual station availability. If nothing qualifies, keep the original exercise. The editor also retains its unrestricted manual catalog.
 
 Sort by shared primary muscle count, exact primary group match, profile focus, favorites, familiarity under the [history rules](#history-and-feedback), then matching load convention and stable catalog order. Show lost primary targets. Never infer a conversion between loads. The editor keeps set, rep, reserve and rest targets for review and clears the slot identity and manual muscle credits. A live replacement keeps the original prescription and links fresh attempts to the same slot. The original and replacement results remain separate.
 
@@ -51,7 +51,7 @@ Both workouts must also have effort of at least 8/10 or both must have readiness
 
 The [nine starter routines](../src/programs/starterCatalog.ts) have fixed exercise lists and require explicit selection. The foundation, glute and bench routines reproduce the three [audit weeks](program-audit.md) under their respective settings. Other routines cover shorter sessions, dumbbells, a barbell or a combination of machines and cables. A user confirms the exact setup before opening the regular editor. Saving uses the same versioned manual path as a custom routine. No automatic selection approvals or reviewed volume credits are created. Specialist review remains pending.
 
-The [ranking and target rules](../src/programs/starterPrograms.ts) use the selected frequency, equipment categories, explicit equipment exclusions, session budget, focus and goal. Profile changes made in the picker last only while it is open. The supported range is two to four days. A profile outside this range opens the nearest supported tab with a notice. Missing gear and pain flags from the four most recent completed sessions exclude entire routines. This lookback is a product precaution and cannot establish readiness. A time overrun stays visible. The editor uses the same setup, transition, rest and side timing assumptions as the preview.
+The [ranking and target rules](../src/programs/starterPrograms.ts) use the selected frequency, equipment categories, explicit equipment exclusions, session budget, focus and goal. Profile changes made in the picker last only while it is open. The supported range is two to four days. A profile outside this range opens the nearest supported tab with a notice. Missing gear and active pain flags exclude entire routines. This lookback is a product precaution and cannot establish readiness. A time overrun stays visible. The editor uses the same setup, transition, rest and side timing assumptions as the preview.
 
 | Setting | Editable defaults |
 | --- | --- |
@@ -263,15 +263,21 @@ A suggestion never mutates history or the active plan. Apply an accepted adjustm
 
 [Cross-module tests](../src/training/results.test.ts) apply the same saved entries to these consumers. Both program builders require balanced side counts for unilateral prescriptions.
 
+## Pain flags
+
+[Exercise-level flags](../src/training/painFlags.ts) apply across gyms, machine labels, program slots and changes to weekly frequency. Any pain report, including on a warm-up, in the draft or the four most recently finished workouts pauses suggestions. An older report remains active unless a strictly later saved workout with that exercise has at least one work set, explicit negative pain answers on every work set across all its entries, no pain report and no partial program status. A skipped question, a warm-up alone or workouts for other exercises cannot clear it. Draft edits take effect immediately. These are product rules for withholding suggestions. They cannot establish recovery or readiness.
+
+Flagged exercises are excluded from suggested replacements, week generation and draft imports. A fixed starter containing one is unavailable. Manual selection remains possible with a warning. A new gym can show a warning without any load history. Even after a flag clears, individual comparisons still reject evidence spanning a pain report. This does not change historical results, saved prescriptions or earlier decisions.
+
 ## Progress and next-session guidance
 
-The [repeat-v2 policy](../src/training/progress.ts) reads finished entries by time and session ID. The chart shows up to eight consecutive comparable sessions, oldest first. Each side has its own series. Reps and seconds are separate. Matching reps at different uniform weights show the change in load or assistance without ranking it. Bodyweight results show reps only. A missing side, ambiguous repeated entry, mismatched station or partial session blocks inference. Marked warm-ups never contribute to totals.
+The [repeat-v3 policy](../src/training/progress.ts) reads finished entries by time and session ID. The chart shows up to eight consecutive comparable sessions, oldest first. Each side has its own series. Reps and seconds are separate. Matching reps at different uniform weights show the change in load or assistance without ranking it. Bodyweight results show reps only. A missing side, ambiguous repeated entry, mismatched station or partial session blocks inference. Marked warm-ups never contribute to totals.
 
 For planned work, match the stable slot, target range, reserve, rest and set count across adjacent cycles. Exclude extras, substitutions and missing attempts from progression. A live session uses its pinned revision. For free workouts the user may copy a uniform load to fewer blank bilateral sets. The journal cannot verify technique, actual rest or the identity of a machine beyond the supplied label.
 
 **Decision rules**
 
-- Keep a first result as a reference. With a comparable load, repeat the prior weight or work within the current range. Below the minimum or requested reserve, invite review. Pain reported for the exercise in the draft or latest relevant result suspends the suggestion.
+- Keep a first result as a reference. With a comparable load, repeat the prior weight or work within the current range. Below the minimum or requested reserve, invite review. An active pain flag or pain in the comparison period suspends the suggestion.
 - Only invite a check of the smallest available increase for a positive external load when two consecutive comparable planned exposures reached the upper target on every work set. Both require a known measurement basis, explicit absence of pain and recorded RIR above zero and at least the user-selected target. Exclude assisted, timed and bodyweight movements. Never add kilograms automatically.
 - This two-exposure check is an experimental product heuristic. It is not a validated training prescription. The [ACSM position stand](https://pubmed.ncbi.nlm.nih.gov/19204579/) discusses increasing load after exceeding a repetition target. The [review of RIR estimates](https://pubmed.ncbi.nlm.nih.gov/34542869/) describes uncertainty in predicting remaining repetitions. Neither establishes this exact rule.
 - The user can copy the previous weight, supply a different one or dismiss the prompt. Only empty work sets receive a weight. Actual performance remains editable. [Regression tests](../src/training/progress.test.ts) cover the observation and feedback paths.

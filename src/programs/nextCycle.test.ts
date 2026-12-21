@@ -145,6 +145,12 @@ it.each([
   }
   expect(["raise", "rest"]).not.toContain(rows()[0]!.reason);
 });
+it("checks pain outside the two cycles used for progression", () => {
+  const { j, rows } = setup({}, 3);
+  j.sessions[2]!.entries[0]!.sets[0]!.pain = true;
+  expect(rows()[0]!.reason).toBe("pain");
+  expect(rows()[1]!.reason).not.toBe("pain");
+});
 it("keeps cycle recommendations on the same gym machine", () => {
   const { j, rows } = setup({ exerciseId: "latPulldown" });
   for (const session of j.sessions)

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { painFlags } from "../../training/painFlags";
 import { availableAt } from "../../profile/gyms";
 import { isWorkSet } from "../../training/results";
 import BlockPicker from "./BlockPicker.vue";
@@ -141,13 +142,14 @@ function applyWeek(week: DraftDay[]) {
     name.value =
       label(props.preferences.priority) + " · " + label(props.preferences.goal);
 }
+const flags = computed(() => painFlags(props.sessions, props.draft));
 const draftWork = computed(() =>
   props.draft
     .map((e) => ({
       id: e.id,
       sets: e.sets.filter((s) => isWorkSet(s) && !s.drop),
     }))
-    .filter((e) => e.sets.length),
+    .filter((e) => e.sets.length && !flags.value.has(e.id)),
 );
 function importDraft() {
   days.value[0]!.slots = draftWork.value.map(({ id, sets }) =>
@@ -201,6 +203,7 @@ function submit() {
 <template>
   <form ref="form" class="stack" @submit.prevent="submit">
     <StarterPrograms
+      :draft
       :state
       v-if="blank"
       :preferences
@@ -209,6 +212,7 @@ function submit() {
       @apply="applyStarter"
     />
     <WeekDraft
+      :draft
       v-if="preferences && blank"
       :preferences
       :sessions
@@ -239,6 +243,14 @@ function submit() {
         t("Взять упражнения из тренировки", "Use current workout exercises")
       }}</UiButton
     >
+    <small v-if="blank && draft.some((e) => flags.has(e.id))">
+      {{
+        t(
+          "При переносе пропустим упражнения с отметкой о боли.",
+          "Exercises flagged for pain will be skipped when copying.",
+        )
+      }}
+    </small>
     <WeekOverview
       v-if="days.length > 1 || week.attempts"
       :editable="!disabled"
@@ -316,6 +328,14 @@ function submit() {
             t("Нет нужного оборудования", "Required equipment unavailable")
           }}</small
         >
+        <small v-if="s.exerciseId && flags.has(s.exerciseId)" role="status">
+          {{
+            t(
+              "Отмечена боль. Проверьте упражнение перед сохранением.",
+              "Pain reported. Review this exercise before saving.",
+            )
+          }}
+        </small>
         <ReplacementPicker
           v-if="s.exerciseId"
           :source="s.exerciseId"

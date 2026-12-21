@@ -1,3 +1,4 @@
+import { painFlags } from "../training/painFlags";
 import { needsStation } from "../training/results";
 import { blockResults, unchangedPerformance } from "./domain/trainingBlock";
 import { volumeEvidence, type VolumeEvidence } from "./domain/personalization";
@@ -49,6 +50,7 @@ function assess(
   previous: Occurrence | undefined,
   history: Sample[],
   today: string,
+  flagged: boolean,
   gymId?: string,
 ): Review {
   const current = history.find(
@@ -65,6 +67,7 @@ function assess(
   );
   function reason(): Reason {
     if (day?.status === "skipped") return "skipped";
+    if (flagged) return "pain";
     const blocked = current
       ? guidanceBlock(today, history, current, prior)
       : undefined;
@@ -153,6 +156,7 @@ export function nextCycle(
       o.status !== "superseded" &&
       o.cycle >= cycle - 1,
   );
+  const flags = painFlags(sessions);
   const cache = new Map<ExerciseId, Sample[]>();
   const days = active.days.map((day) => {
     const find = (n: number) =>
@@ -166,7 +170,7 @@ export function nextCycle(
         const history =
           cache.get(id) ?? samples({ programs: state, sessions }, id);
         cache.set(id, history);
-        return assess(slot, now, before, history, today, gymId);
+        return assess(slot, now, before, history, today, flags.has(id), gymId);
       }),
     };
   });

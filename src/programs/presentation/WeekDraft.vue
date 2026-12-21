@@ -6,17 +6,20 @@ import { title } from "../../catalog/catalog";
 import { locale, t } from "../../preferences";
 import { label } from "../../profile/labels";
 import type { TrainingPreferences } from "../../profile/profile";
-import type { Session } from "../../training/log";
+import type { Entry, Session } from "../../training/log";
 import UiButton from "../../ui/UiButton.vue";
 import { weekDraft, type DraftDay } from "../weekDraft";
 const props = defineProps<{
   preferences: TrainingPreferences;
   sessions: Session[];
+  draft: Entry[];
   disabled: boolean;
 }>();
 defineEmits<{ apply: [days: DraftDay[]] }>();
 const manual = ref(false);
-const preview = computed(() => weekDraft(props.preferences, props.sessions));
+const preview = computed(() =>
+  weekDraft(props.preferences, props.sessions, props.draft),
+);
 const date = (ts: number) =>
   new Date(ts).toLocaleDateString(locale.value, {
     day: "numeric",

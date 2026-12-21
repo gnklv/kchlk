@@ -1,7 +1,8 @@
 import { availableAt } from "../profile/gyms";
 import { isExerciseId } from "../exercises/library";
 import type { TrainingPreferences } from "../profile/profile";
-import type { Session } from "../training/log";
+import { painFlags } from "../training/painFlags";
+import type { Entry, Session } from "../training/log";
 import {
   isWorkSet,
   measurementBasis,
@@ -15,13 +16,10 @@ export type DraftDay = { source?: number; slots: SlotInput[] };
 export function weekDraft(
   preferences: TrainingPreferences,
   sessions: readonly Session[],
+  draft: readonly Entry[] = [],
 ) {
   const recent = sessions.slice(0, preferences.days);
-  const flagged = new Set(
-    recent.flatMap((s) =>
-      s.entries.filter((e) => e.sets.some((set) => set.pain)).map((e) => e.id),
-    ),
-  );
+  const flagged = painFlags(sessions, draft);
   const days: DraftDay[] = [];
   let omitted = 0;
   for (const session of recent.reverse()) {

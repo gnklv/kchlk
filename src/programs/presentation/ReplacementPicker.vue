@@ -200,8 +200,8 @@ function pick(id: ExerciseId) {
         </p>
         <small v-if="pool.some((r) => context.pain.has(r.id))">{{
           t(
-            "Скрыты упражнения с отметкой боли за последние четыре тренировки.",
-            "Exercises flagged for pain in the last four workouts are hidden.",
+            "Скрыты упражнения с действующей отметкой о боли.",
+            "Exercises with active pain flags are hidden.",
           )
         }}</small>
         <small v-if="pool.some((r) => used.includes(r.id))">{{

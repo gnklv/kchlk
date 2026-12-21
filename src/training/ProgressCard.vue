@@ -3,7 +3,7 @@ import { useToday } from "../programs/presentation/useToday";
 import { progressionLabels } from "./progressionLabels";
 import { isWorkSet, needsStation } from "./results";
 import { computed, ref } from "vue";
-import { progress, validWeight, type AdviceCommand } from "./progress";
+import { progressView, validWeight, type AdviceCommand } from "./progress";
 import { assisted, repsOnly, timed, type Journal, type Entry } from "./log";
 import type { ExerciseId } from "../exercises/library";
 import { t, locale } from "../preferences";
@@ -18,9 +18,10 @@ defineEmits<{
   advise: [command: AdviceCommand];
 }>();
 const today = useToday();
-const info = computed(() =>
-  progress(props.journal, props.id, props.entry, today.value),
+const view = computed(() =>
+  progressView(props.journal, props.id, props.entry, today.value),
 );
+const info = computed(() => view.value.info);
 const unit = computed(() =>
   timed(props.id) ? t("с", "s") : t("повт.", "reps"),
 );
@@ -49,8 +50,8 @@ const summary = computed(() =>
 );
 const labels = computed(() => ({
   priorPain: t(
-    "Ранее отмечена боль. Пересмотрите цель перед изменением веса.",
-    "Pain was recorded previously. Review your target before changing the load.",
+    "Ранее отмечена боль. Подсказки по нагрузке приостановлены.",
+    "Previous pain reported. Load suggestions are paused.",
   ),
   pain: t(
     "Отмечена боль. Подсказки по нагрузке приостановлены.",
@@ -142,10 +143,16 @@ function delta(values: number[]) {
       "
     />
   </label>
+  <div
+    v-if="view.warning && (!info || entry)"
+    class="insight warning"
+    role="status"
+  >
+    {{ labels[view.warning] }}
+  </div>
   <component
     :is="compact ? 'details' : 'div'"
-    v-if="info && (!entry?.decision || info.action === 'pain')"
-    :open="compact && info.action === 'pain'"
+    v-else-if="info && !entry?.decision"
     class="disclosure"
   >
     <summary v-if="compact">
@@ -226,10 +233,13 @@ function delta(values: number[]) {
           }}{{ number(info.baseline) }} {{ t("кг", "kg") }}</template
         ></strong
       >
-      <div :class="{ warning: info.action === 'pain' }">
+      <div :class="{ warning: !!view.warning }">
         {{ labels[info.action] }}
       </div>
-      <small v-if="!entry && info.slot?.max && info.action !== 'dose'"
+      <small
+        v-if="
+          !entry && !view.warning && info.slot?.max && info.action !== 'dose'
+        "
         >{{ t("Цель", "Target") }} · {{ info.slot.min }}–{{ info.slot.max }}
         {{ unit }}
         <template v-if="info.slot.targetRir !== undefined">

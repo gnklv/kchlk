@@ -42,7 +42,7 @@ Choose **Workout → Create program → Starter programs** to browse nine editab
 
 For otherwise equal choices, the picker favors routines with a larger share of exercises logged on at least two days in the past 28 days. Expand **Familiar exercises** to see which ones counted. If two comparable workouts point to difficulty, review the dates, final-set reserve and ratings before choosing **Remove one set**. This updates the day estimate. Each change is optional and applies only to that exercise on that day.
 
-The [starter catalog](src/programs/starterCatalog.ts) is pending specialist review. Exercise lists are fixed. A missing station, missing gear or a pain flag on the same exercise in the last four workouts blocks that template. You can still build a custom week. [Starter rules and limitations](docs/program-engine.md#manual-starter-programs) explain the suggested targets.
+The [starter catalog](src/programs/starterCatalog.ts) is pending specialist review. Exercise lists are fixed. A missing station, missing gear or an [active pain flag](docs/program-engine.md#pain-flags) on the same exercise blocks that template. You can still build a custom week. [Starter rules and limitations](docs/program-engine.md#manual-starter-programs) explain the suggested targets.
 
 Choose **History → Repeat workout** to preview a saved session, reorder exercises or leave some out. Archived, empty and incompatible entries are skipped. Start immediately or choose **Edit before starting**. The new free workout keeps set counts, warm-ups, sides and machine labels. Previous measurements appear as hints beside blank sets. Only results you check are saved. Repeating a planned session leaves its original schedule intact. If a draft already exists, resume it first.
 

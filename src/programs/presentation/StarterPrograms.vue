@@ -20,7 +20,12 @@ import {
 } from "../../profile/profile";
 import { label } from "../../profile/labels";
 import { t } from "../../preferences";
-import { timed, requiresSide, type Session } from "../../training/log";
+import {
+  timed,
+  requiresSide,
+  type Entry,
+  type Session,
+} from "../../training/log";
 import type { ProgramInput, ProgramState } from "../domain/programState";
 import UiButton from "../../ui/UiButton.vue";
 import UiSegments from "../../ui/UiSegments.vue";
@@ -29,6 +34,7 @@ const props = defineProps<{
   preferences?: TrainingPreferences;
   state?: ProgramState;
   sessions: Session[];
+  draft: Entry[];
   disabled: boolean;
 }>();
 const emit = defineEmits<{ apply: [input: ProgramInput] }>();
@@ -48,6 +54,7 @@ const options = computed(() =>
     unavailable.value,
     props.state,
     today.value,
+    props.draft,
   ),
 );
 const list = computed(() => options.value.filter((o) => !o.distance));
@@ -268,7 +275,10 @@ function apply() {
         >
         <small v-if="item.pain.length"
           >{{
-            t("Боль за последние 4 тренировки", "Pain in the last 4 workouts")
+            t(
+              "Подбор приостановлен из-за отметки о боли",
+              "Selection paused due to reported pain",
+            )
           }}
           · {{ item.pain.map(title).join(", ") }}</small
         >

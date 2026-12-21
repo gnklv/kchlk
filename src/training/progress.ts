@@ -1,3 +1,4 @@
+import { painFlags } from "./painFlags";
 import { validGymRef, type GymRef } from "../profile/gyms";
 import { guidanceBlock, progressionStep } from "./progression";
 import { localDate } from "../programs/domain/calendar";
@@ -14,7 +15,7 @@ import {
   type Sample,
 } from "./exerciseHistory";
 
-export const policy = "repeat-v2";
+export const policy = "repeat-v3";
 type Reason =
   | ComparisonIssue
   | "stale"
@@ -122,8 +123,8 @@ export function progress(
   const load = first?.assistanceKg ?? first?.weight;
   const uniform = last.sets.every((s) => (s.assistanceKg ?? s.weight) === load);
   function reason(latest: Sample): Reason {
-    if (j.draft.some((e) => e.id === id && e.sets.some((s) => s.pain)))
-      return "pain";
+    const flag = painFlags(j.sessions, j.draft, id).get(id);
+    if (flag) return flag;
     const blocked = guidanceBlock(today, history, latest, previous);
     if (blocked) return blocked;
     if (latest.problem) return latest.problem;
@@ -258,6 +259,21 @@ export function progress(
     trend,
     policy,
   };
+}
+// A warning must survive even when the current gym has no comparable record.
+export function progressView(
+  j: Journal,
+  id: ExerciseId,
+  entry?: Entry,
+  today?: string,
+) {
+  const info = progress(j, id, entry, today);
+  const warning = info
+    ? info.action === "pain" || info.action === "priorPain"
+      ? info.action
+      : undefined
+    : painFlags(j.sessions, j.draft, id).get(id);
+  return { info, warning };
 }
 export function respond(j: Journal, entry: Entry, answer: Answer) {
   const result = progress(j, entry.id, entry);

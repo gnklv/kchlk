@@ -190,7 +190,7 @@ it("keeps the source, decision and actuals distinct, even after a manual correct
   expect(finish(j, 10)).toBe(true);
   const saved = j.sessions[0]!.entries[0]!;
   expect(saved.decision).toMatchObject({
-    policy: "repeat-v2",
+    policy: "repeat-v3",
     baseline: 60,
     chosen: 62.5,
     response: "custom",
