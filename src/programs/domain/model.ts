@@ -1,9 +1,11 @@
+import type { MuscleId } from "../../exercises/domain/muscleRoles";
 import type { ExerciseId } from "../../exercises/library";
 import type {
   Gear,
   Manifest,
   PlanningObjective,
   LoadBasis,
+  SetContributions,
 } from "../../exercises/library/manifest";
 import type { TrainingPreferences } from "../../profile/profile";
 import type { SetSide } from "../../training/log";
@@ -21,6 +23,7 @@ export type Candidate = {
   load: LoadBasis;
   sideBasis?: Manifest["sideBasis"];
   playable: boolean;
+  volume?: SetContributions;
 };
 export type Request = {
   preferences: Readonly<
@@ -49,15 +52,25 @@ export type PlannedSlot = {
   load: LoadBasis;
   sideBasis?: Manifest["sideBasis"];
   sets: TargetSet[];
-  reason: "comparable-history" | "setup-fit";
+  reason:
+    | "comparable-history"
+    | "setup-fit"
+    | "required-lift"
+    | "template-preference";
   requirements: readonly Capability[];
 };
+export type Volume = Partial<
+  Record<MuscleId, { direct: number; indirect: number }>
+>;
 export type PlannedDay = {
+  volume: Volume;
   dayId: string;
   slots: PlannedSlot[];
   estimatedSeconds: number;
 };
 export type Week = {
+  volume: Volume;
+  unmeasuredSlots: string[];
   templateId: string;
   templateVersion: number;
   ruleVersion: string;
@@ -65,6 +78,12 @@ export type Week = {
 };
 
 export type Blocker =
+  | { code: "search-limit"; nodes: number }
+  | {
+      code: "weekly-volume";
+      muscle: MuscleId;
+      directByDay: readonly number[];
+    }
   | { code: "unreviewed" }
   | { code: "unsupported-schedule" | "no-compatible-variant" }
   | {

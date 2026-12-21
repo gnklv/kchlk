@@ -1,0 +1,132 @@
+import type { SetContributions } from "../../exercises/library/manifest";
+import type { Request, Capability, Issue, Blocker, PlannedSlot } from "./model";
+import type { SlotSpec, Template } from "./templates";
+import { contributions, dayId, dayOverhead } from "./volume";
+import { families, policy, prescribe } from "./prescription";
+
+export function issue(location: string, cause: Blocker): Issue {
+  return { location, cause, ruleVersion: policy.version };
+}
+export type Option = {
+  slot: PlannedSlot;
+  unknown: Capability[];
+  seconds: number;
+  setsPerSide: number;
+  mapping?: SetContributions;
+};
+export type Group = {
+  day: number;
+  index: number;
+  spec: SlotSpec;
+  options: Option[];
+};
+
+function candidates(
+  request: Request,
+  day: number,
+  spec: SlotSpec,
+  rest: number,
+) {
+  const { objective, required } = spec;
+  const location = dayId(day) + "." + objective;
+  const options: Option[] = [];
+  const rejected: Issue[] = [];
+  let pending = false;
+  for (const candidate of request.catalog) {
+    const { id, requirements, approvedFor, playable, family } = candidate;
+    if (required && id !== required) continue;
+    if (
+      family !== families[objective] ||
+      (approvedFor && !approvedFor.includes(objective))
+    )
+      continue;
+    if (!approvedFor) {
+      pending = true;
+      continue;
+    }
+    const sets = prescribe(spec, candidate, rest);
+    const missing = requirements.filter(
+      (key) => request.inventory[key] === "absent",
+    );
+    if (request.excluded?.includes(id))
+      rejected.push(issue(location, { code: "excluded", exerciseId: id }));
+    else if (!playable)
+      rejected.push(issue(location, { code: "unplayable", exerciseId: id }));
+    else if (!sets)
+      rejected.push(
+        issue(location, { code: "unsupported-log", exerciseId: id }),
+      );
+    else if (missing.length)
+      rejected.push(
+        issue(location, { code: "missing-setup", exerciseId: id, missing }),
+      );
+    else
+      options.push({
+        slot: {
+          slotId: location,
+          objective,
+          exerciseId: id,
+          revision: candidate.revision,
+          load: candidate.load,
+          sideBasis: candidate.sideBasis,
+          sets,
+          requirements: [...requirements],
+          reason: required
+            ? "required-lift"
+            : request.comparableHistory?.includes(id)
+              ? "comparable-history"
+              : spec.preferred === id
+                ? "template-preference"
+                : "setup-fit",
+        },
+        unknown: requirements.filter(
+          (key) => request.inventory[key] !== "available",
+        ),
+        seconds: sets.reduce(
+          (sum, set) => sum + policy.attempt + set.restAfterSeconds,
+          0,
+        ),
+        setsPerSide: spec.sets,
+        mapping: contributions(candidate.volume),
+      });
+  }
+  if (!options.length && !rejected.length)
+    rejected.push(
+      issue(location, {
+        code: pending ? "unreviewed" : "no-compatible-variant",
+      }),
+    );
+  return { options, rejected };
+}
+
+export function collectOptions(template: Template, request: Request) {
+  const groups: Group[] = [];
+  const blocked: Issue[] = [];
+  const availableSeconds = request.preferences.minutes * 60;
+  template.days.forEach((slots, day) => {
+    let requiredSeconds = dayOverhead(slots.length);
+    slots.forEach((spec, index) => {
+      const { options, rejected } = candidates(
+        request,
+        day,
+        spec,
+        template.rest,
+      );
+      if (!options.length) blocked.push(...rejected);
+      groups.push({ day, index, spec, options });
+      // Even an unavailable slot needs at least its bilateral sets and rest.
+      requiredSeconds += options.length
+        ? Math.min(...options.map((o) => o.seconds))
+        : spec.sets * policy.attempt + (spec.sets - 1) * template.rest;
+    });
+    if (requiredSeconds > availableSeconds)
+      blocked.push(
+        issue(dayId(day), {
+          code: "time-limit",
+          availableSeconds,
+          requiredSeconds,
+        }),
+      );
+  });
+  return { groups, blocked };
+}

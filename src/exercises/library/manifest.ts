@@ -1,4 +1,4 @@
-import type { MuscleRoles } from "../domain/muscleRoles";
+import type { MuscleId, MuscleRoles } from "../domain/muscleRoles";
 
 export type Group = "chest" | "legs" | "back" | "shoulders" | "arms" | "core";
 export type Gear =
@@ -39,16 +39,27 @@ export type PlanningObjective =
   | "flatPress"
   | "row"
   | "romanianHinge"
+  | "hipThrust"
+  | "legCurl"
+  | "lunge"
+  | "hipAbduction"
+  | "sidePlank"
   | "frontPlank"
   | "verticalPull"
   | "overheadPress";
 
+// Reviewed set contributions are independent of the illustration's muscle roles.
+export type SetContributions = {
+  direct: readonly MuscleId[];
+  indirect: readonly MuscleId[];
+};
 export type Manifest = {
   planning?: {
     revision: number;
     approval?: {
       revision: number;
       objectives: readonly PlanningObjective[];
+      volume?: SetContributions;
     };
   };
   slug: string;

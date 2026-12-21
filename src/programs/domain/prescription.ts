@@ -1,0 +1,65 @@
+import type { PlanningObjective } from "../../exercises/library/manifest";
+import type { Candidate, TargetSet } from "./model";
+import type { SlotSpec } from "./templates";
+
+export const families: Record<PlanningObjective, string> = {
+  squat: "squat",
+  flatPress: "horizontalPress",
+  row: "horizontalPull",
+  romanianHinge: "hinge",
+  frontPlank: "antiExtension",
+  verticalPull: "verticalPull",
+  overheadPress: "verticalPress",
+  sidePlank: "antiLateralFlexion",
+  hipThrust: "supportedHipExtension",
+  legCurl: "kneeFlexion",
+  lunge: "lunge",
+  hipAbduction: "hipAbduction",
+};
+const requiredSide: Partial<Record<PlanningObjective, Candidate["sideBasis"]>> =
+  {
+    sidePlank: "supportSide",
+    lunge: "frontLeg",
+    hipAbduction: "leg",
+  };
+export const policy = {
+  version: "weekly-v2",
+  preparation: 480,
+  transition: 120,
+  attempt: 60,
+};
+
+export function prescribe(
+  spec: SlotSpec,
+  candidate: Candidate,
+  rest: number,
+): TargetSet[] | undefined {
+  const {
+    objective,
+    sets,
+    range: [min, max],
+  } = spec;
+  const { sideBasis, load } = candidate;
+  const hold = objective === "frontPlank" || objective === "sidePlank";
+  if (hold !== (load === "duration")) return;
+  if (
+    objective === "row"
+      ? sideBasis && sideBasis !== "arm"
+      : sideBasis !== requiredSide[objective]
+  )
+    return;
+  // No unassisted pull-ups until there is an explicit ability check.
+  if (
+    load === "bodyweight" ||
+    (load === "assistance" && objective !== "verticalPull")
+  )
+    return;
+  const sides = sideBasis ? (["left", "right"] as const) : [undefined];
+  const attempts = Array.from({ length: sets }, () => sides).flat();
+  return attempts.map((side, i) => ({
+    role: "work",
+    side,
+    restAfterSeconds: i === attempts.length - 1 ? 0 : rest,
+    target: { unit: hold ? "seconds" : "reps", min, max },
+  }));
+}

@@ -15,6 +15,14 @@ export function projectCandidate(
   const { planning, review, gear, supports, load, sideBasis, family } =
     manifest;
   const approval = planning?.approval;
+  const approved =
+    review === "reviewed" &&
+    approval &&
+    approval.revision === planning?.revision &&
+    Number.isSafeInteger(approval.revision) &&
+    approval.revision > 0
+      ? approval
+      : undefined;
   return {
     id,
     family,
@@ -23,14 +31,8 @@ export function projectCandidate(
     playable,
     requirements: [...new Set([gear, ...supports])],
     revision: planning?.revision ?? 0,
-    approvedFor:
-      review === "reviewed" &&
-      approval &&
-      approval.revision === planning?.revision &&
-      Number.isSafeInteger(approval.revision) &&
-      approval.revision > 0
-        ? approval.objectives
-        : null,
+    approvedFor: approved?.objectives ?? null,
+    volume: approved?.volume,
   };
 }
 

@@ -1,16 +1,28 @@
 # Training program engine
 
-**Increment 1 · read-only preview**. Execution, persistence and progression remain proposed contracts. The app still supports manual training with IndexedDB v2. The [coverage audit](program-audit.md) supplies paper scenarios and the [methodology](methodology.md) describes the evidence needed for a rule. Nothing here grants exercise eligibility or switches on recommendations.
+**Increment 2 · weekly constraints**. Execution, persistence and progression remain proposed contracts. The app still supports manual training with IndexedDB v2. The [coverage audit](program-audit.md) supplies paper scenarios and the [methodology](methodology.md) describes the evidence needed for a rule. Nothing here grants exercise eligibility or switches on recommendations.
 
-## Running the first preview
+## Running the weekly preview
 
 The [application entry point](../src/programs/previewTrainingProgram.ts) accepts training preferences, an explicit inventory and optional exclusions, unplayable IDs and previously validated comparable exercise IDs. It always projects the live registry. A selected profile category leaves availability unknown until confirmed. A deselected category excludes its equipment. No history is queried, no animation is loaded and no state is written.
 
-The [introduction](../src/programs/domain/introduction.ts) covers audit A for a beginner with the muscle goal, balanced focus and two training days. Other profiles return `unsupported-schedule`. The domain accepts a positive whole-minute budget independently of the profile UI presets. The test inventory yields 12 and 10 working attempts in 42 and 36 estimated minutes. Starting loads remain unset.
+The [templates](../src/programs/domain/templates.ts) support three explicit preference combinations. The times below use the audit assumptions and test inventories. The domain accepts a positive whole-minute budget. Other profiles return `unsupported-schedule`. Starting loads remain unset.
+
+| Template | Preferences | Estimated minutes by day | Direct working sets per side |
+| --- | --- | --- | --- |
+| A | Beginner, muscle, balanced, 2 days | 42 / 36 | No hard muscle target |
+| B | Regular, muscle, glutes, 3 days | 39 / 42 / 45 | Gluteus maximus 5 / 0 / 5 |
+| C | Regular, strength, chest, 4 days | 42 / 35 / 42 / 43 | Pectoralis major 3 / 0 / 3 / 0 |
+
+These are versioned scenario targets. C pins both barbell bench and squat sessions. Other preferences, such as a barbell Romanian deadlift, allow substitution. The templates order sessions without assigning calendar dates.
 
 An eligible manifest needs specialist review and explicit approval of the exact objective at its current positive planning revision. Bump the revision on material changes. The live catalog has no such approvals. The [tests](../src/programs/previewTrainingProgram.test.ts) supply synthetic candidates directly to the [pure selector](../src/programs/domain/preview.ts). Run `pnpm exec vitest run src/programs` to exercise the ready, needs-input and blocked paths.
 
-Every slot in A is required. Its duration is additive, so the selector can reserve the minimum cost of all remaining slots without a general search. It first tries a day with confirmed setups alone, then considers unknown capabilities if needed. It prefers fewer questions, comparable history and fewer new equipment requirements, breaking ties by ID. A hard conflict takes precedence over questions elsewhere in the week. The same unknown capability is requested once. The broader search and weekly workload policies below apply to future templates.
+The [weekly search](../src/programs/domain/search.ts) tries confirmed equipment first, then considers unknown capabilities. Both passes share a budget of 10,000 candidate attempts. The most constrained slots are assigned first. Ranking prefers fewer unknowns, comparable history, a template preference and fewer new setup requirements relative to an already assigned predecessor. Stable IDs break ties. The first feasible solution wins. Results retain the template order.
+
+Each branch reserves the minimum remaining time and checks the maximum possible direct credit for each day. The search backtracks when an assignment prevents completing the week. Only a feasible week can trigger a question, once per capability. Exhaustion returns `search-limit`. A proven conflict with the required daily distribution returns `weekly-volume`. See [localized reasons](../src/programs/presentation/reasons.ts) and [weekly tests](../src/programs/weeklyPrograms.test.ts).
+
+[Volume accounting](../src/programs/domain/volume.ts) uses explicit `planning.approval.volume` mappings for the approved revision. Direct and indirect counts stay separate at both day and week level. Two sets on each leg take four attempts but contribute two sets per leg. Missing, empty or overlapping mappings appear in `unmeasuredSlots` and receive no credit. Reported totals cover measured slots only. No credit is inferred from illustrated roles.
 
 ## Decision and boundaries
 
@@ -74,7 +86,9 @@ type Blocker =
   | { code: "unreviewed" }
   | { code: "excluded" | "unplayable" | "unsupported-log"; exerciseId: string }
   | { code: "time-limit"; requiredSeconds: number; availableSeconds: number }
-  | { code: "unsupported-schedule" | "no-compatible-variant" | "search-limit" }
+  | { code: "unsupported-schedule" | "no-compatible-variant" }
+  | { code: "search-limit"; nodes: number }
+  | { code: "weekly-volume"; muscle: string; directByDay: readonly number[] }
 
 type Issue = { location: string; cause: Blocker; ruleVersion: string }
 type Issues = readonly [Issue, ...Issue[]]
