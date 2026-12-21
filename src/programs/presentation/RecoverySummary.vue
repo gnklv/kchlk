@@ -3,12 +3,7 @@ import { computed } from "vue";
 import type { Session } from "../../training/log";
 import type { ProgramState } from "../domain/programState";
 import { localDate } from "../domain/calendar";
-import {
-  extraRest,
-  limitingSide,
-  loggedLoad,
-  type DailyLoad,
-} from "../domain/recovery";
+import { extraRest, dailyWork, recoveryRows } from "../domain/recovery";
 import { muscleLabel, recoveryRule, workloadText } from "./recoveryText";
 import { formatPlanDate } from "./formatPlanDate";
 import { t } from "../../preferences";
@@ -18,20 +13,9 @@ const props = defineProps<{
   at: number;
 }>();
 const rows = computed(() => {
-  const load: DailyLoad = new Map();
   const date = localDate(new Date(props.at));
-  for (const session of props.sessions) {
-    if (localDate(new Date(session.finishedAt)) === date)
-      loggedLoad(session, props.programs, load);
-  }
-  return [...load]
-    .map(([muscle, sides]) => {
-      const work = limitingSide(sides);
-      const next = new Date(props.at);
-      next.setDate(next.getDate() + (extraRest(work) ? 3 : 2));
-      return { muscle, work, next: localDate(next) };
-    })
-    .sort((a, b) => b.next.localeCompare(a.next));
+  const load = dailyWork(props.sessions, props.programs, date, date).get(date);
+  return load ? recoveryRows(load, date) : [];
 });
 </script>
 <template>

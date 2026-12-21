@@ -1,3 +1,4 @@
+import { localDate, shiftDate } from "./calendar";
 import type { MuscleId } from "../../exercises/domain/muscleRoles";
 import {
   isExerciseId,
@@ -89,4 +90,29 @@ export function loggedLoad(
     }
   }
   return load;
+}
+
+// Aggregate by device-local date before applying thresholds, including free sessions.
+export function dailyWork(
+  sessions: readonly Session[],
+  state: ProgramState | undefined,
+  from: string,
+  through: string,
+) {
+  const days = new Map<string, DailyLoad>();
+  for (const session of sessions) {
+    const date = localDate(new Date(session.finishedAt));
+    if (date < from || date > through) continue;
+    const load = loggedLoad(session, state, days.get(date));
+    if (load.size) days.set(date, load);
+  }
+  return days;
+}
+export function recoveryRows(load: DailyLoad, date: string) {
+  return [...load]
+    .map(([muscle, sides]) => {
+      const work = limitingSide(sides);
+      return { muscle, work, next: shiftDate(date, extraRest(work) ? 3 : 2) };
+    })
+    .sort((a, b) => b.next.localeCompare(a.next));
 }

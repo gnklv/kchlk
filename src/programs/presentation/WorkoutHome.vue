@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RecoveryNotice from "./RecoveryNotice.vue";
 import { computed } from "vue";
 import type { Session } from "../../training/log";
 import type { ProgramState } from "../domain/programState";
@@ -112,6 +113,15 @@ const when = computed(() => {
           :woman
         />
       </div>
+      <RecoveryNotice
+        :state
+        :sessions
+        :today
+        :id="next.id"
+        :disabled
+        :dated="!!next.planned"
+        @open="emit('calendar', next.id)"
+      />
       <UiButton :disabled icon="play" @click="emit('start', next.id)">{{
         t("Начать тренировку", "Start workout")
       }}</UiButton>

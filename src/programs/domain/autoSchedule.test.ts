@@ -1,6 +1,10 @@
 import { it, expect } from "vitest";
 import { applyProgram } from "./program";
-import { suggestDates, type ScheduleOptions } from "./autoSchedule";
+import {
+  recoveryNotice,
+  suggestDates,
+  type ScheduleOptions,
+} from "./autoSchedule";
 import { emptyJournal, finish, type Session } from "../../training/log";
 import type { ExerciseId } from "../../exercises/library";
 
@@ -141,7 +145,11 @@ it("rechecks the entire preview before applying and rejects stale or invalid dat
   };
   const saved = applyProgram(journal, command, id, now)!;
   expect(saved.programs!.occurrences.map((o) => o.plannedDate)).toEqual(
-    [monday, "2026-12-08"].map((date) => ({ date, zone: command.zone })),
+    [monday, "2026-12-08"].map((date) => ({
+      date,
+      zone: command.zone,
+      weekdays: all.weekdays,
+    })),
   );
   expect(applyProgram(journal, command, id, now + 86400000)).toBeUndefined();
   expect(
@@ -253,4 +261,71 @@ it("uses logged effort instead of target effort for completed workouts", () => {
   expect(dates(preview())).toEqual(["2026-12-09"]);
   for (const set of running.sessions[0]!.entries[0]!.sets) set.rir = 1;
   expect(dates(preview())).toEqual(["2026-12-10"]);
+});
+
+function afterPress(...exercises: ExerciseId[]) {
+  const { state, journal } = plan(...exercises);
+  journal.sessions.push({
+    finishedAt: now,
+    entries: [
+      {
+        id: press,
+        entryId: id(),
+        sets: [0, 1, 0].map((rir) => ({
+          weight: 50,
+          reps: 7,
+          rir,
+          setId: id(),
+        })),
+      },
+    ],
+  });
+  const notice = (today = monday) =>
+    recoveryNotice(state, journal.sessions, today, state.occurrences[0]!.id);
+  return { state, notice, journal };
+}
+it("offers a later workout based on actual work and drops the notice once the date fits", () => {
+  const { notice, state } = afterPress("dumbbellBenchPress", squat);
+  const day = state.occurrences[0]!;
+  const original = structuredClone(state);
+  expect(notice()).toEqual({
+    earliest: "2026-12-10",
+    suggested: "2026-12-10",
+    muscles: ["pectoralisMajor", "tricepsBrachii"],
+  });
+  expect(state).toEqual(original);
+  day.plannedDate = { date: "2026-12-09", zone: "UTC" };
+  expect(notice("2026-12-09")?.suggested).toBe("2026-12-10");
+  expect(notice("2026-12-10")).toBeUndefined();
+  day.plannedDate.date = "2026-12-10";
+  expect(notice()).toBeUndefined();
+  expect(afterPress(squat).notice()).toBeUndefined();
+});
+it("respects selected weekdays, program order and recovery before later bookings", () => {
+  const { state, notice } = afterPress(press, press);
+  state.occurrences[0]!.plannedDate = {
+    date: "2026-12-09",
+    zone: "UTC",
+    weekdays: [0, 2, 4],
+  };
+  expect(notice()?.suggested).toBe("2026-12-11");
+  state.occurrences[1]!.plannedDate = { date: "2026-12-12", zone: "UTC" };
+  expect(notice()).toMatchObject({
+    earliest: "2026-12-10",
+    suggested: undefined,
+  });
+  state.occurrences[1]!.plannedDate.date = "2026-12-13";
+  expect(notice()?.suggested).toBe("2026-12-11");
+});
+it("ignores completed and in-progress workouts and combines separate training days", () => {
+  const { state, notice, journal } = afterPress(press);
+  journal.sessions.push({
+    ...journal.sessions[0]!,
+    finishedAt: new Date(2026, 11, 6, 12).getTime(),
+  });
+  expect(notice()?.muscles).toEqual(["pectoralisMajor", "tricepsBrachii"]);
+  state.occurrences[0]!.status = "running";
+  expect(notice()).toBeUndefined();
+  state.occurrences[0]!.status = "completed";
+  expect(notice()).toBeUndefined();
 });

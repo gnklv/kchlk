@@ -132,3 +132,18 @@ it("round trips planned dates and rejects impossible calendar days", () => {
   occurrence.plannedDate.date = "2025-02-29";
   expect(() => parseBackup(JSON.stringify(copy))).toThrow(InvalidBackup);
 });
+
+it("preserves weekday constraints and rejects invalid availability", () => {
+  const copy = fixture();
+  const occurrence = copy.journal.programs!.occurrences[0]!;
+  occurrence.plannedDate = {
+    date: "2026-12-07",
+    zone: "UTC",
+    weekdays: [0, 2, 4],
+  };
+  expect(parseBackup(JSON.stringify(copy))).toEqual(copy);
+  for (const days of [[], [0, 0], [7], [-1], [2.5]]) {
+    occurrence.plannedDate.weekdays = days;
+    expect(() => parseBackup(JSON.stringify(copy))).toThrow(InvalidBackup);
+  }
+});

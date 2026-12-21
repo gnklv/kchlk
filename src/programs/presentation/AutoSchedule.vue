@@ -7,7 +7,7 @@ import type { SuggestedDate } from "../domain/autoSchedule";
 import { title } from "../../catalog/catalog";
 import UiButton from "../../ui/UiButton.vue";
 import type { ProgramCommand, ProgramState } from "../domain/programState";
-import { suggestDates } from "../domain/autoSchedule";
+import { changesSchedule, suggestDates } from "../domain/autoSchedule";
 import { useToday } from "./useToday";
 import { formatPlanDate } from "./formatPlanDate";
 
@@ -21,7 +21,11 @@ const emit = defineEmits<{
   saved: [id: string];
 }>();
 const today = useToday();
-const weekdays = ref<number[]>([]);
+const weekdays = ref<number[]>([
+  ...(props.state.occurrences.find(
+    (o) => o.status === "scheduled" && o.plannedDate?.weekdays,
+  )?.plannedDate?.weekdays ?? []),
+]);
 const nextWeek = ref(false);
 const replaceDates = ref(false);
 const options = computed(() => ({
@@ -37,7 +41,7 @@ const preview = computed(() =>
   suggestDates(props.state, props.sessions, today.value, options.value),
 );
 const changed = computed(() =>
-  preview.value.some((d) => d.previous !== d.date),
+  preview.value.find((d) => changesSchedule(props.state, d, weekdays.value)),
 );
 const names = computed(() =>
   t("Пн Вт Ср Чт Пт Сб Вс", "Mo Tu We Th Fr Sa Su").split(" "),
@@ -75,7 +79,7 @@ function reasons(day: SuggestedDate) {
 const submitted = ref<string>();
 function apply() {
   if (props.disabled || !changed.value) return;
-  submitted.value = preview.value.find((d) => d.previous !== d.date)?.id;
+  submitted.value = changed.value.id;
   emit("command", {
     kind: "autoSchedule",
     options: options.value,

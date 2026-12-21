@@ -1,5 +1,14 @@
 // A planned day is a civil date. UTC arithmetic avoids shifting it across DST boundaries.
-export type PlannedDate = { date: string; zone: string };
+export type PlannedDate = { date: string; zone: string; weekdays?: number[] };
+export function validWeekdays(days: number[]) {
+  return (
+    Array.isArray(days) &&
+    days.length > 0 &&
+    days.length <= 7 &&
+    new Set(days).size === days.length &&
+    days.every((n) => Number.isInteger(n) && n >= 0 && n < 7)
+  );
+}
 export function validPlannedDate(value: PlannedDate) {
   if (
     !value ||
@@ -7,7 +16,8 @@ export function validPlannedDate(value: PlannedDate) {
     !/^\d{4}-\d{2}-\d{2}$/.test(value.date) ||
     typeof value.zone !== "string" ||
     !value.zone.trim() ||
-    value.zone.length > 128
+    value.zone.length > 128 ||
+    (value.weekdays !== undefined && !validWeekdays(value.weekdays))
   )
     return false;
   const d = new Date(value.date + "T00:00:00Z");
@@ -23,6 +33,11 @@ export function localDate(now: Date) {
     String(now.getMonth() + 1).padStart(2, "0"),
     String(now.getDate()).padStart(2, "0"),
   ].join("-");
+}
+export function shiftDate(date: string, by: number) {
+  const d = new Date(date + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + by);
+  return d.toISOString().slice(0, 10);
 }
 export function shiftMonth(date: string, by: number) {
   const d = new Date(date.slice(0, 7) + "-01T00:00:00Z");

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RecoveryNotice from "./RecoveryNotice.vue";
 import { computed, ref } from "vue";
 import { monthGrid, shiftMonth } from "../domain/calendar";
 import { isExerciseId } from "../../exercises/library";
@@ -73,7 +74,14 @@ function select(id: string, date?: string) {
   selected.value = id;
   if (date) month.value = shiftMonth(date, 0);
 }
-function assign(date: string | null) {
+function move(date: string) {
+  const weekdays = props.state.occurrences.find(
+    (o) => o.id === current.value?.id,
+  )?.plannedDate?.weekdays;
+  assign(date, weekdays);
+  month.value = shiftMonth(date, 0);
+}
+function assign(date: string | null, weekdays?: number[]) {
   const day = current.value;
   if (!day || props.disabled || day.planned === date) return;
   selected.value = day.id;
@@ -83,6 +91,7 @@ function assign(date: string | null) {
     plannedDate: date
       ? {
           date,
+          ...(weekdays ? { weekdays: [...weekdays] } : {}),
           zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
         }
       : null,
@@ -189,6 +198,18 @@ function assign(date: string | null) {
         >{{ t("Снять дату", "Clear date") }}</UiButton
       >
     </div>
+    <RecoveryNotice
+      v-if="current"
+      calendar
+      :state
+      :sessions
+      :today
+      :id="current.id"
+      :disabled
+      :dated="!!current.planned"
+      @open="emit('auto')"
+      @move="move"
+    />
     <button
       v-for="d in days"
       :key="d.id"

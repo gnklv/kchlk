@@ -226,10 +226,11 @@ export function applyProgram(
     )
       return;
     for (const { id, date, previous } of dates) {
-      if (previous === date) continue;
-      state.occurrences.find((o) => o.id === id)!.plannedDate = {
+      const item = state.occurrences.find((o) => o.id === id)!;
+      item.plannedDate = {
         date,
-        zone: command.zone,
+        zone: previous === date ? item.plannedDate!.zone : command.zone,
+        weekdays: [...command.options.weekdays].sort((a, b) => a - b),
       };
     }
   } else if (command.kind === "repeat") {

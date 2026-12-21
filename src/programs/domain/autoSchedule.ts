@@ -1,7 +1,8 @@
 import {
   extraRest,
   limitingSide,
-  loggedLoad,
+  dailyWork,
+  recoveryRows,
   plannedLoad,
   type DailyLoad,
   type Work,
@@ -9,7 +10,7 @@ import {
 import type { MuscleId } from "../../exercises/domain/muscleRoles";
 import type { Session } from "../../training/log";
 import type { ProgramState } from "./programState";
-import { localDate } from "./calendar";
+import { shiftDate, validWeekdays } from "./calendar";
 
 export type ScheduleOptions = {
   weekdays: number[]; // Monday = 0
@@ -37,12 +38,84 @@ export function suggestDates(
   today: string,
   options: ScheduleOptions,
 ): SuggestedDate[] {
+  if (!Number.isFinite(ordinal(today))) return [];
+  return scheduleWithHistory(
+    state,
+    today,
+    options,
+    dailyWork(sessions, state, shiftDate(today, -2), today),
+  );
+}
+
+export function changesSchedule(
+  state: ProgramState,
+  d: SuggestedDate,
+  weekdays: number[],
+) {
+  const saved = state.occurrences.find((o) => o.id === d.id)?.plannedDate
+    ?.weekdays;
+  return (
+    d.previous !== d.date ||
+    saved?.length !== weekdays.length ||
+    weekdays.some((n) => !saved.includes(n))
+  );
+}
+
+export function recoveryNotice(
+  state: ProgramState,
+  sessions: readonly Session[],
+  today: string,
+  id: string,
+) {
+  const item = state.occurrences.find(
+    (o) => o.id === id && o.status === "scheduled",
+  );
+  if (!item || state.occurrences.some((o) => o.status === "running")) return;
+  const day = state.versions.at(-1)?.days.find((d) => d.dayId === item.dayId);
+  if (!day) return;
+  const date = item.plannedDate?.date;
+  const intended = date && date > today ? date : today;
+  const history = dailyWork(sessions, state, shiftDate(today, -2), today);
+  const targets = plannedLoad(day.slots);
+  const affected = [...history]
+    .flatMap(([date, load]) => recoveryRows(load, date))
+    .filter((row) => targets.has(row.muscle) && row.next > intended);
+  if (!affected.length) return;
+  const earliest = affected
+    .map((row) => row.next)
+    .sort()
+    .at(-1)!;
+  // Check a single move against the other dates, without creating or moving any of them.
+  const [move] = scheduleWithHistory(
+    state,
+    today,
+    {
+      weekdays: item.plannedDate?.weekdays ?? [0, 1, 2, 3, 4, 5, 6],
+      nextWeek: false,
+      replaceDates: false,
+    },
+    history,
+    id,
+  );
+  return {
+    muscles: [...new Set(affected.map((row) => row.muscle))],
+    earliest,
+    suggested: move?.date,
+  };
+}
+
+function scheduleWithHistory(
+  state: ProgramState,
+  today: string,
+  options: ScheduleOptions,
+  history: Map<string, DailyLoad>,
+  onlyId?: string,
+): SuggestedDate[] {
   const { weekdays, nextWeek, replaceDates } = options;
   const version = state.versions.at(-1);
   if (
     !version ||
-    !weekdays.length ||
-    weekdays.some((n) => !Number.isInteger(n) || n < 0 || n > 6) ||
+    !validWeekdays(weekdays) ||
     state.occurrences.some((o) => o.status === "running")
   )
     return [];
@@ -57,15 +130,12 @@ export function suggestDates(
   const start = ordinal(today);
   if (!Number.isFinite(start)) return [];
   let cursor = start + (nextWeek ? 7 - weekday(start) : 0);
-  for (const session of sessions) {
-    const day = ordinal(localDate(new Date(session.finishedAt)));
-    if (day < cursor - 2 || day > start) continue;
-    const load = loggedLoad(session, state, occupied.get(day));
-    if (load.size) occupied.set(day, load);
-  }
+  for (const [date, load] of history) occupied.set(ordinal(date), load);
   if (!replaceDates) {
     for (const day of version.days) {
-      const fixed = pending.get(day.dayId)?.plannedDate;
+      const item = pending.get(day.dayId);
+      if (!item || item.id === onlyId) continue;
+      const fixed = item.plannedDate;
       if (!fixed) continue;
       const at = ordinal(fixed.date);
       // Overdue plans are not evidence of completed work.
@@ -77,13 +147,14 @@ export function suggestDates(
   for (const [index, day] of version.days.entries()) {
     const item = pending.get(day.dayId);
     if (!item) continue;
-    if (item.plannedDate && !replaceDates) {
+    if (item.plannedDate && !replaceDates && item.id !== onlyId) {
       const anchor = ordinal(item.plannedDate.date);
       // A later pinned day may leave too little room for earlier workouts.
       if (result.length && anchor < cursor) return [];
       cursor = Math.max(cursor, anchor + 1);
       continue;
     }
+    if (onlyId && item.id !== onlyId) continue;
     const load = plannedLoad(day.slots);
     const extended = new Map<MuscleId, SuggestedDate["extended"][number]>();
     const rest = new Set<MuscleId>();

@@ -44,6 +44,10 @@ The summary shows the earliest date allowed by logged load alone. Available week
 
 This conservative spacing preference follows [Mayo Clinic guidance](https://www.mayoclinic.org/healthy-lifestyle/fitness/basics/strength-training/hlv-20049447). Individual responses vary. A [small trial in recreationally active men](https://pubmed.ncbi.nlm.nih.gov/29967584/) found similar improvements with consecutive and spaced training days. One intervening calendar day cannot guarantee recovery.
 
+Workout home and the cycle calendar compare scheduled dates against actual work today and over the previous two local days. Undated and overdue workouts are evaluated for today. Only overlapping targets trigger a notice. A single move runs the same spacing and ordering checks with all other dates fixed. It ignores undated siblings. The earliest date based on logged work can precede the first open date. No notice blocks starting or automatically writes a date.
+
+New automatic dates carry a sorted list of selected weekdays (Monday is zero). The list travels with the occurrence through backups, revisions and suggested moves. A manual date assignment replaces it. Older or manual dates with no selection allow all weekdays. The calendar offers full replanning when a single move cannot fit.
+
 The command recomputes the proposed dates, checks occurrence IDs and previous dates against the preview, then submits all assignments in a single journal transaction. A running program workout blocks automatic scheduling. Manual calendar editing remains available.
 
 ## Manual muscle tracking
