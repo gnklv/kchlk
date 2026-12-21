@@ -15,9 +15,10 @@ import {
   type Sample,
 } from "./exerciseHistory";
 
-export const policy = "repeat-v3";
+export const policy = "repeat-v4";
 type Reason =
   | ComparisonIssue
+  | "sameDay"
   | "stale"
   | "priorPain"
   | "pain"

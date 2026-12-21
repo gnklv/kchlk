@@ -7,6 +7,7 @@ import { timingText } from "./timingText";
 import { computed, ref, nextTick, watch } from "vue";
 import {
   starterPreview,
+  pressAlternative,
   starterOptions,
   type Support,
 } from "../starterPrograms";
@@ -69,6 +70,20 @@ function toggleSupport(id: Support) {
     : [...unavailable.value, id];
 }
 const selected = computed(() => list.value.find((o) => o.id === chosen.value));
+const alternative = computed(() =>
+  selected.value?.coverage.press === 0
+    ? pressAlternative(list.value, frequency.value, settings.value.minutes)
+    : undefined,
+);
+const movementNames = computed(() => ({
+  press: t("Жимы на грудь и плечи", "Chest and shoulder presses"),
+  pull: t("Тяги на спину", "Rows and vertical pulls"),
+  knee: t("Приседания, выпады и жим ногами", "Squats, lunges and leg presses"),
+  posterior: t(
+    "Разгибание бедра и сгибание ног",
+    "Hip extension and leg curls",
+  ),
+}));
 const preview = computed(() =>
   selected.value ? starterPreview(selected.value, accepted.value) : [],
 );
@@ -252,6 +267,9 @@ function apply() {
           ><UiIcon v-if="!item.blocked" name="right"
         /></span>
         <small>{{ item.gear.map(label).join(" · ") }}</small>
+        <small v-if="!item.coverage.press" class="match">{{
+          t("Без жимов на грудь и плечи", "No chest or shoulder presses")
+        }}</small>
         <small v-if="!item.blocked && item.familiar.length" class="match"
           >{{ t("Знакомые упражнения", "Familiar exercises") }} ·
           {{ item.familiar.length }} / {{ item.exerciseCount }}</small
@@ -305,6 +323,40 @@ function apply() {
           "Work sets × reps or seconds. RIR is reps left in reserve. Choose loads yourself.",
         )
       }}</small>
+      <div class="settings" v-if="!selected.coverage.press">
+        <strong>{{
+          t("Без жимов на грудь и плечи", "No chest or shoulder presses")
+        }}</strong>
+        <small>{{
+          t(
+            "Для груди есть сведение рук. В этом движении нет разгибания локтя, как в жиме.",
+            "Chest flyes are included. They do not involve the elbow extension of a press.",
+          )
+        }}</small>
+        <UiButton
+          v-if="alternative"
+          variant="ghost"
+          @click="choose(alternative.id)"
+          >{{ t("Вариант с жимом", "With presses") }} ·
+          {{ t(...alternative.title) }}</UiButton
+        >
+      </div>
+      <details class="settings">
+        <summary>
+          {{ t("Движения по дням недели", "Movement frequency") }}
+        </summary>
+        <small>{{
+          t(
+            "Сколько тренировок включают движение. Несколько упражнений за день считаются один раз.",
+            "Workouts that include each movement. Multiple exercises on one day count once.",
+          )
+        }}</small>
+        <div class="frequency" v-for="(name, key) in movementNames" :key="key">
+          <span>{{ name }}</span><strong
+            >{{ selected.coverage[key] }} / {{ selected.days.length }}</strong
+          >
+        </div>
+      </details>
       <details class="settings" v-if="selected.familiar.length">
         <summary>
           {{ t("Знакомые упражнения", "Familiar exercises") }} ·
@@ -460,6 +512,17 @@ b {
 small {
   display: block;
   margin-top: 4px;
+}
+.frequency {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font: var(--type-label);
+  margin-top: 12px;
+}
+.frequency strong {
+  white-space: nowrap;
 }
 .match {
   font: var(--type-label);

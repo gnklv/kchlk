@@ -64,7 +64,7 @@ function setup(change: Partial<SlotInput> = {}, count = 2) {
         }),
       );
     });
-    expect(finish(j, n)).toBe(true);
+    expect(finish(j, Date.now() - (count - 1 - i) * 86400000)).toBe(true);
   }
   const rows = () => review().days[0]!.rows;
   return { j, review, rows, allocate, revisionId };
@@ -277,6 +277,30 @@ it.each([true, false])(
       action: "range",
       slot: { min: accept ? 9 : 8 },
     });
+  },
+);
+it.each([10, 12])(
+  "holds back on same-day cycles with a ceiling of %i",
+  (max) => {
+    const { j, rows, review } = setup({ max }, 3);
+    const noon = new Date(2026, 2, 14, 12);
+    vi.setSystemTime(noon);
+    j.sessions[0]!.finishedAt = noon.getTime();
+    j.sessions[1]!.finishedAt = new Date(2026, 2, 14, 8).getTime();
+    j.sessions[2]!.finishedAt = new Date(2026, 2, 12, 8).getTime();
+    expect(rows().map((r) => r.reason)).toEqual(["sameDay", "sameDay"]);
+    expect(progress(j, slot.exerciseId)).toMatchObject({
+      action: "sameDay",
+      baseline: undefined,
+    });
+    expect(
+      cycleInput(
+        review(),
+        rows().map((r) => r.slot.slotId),
+      ),
+    ).toEqual(cycleInput(review(), []));
+    j.sessions[1]!.entries[0]!.sets[0]!.pain = true;
+    expect(rows()[0]!.reason).toBe("pain");
   },
 );
 it("blocks tied timestamps and resumes after two fresh results", () => {

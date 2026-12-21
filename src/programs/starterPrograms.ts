@@ -71,6 +71,28 @@ function target(
   };
 }
 
+// Count training days, not sets or muscle credits. A fly is not a press.
+const movementFamilies = {
+  press: ["horizontalPress", "verticalPress"],
+  pull: ["horizontalPull", "verticalPull"],
+  knee: ["squat", "legPress", "lunge"],
+  posterior: ["hinge", "supportedHipExtension", "kneeFlexion"],
+} as const;
+export function movementDays(days: readonly (readonly ExerciseId[])[]) {
+  const families = days.map(
+    (day) => new Set(day.map((id) => manifests[id].family)),
+  );
+  const count = (group: keyof typeof movementFamilies) =>
+    families.filter((set) => movementFamilies[group].some((f) => set.has(f)))
+      .length;
+  return {
+    press: count("press"),
+    pull: count("pull"),
+    knee: count("knee"),
+    posterior: count("posterior"),
+  };
+}
+
 export function starterOptions(
   p: TrainingPreferences,
   sessions: readonly Session[],
@@ -121,6 +143,7 @@ export function starterOptions(
         (plan.id === "bench" || plan.id === "barbell");
       return {
         ...plan,
+        coverage: movementDays(plan.days),
         days,
         minutes,
         gear,
@@ -149,6 +172,20 @@ export function starterOptions(
         b.familiar.length / b.exerciseCount -
           a.familiar.length / a.exerciseCount,
     );
+}
+
+export function pressAlternative(
+  plans: ReturnType<typeof starterOptions>,
+  frequency: number,
+  minutes: number,
+) {
+  return plans.find(
+    (plan) =>
+      !plan.blocked &&
+      plan.days.length === frequency &&
+      plan.minutes <= minutes &&
+      plan.coverage.press > 0,
+  );
 }
 
 export function starterPreview(

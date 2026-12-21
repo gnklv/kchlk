@@ -32,6 +32,13 @@ export function guidanceBlock(
   )
     return "priorPain";
   if (needsReassessment(today, current, prior)) return "stale";
+  // Separate log entries on one local date do not confirm a planned progression.
+  if (
+    current.slot &&
+    prior?.slot &&
+    localDate(new Date(current.time)) === localDate(new Date(prior.time))
+  )
+    return "sameDay";
 }
 
 // Called only for comparable exposures with a known measurement basis.

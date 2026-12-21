@@ -8,13 +8,78 @@ import {
 } from "../profile/profile";
 import { emptyJournal, validJournal } from "../training/log";
 import { starters } from "./starterCatalog";
-import { starterOptions } from "./starterPrograms";
+import {
+  starterOptions,
+  movementDays,
+  pressAlternative,
+} from "./starterPrograms";
 import { applyProgram, validInput } from "./domain/program";
 import { planningCatalog } from "./adapters/catalog";
 const defaults = emptyProfile().training;
 const options = (patch: Partial<TrainingPreferences> = {}) =>
   starterOptions({ ...defaults, ...patch }, []);
 describe("manual starter programs", () => {
+  it("audits movement days across all nine starters", () => {
+    expect(
+      Object.fromEntries(
+        options().map((p) => [
+          p.id,
+          [
+            p.coverage.press,
+            p.coverage.pull,
+            p.coverage.knee,
+            p.coverage.posterior,
+          ],
+        ]),
+      ),
+    ).toEqual({
+      foundation: [2, 2, 2, 2],
+      full: [3, 3, 2, 2],
+      glutes: [2, 2, 2, 2],
+      bench: [2, 2, 2, 2],
+      pair: [2, 2, 2, 2],
+      express: [3, 2, 2, 2],
+      split: [2, 2, 2, 2],
+      barbell: [3, 2, 2, 1],
+      stations: [0, 2, 2, 2],
+    });
+    expect(
+      movementDays([
+        [
+          "seatedMachineChestFly",
+          "straightArmCablePulldown",
+          "straightBarCablePushdown",
+        ],
+      ]),
+    ).toEqual({ press: 0, pull: 0, knee: 0, posterior: 0 });
+  });
+  it("offers only compatible press alternatives within the same frequency and budget", () => {
+    expect(pressAlternative(options({ days: 2 }), 2, 45)?.id).toBe(
+      "foundation",
+    );
+    expect(pressAlternative(options(), 2, 30)).toBeUndefined();
+    expect(
+      pressAlternative(options({ gear: ["machine", "cable"] }), 2, 90),
+    ).toBeUndefined();
+    expect(
+      pressAlternative(starterOptions(defaults, [], ["flatBench"]), 2, 90),
+    ).toBeUndefined();
+    const sessions = [
+      {
+        finishedAt: 1,
+        entries: [
+          {
+            id: "dumbbellBenchPress",
+            entryId: "e",
+            sets: [{ setId: "s", weight: 10, reps: 5, pain: true }],
+          },
+        ],
+      },
+    ];
+    expect(
+      pressAlternative(starterOptions(defaults, sessions), 2, 90),
+    ).toBeUndefined();
+  });
   it.each(goals.flatMap((goal) => levels.map((level) => ({ goal, level }))))(
     "creates valid editable programs for $goal and $level",
     ({ goal, level }) => {

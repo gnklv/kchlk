@@ -41,6 +41,26 @@ All variants have a primary muscle and disjoint role lists. This checks data con
 
 These counts include manual demonstrations. For example, a pull-up bar can fill the vertical pull slot only for someone able to perform that variation. If ability is unknown, offer confirmation or a scalable alternative. Do not invent assisted equipment.
 
+## Starter template checks
+
+The [template tests](../src/programs/starterPrograms.test.ts) cover nine templates, three goals and three experience levels. Each of the 81 combinations must yield a valid editable program with unique exercises per day and a time estimate matching simulated attempts, rests and transitions. These checks do not measure actual gym time.
+
+| Template | Days | Upper press | Upper pull | Squat, lunge or leg press | Hip extension or leg curl |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Gym foundations | 2 | 2 | 2 | 2 | 2 |
+| Full body | 3 | 3 | 3 | 2 | 2 |
+| Glute focus | 3 | 2 | 2 | 2 | 2 |
+| Upper/lower · bench | 4 | 2 | 2 | 2 | 2 |
+| Dumbbell basics | 2 | 2 | 2 | 2 | 2 |
+| Short sessions | 3 | 3 | 2 | 2 | 2 |
+| Dumbbell upper/lower | 4 | 2 | 2 | 2 | 2 |
+| Barbell basics | 3 | 3 | 2 | 2 | 1 |
+| Machines and cables | 2 | 0 | 2 | 2 | 2 |
+
+A day contributes at most once per column. Barbell basics has one hinge day. Machines and cables includes chest flyes on both days, with no upper-body press or direct elbow extension. Leg curls and hinges share a column for scanning and have different mechanics. These counts do not establish muscle-specific exposure or program quality.
+
+The [ACSM overview](https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/) informs the broad movement review. [Plotkin et al.](https://pubmed.ncbi.nlm.nih.gov/36199287/) studied progression using load or repetitions. Neither validates KCHLK’s calendar-day rule, rep thresholds or individual prescriptions. [Fitbod’s explanation of workout selection](https://help.fitbod.me/hc/en-us/articles/360004429814-How-Fitbod-Creates-Your-Workout) offers a product comparison for using history, equipment and preferences.
+
 ## Three paper weeks
 
 Use nonconsecutive days for A and B. C uses Monday, Tuesday, Thursday and Friday. Each number is a working-set count, per side where indicated. The ranges, rest and time allowances below are hypotheses for usability tests. Start with a manageable effort, leave a few repetitions in reserve and allow more rest or fewer sets. Never calculate a starting load from sex, height or body mass.

@@ -70,7 +70,7 @@ function plan() {
         rir: 2,
         pain: false,
       });
-    expect(finish(j, i)).toBe(true);
+    expect(finish(j, Date.now() - (1 - i) * 86400000)).toBe(true);
     run({ kind: "repeat", revisionId });
   }
   return j;
@@ -225,6 +225,19 @@ it("only offers a step check after comparable complete exposures with explicit f
   set.reps = 5;
   expect(result()?.action).toBe("review");
 });
+it("does not apply a suggested weight from two planned logs on one date", () => {
+  const j = plan(),
+    e = j.draft[0]!;
+  const now = new Date(2026, 11, 22, 16);
+  vi.setSystemTime(now);
+  j.sessions[0]!.finishedAt = now.getTime();
+  j.sessions[1]!.finishedAt = new Date(2026, 11, 22, 9).getTime();
+  expect(progress(j, bench, e)?.action).toBe("sameDay");
+  expect(respond(j, e, { response: "repeat" })).toBe(false);
+  expect(e.sets[0]!.weight).toBe("");
+  j.sessions[1]!.finishedAt = new Date(2026, 11, 21, 20).getTime();
+  expect(progress(j, bench, e)?.action).toBe("check");
+});
 it("never reuses a partial workout or bridges a skipped cycle", () => {
   const j = plan();
   const session = j.sessions[0]!;
@@ -245,7 +258,7 @@ it("keeps the source, decision and actuals distinct, even after a manual correct
   expect(finish(j, 10)).toBe(true);
   const saved = j.sessions[0]!.entries[0]!;
   expect(saved.decision).toMatchObject({
-    policy: "repeat-v3",
+    policy: "repeat-v4",
     baseline: 60,
     chosen: 62.5,
     response: "custom",

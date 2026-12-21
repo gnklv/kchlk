@@ -21,6 +21,7 @@ import type {
 
 type Reason =
   | "reduce"
+  | "sameDay"
   | "stale"
   | "check"
   | "raise"
