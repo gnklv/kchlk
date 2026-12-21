@@ -1,3 +1,9 @@
+import {
+  closeOccurrence,
+  validPrograms,
+  type ProgramLink,
+  type ProgramState,
+} from "../programs/domain/programState";
 import { manifests, isExerciseId, type ExerciseId } from "../exercises/library";
 
 export const sides = ["left", "right"] as const;
@@ -23,6 +29,7 @@ export type Result =
       seconds?: never;
     };
 export type Session = {
+  program?: ProgramLink;
   id?: string;
   finishedAt: number;
   // Completed work can outlive a catalog variant. Only active IDs open a viewer.
@@ -33,6 +40,7 @@ export type Session = {
   }[];
 };
 export type Journal = {
+  programs?: ProgramState;
   favorites: ExerciseId[];
   layout: "tiles" | "list";
   draft: Entry[];
@@ -122,7 +130,9 @@ export function finish(journal: Journal, finishedAt: number) {
     if (completed.length) entries.push({ entryId, id, sets: completed });
   }
   if (!entries.length) return false;
-  journal.sessions.unshift({ finishedAt, entries });
+  const session: Session = { finishedAt, entries };
+  closeOccurrence(journal, session);
+  journal.sessions.unshift(session);
   journal.draft = [];
   return true;
 }
@@ -156,7 +166,11 @@ function validResult(id: string, s: Result) {
   );
 }
 export function validJournal(value: unknown): value is Journal {
-  return validate(value, false);
+  return (
+    validate(value, false) &&
+    ((value as Journal).programs === undefined ||
+      validPrograms((value as Journal).programs))
+  );
 }
 export function validLegacyJournal(value: unknown): value is LegacyJournal {
   return validate(value, true);

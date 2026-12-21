@@ -64,6 +64,8 @@ export async function initializeJournal(db: IDBDatabase) {
       { revision: 0, draft: journal.draft },
       workspace,
     );
+    if (journal.programs)
+      tx.objectStore("programs").add(journal.programs, workspace);
     const sessions = tx.objectStore("sessions");
     // Sequence keys preserve ties and clock changes in newest-first legacy data.
     for (const session of [...journal.sessions].reverse())

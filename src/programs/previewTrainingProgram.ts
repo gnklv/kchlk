@@ -4,7 +4,7 @@ import { planningCatalog, inventoryForProfile } from "./adapters/catalog";
 import type { Request, Preview } from "./domain/model";
 import { previewProgram } from "./domain/preview";
 
-type PreviewInput = Pick<
+export type PreviewInput = Pick<
   Request,
   "inventory" | "excluded" | "comparableHistory"
 > & {

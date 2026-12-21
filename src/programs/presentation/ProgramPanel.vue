@@ -1,0 +1,439 @@
+<script setup lang="ts">
+import { computed, ref, watch, nextTick } from "vue";
+import { title } from "../../catalog/catalog";
+import { isExerciseId } from "../../exercises/library";
+import { t, locale } from "../../preferences";
+import type { Entry } from "../../training/log";
+import type {
+  ProgramState,
+  ProgramCommand,
+  ProgramRevision,
+  ProgramSlot,
+  ProgramInput,
+} from "../domain/program";
+import UiIcon from "../../ui/UiIcon.vue";
+import UiButton from "../../ui/UiButton.vue";
+import ProgramEditor from "./ProgramEditor.vue";
+
+const props = defineProps<{
+  state?: ProgramState;
+  draft: Entry[];
+  disabled: boolean;
+  temporary: boolean;
+  storageError?: string;
+}>();
+const emit = defineEmits<{ command: [command: ProgramCommand] }>();
+const active = computed(() => props.state?.versions.at(-1));
+const running = computed(() =>
+  props.state?.occurrences.find((o) => o.status === "running"),
+);
+const runningLabel = computed(() => {
+  const run = running.value;
+  const rev = props.state?.versions.find(
+    (v) => v.revisionId === run?.revisionId,
+  );
+  if (!run || !rev) return;
+  return [
+    rev.name,
+    t("День ", "Day ") + (1 + rev.days.findIndex((d) => d.dayId === run.dayId)),
+    t("Версия ", "Version ") + rev.version,
+  ].join(" · ");
+});
+const schedule = computed(
+  () => props.state?.occurrences.filter((o) => o.status === "scheduled") ?? [],
+);
+const drawer = ref<HTMLDialogElement>();
+const screen = ref<"plan" | "new" | "edit" | "versions">("plan");
+const heading = computed(
+  () =>
+    ({
+      plan: t("Моя программа", "My program"),
+      new: t("Новая программа", "New program"),
+      edit: t("Изменить программу", "Edit program"),
+      versions: t("Версии программ", "Program versions"),
+    })[screen.value],
+);
+const openedRevision = ref<string>();
+const editing = computed(
+  () => screen.value === "new" || screen.value === "edit",
+);
+const stale = computed(
+  () => editing.value && active.value?.revisionId !== openedRevision.value,
+);
+const saving = ref(false);
+function navigate(to: typeof screen.value) {
+  openedRevision.value = active.value?.revisionId;
+  screen.value = to;
+  nextTick(() => drawer.value?.scrollTo(0, 0));
+}
+function show() {
+  navigate(active.value ? "plan" : "new");
+  drawer.value?.showModal();
+}
+function close() {
+  if (
+    editing.value &&
+    !confirm(t("Закрыть без сохранения изменений?", "Discard unsaved changes?"))
+  )
+    return;
+  if (active.value && screen.value !== "plan") navigate("plan");
+  else drawer.value?.close();
+}
+function save(input: ProgramInput, baseId?: string) {
+  saving.value = true;
+  emit("command", { kind: "save", input, baseId });
+}
+watch(
+  () => active.value?.revisionId,
+  () => {
+    if (saving.value) {
+      saving.value = false;
+      navigate("plan");
+    }
+  },
+);
+watch(
+  () => props.disabled,
+  (disabled) => {
+    if (!disabled) saving.value = false;
+  },
+);
+function restore(version: ProgramRevision) {
+  if (
+    !confirm(
+      t(
+        "Сохранить эту версию как активную? Будущие занятия изменятся.",
+        "Make this version active? This will change future workouts.",
+      ),
+    )
+  )
+    return;
+  const same = active.value?.programId === version.programId;
+  save(
+    {
+      name: version.name,
+      days: version.days.map((d) => ({
+        dayId: same ? d.dayId : undefined,
+        slots: d.slots.map(
+          ({ slotId, exerciseId, sets, min, max, restSeconds }) => ({
+            slotId: same ? slotId : undefined,
+            exerciseId,
+            sets,
+            min,
+            max,
+            restSeconds,
+          }),
+        ),
+      })),
+    },
+    same ? active.value?.revisionId : undefined,
+  );
+}
+function changeDay(kind: "skip" | "start" | "cancel", occurrenceId: string) {
+  if (
+    kind === "skip" &&
+    !confirm(t("Пропустить эту тренировку?", "Skip this workout?"))
+  )
+    return;
+  if (
+    kind === "cancel" &&
+    !confirm(
+      t(
+        "Прервать тренировку и удалить все введённые подходы?",
+        "Abandon this workout and discard all entered sets?",
+      ),
+    )
+  )
+    return;
+  emit("command", { kind, occurrenceId });
+  if (kind === "start") drawer.value?.close();
+}
+function dose(s: ProgramSlot) {
+  const range = s.min
+    ? String(s.min) +
+      (s.max !== s.min ? "–" + s.max : "") +
+      (s.load === "duration" ? t(" с", " s") : "")
+    : "";
+  return [
+    range ? s.sets + " × " + range : t("Подходы ", "Sets ") + s.sets,
+    s.sideBasis ? t("на сторону", "per side") : "",
+    s.restSeconds ? t("пауза ", "rest ") + s.restSeconds + t(" с", " s") : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+const status = computed(() => ({
+  running: t("В процессе", "In progress"),
+  completed: t("Выполнено", "Completed"),
+  skipped: t("Пропущено", "Skipped"),
+  partial: t("Выполнено частично", "Partially completed"),
+  superseded: t("Заменено", "Superseded"),
+}));
+const planned = computed(
+  () =>
+    active.value?.days.map((day, index) => ({
+      ...day,
+      index,
+      occurrence: props.state?.occurrences
+        .slice()
+        .reverse()
+        .find((o) => o.dayId === day.dayId && o.status !== "superseded"),
+    })) ?? [],
+);
+</script>
+<template>
+  <div v-if="!temporary" class="program">
+    <button
+      type="button"
+      class="plain launcher"
+      aria-haspopup="dialog"
+      :disabled
+      @click="show"
+    >
+      <span class="round acid"
+        ><UiIcon :name="active ? 'list' : 'plus'"
+      /></span>
+      <span
+        >{{
+          active
+            ? t("Моя программа", "My program")
+            : t("Создать программу", "Create program")
+        }}
+        <small v-if="runningLabel"
+          >{{ t("В процессе", "In progress") }} · {{ runningLabel }}</small
+        >
+        <small v-else-if="active"
+          >{{ active.name }} · {{ t("Осталось", "Remaining") }}
+          {{ schedule.length }}</small
+        ></span
+      >
+      <UiIcon name="right" />
+    </button>
+    <dialog
+      ref="drawer"
+      class="drawer"
+      :aria-label="heading"
+      @cancel.prevent="close"
+      @close="navigate('plan')"
+    >
+      <header class="row">
+        <h2>{{ heading }}</h2>
+        <button
+          type="button"
+          class="round"
+          :aria-label="
+            screen !== 'plan' && active
+              ? t('Назад', 'Back')
+              : t('Закрыть', 'Close')
+          "
+          @click="close"
+        >
+          <UiIcon :name="screen !== 'plan' && active ? 'back' : 'close'" />
+        </button>
+      </header>
+      <p role="alert" v-if="storageError">{{ storageError }}</p>
+      <ProgramEditor
+        v-if="editing"
+        :draft
+        :base="screen === 'edit' ? active : undefined"
+        :disabled="disabled || stale"
+        @save="save($event, screen === 'edit' ? openedRevision : undefined)"
+      />
+      <p v-if="stale" role="alert">
+        {{
+          t(
+            "Программа изменилась. Откройте её заново.",
+            "The program changed. Reopen it to edit.",
+          )
+        }}
+      </p>
+      <div v-else-if="active && screen === 'versions'" class="stack">
+        <details
+          v-for="v in [...(state?.versions ?? [])].reverse()"
+          :key="v.revisionId"
+        >
+          <summary>
+            {{ v.name }} · {{ t("Версия", "Version") }} {{ v.version }}
+            <small>{{
+              new Date(v.createdAt).toLocaleString(locale, {
+                dateStyle: "medium",
+                timeStyle: "short",
+              })
+            }}</small>
+          </summary>
+          <section v-for="(d, i) in v.days" :key="d.dayId">
+            <b>{{ t("День", "Day") }} {{ i + 1 }}</b>
+            <p v-for="s in d.slots" :key="s.slotId">
+              {{
+                isExerciseId(s.exerciseId) ? title(s.exerciseId) : s.exerciseId
+              }}<small>{{ dose(s) }}</small>
+            </p>
+          </section>
+          <UiButton
+            v-if="active.revisionId !== v.revisionId"
+            variant="secondary"
+            icon="reset"
+            :disabled
+            @click="restore(v)"
+            >{{ t("Восстановить", "Restore") }}</UiButton
+          >
+        </details>
+      </div>
+      <div v-else-if="active && screen === 'plan'" class="stack">
+        <section v-if="running" class="running">
+          <b>{{ runningLabel }}</b>
+          <div class="wrap">
+            <UiButton icon="play" @click="drawer?.close()">{{
+              t("Продолжить", "Resume")
+            }}</UiButton>
+            <UiButton
+              variant="ghost"
+              :disabled
+              @click="changeDay('cancel', running.id)"
+              >{{ t("Прервать", "Abandon") }}</UiButton
+            >
+          </div>
+        </section>
+        <div>
+          <strong>{{ active.name }}</strong><small
+            >{{ t("Версия", "Version") }} {{ active.version }} ·
+            {{ t("Цикл", "Cycle") }}
+            {{ state?.occurrences.at(-1)?.cycle }}</small
+          >
+        </div>
+        <p v-if="draft.length && !running">
+          {{
+            t(
+              "Завершите текущую тренировку, чтобы начать день программы.",
+              "Finish your current workout before starting a program day.",
+            )
+          }}
+        </p>
+        <section v-for="d in planned" :key="d.dayId">
+          <h3>{{ t("День", "Day") }} {{ d.index + 1 }}</h3>
+          <p v-for="s in d.slots" :key="s.slotId">
+            {{ isExerciseId(s.exerciseId) ? title(s.exerciseId) : s.exerciseId
+            }}<small>{{ dose(s) }}</small>
+          </p>
+          <div v-if="d.occurrence?.status === 'scheduled'" class="wrap">
+            <UiButton
+              :disabled="disabled || !!draft.length || !!running"
+              icon="play"
+              @click="changeDay('start', d.occurrence.id)"
+              >{{ t("Начать", "Start") }}</UiButton
+            >
+            <UiButton
+              variant="ghost"
+              :disabled
+              @click="changeDay('skip', d.occurrence.id)"
+              >{{ t("Пропустить", "Skip") }}</UiButton
+            >
+          </div>
+          <small class="outcome" v-else-if="d.occurrence">{{
+            status[d.occurrence.status]
+          }}</small>
+        </section>
+        <UiButton
+          v-if="!schedule.length && !running"
+          :disabled
+          icon="reset"
+          @click="
+            emit('command', { kind: 'repeat', revisionId: active.revisionId })
+          "
+          >{{ t("Повторить цикл", "Repeat cycle") }}</UiButton
+        >
+        <UiButton variant="secondary" :disabled @click="navigate('edit')">{{
+          t("Изменить программу", "Edit program")
+        }}</UiButton>
+        <div class="wrap">
+          <UiButton
+            variant="ghost"
+            icon="history"
+            @click="navigate('versions')"
+            >{{ t("Версии", "Versions") }}</UiButton
+          >
+          <UiButton
+            variant="ghost"
+            icon="plus"
+            :disabled
+            @click="navigate('new')"
+            >{{ t("Новая программа", "New program") }}</UiButton
+          >
+        </div>
+      </div>
+    </dialog>
+  </div>
+</template>
+<style scoped>
+.program {
+  max-width: 640px;
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+.launcher {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  text-align: left;
+  gap: 12px;
+}
+.launcher span:nth-child(2) {
+  flex: 1;
+}
+.drawer {
+  padding: 0 18px calc(22px + env(safe-area-inset-bottom));
+  max-height: 90dvh;
+}
+header {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 1;
+  padding: 16px 0;
+}
+h2 {
+  font-size: 26px;
+  margin-right: auto;
+}
+h3,
+strong {
+  font: var(--type-action);
+  margin: 0;
+  text-transform: uppercase;
+}
+small {
+  display: block;
+}
+section,
+details {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  min-width: 0;
+}
+.outcome {
+  display: inline-block;
+  margin-top: 10px;
+  border-radius: var(--radius);
+  padding: 6px 12px;
+  background: var(--panel);
+  font-weight: 600;
+}
+.running {
+  background: var(--selected);
+  padding: 12px;
+  border-radius: var(--radius);
+}
+p,
+.wrap {
+  margin-top: 8px;
+}
+summary {
+  cursor: pointer;
+  min-height: 44px;
+  font: var(--type-label);
+}
+details section {
+  margin: 12px 0;
+}
+</style>

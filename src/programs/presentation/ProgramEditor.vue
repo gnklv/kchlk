@@ -1,0 +1,293 @@
+<script setup lang="ts">
+import { ref } from "vue";
+import ExercisePicker from "../../catalog/ExercisePicker.vue";
+import { catalogIds } from "../../catalog/catalog";
+import { t } from "../../preferences";
+import { requiresSide, timed, type Entry } from "../../training/log";
+import type { ExerciseId } from "../../exercises/library";
+import type {
+  ProgramInput,
+  ProgramRevision,
+  SlotInput,
+} from "../domain/program";
+import UiButton from "../../ui/UiButton.vue";
+import UiIcon from "../../ui/UiIcon.vue";
+
+const props = defineProps<{
+  base?: ProgramRevision;
+  draft: Entry[];
+  disabled: boolean;
+}>();
+const emit = defineEmits<{ save: [input: ProgramInput] }>();
+let key = 0;
+function slot(source?: SlotInput) {
+  return {
+    key: ++key,
+    slotId: source?.slotId,
+    exerciseId: source?.exerciseId ?? ("" as ExerciseId | ""),
+    sets: source?.sets ?? 1,
+    min: source?.min ?? "",
+    max: source?.max ?? "",
+    restSeconds: source?.restSeconds ?? 0,
+  };
+}
+function day(source?: ProgramRevision["days"][number]) {
+  return {
+    key: ++key,
+    dayId: source?.dayId,
+    slots: source ? source.slots.map(slot) : [slot()],
+  };
+}
+const name = ref(props.base?.name ?? "");
+const days = ref(props.base?.days.map(day) ?? [day()]);
+function importDraft() {
+  days.value[0]!.slots = props.draft.map(({ id, sets }) =>
+    slot({
+      exerciseId: id,
+      sets: requiresSide(id)
+        ? Math.max(
+            1,
+            ...["left", "right"].map(
+              (side) => sets.filter((s) => s.side === side).length,
+            ),
+            Math.ceil(sets.length / 2),
+          )
+        : sets.length,
+      restSeconds: 0,
+    }),
+  );
+}
+function submit() {
+  if (days.value.some((d) => d.slots.some((s) => !s.exerciseId))) return;
+  if (!name.value.trim()) return;
+  emit("save", {
+    name: name.value.trim(),
+    days: days.value.map(({ dayId, slots }) => ({
+      dayId,
+      slots: slots.map(
+        ({ slotId, exerciseId, sets, min, max, restSeconds }) => ({
+          slotId,
+          exerciseId: exerciseId as ExerciseId,
+          sets: Number(sets),
+          restSeconds: Number(restSeconds),
+          ...(min !== "" ? { min: Number(min), max: Number(max || min) } : {}),
+        }),
+      ),
+    })),
+  });
+}
+</script>
+<template>
+  <form class="stack" @submit.prevent="submit">
+    <label
+      >{{ t("Название программы", "Program name")
+      }}<input
+        v-model="name"
+        required
+        maxlength="60"
+        pattern=".*\S.*"
+        autocomplete="off"
+    /></label>
+    <small v-if="base">{{
+      t(
+        "Новая версия изменит будущие тренировки. Начатые и завершённые останутся в прежней версии.",
+        "Changes apply to future workouts. Started and finished workouts retain their original version.",
+      )
+    }}</small>
+    <UiButton
+      v-if="
+        !base &&
+        draft.length &&
+        draft.length <= 20 &&
+        days.length === 1 &&
+        days[0]?.slots.length === 1 &&
+        !days[0].slots[0]?.exerciseId
+      "
+      variant="ghost"
+      icon="copy"
+      @click="importDraft"
+      >{{
+        t("Взять упражнения из тренировки", "Use current workout exercises")
+      }}</UiButton
+    >
+    <section v-for="(d, i) in days" :key="d.key" class="stack">
+      <div class="row">
+        <h3>{{ t("День", "Day") }} {{ i + 1 }}</h3>
+        <button
+          v-if="days.length > 1"
+          type="button"
+          class="plain"
+          :aria-label="t('Удалить день ', 'Remove day ') + (i + 1)"
+          @click="days.splice(i, 1)"
+        >
+          <UiIcon name="remove" />{{ t("Убрать день", "Remove day") }}
+        </button>
+      </div>
+      <div class="exercise" v-for="(s, j) in d.slots" :key="s.key">
+        <div class="row">
+          <ExercisePicker
+            :options="catalogIds"
+            :value="s.exerciseId"
+            :label="t('Выберите упражнение', 'Choose exercise')"
+            :disabled
+            @pick="
+              s.exerciseId = $event;
+              s.min = '';
+              s.max = '';
+              s.slotId = undefined;
+            "
+          />
+          <button
+            v-if="d.slots.length > 1"
+            type="button"
+            class="round"
+            :aria-label="t('Удалить упражнение ', 'Remove exercise ') + (j + 1)"
+            @click="d.slots.splice(j, 1)"
+          >
+            <UiIcon name="remove" />
+          </button>
+        </div>
+        <div class="numbers">
+          <label
+            >{{ t("Подходы", "Sets")
+            }}<input
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="20"
+              required
+              v-model="s.sets"
+          /></label>
+          <label
+            >{{
+              timed(s.exerciseId)
+                ? t("Секунды", "Seconds")
+                : t("Повторы", "Reps")
+            }}<input
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="3600"
+              placeholder="—"
+              :required="s.max !== ''"
+              v-model="s.min"
+          /></label>
+          <label
+            >{{ t("До", "Up to")
+            }}<input
+              type="number"
+              inputmode="numeric"
+              :min="s.min || 1"
+              max="3600"
+              placeholder="—"
+              v-model="s.max"
+          /></label>
+          <label
+            >{{ t("Пауза, с", "Rest, s")
+            }}<input
+              type="number"
+              inputmode="numeric"
+              min="0"
+              max="1800"
+              placeholder="—"
+              v-model="s.restSeconds"
+          /></label>
+        </div>
+        <small v-if="requiresSide(s.exerciseId)">{{
+          t("Подходы на каждую сторону", "Sets per side")
+        }}</small>
+      </div>
+      <UiButton
+        v-if="d.slots.length < 20"
+        variant="ghost"
+        icon="plus"
+        @click="d.slots.push(slot())"
+        >{{ t("Добавить упражнение", "Add exercise") }}</UiButton
+      >
+    </section>
+    <UiButton
+      v-if="days.length < 7"
+      variant="secondary"
+      icon="plus"
+      @click="days.push(day())"
+      >{{ t("Добавить день", "Add day") }}</UiButton
+    >
+    <small>{{
+      t(
+        "Повторы, секунды и паузу можно не указывать. Для точной цели оставьте поле «До» пустым.",
+        "Reps, hold time and rest are optional. Leave “Up to” blank for an exact target.",
+      )
+    }}</small>
+    <UiButton
+      type="submit"
+      :disabled="
+        disabled || days.some((d) => d.slots.some((s) => !s.exerciseId))
+      "
+      icon="check"
+      >{{
+        base
+          ? t("Сохранить версию", "Save version")
+          : t("Сохранить программу", "Save program")
+      }}</UiButton
+    >
+  </form>
+</template>
+<style scoped>
+form,
+section,
+.exercise {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+section {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  gap: 8px;
+}
+h3 {
+  font: var(--type-action);
+  margin: 0 auto 0 0;
+  text-transform: uppercase;
+}
+.exercise {
+  display: grid;
+  gap: 10px;
+  background: var(--panel);
+  padding: 12px;
+  border-radius: var(--radius);
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+label {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font: var(--type-label);
+}
+.numbers label {
+  font-size: 12px;
+}
+input {
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--radius);
+  min-height: 44px;
+  border: 1px solid var(--muted);
+  background: var(--bg);
+  font: 600 16px var(--font-body);
+  color: var(--text);
+  padding: 8px;
+}
+.round {
+  background: var(--bg);
+}
+@media (max-width: 360px) {
+  .numbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+</style>

@@ -1,3 +1,5 @@
+import { applyProgram } from "./domain/program";
+import { emptyJournal } from "../training/log";
 import { collectOptions } from "./domain/selection";
 import { search } from "./domain/search";
 import type { Template } from "./domain/templates";
@@ -392,4 +394,29 @@ it("undoes an earlier assignment when discrete set counts cannot fill the remain
     "barbellSquat",
     "dumbbellRomanianDeadlift",
   ]);
+});
+
+it("pins the original week and expands each side once on start", () => {
+  const week = ready(glutes);
+  let sequence = 0;
+  const id = () => String(++sequence);
+  const saved = applyProgram(
+    emptyJournal(),
+    { kind: "accept", name: "B", week },
+    id,
+    1,
+  )!;
+  const revision = saved.programs!.versions[0]!;
+  expect(revision.preview).toEqual(week);
+  expect(revision.preview).not.toBe(week);
+  const running = applyProgram(
+    saved,
+    { kind: "start", occurrenceId: saved.programs!.occurrences[2]!.id },
+    id,
+    2,
+  )!;
+  expect(running.draft.flatMap((e) => e.sets.map((s) => s.side))).toEqual(
+    week.days[2]!.slots.flatMap((s) => s.sets.map((t) => t.side)),
+  );
+  expect(running.draft.flatMap((e) => e.sets)).toHaveLength(13);
 });

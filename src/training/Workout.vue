@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ProgramPanel from "../programs/presentation/ProgramPanel.vue";
+import PlannedTarget from "../programs/presentation/PlannedTarget.vue";
+import { runningDay, type ProgramCommand } from "../programs/domain/program";
 import { computed } from "vue";
 import { t } from "../preferences";
 import type { ExerciseId } from "../exercises/library";
@@ -17,8 +20,15 @@ import {
   type DraftPatch,
   type DraftSet,
 } from "./log";
-const { journal } = defineProps<{ journal: Journal; woman: boolean }>();
+const { journal } = defineProps<{
+  journal: Journal;
+  woman: boolean;
+  disabled: boolean;
+  temporary: boolean;
+  storageError?: string;
+}>();
 const emit = defineEmits<{
+  program: [command: ProgramCommand];
   catalog: [];
   open: [id: ExerciseId];
   finish: [];
@@ -27,6 +37,10 @@ const emit = defineEmits<{
   remove: [entryId: string, setId: string];
   update: [entryId: string, setId: string, patch: DraftPatch];
 }>();
+const run = computed(() => runningDay(journal.programs));
+const linkedSets = computed(
+  () => new Set(run.value?.occurrence.attempts?.map((a) => a.setId)),
+);
 const repeatLabel = computed(() =>
   t(
     "Повторить упражнение отдельной записью",
@@ -47,7 +61,11 @@ function remove(entryId: string, set: DraftSet) {
 function complete() {
   if (
     journal.draft.some((e) =>
-      e.sets.some((s) => !s.done && (s.seconds || s.weight || s.reps)),
+      e.sets.some(
+        (s) =>
+          !s.done &&
+          (linkedSets.value.has(s.setId) || s.seconds || s.weight || s.reps),
+      ),
     ) &&
     !confirm(
       t(
@@ -62,6 +80,14 @@ function complete() {
 </script>
 <template>
   <h1>{{ t("Тренировка", "Workout") }}</h1>
+  <ProgramPanel
+    :state="journal.programs"
+    :draft="journal.draft"
+    :storage-error="storageError"
+    :temporary
+    :disabled
+    @command="emit('program', $event)"
+  />
   <div class="stack workout">
     <p v-if="!journal.draft.length">
       {{
@@ -84,6 +110,13 @@ function complete() {
           }}<small>{{ t("Техника", "Technique") }} →</small></span
         ><UiIcon name="right" />
       </button>
+      <PlannedTarget
+        v-if="run"
+        :run
+        :entry
+        :disabled
+        @replace="emit('program', $event)"
+      />
       <small v-if="assisted(entry.id)">{{
         t(
           "Чем больше противовес, тем легче подтягиваться.",
@@ -104,7 +137,7 @@ function complete() {
             :key="side"
             type="button"
             :aria-pressed="s.side === side"
-            :disabled="s.done"
+            :disabled="s.done || linkedSets.has(s.setId)"
             @click="emit('update', entry.entryId, s.setId, { side })"
           >
             {{ side === "left" ? t("Левая", "Left") : t("Правая", "Right") }}

@@ -1,6 +1,6 @@
 # Training program engine
 
-**Increment 3 · stable journal identities**. Manual workouts use [IndexedDB v3](journal-storage.md) with stable entry and set IDs. Program execution, plan persistence and progression remain proposed contracts. The [coverage audit](program-audit.md) supplies paper scenarios and the [methodology](methodology.md) describes the evidence needed for a rule. Nothing here grants exercise eligibility or switches on recommendations.
+**Increment 4 · program execution**. Workouts and versioned programs share [IndexedDB v4](journal-storage.md). Progression remains a proposed contract. The [coverage audit](program-audit.md) supplies paper scenarios and the [methodology](methodology.md) describes the evidence needed for a rule. Nothing here grants exercise eligibility or switches on recommendations.
 
 ## Running the weekly preview
 
@@ -142,9 +142,19 @@ Return observations even when the proposed action is to hold, request more infor
 
 A suggestion never mutates history or the active plan. Apply an accepted adjustment to the next unstarted occurrence or explicitly revise future weeks. Reject stale suggestions when the source results or target changed.
 
+## Saving and running a program
+
+The [editor](../src/programs/presentation/ProgramEditor.vue) accepts 1–7 ordered days, 1–20 exercises per day and 1–20 work sets per exercise per side. A range, an exact target or an empty target is allowed. Rest is a reference in seconds. Actual reps, duration and weights start blank. Manual selection is independent of automatic programming eligibility.
+
+The [journal](../src/training/useJournal.ts) can accept a generated week only after rerunning the live preview against supplied inputs and matching the ready result. The initial revision retains that week, including the rule version and rationale. The UI currently exposes manual creation only.
+
+The [program commands](../src/programs/domain/program.ts) keep one active program per workspace. The latest revision is active. Editing appends a child and reschedules only unstarted days. Restoring an earlier revision of the same program creates a new child. Restoring a different program creates a new program from its contents. A running session remains pinned to its original revision. Days have no calendar dates. Users can start any scheduled day with an empty draft, skip a day or repeat the cycle once all days are closed.
+
+A replacement applies only to remaining planned sets, within one movement family and with compatible side and timing requirements. It starts with fresh IDs and blank measurements. Checked sets retain their original exercise. Deleted, unfinished or untouched planned attempts make a finished session partial. Extra sets count in history but cannot fill a missing planned attempt. Cancelling a running day discards its draft and marks it skipped.
+
 ## Local persistence and later sync
 
-Build on the [current journal contract](journal-storage.md). Version 3 provides entry and set IDs. Future program stores require additional migrations. Introduce each store only when a use case needs it.
+The [current journal contract](journal-storage.md) keeps revisions and occurrences together under one workspace key. Draft and schedule writes share a revision. The following storage split, separate history token and cross-device conflict handling describe future sync work.
 
 | Proposed storage | Responsibility |
 | --- | --- |

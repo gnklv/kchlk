@@ -1,3 +1,13 @@
+import {
+  previewTrainingProgram,
+  type PreviewInput,
+} from "../programs/previewTrainingProgram";
+import type { Week } from "../programs/domain/model";
+import {
+  applyProgram,
+  runningDay,
+  type ProgramCommand,
+} from "../programs/domain/program";
 import { ref, shallowRef, onScopeDispose } from "vue";
 import type { ExerciseId } from "../exercises/library";
 import {
@@ -146,6 +156,13 @@ export function useJournal(
         if (patch.weight !== undefined) set.weight = patch.weight;
         if (patch.reps !== undefined) set.reps = patch.reps;
       }
+      if (
+        patch.side !== undefined &&
+        runningDay(journal.value.programs)?.occurrence.attempts?.some(
+          (a) => a.setId === setId,
+        )
+      )
+        return false;
       if (patch.side !== undefined && requiresSide(entry.id))
         set.side = patch.side;
       if (patch.done !== undefined) set.done = patch.done;
@@ -171,22 +188,40 @@ export function useJournal(
       return true;
     });
   }
-  async function complete() {
+  async function transition(
+    command?: ProgramCommand,
+    previewInput?: PreviewInput,
+  ) {
+    if (command && temporary.value) return false;
     if (finishing.value || problem.value || loading.value) return false;
     finishing.value = true;
     generation++;
     try {
       await flush;
       if (problem.value) return false;
-      const next = { ...journal.value, sessions: [...journal.value.sessions] };
-      if (!finish(next, Date.now())) return false;
-      const completed = next.sessions[0]!;
-      completed.id = createId();
-      if (!temporary.value)
-        await repository.commit(
-          { kind: "draft", draft: [], completed },
-          revision,
-        );
+      if (command?.kind === "accept") {
+        if (!previewInput) return false;
+        const fresh = previewTrainingProgram(previewInput);
+        if (
+          fresh.kind !== "ready" ||
+          JSON.stringify(fresh.week) !== JSON.stringify(command.week)
+        )
+          return false;
+        command = { kind: "accept", name: command.name, week: fresh.week };
+      }
+      const next = command
+        ? applyProgram(journal.value, command, createId, Date.now())
+        : { ...journal.value, sessions: [...journal.value.sessions] };
+      if (!next) return false;
+      if (!command && !finish(next, Date.now())) return false;
+      const completed = command ? undefined : next.sessions[0];
+      if (completed) completed.id ??= createId();
+      if (!temporary.value) {
+        const write: JournalWrite = { kind: "draft", draft: next.draft };
+        if (completed) write.completed = completed;
+        if (command || completed?.program) write.programs = next.programs;
+        await repository.commit(write, revision);
+      }
       revision++;
       journal.value = next;
       return true;
@@ -238,7 +273,10 @@ export function useJournal(
     update,
     append,
     remove,
-    complete,
+    complete: () => transition(),
+    program: (command: ProgramCommand) => transition(command),
+    acceptPreview: (name: string, week: Week, current: PreviewInput) =>
+      transition({ kind: "accept", name, week }, current),
     retry,
   };
 }

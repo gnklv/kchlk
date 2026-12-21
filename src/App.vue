@@ -39,6 +39,7 @@ const {
   remove,
   update,
   complete,
+  program,
   retry,
   reload,
   temporary,
@@ -261,6 +262,10 @@ function train(id: ExerciseId) {
       </main>
       <main v-show="route.page === 'workout'" ref="workout">
         <Workout
+          :temporary
+          :disabled="!!problem || finishing || saving"
+          :storage-error="problem ? errorText[problem] : undefined"
+          @program="program"
           :woman
           :journal
           @open="open"

@@ -6,19 +6,22 @@ The journal is local to one browser origin. There is no cloud sync. IndexedDB st
 
 The application writes through JournalRepository. The Vue composable publishes optimistic draft input and queues immutable snapshots in order. It waits for earlier writes before finishing. A session appears in history only after the database transaction completes. An interrupted or failed finish leaves the last committed draft intact.
 
-Database `kchlk`, schema version 3
+Database `kchlk`, schema version 4
 
 | Store | Key | Data |
 | --- | --- | --- |
 | meta | legacyImport | Local workspace ID, source fingerprint if available and imported session count |
 | meta | Workspace ID | Favorites and catalog layout |
 | profiles | Workspace ID | Profile, training preferences, model override, dated body weights and independent revision (added in v2) |
+| programs | Workspace ID | Program revisions, scheduled days, pinned attempts and outcomes (added in v4) |
 | drafts | Workspace ID | One active draft and monotonic revision |
 | sessions | Auto-incremented sequence | Completed workout with stable random ID, workspace, original finish time and entries |
 
 The sequence preserves insertion order even when timestamps collide. Indexes support lookup by workspace and enforce unique session IDs within a workspace. The first version reads all history on open and refresh. Editing a set writes only the active draft. Theme and language remain in localStorage.
 
 Version 2 adds only the profiles store. Existing session IDs, draft revisions and import markers remain untouched. Profile saves compare the expected profile revision and use a separate transaction and notification channel. Journal recovery downloads do not include profile data.
+
+Version 4 adds an initially empty programs store. Workspaces with no program need no backfill. Program changes and draft edits share the same revision. Starting a day reserves a session ID and writes the schedule and blank draft in one transaction. Finishing rechecks the expected outcome against the stored draft and pinned attempts, inserts the session, closes the day and clears the draft atomically. An identical retry succeeds while that commit remains current. Any different payload or later revision conflicts. See [write validation](../src/platform/storage/programWrite.ts).
 
 Version 3 adds stable identities to drafts and history in place. The version-change transaction scans both stores, preserves existing IDs and assigns missing ones. Session sequence keys, draft revisions, checked flags, raw inputs, profile data and import markers stay unchanged. A malformed row or identity collision aborts the whole upgrade. See [identity migration](../src/platform/storage/migrateIdentities.ts).
 

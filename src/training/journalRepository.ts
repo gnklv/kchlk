@@ -6,7 +6,12 @@ export type Snapshot = {
   legacyChanged: boolean;
 };
 export type JournalWrite =
-  | { kind: "draft"; draft: Journal["draft"]; completed?: Session }
+  | {
+      kind: "draft";
+      draft: Journal["draft"];
+      programs?: Journal["programs"];
+      completed?: Session;
+    }
   | { kind: "favorite"; id: ExerciseId; selected: boolean }
   | { kind: "layout"; layout: Journal["layout"] };
 export interface JournalRepository {

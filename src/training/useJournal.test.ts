@@ -1,3 +1,5 @@
+import { emptyProfile } from "../profile/profile";
+import type { Week } from "../programs/domain/model";
 import { effectScope } from "vue";
 import { expect, it, vi, afterEach } from "vitest";
 import {
@@ -181,4 +183,76 @@ it("removes only the targeted card when its last set goes away", async () => {
   const removed = state.journal.value.draft[0]!.sets[0]!.setId;
   state.remove(other, removed);
   expect(state.journal.value.draft.map((e) => e.entryId)).toEqual([first]);
+});
+
+it("retains the running day and checked draft on a failed program finish", async () => {
+  const { state, commit } = await setup();
+  expect(
+    await state.program({
+      kind: "save",
+      input: {
+        name: "Upper",
+        days: [{ slots: [{ exerciseId: bench, sets: 1, restSeconds: 60 }] }],
+      },
+    }),
+  ).toBe(true);
+  const occurrenceId = state.journal.value.programs!.occurrences[0]!.id;
+  expect(await state.program({ kind: "start", occurrenceId })).toBe(true);
+  const entry = state.journal.value.draft[0]!;
+  const setId = entry.sets[0]!.setId;
+  state.update(entry.entryId, setId, { weight: "50", reps: "8" });
+  state.update(entry.entryId, setId, { done: true });
+  await vi.waitFor(() => expect(commit).toHaveBeenCalledTimes(4));
+  commit.mockRejectedValueOnce(new Error("quota"));
+  expect(await state.complete()).toBe(false);
+  const journal = state.journal.value;
+  expect(journal.sessions).toHaveLength(0);
+  expect(journal.programs!.occurrences[0]!.status).toBe("running");
+  expect(journal.draft[0]!.sets[0]!.done).toBe(true);
+});
+
+it("refuses unverified program proposals before writing", async () => {
+  const { state, commit } = await setup();
+  const week: Week = {
+    templateId: "untrusted",
+    templateVersion: 1,
+    ruleVersion: "1",
+    days: [
+      {
+        dayId: "A",
+        volume: {},
+        estimatedSeconds: 60,
+        slots: [
+          {
+            slotId: "press",
+            objective: "flatPress",
+            exerciseId: bench,
+            revision: 1,
+            load: "totalBarbell",
+            sets: [
+              {
+                role: "work",
+                restAfterSeconds: 0,
+                target: { unit: "reps", min: 6, max: 8 },
+              },
+            ],
+            reason: "required-lift",
+            requirements: [],
+          },
+        ],
+      },
+    ],
+    unmeasuredSlots: [],
+    volume: {},
+  };
+  expect(await state.program({ kind: "accept", name: "Preview", week })).toBe(
+    false,
+  );
+  expect(
+    await state.acceptPreview("Preview", week, {
+      preferences: emptyProfile().training,
+      inventory: {},
+    }),
+  ).toBe(false);
+  expect(commit).not.toHaveBeenCalled();
 });

@@ -1,0 +1,230 @@
+export * from "./programState";
+import { fromWeek } from "./fromWeek";
+import type {
+  ProgramCommand,
+  ProgramRevision,
+  ProgramState,
+  Occurrence,
+  Attempt,
+} from "./programState";
+import {
+  validInput,
+  validPrograms,
+  compatibleReplacement,
+} from "./programState";
+import { manifests, isExerciseId } from "../../exercises/library";
+import { newSet, type Journal, type Entry } from "../../training/log";
+
+function schedule(
+  state: ProgramState,
+  version: ProgramRevision,
+  cycle: number,
+  allocate: () => string,
+) {
+  const revisions = new Set(
+    state.versions
+      .filter((v) => v.programId === version.programId)
+      .map((v) => v.revisionId),
+  );
+  const started = new Set<string>();
+  for (const o of state.occurrences) {
+    if (o.status === "scheduled") o.status = "superseded";
+    else if (
+      o.status !== "superseded" &&
+      o.cycle === cycle &&
+      revisions.has(o.revisionId)
+    )
+      started.add(o.dayId);
+  }
+  for (const day of version.days) {
+    if (!started.has(day.dayId))
+      state.occurrences.push({
+        id: allocate(),
+        dayId: day.dayId,
+        revisionId: version.revisionId,
+        cycle,
+        status: "scheduled",
+      });
+  }
+}
+
+function materialize(
+  version: ProgramRevision,
+  o: Occurrence,
+  allocate: () => string,
+) {
+  const day = version.days.find((d) => d.dayId === o.dayId);
+  if (!day) return;
+  const draft: Entry[] = [];
+  const attempts: Attempt[] = [];
+  for (const slot of day.slots) {
+    const id = slot.exerciseId;
+    if (
+      !isExerciseId(id) ||
+      manifests[id].load !== slot.load ||
+      manifests[id].sideBasis !== slot.sideBasis
+    )
+      return;
+    const entry: Entry = { id, entryId: allocate(), sets: [] };
+    const sides = slot.sideBasis ? (["left", "right"] as const) : [undefined];
+    for (let i = 0; i < slot.sets; i++)
+      for (const side of sides) {
+        const set = newSet(id, allocate());
+        if (side) set.side = side;
+        entry.sets.push(set);
+        attempts.push({
+          exerciseId: id,
+          entryId: entry.entryId,
+          slotId: slot.slotId,
+          setId: set.setId,
+          side,
+        });
+      }
+    draft.push(entry);
+  }
+  o.status = "running";
+  o.sessionId = allocate();
+  o.attempts = attempts;
+  return draft;
+}
+
+function replaceToday(
+  draft: Entry[],
+  o: Occurrence,
+  command: Extract<ProgramCommand, { kind: "replace" }>,
+  allocate: () => string,
+) {
+  const entry = draft.find((e) => e.entryId === command.entryId);
+  const id = command.exerciseId;
+  if (!entry || !isExerciseId(id) || !compatibleReplacement(entry.id, id))
+    return false;
+  const replacement: Entry = { entryId: allocate(), id, sets: [] };
+  const keep = entry.sets.filter((set) => {
+    const target = o.attempts?.find(
+      (a) => a.entryId === entry.entryId && a.setId === set.setId,
+    );
+    if (!target || set.done) return true;
+    const next = newSet(id, allocate());
+    if (target.side) next.side = target.side;
+    replacement.sets.push(next);
+    Object.assign(target, {
+      exerciseId: id,
+      entryId: replacement.entryId,
+      setId: next.setId,
+    });
+    return false;
+  });
+  if (!replacement.sets.length) return false;
+  const index = draft.indexOf(entry);
+  entry.sets = keep;
+  if (keep.length) draft.splice(index + 1, 0, replacement);
+  else draft[index] = replacement;
+  return true;
+}
+
+export function applyProgram(
+  journal: Journal,
+  command: ProgramCommand,
+  allocate: () => string,
+  now: number,
+): Journal | undefined {
+  const state: ProgramState = structuredClone(
+    journal.programs ?? { versions: [], occurrences: [] },
+  );
+  let draft = structuredClone(journal.draft);
+  const current = state.versions.at(-1);
+  const cycle = state.occurrences.at(-1)?.cycle ?? 1;
+  if (command.kind === "accept") {
+    const input = fromWeek(command.name, command.week);
+    if (!input) return;
+    const accepted = applyProgram(
+      journal,
+      { kind: "save", input },
+      allocate,
+      now,
+    );
+    if (accepted?.programs)
+      accepted.programs.versions.at(-1)!.preview = structuredClone(
+        command.week,
+      );
+    return accepted;
+  }
+  if (command.kind === "save") {
+    const { input, baseId } = command;
+    if (
+      !validInput(input) ||
+      (baseId !== undefined && current?.revisionId !== baseId)
+    )
+      return;
+    const base = baseId ? current : undefined;
+    const version: ProgramRevision = {
+      revisionId: allocate(),
+      programId: base?.programId ?? allocate(),
+      version: (base?.version ?? 0) + 1,
+      parentId: base?.revisionId,
+      name: input.name.trim(),
+      createdAt: now,
+      days: input.days.map((day) => ({
+        dayId: base && day.dayId ? day.dayId : allocate(),
+        slots: day.slots.map(
+          ({ exerciseId, slotId, sets, min, max, restSeconds }) => {
+            const { load, sideBasis } = manifests[exerciseId];
+            return {
+              slotId: base && slotId ? slotId : allocate(),
+              exerciseId,
+              sets,
+              min,
+              max,
+              restSeconds,
+              load,
+              sideBasis,
+            };
+          },
+        ),
+      })),
+    };
+    state.versions.push(version);
+    schedule(state, version, base ? cycle : 1, allocate);
+  } else if (command.kind === "repeat") {
+    if (
+      !current ||
+      current.revisionId !== command.revisionId ||
+      state.occurrences.some(
+        (o) => o.status === "running" || o.status === "scheduled",
+      )
+    )
+      return;
+    schedule(state, current, cycle + 1, allocate);
+  } else {
+    const o = state.occurrences.find((o) => o.id === command.occurrenceId);
+    if (!o) return;
+    if (command.kind === "replace") {
+      if (o.status !== "running" || !replaceToday(draft, o, command, allocate))
+        return;
+    } else if (command.kind === "cancel") {
+      if (o.status !== "running") return;
+      o.status = "skipped";
+      draft = [];
+    } else {
+      if (
+        o.status !== "scheduled" ||
+        !current ||
+        o.revisionId !== current.revisionId
+      )
+        return;
+      if (command.kind === "skip") o.status = "skipped";
+      else {
+        if (
+          draft.length ||
+          state.occurrences.some((item) => item.status === "running")
+        )
+          return;
+        const entries = materialize(current, o, allocate);
+        if (!entries) return;
+        draft = entries;
+      }
+    }
+  }
+  if (!validPrograms(state)) return;
+  return { ...journal, programs: state, draft };
+}

@@ -1,3 +1,4 @@
+import { checkProgramWrite, sameCompletion } from "./programWrite";
 import { validJournal, type Journal, type Session } from "../../training/log";
 import {
   DraftConflict,
@@ -16,18 +17,24 @@ export function indexedJournal(storage = openWorkspace()): JournalRepository {
   async function read() {
     const { db, workspace, legacyChanged } = await open();
     return transaction(db, stores, "readonly", async (tx) => {
-      const [prefs, active, rows]: [Preferences, Draft, Session[]] =
-        await Promise.all([
-          result(tx.objectStore("meta").get(workspace)),
-          result(tx.objectStore("drafts").get(workspace)),
-          result(
-            tx.objectStore("sessions").index("byWorkspace").getAll(workspace),
-          ),
-        ]);
+      const [prefs, active, rows, programs]: [
+        Preferences,
+        Draft,
+        Session[],
+        Journal["programs"],
+      ] = await Promise.all([
+        result(tx.objectStore("meta").get(workspace)),
+        result(tx.objectStore("drafts").get(workspace)),
+        result(
+          tx.objectStore("sessions").index("byWorkspace").getAll(workspace),
+        ),
+        result(tx.objectStore("programs").get(workspace)),
+      ]);
       const journal = {
         ...prefs,
         draft: active.draft,
         sessions: rows.reverse(),
+        ...(programs === undefined ? {} : { programs }),
       };
       if (!validJournal(journal) || !Number.isSafeInteger(active.revision))
         throw new Error("Invalid stored journal");
@@ -39,12 +46,40 @@ export function indexedJournal(storage = openWorkspace()): JournalRepository {
     if (write.kind === "draft") {
       await transaction(
         db,
-        write.completed ? ["drafts", "sessions"] : ["drafts"],
+        write.completed
+          ? ["drafts", "sessions", "programs"]
+          : write.programs
+            ? ["drafts", "programs"]
+            : ["drafts"],
         "readwrite",
         async (tx) => {
           const drafts = tx.objectStore("drafts");
           const active: Draft = await result(drafts.get(workspace));
-          if (active.revision !== expectedRevision) throw new DraftConflict();
+          const programs: Journal["programs"] =
+            write.programs || write.completed
+              ? await result(tx.objectStore("programs").get(workspace))
+              : undefined;
+          if (active.revision !== expectedRevision) {
+            // Only acknowledge a retry while this commit is still the current draft revision.
+            if (
+              write.completed?.id &&
+              write.completed.program &&
+              active.revision === expectedRevision + 1 &&
+              !active.draft.length
+            ) {
+              const stored = await result(
+                tx
+                  .objectStore("sessions")
+                  .index("byId")
+                  .get([workspace, write.completed.id]),
+              );
+              if (sameCompletion(programs, write, stored)) return;
+            }
+            throw new DraftConflict();
+          }
+          checkProgramWrite(programs, active.draft, write);
+          if (write.programs)
+            tx.objectStore("programs").put(write.programs, workspace);
           if (write.completed)
             tx.objectStore("sessions").add({ ...write.completed, workspace });
           drafts.put(

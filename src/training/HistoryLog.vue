@@ -32,6 +32,11 @@ const records = computed(() =>
         timeStyle: "short",
       })
     }}</b>
+    <small v-if="s.program" class="program-link"
+      >{{ s.program.name }} · {{ t("День", "Day") }} {{ s.program.dayNumber }} ·
+      {{ t("Версия", "Version") }} {{ s.program.version
+      }}{{ s.program.partial ? t(" · Частично", " · Partial") : "" }}</small
+    >
     <div
       v-for="entry in s.entries"
       :key="entry.entryId"
@@ -96,6 +101,11 @@ const records = computed(() =>
   </section>
 </template>
 <style scoped>
+.program-link {
+  display: block;
+  overflow-wrap: anywhere;
+  margin-top: 6px;
+}
 section,
 p {
   padding: 14px 0;
