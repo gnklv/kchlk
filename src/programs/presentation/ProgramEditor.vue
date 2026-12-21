@@ -11,6 +11,9 @@ import { timingText } from "./timingText";
 import type { TrainingPreferences } from "../../profile/profile";
 import { weekOverview } from "../weekOverview";
 import type { CreditChange } from "../muscleWeek";
+import WeeklyLoad from "./WeeklyLoad.vue";
+import { useToday } from "./useToday";
+import { recentLoad } from "../domain/weeklyLoad";
 import WeekOverview from "./WeekOverview.vue";
 import StarterPrograms from "./StarterPrograms.vue";
 import WeekDraft from "./WeekDraft.vue";
@@ -173,6 +176,35 @@ function importDraft() {
     }),
   );
 }
+const today = useToday();
+const history = computed(() =>
+  recentLoad(today.value, props.sessions, props.state),
+);
+const programDays = computed(() =>
+  days.value.map(({ dayId, slots }) => ({
+    dayId,
+    slots: slots.map(
+      ({
+        slotId,
+        exerciseId,
+        sets,
+        min,
+        max,
+        restSeconds,
+        targetRir,
+        credits,
+      }) => ({
+        credits: { ...credits },
+        slotId,
+        exerciseId: exerciseId as ExerciseId,
+        sets: Number(sets),
+        ...(targetRir !== "" ? { targetRir: Number(targetRir) } : {}),
+        restSeconds: Number(restSeconds),
+        ...(min !== "" ? { min: Number(min), max: Number(max || min) } : {}),
+      }),
+    ),
+  })),
+);
 function submit() {
   if (days.value.some((d) => d.slots.some((s) => !s.exerciseId))) return;
   if (!name.value.trim()) return;
@@ -191,29 +223,7 @@ function submit() {
   emit("save", {
     ...(blockWeeks.value ? { blockWeeks: blockWeeks.value } : {}),
     name: name.value.trim(),
-    days: days.value.map(({ dayId, slots }) => ({
-      dayId,
-      slots: slots.map(
-        ({
-          slotId,
-          exerciseId,
-          sets,
-          min,
-          max,
-          restSeconds,
-          targetRir,
-          credits,
-        }) => ({
-          credits: { ...credits },
-          slotId,
-          exerciseId: exerciseId as ExerciseId,
-          sets: Number(sets),
-          ...(targetRir !== "" ? { targetRir: Number(targetRir) } : {}),
-          restSeconds: Number(restSeconds),
-          ...(min !== "" ? { min: Number(min), max: Number(max || min) } : {}),
-        }),
-      ),
-    })),
+    days: programDays.value,
   });
 }
 </script>
@@ -278,6 +288,7 @@ function submit() {
       :expanded="days.length > 1"
       @jump="jump"
     />
+    <WeeklyLoad v-if="!week.incomplete" :days="programDays" :history />
     <section v-for="(d, i) in days" :key="d.key" class="stack">
       <div class="row">
         <h3 data-day tabindex="-1">{{ t("День", "Day") }} {{ i + 1 }}</h3>
@@ -356,6 +367,11 @@ function submit() {
         <ReplacementPicker
           v-if="s.exerciseId"
           :source="s.exerciseId"
+          :schedule="
+            week.incomplete
+              ? undefined
+              : { days: programDays, day: i, index: j, history }
+          "
           :disabled
           :used="d.slots.map((item) => item.exerciseId)"
           @pick="

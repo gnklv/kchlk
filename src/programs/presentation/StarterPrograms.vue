@@ -11,7 +11,10 @@ import { useToday } from "./useToday";
 import VolumeEvidence from "./VolumeEvidence.vue";
 import { feedbackPolicy } from "../domain/personalization";
 import { timingText } from "./timingText";
-import { computed, ref, nextTick, watch } from "vue";
+import { replacementKey } from "./replacementContext";
+import WeeklyLoad from "./WeeklyLoad.vue";
+import { rankWeek } from "../domain/rankWeek";
+import { computed, ref, nextTick, watch, inject } from "vue";
 import {
   starterPreview,
   movementDays,
@@ -57,6 +60,7 @@ const confirmed = ref(false);
 const dialog = ref<HTMLDialogElement>();
 const today = useToday();
 const accepted = ref<string[]>([]);
+const context = inject(replacementKey, undefined);
 const options = computed(() =>
   starterOptions(
     { ...settings.value, days: frequency.value, edition: edition.value },
@@ -65,6 +69,7 @@ const options = computed(() =>
     props.state,
     today.value,
     props.draft,
+    context?.value.favorites,
   ),
 );
 const list = computed(() => options.value.filter((o) => !o.distance));
@@ -110,14 +115,14 @@ const queries = ref<string[]>([]);
 const expanded = ref<boolean[]>([]);
 function suggestions(i: number) {
   const query = queries.value[i]?.trim().toLowerCase();
-  const items = selected.value?.days[i]?.extras ?? [];
+  const items = ranked.value[i] ?? [];
   return query
     ? items.filter((row) =>
         title(row.slot.exerciseId).toLowerCase().includes(query),
       )
     : expanded.value[i]
       ? items
-      : items.slice(0, 3);
+      : items.filter((row) => row.suggested).slice(0, 3);
 }
 function setExtra(i: number, id?: ExerciseId) {
   extras.value[i] = id;
@@ -130,6 +135,14 @@ const preview = computed(() =>
     ? starterPreview(selected.value, accepted.value, extras.value)
     : [],
 );
+const ranked = computed(() => {
+  const plan = selected.value;
+  if (!plan) return [];
+  const pools = plan.days.map((day) => day.extras);
+  if (!accepted.value.length && !Object.values(extras.value).some(Boolean))
+    return pools;
+  return rankWeek(preview.value, pools, plan.history, extras.value);
+});
 const ids = computed(() =>
   preview.value.map((day) => day.slots.map((slot) => slot.exerciseId)),
 );
@@ -413,6 +426,7 @@ function apply() {
           "Work sets × reps or seconds. RIR is reps left in reserve. Choose loads yourself.",
         )
       }}</small>
+      <WeeklyLoad :days="preview" :history="selected.history" />
       <div class="settings" v-if="!coverage.press">
         <strong>{{
           t("Без жимов на грудь и плечи", "No chest or shoulder presses")
@@ -533,8 +547,8 @@ function apply() {
             </summary>
             <small>{{
               t(
-                "Сначала варианты по вашей цели и истории, которые укладываются в лимит. Остальные можно найти по названию.",
-                "Top matches for your focus, history and time budget. Search by name for more.",
+                "Подбор учитывает нагрузку за неделю и первые предложения для других дней. Выбор упражнения обновит рекомендации.",
+                "Suggestions account for weekly workload and first picks on other days. Choosing an exercise updates the list.",
               )
             }}</small>
             <UiField
@@ -550,6 +564,18 @@ function apply() {
               @click="setExtra(i, row.slot.exerciseId)"
             >
               <b>+ {{ title(row.slot.exerciseId) }}</b>
+              <small v-if="row.overlap">{{
+                t("Мало времени на восстановление", "Short recovery interval")
+              }}</small>
+              <small v-if="row.advanced">{{
+                t(
+                  "Проверьте, сможете ли выполнить повторы",
+                  "Check that you can perform the target reps",
+                )
+              }}</small>
+              <small v-if="row.outsideKit">{{
+                t("Другой инвентарь", "Different equipment")
+              }}</small>
               <small
                 >{{ label(manifests[row.slot.exerciseId].gear) }} ·
                 {{ row.minutes - selected.days[i]!.minutes + day.minutes }}
@@ -558,7 +584,11 @@ function apply() {
             </button>
             <UiButton
               variant="ghost"
-              v-if="!queries[i]?.trim() && selected.days[i]!.extras.length > 3"
+              v-if="
+                !queries[i]?.trim() &&
+                (expanded[i] ||
+                  selected.days[i]!.extras.length > suggestions(i).length)
+              "
               @click="expanded[i] = !expanded[i]"
               >{{
                 expanded[i]
@@ -567,7 +597,12 @@ function apply() {
               }}</UiButton
             >
             <small v-if="!suggestions(i).length">{{
-              t("Нет подходящих упражнений", "No matching exercises")
+              queries[i]?.trim()
+                ? t("Нет подходящих упражнений", "No matching exercises")
+                : t(
+                    "Можно оставить день без дополнений.",
+                    "You can leave this day as planned.",
+                  )
             }}</small>
           </details>
           <small v-else>{{

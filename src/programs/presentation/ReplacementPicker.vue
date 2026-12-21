@@ -13,10 +13,13 @@ import { replacementKey } from "./replacementContext";
 import {
   replacementPool,
   rankReplacements,
+  reviewReplacements,
+  type ReplacementSchedule,
   type Support,
 } from "../domain/replacements";
 const props = defineProps<{
   source: ExerciseId;
+  schedule?: ReplacementSchedule;
   used: readonly string[];
   disabled: boolean;
   today?: boolean;
@@ -35,12 +38,16 @@ const stations = computed(() =>
 const gear = ref<Gear[]>([]);
 const missing = ref<Support[]>([]);
 const rows = computed(() =>
-  rankReplacements(
-    pool.value,
-    context.value,
-    props.used,
-    gear.value,
-    missing.value,
+  reviewReplacements(
+    props.source,
+    rankReplacements(
+      pool.value,
+      context.value,
+      props.used,
+      gear.value,
+      missing.value,
+    ),
+    props.schedule,
   ),
 );
 const heading = computed(() =>
@@ -174,6 +181,15 @@ function pick(id: ExerciseId) {
                   .join(", ")
               }}</small
             >
+            <small v-if="r.overlap">{{
+              t("Проверьте интервал восстановления", "Check recovery spacing")
+            }}</small>
+            <small v-if="r.broader">{{
+              t(
+                "Проверьте, подходит ли вариант под цель упражнения",
+                "Check the movement against your training goal",
+              )
+            }}</small>
             <small v-if="r.lost.length"
               >{{ t("Больше не в числе основных", "No longer primary") }} ·
               {{

@@ -2,6 +2,23 @@
 
 Snapshot of application code at `1981cbc`. This audit measures selection, storage and responses to scripted inputs. It does not estimate injury risk, actual session length, strength gains or individual recovery. No real user data was used.
 
+## Follow-up with weekly-v5
+
+The remaining sections describe the original baseline. The same 6,048-case grid still yielded 2,960 fitting profiles, 208 over budget and 2,880 blocked. The audit now distinguishes suggested exercises from the full searchable pool. Across 5,680 fitting cards with empty history, accepting the first suggestion on each day introduced zero additional recovery conflicts in the assumed week. There were 5,160 cards with two or more first picks and no repeated first picks within a card.
+
+| Measure | Baseline | Weekly-v5 |
+| --- | ---: | ---: |
+| Repeated first picks on the first fitting full-gym card | 623/719 | 0/719 |
+| Bench example, chest exposure across four days | 5/2/5/2 | 5/0/5/0 |
+| Routines adopting a familiar incline press in a flat slot | 6 | 0 |
+| Distinct base exercises without history | 34 | 33 |
+| Distinct base exercises across familiarity probes | 55 | 50 |
+| Distinct top-three additions without history | 64 | 72 |
+| Distinct top-three additions across familiarity probes | 100 | 84 |
+| Searchable additions across the grid | 100 | 100 |
+
+Stricter intent and spacing rules narrow some selections. The three weekly templates still have 39 distinct eligible IDs. The grid uses no prior workouts for its spacing checks. Separate tests cover recent sessions, RIR, workload overrides and the cycle boundary. The equipment and priority gaps from the original review remain open.
+
 ## Reproduce
 
 - `pnpm --silent programs:audit > /tmp/kchlk-selection.json` runs the [selection matrix](../build/program-audit.mjs). The report contains one record per exercise. Numeric appearance counts include repeated slots across profiles. The summary counts distinct IDs with at least one appearance.

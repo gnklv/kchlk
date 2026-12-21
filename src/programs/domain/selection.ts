@@ -1,3 +1,4 @@
+import { matchesObjective } from "./selectionPolicy";
 import { verifiedCandidate } from "./catalogPolicy";
 import { exerciseSeconds, timing } from "./timing";
 import type { SetContributions } from "../../exercises/library/manifest";
@@ -49,7 +50,9 @@ function candidates(
       pending = true;
       continue;
     }
-    const sets = prescribe(spec, candidate, rest, hasNext);
+    const sets = matchesObjective(id, objective)
+      ? prescribe(spec, candidate, rest, hasNext)
+      : undefined;
     const missing = requirements.filter(
       (key) => request.inventory[key] === "absent",
     );

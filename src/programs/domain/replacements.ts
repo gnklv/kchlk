@@ -1,3 +1,4 @@
+import { weeklyLoad, type LoadDay, type RecentLoad } from "./weeklyLoad";
 import {
   catalogIds,
   manifests,
@@ -6,14 +7,15 @@ import {
 import type { Gear, Manifest } from "../../exercises/library/manifest";
 import type { TrainingPreferences } from "../../profile/profile";
 import type { Journal } from "../../training/log";
-import { compatibleReplacement } from "./programState";
+import { replacementDecision } from "./catalogPolicy";
+import { automaticMatch, availableCandidate } from "./selectionPolicy";
 import { starterHistory } from "./personalization";
 
 export type Support = Manifest["supports"][number];
 export function replacementPool(source: ExerciseId) {
   const original = manifests[source];
   return catalogIds
-    .filter((id) => compatibleReplacement(source, id))
+    .filter((id) => replacementDecision(source, id) === "eligible")
     .flatMap((id) => {
       const variant = manifests[id];
       const primary = original.roles.primary.filter((m) =>
@@ -59,13 +61,8 @@ export function rankReplacements(
   unavailable: readonly Support[] = context.preferences.gym?.unavailable ?? [],
 ) {
   const { pain, familiar, favorites, preferences } = context;
-  const rows = pool.filter(
-    (row) =>
-      !used.includes(row.id) &&
-      !pain.has(row.id) &&
-      gear.includes(row.gear) &&
-      !row.supports.some((s) => unavailable.includes(s)),
-  );
+  const filter = { pain, gear, unavailable };
+  const rows = pool.filter((row) => availableCandidate(row.id, filter, used));
   return rows
     .map((row) => ({
       ...row,
@@ -83,5 +80,43 @@ export function rankReplacements(
         Number(b.favorite) - Number(a.favorite) ||
         Number(b.familiar) - Number(a.familiar) ||
         Number(b.sameLoad) - Number(a.sameLoad),
+    );
+}
+
+export type ReplacementSchedule = {
+  days: LoadDay[];
+  day: number;
+  index: number;
+  history: RecentLoad;
+};
+export function reviewReplacements(
+  source: ExerciseId,
+  ranked: ReturnType<typeof rankReplacements>,
+  schedule?: ReplacementSchedule,
+) {
+  const current = schedule?.days[schedule.day]?.slots[schedule.index];
+  const other =
+    schedule &&
+    weeklyLoad(
+      schedule.days.map((day, i) =>
+        i === schedule.day
+          ? { slots: day.slots.filter((_, j) => j !== schedule.index) }
+          : day,
+      ),
+      schedule.history,
+    );
+  return ranked
+    .map((r) => ({
+      ...r,
+      broader: !automaticMatch(source, r.id),
+      overlap:
+        schedule &&
+        current &&
+        other?.impact(schedule.day, { ...current, exerciseId: r.id }).overlap,
+    }))
+    .sort(
+      (a, b) =>
+        Number(!!a.overlap) - Number(!!b.overlap) ||
+        Number(a.broader) - Number(b.broader),
     );
 }

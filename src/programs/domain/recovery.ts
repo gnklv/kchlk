@@ -107,8 +107,11 @@ export function dailyWork(
   }
   return days;
 }
+export function recoveryDays(work: Work) {
+  return extraRest(work) ? 3 : 2;
+}
 export function nextLoadDate(date: string, work: Work) {
-  return shiftDate(date, extraRest(work) ? 3 : 2);
+  return shiftDate(date, recoveryDays(work));
 }
 export function recoveryRows(load: DailyLoad, date: string) {
   return [...load]

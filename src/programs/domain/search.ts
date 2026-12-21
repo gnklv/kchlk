@@ -1,8 +1,25 @@
+import { weeklyLoad, type RecentLoad } from "./weeklyLoad";
 import type { Template } from "./templates";
 import type { Group, Option } from "./selection";
 import { timing } from "./timing";
 
-function ranked(group: Group, chosen: Option[][]) {
+function ranked(group: Group, chosen: Option[][], recent?: RecentLoad) {
+  if (group.options.length <= 1) return group.options;
+  // Sparse rows during backtracking contain only the already assigned slots.
+  const load = weeklyLoad(
+    chosen.map((day) => ({
+      slots: day.flatMap((o) => [
+        { exerciseId: o.slot.exerciseId, sets: o.setsPerSide, restSeconds: 0 },
+      ]),
+    })),
+    recent,
+  );
+  const impact = (o: Option) =>
+    load.impact(group.day, {
+      exerciseId: o.slot.exerciseId,
+      sets: o.setsPerSide,
+    });
+
   const previous = chosen[group.day]![group.index - 1]?.slot.requirements ?? [];
   const changes = (option: Option) =>
     option.slot.requirements.filter((k) => !previous.includes(k)).length;
@@ -10,11 +27,13 @@ function ranked(group: Group, chosen: Option[][]) {
   return [...group.options].sort(
     (a, b) =>
       a.unknown.length - b.unknown.length ||
+      Number(impact(a).overlap) - Number(impact(b).overlap) ||
       Number(b.slot.reason === "comparable-history") -
         Number(a.slot.reason === "comparable-history") ||
       Number(b.slot.exerciseId === group.spec.preferred) -
         Number(a.slot.exerciseId === group.spec.preferred) ||
-      changes(a) - changes(b),
+      changes(a) - changes(b) ||
+      impact(a).pressure - impact(b).pressure,
   );
 }
 
@@ -26,6 +45,7 @@ export function search(
   groups: Group[],
   seconds: number,
   budget: Budget,
+  recent?: RecentLoad,
 ): Option[][] | "limit" | undefined {
   if (groups.some((group) => !group.options.length)) return;
   const order = [...groups].sort((a, b) => a.options.length - b.options.length);
@@ -53,7 +73,7 @@ export function search(
     if (i === order.length) return remaining.every((sets) => sets === 0);
     const group = order[i]!;
     const { day, index } = group;
-    for (const option of ranked(group, chosen)) {
+    for (const option of ranked(group, chosen, recent)) {
       if (budget.remaining <= 0) return "limit";
       budget.remaining--;
       const extra = option.seconds - minimum[i]!;

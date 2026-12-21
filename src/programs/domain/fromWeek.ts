@@ -1,3 +1,4 @@
+import { matchesObjective } from "./selectionPolicy";
 import { planningAllowed } from "./catalogPolicy";
 import { plannedTimer } from "./timing";
 import { manifests } from "../../exercises/library";
@@ -16,6 +17,7 @@ export function fromWeek(name: string, week: Week): ProgramInput | undefined {
       const first = slot.sets[0];
       if (
         !def ||
+        !matchesObjective(slot.exerciseId, slot.objective) ||
         !planningAllowed(slot.exerciseId, slot.objective, slot.revision) ||
         ![def.gear, ...def.supports].every((key) =>
           slot.requirements.includes(key),

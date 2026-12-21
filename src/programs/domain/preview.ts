@@ -31,14 +31,14 @@ export function previewProgram(request: Request, nodeLimit = 10000): Preview {
     options: group.options.filter((o) => !o.unknown.length),
   }));
   // Never ask for an unconfirmed setup when a complete confirmed week fits.
-  let selected = search(template, confirmed, seconds, budget);
+  let selected = search(template, confirmed, seconds, budget, request.recent);
   if (
     !selected &&
     groups.some(
       (group, i) => group.options.length !== confirmed[i]!.options.length,
     )
   )
-    selected = search(template, groups, seconds, budget);
+    selected = search(template, groups, seconds, budget, request.recent);
   if (selected === "limit")
     return {
       kind: "blocked",

@@ -23,7 +23,7 @@ const requiredSide: Partial<Record<PlanningObjective, Candidate["sideBasis"]>> =
     lunge: "frontLeg",
     hipAbduction: "leg",
   };
-export const policy = { version: "weekly-v4" };
+export const policy = { version: "weekly-v5" };
 
 export function prescribe(
   spec: SlotSpec,
@@ -36,22 +36,9 @@ export function prescribe(
     sets,
     range: [min, max],
   } = spec;
+  if (!supportsPrescription(objective, candidate)) return;
   const { sideBasis, load } = candidate;
-  const hold = objective === "frontPlank" || objective === "sidePlank";
-  if (hold !== (load === "duration")) return;
-  if (
-    objective === "row"
-      ? sideBasis && sideBasis !== "arm"
-      : sideBasis !== requiredSide[objective]
-  )
-    return;
-  // No unassisted pull-ups until there is an explicit ability check.
-  if (
-    load === "bodyweight" ||
-    load === "addedWeight" ||
-    (load === "assistance" && objective !== "verticalPull")
-  )
-    return;
+  const hold = load === "duration";
   const sides = sideBasis ? (["left", "right"] as const) : [undefined];
   const attempts = Array.from({ length: sets }, () => sides).flat();
   return attempts.map((side, i) => ({
@@ -60,4 +47,27 @@ export function prescribe(
     restAfterSeconds: plannedTimer(rest, i, attempts.length, hasNext),
     target: { unit: hold ? "seconds" : "reps", min, max },
   }));
+}
+
+export function supportsPrescription(
+  objective: PlanningObjective,
+  candidate: Pick<Candidate, "load" | "sideBasis">,
+) {
+  const { sideBasis, load } = candidate;
+  const hold = objective === "frontPlank" || objective === "sidePlank";
+  if (hold !== (load === "duration")) return false;
+  if (
+    objective === "row"
+      ? sideBasis && sideBasis !== "arm"
+      : sideBasis !== requiredSide[objective]
+  )
+    return false;
+  // No unassisted pull-ups until there is an explicit ability check.
+  if (
+    load === "bodyweight" ||
+    load === "addedWeight" ||
+    (load === "assistance" && objective !== "verticalPull")
+  )
+    return false;
+  return true;
 }

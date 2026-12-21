@@ -1,3 +1,4 @@
+import type { RecentLoad } from "./weeklyLoad";
 import type { MuscleId } from "../../exercises/domain/muscleRoles";
 import type { ExerciseId } from "../../exercises/library";
 import type {
@@ -33,6 +34,7 @@ export type Request = {
     }
   >;
   inventory: Inventory;
+  recent?: RecentLoad;
   catalog: readonly Candidate[];
   excluded?: readonly ExerciseId[];
   // Prevalidated against the current setup and measurement basis by the caller.

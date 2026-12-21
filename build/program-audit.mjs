@@ -87,6 +87,14 @@ try {
     }
     weekly.push({ days, eligible: ids.size, picked: [...picked] });
   }
+  const { weeklyLoad } = await load("programs/domain/weeklyLoad");
+  const checks = {
+    cards: 0,
+    withMultiple: 0,
+    existingOverlap: 0,
+    addedOverlap: 0,
+    duplicatePicks: 0,
+  };
   const matrix = {};
   const focus = {};
   const example = {};
@@ -129,11 +137,27 @@ try {
                 const additions = Object.fromEntries(
                   card.days.map((day, i) => [
                     i,
-                    day.extras[0]?.slot.exerciseId,
+                    day.extras.find((e) => e.suggested)?.slot.exerciseId,
                   ]),
                 );
                 const augmented = starterPreview(card, [], additions);
                 assert.ok(validInput({ name: card.id, days: augmented }));
+                checks.cards++;
+                const picks = Object.values(additions).filter(Boolean);
+                if (picks.length >= 2) checks.withMultiple++;
+                if (picks.length !== new Set(picks).size)
+                  checks.duplicatePicks++;
+                const before = weeklyLoad(base);
+                const after = weeklyLoad(augmented);
+                if (before.conflicts.length) checks.existingOverlap++;
+                if (
+                  [...after.rows].some(([m, row]) =>
+                    row.conflicts.some(
+                      (i) => !before.rows.get(m)?.conflicts.includes(i),
+                    ),
+                  )
+                )
+                  checks.addedOverlap++;
                 const sets = (schedule, muscle) =>
                   schedule.map((day) =>
                     day.slots.reduce(
@@ -213,7 +237,7 @@ try {
                     check(id);
                     assert.ok(!used.includes(id) && row.minutes <= minutes);
                     report[id].extra++;
-                    if (rank < 3) report[id].top3++;
+                    if (rank < 3 && row.suggested) report[id].top3++;
                   }
                 }
               }
@@ -263,7 +287,10 @@ try {
       day.slots.some((s) => s.exerciseId === id),
     );
     report[id].historyTop3 = days.some((day) =>
-      day.extras.slice(0, 3).some((e) => e.slot.exerciseId === id),
+      day.extras
+        .filter((e) => e.suggested)
+        .slice(0, 3)
+        .some((e) => e.slot.exerciseId === id),
     );
     sessions[1].entries[0].sets[0].pain = true;
     for (const card of starterOptions(
@@ -283,12 +310,14 @@ try {
   const cases = starterOptions(defaults, []);
   example.dumbbellTop = cases
     .find((p) => p.id === "pair")
-    .days[0].extras.slice(0, 3)
+    .days[0].extras.filter((e) => e.suggested)
+    .slice(0, 3)
     .map((e) => e.slot.exerciseId);
-  example.beginnerArms = starterOptions(
-    { ...defaults, priority: "arms" },
-    [],
-  ).find((p) => p.id === "bench").days[0].extras[0].slot;
+  example.beginnerArms = starterOptions({ ...defaults, priority: "arms" }, [])
+    .find((p) => p.id === "bench")
+    .days[0].extras.find((e) => e.suggested)?.slot;
+  assert.equal(checks.addedOverlap, 0);
+  assert.equal(checks.duplicatePicks, 0);
   const counts = Object.fromEntries(
     Object.keys(report[catalogIds[0]]).map((key) => [
       key,
@@ -296,7 +325,11 @@ try {
     ]),
   );
   console.log(
-    JSON.stringify({ counts, matrix, focus, example, weekly, report }, null, 2),
+    JSON.stringify(
+      { counts, checks, matrix, focus, example, weekly, report },
+      null,
+      2,
+    ),
   );
 } finally {
   await server.close();

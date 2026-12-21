@@ -6,7 +6,7 @@ import { previewProgram } from "./domain/preview";
 
 export type PreviewInput = Pick<
   Request,
-  "inventory" | "excluded" | "comparableHistory"
+  "recent" | "inventory" | "excluded" | "comparableHistory"
 > & {
   preferences: TrainingPreferences;
   unplayable?: readonly ExerciseId[];
@@ -15,6 +15,7 @@ export type PreviewInput = Pick<
 // The application entry point always uses the registered approval and review metadata.
 export function previewTrainingProgram({
   preferences,
+  recent,
   inventory,
   unplayable,
   excluded,
@@ -22,6 +23,7 @@ export function previewTrainingProgram({
 }: PreviewInput): Preview {
   return previewProgram({
     preferences,
+    recent,
     inventory: inventoryForProfile(preferences, inventory),
     catalog: planningCatalog(unplayable),
     excluded,

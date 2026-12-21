@@ -10,7 +10,7 @@ import { contributions } from "./volume";
 
 const objectives = Object.keys(families) as PlanningObjective[];
 // A template may specify a narrower movement than its family.
-function objectiveFor(id: ExerciseId) {
+export function objectiveFor(id: ExerciseId) {
   const family = manifests[id].family;
   if (
     family === "hinge" &&
