@@ -17,6 +17,8 @@
 
 ## Proposed delivery order
 
+[Catalog expansion proposal](catalog-expansion.md) covers a four-press pilot and 54 candidates for review. The pilot can run alongside device and specialist validation.
+
 | Priority | Feature | Acceptance check |
 | --- | --- | --- |
 | 1 | Specialist review of starter programs | Review the nine routines, movement demonstrations and dosage assumptions. Time the [sample weeks](program-audit.md) in the gym before considering automatic assignment. |
