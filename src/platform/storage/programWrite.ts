@@ -88,6 +88,11 @@ export function checkProgramWrite(
     }
     prior.delete(occurrence.id);
     if (!sameDay(old, occurrence)) throw new DraftConflict();
+    if (
+      (old.status !== "scheduled" || occurrence.status !== "scheduled") &&
+      !same(old.plannedDate, occurrence.plannedDate)
+    )
+      throw new DraftConflict();
     if (old.status === "scheduled") {
       if (occurrence.status === "completed" || occurrence.status === "partial")
         throw new DraftConflict();

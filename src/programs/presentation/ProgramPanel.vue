@@ -14,6 +14,8 @@ import type {
 } from "../domain/program";
 import UiIcon from "../../ui/UiIcon.vue";
 import UiButton from "../../ui/UiButton.vue";
+import ProgramCalendar from "./ProgramCalendar.vue";
+import { formatPlanDate } from "./formatPlanDate";
 import WeekReport from "./WeekReport.vue";
 import WeekOverview from "./WeekOverview.vue";
 import { weekOverview } from "../weekOverview";
@@ -58,10 +60,18 @@ const schedule = computed(
   () => props.state?.occurrences.filter((o) => o.status === "scheduled") ?? [],
 );
 const drawer = ref<HTMLDialogElement>();
-const screen = ref<"plan" | "new" | "edit" | "versions" | "report">("plan");
+const initial = ref<string>();
+function calendar(id?: string) {
+  initial.value = id;
+  navigate("calendar");
+}
+const screen = ref<
+  "plan" | "new" | "edit" | "versions" | "report" | "calendar"
+>("plan");
 const heading = computed(
   () =>
     ({
+      calendar: t("Календарь цикла", "Cycle calendar"),
       report: t("План и факт за неделю", "Weekly results"),
       plan: t("Моя программа", "My program"),
       new: t("Новая программа", "New program"),
@@ -277,6 +287,14 @@ const planned = computed(
           )
         }}
       </p>
+      <ProgramCalendar
+        v-else-if="screen === 'calendar' && state"
+        :initial
+        :state
+        :sessions
+        :disabled
+        @command="emit('command', $event)"
+      />
       <WeekReport v-else-if="screen === 'report' && state" :state :sessions />
       <div v-else-if="active && screen === 'versions'" class="stack">
         <details
@@ -340,6 +358,10 @@ const planned = computed(
             )
           }}
         </p>
+        <button type="button" class="plain results" @click="calendar()">
+          <UiIcon name="calendar" />{{ t("Календарь цикла", "Cycle calendar")
+          }}<UiIcon name="right" />
+        </button>
         <button class="plain results" type="button" @click="navigate('report')">
           <UiIcon name="history" />{{
             t("План и факт за неделю", "Weekly results")
@@ -355,6 +377,22 @@ const planned = computed(
           <h3 data-plan-day tabindex="-1">
             {{ t("День", "Day") }} {{ d.index + 1 }}
           </h3>
+          <button
+            v-if="d.occurrence?.status === 'scheduled'"
+            type="button"
+            class="plain schedule-date"
+            @click="calendar(d.occurrence.id)"
+          >
+            <UiIcon name="calendar" />{{
+              d.occurrence.plannedDate
+                ? formatPlanDate(d.occurrence.plannedDate.date, {
+                    day: "numeric",
+                    month: "long",
+                    weekday: "short",
+                  })
+                : t("Назначить дату", "Set date")
+            }}
+          </button>
           <p v-for="s in d.slots" :key="s.slotId">
             {{ isExerciseId(s.exerciseId) ? title(s.exerciseId) : s.exerciseId
             }}<small>{{ dose(s) }}</small>
@@ -409,6 +447,11 @@ const planned = computed(
   </div>
 </template>
 <style scoped>
+.schedule-date {
+  min-height: 44px;
+  gap: 6px;
+  font: var(--type-label);
+}
 .results {
   width: 100%;
   border: 1px solid var(--border);

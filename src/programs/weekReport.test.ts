@@ -188,3 +188,53 @@ it("does not transfer user credits to substituted sets", () => {
     right: 1,
   });
 });
+
+it("moves and clears a scheduled date without changing the running workout", () => {
+  const x = setup(press, plank);
+  const plannedDate = { date: "2026-01-01", zone: "UTC" };
+  const move = {
+    kind: "reschedule",
+    occurrenceId: x.ids[0]!,
+    plannedDate,
+  } as const;
+  x.command(move);
+  x.start(0);
+  expect(() => x.command({ ...move, plannedDate: null })).toThrow();
+  const draft = structuredClone(x.journal.draft);
+  const other = { ...move, occurrenceId: x.ids[1]! };
+  x.command(other);
+  expect(x.report().days.map((d) => d.plannedDate)).toEqual([
+    plannedDate,
+    plannedDate,
+  ]);
+  x.command({ ...other, plannedDate: null });
+  expect(x.report().days[1]!.plannedDate).toBeUndefined();
+  expect(x.journal.draft).toEqual(draft);
+});
+
+it("keeps dates by day identity across edits and starts the next cycle undated", () => {
+  const x = setup(press, plank);
+  const v = x.journal.programs!.versions[0]!;
+  const plannedDate = { date: "2026-01-01", zone: "UTC" };
+  x.command({ kind: "reschedule", occurrenceId: x.ids[1]!, plannedDate });
+  x.command({
+    kind: "save",
+    baseId: v.revisionId,
+    input: { name: "edit", days: [...v.days].reverse() },
+  });
+  const current = x.journal.programs!.occurrences.filter(
+    (o) => o.status === "scheduled",
+  );
+  expect(current.map((o) => o.plannedDate)).toEqual([plannedDate, undefined]);
+  for (const o of current) x.command({ kind: "skip", occurrenceId: o.id });
+  expect(() =>
+    x.command({
+      kind: "reschedule",
+      occurrenceId: current[0]!.id,
+      plannedDate: null,
+    }),
+  ).toThrow();
+  x.command({ kind: "repeat", revisionId: current[0]!.revisionId });
+  expect(x.report().days.every((d) => !d.plannedDate)).toBe(true);
+  expect(x.report(1).days[0]!.plannedDate).toEqual(plannedDate);
+});

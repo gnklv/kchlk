@@ -8,6 +8,7 @@ import type { Week } from "./model";
 import type { Manifest, LoadBasis } from "../../exercises/library/manifest";
 import type { SetSide } from "../../training/log";
 
+import { validPlannedDate, type PlannedDate } from "./calendar";
 import type { MuscleId } from "../../exercises/domain/muscleRoles";
 export type SetCredit = "direct" | "indirect";
 export type ManualCredits = Partial<Record<MuscleId, SetCredit>>;
@@ -48,6 +49,7 @@ export type Attempt = {
   outcome?: "completed" | "skipped" | "incomplete" | "unrecorded";
 };
 export type Occurrence = {
+  plannedDate?: PlannedDate;
   id: string;
   revisionId: string;
   dayId: string;
@@ -76,6 +78,11 @@ export type ProgramLink = {
   partial: boolean;
 };
 export type ProgramCommand =
+  | {
+      kind: "reschedule";
+      occurrenceId: string;
+      plannedDate: PlannedDate | null;
+    }
   | { kind: "save"; input: ProgramInput; baseId?: string }
   | { kind: "accept"; name: string; week: Week }
   | { kind: "start" | "skip" | "cancel"; occurrenceId: string }
@@ -183,6 +190,7 @@ export function validPrograms(value: unknown): value is ProgramState {
       !o ||
       !text(o.id) ||
       ids.has(o.id) ||
+      (o.plannedDate !== undefined && !validPlannedDate(o.plannedDate)) ||
       !Number.isSafeInteger(o.cycle) ||
       o.cycle < 1
     )

@@ -26,6 +26,8 @@ Each branch reserves the minimum remaining time and checks the maximum possible 
 
 ## Weekly results
 
+The [cycle calendar](../src/programs/domain/calendar.ts) stores an optional civil date and device time zone on each occurrence. Multiple workouts may share a date. Moving or clearing a date is allowed only while scheduled. Revisions retain dates for unstarted days with the same day ID in the same cycle. Repeating creates undated occurrences. Reports compare the plan with the saved session’s finish date in the planned zone, falling back to device time when unavailable. Dates never change cycle membership or trigger an automatic skip.
+
 The [weekly report](../src/programs/weekReport.ts) groups occurrences by program ID and cycle number. A cycle can cross calendar weeks and revisions. Each occurrence resolves its original version and day. Superseded schedules are excluded. Skipped days remain in the plan. An unfinished workout contributes only its targets until saved.
 
 The [session comparison](../src/programs/sessionReport.ts) counts checked planned work, including substitutions. Extra sets, warm-ups and unrelated sessions cannot fill a missing planned set. Range accuracy uses completed attempts with a repetition or duration target. The time estimate sums the displayed daily estimates. Recorded time excludes pauses and flags missing durations. Muscle totals keep sides and credit types separate and use the marks on the original exercise only.

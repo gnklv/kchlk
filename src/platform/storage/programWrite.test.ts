@@ -79,3 +79,16 @@ it("binds the completed workout to the reserved session and accepts only identic
     }),
   ).toThrow(DraftConflict);
 });
+
+it("allows scheduling separately but locks the planned date on start", () => {
+  const { saved, running } = scenario();
+  const dated = structuredClone(saved);
+  dated.programs!.occurrences[0]!.plannedDate = {
+    date: "2026-11-03",
+    zone: "UTC",
+  };
+  checkProgramWrite(saved.programs, [], transition(dated));
+  expect(() =>
+    checkProgramWrite(dated.programs, [], transition(running)),
+  ).toThrow(DraftConflict);
+});

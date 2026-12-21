@@ -27,9 +27,13 @@ function schedule(
       .map((v) => v.revisionId),
   );
   const started = new Set<string>();
+  const dates = new Map<string, NonNullable<Occurrence["plannedDate"]>>();
   for (const o of state.occurrences) {
-    if (o.status === "scheduled") o.status = "superseded";
-    else if (
+    if (o.status === "scheduled") {
+      if (o.plannedDate && o.cycle === cycle && revisions.has(o.revisionId))
+        dates.set(o.dayId, o.plannedDate);
+      o.status = "superseded";
+    } else if (
       o.status !== "superseded" &&
       o.cycle === cycle &&
       revisions.has(o.revisionId)
@@ -44,6 +48,7 @@ function schedule(
         revisionId: version.revisionId,
         cycle,
         status: "scheduled",
+        ...(dates.has(day.dayId) ? { plannedDate: dates.get(day.dayId) } : {}),
       });
   }
 }
@@ -225,7 +230,10 @@ export function applyProgram(
         o.revisionId !== current.revisionId
       )
         return;
-      if (command.kind === "skip") o.status = "skipped";
+      if (command.kind === "reschedule") {
+        if (command.plannedDate === null) delete o.plannedDate;
+        else o.plannedDate = { ...command.plannedDate };
+      } else if (command.kind === "skip") o.status = "skipped";
       else {
         if (
           draft.length ||

@@ -1,4 +1,5 @@
 export const icons = {
+  calendar: "M3 5h18v16H3zM3 10h18M8 3v4m8-4v4M8 15h2m4 0h2",
   person: "M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0",
   list: "M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12",
   back: "M20 12H4m7-7-7 7 7 7",

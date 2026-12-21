@@ -123,3 +123,12 @@ it("round trips manual set credits and rejects invalid entries", () => {
   slot.credits = { tricepsBrachii: "direct" };
   expect(() => parseBackup(JSON.stringify(backup))).toThrow(InvalidBackup);
 });
+
+it("round trips planned dates and rejects impossible calendar days", () => {
+  const copy = fixture();
+  const occurrence = copy.journal.programs!.occurrences[0]!;
+  occurrence.plannedDate = { date: "2024-02-29", zone: "Europe/Moscow" };
+  expect(parseBackup(JSON.stringify(copy))).toEqual(copy);
+  occurrence.plannedDate.date = "2025-02-29";
+  expect(() => parseBackup(JSON.stringify(copy))).toThrow(InvalidBackup);
+});

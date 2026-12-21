@@ -110,6 +110,7 @@ export function weekReport(
     }
     return {
       id: occurrence.id,
+      plannedDate: occurrence.plannedDate,
       status: occurrence.status,
       version: version.version,
       number: version.days.indexOf(day) + 1,

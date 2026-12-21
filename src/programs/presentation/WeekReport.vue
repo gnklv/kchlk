@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { formatPlanDate } from "./formatPlanDate";
 import { computed, ref } from "vue";
 import type { ProgramState } from "../domain/programState";
 import type { Session } from "../../training/log";
 import { title } from "../../catalog/catalog";
 import { clock } from "../../training/live";
-import { locale, t } from "../../preferences";
+import { completionDate } from "../domain/calendar";
+import { t } from "../../preferences";
 import { programCycles, weekReport } from "../weekReport";
 import ReportCredits from "./ReportCredits.vue";
 import SessionReport from "./SessionReport.vue";
@@ -31,11 +33,6 @@ const status = computed(() => ({
   partial: t("Частично", "Partial"),
   superseded: t("Заменено", "Superseded"),
 }));
-const date = (at: number) =>
-  new Date(at).toLocaleDateString(locale.value, {
-    month: "short",
-    day: "numeric",
-  });
 </script>
 <template>
   <div class="weekly" v-if="cycle && week">
@@ -139,8 +136,16 @@ const date = (at: number) =>
             {{ d.missing ? t("Нет данных", "No data") : status[d.status] }}
             <small
               >{{ t("Версия", "Version") }} {{ d.version
-              }}<template v-if="d.finishedAt !== undefined">
-                · {{ date(d.finishedAt) }}</template
+              }}<template v-if="d.plannedDate">
+                · {{ t("План", "Plan") }}
+                {{ formatPlanDate(d.plannedDate.date) }}</template
+              ><template v-if="d.finishedAt !== undefined">
+                · {{ t("Факт", "Actual") }}
+                {{
+                  formatPlanDate(
+                    completionDate(d.finishedAt, d.plannedDate?.zone),
+                  )
+                }}</template
               ></small
             ></span
           >
