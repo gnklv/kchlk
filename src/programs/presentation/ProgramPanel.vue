@@ -16,6 +16,7 @@ import UiIcon from "../../ui/UiIcon.vue";
 import UiButton from "../../ui/UiButton.vue";
 import ExerciseThumb from "../../catalog/ExerciseThumb.vue";
 import WorkoutHome from "./WorkoutHome.vue";
+import AutoSchedule from "./AutoSchedule.vue";
 import ProgramCalendar from "./ProgramCalendar.vue";
 import { formatPlanDate } from "./formatPlanDate";
 import WeekReport from "./WeekReport.vue";
@@ -69,11 +70,12 @@ function calendar(id?: string) {
   navigate("calendar");
 }
 const screen = ref<
-  "plan" | "new" | "edit" | "versions" | "report" | "calendar"
+  "plan" | "new" | "edit" | "versions" | "report" | "calendar" | "auto"
 >("plan");
 const heading = computed(
   () =>
     ({
+      auto: t("Автоплан", "Auto schedule"),
       calendar: t("Календарь цикла", "Cycle calendar"),
       report: t("План и факт за неделю", "Weekly results"),
       plan: t("Моя программа", "My program"),
@@ -110,6 +112,7 @@ function close() {
     !confirm(t("Закрыть без сохранения изменений?", "Discard unsaved changes?"))
   )
     return;
+  if (screen.value === "auto") return navigate("calendar");
   if (active.value && screen.value !== "plan") navigate("plan");
   else drawer.value?.close();
 }
@@ -326,7 +329,16 @@ const planned = computed(
           )
         }}
       </p>
+      <AutoSchedule
+        v-else-if="screen === 'auto' && state"
+        :state
+        :sessions
+        :disabled
+        @command="emit('command', $event)"
+        @saved="calendar"
+      />
       <ProgramCalendar
+        @auto="navigate('auto')"
         v-else-if="screen === 'calendar' && state"
         :initial
         :state

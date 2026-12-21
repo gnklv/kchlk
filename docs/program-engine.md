@@ -32,6 +32,16 @@ The [weekly report](../src/programs/weekReport.ts) groups occurrences by program
 
 The [session comparison](../src/programs/sessionReport.ts) counts checked planned work, including substitutions. Extra sets, warm-ups and unrelated sessions cannot fill a missing planned set. Range accuracy uses completed attempts with a repetition or duration target. The time estimate sums the displayed daily estimates. Recorded time excludes pauses and flags missing durations. Muscle totals keep sides and credit types separate and use the marks on the original exercise only.
 
+### Automatic scheduling
+
+The [scheduler](../src/programs/domain/autoSchedule.ts) walks unstarted workouts in program order, choosing the earliest selected weekday that fits. It uses device-local calendar days starting today or next Monday. A date can host at most one automatic assignment. Earlier manual assignments stay fixed by default, even outside the selected weekdays. If a fixed date leaves too little room, the user can change availability or explicitly replan all pending dates. Existing conflicts between fixed dates are left alone. There is no automatic rollover into a new cycle.
+
+The target set combines primary muscles from exercise manifests and muscles the user marked as direct. Adjacent dates must have disjoint target sets. Recent working sets from the journal reserve their actual dates, including free workouts and substituted exercises. Warm-ups and unknown exercises are excluded. A logged direct credit counts only with matching original work. The preview explains skipped candidate dates by muscle. It does not estimate readiness from weight, volume, effort, sex or elapsed hours.
+
+This conservative spacing preference follows [Mayo Clinic guidance](https://www.mayoclinic.org/healthy-lifestyle/fitness/basics/strength-training/hlv-20049447). Individual responses vary. A [small trial in recreationally active men](https://pubmed.ncbi.nlm.nih.gov/29967584/) found similar improvements with consecutive and spaced training days. One intervening calendar day cannot guarantee recovery.
+
+The command recomputes the proposed dates, checks occurrence IDs and previous dates against the preview, then submits all assignments in a single journal transaction. A running program workout blocks automatic scheduling. Manual calendar editing remains available.
+
 ## Manual muscle tracking
 
 The [weekly breakdown](../src/programs/muscleWeek.ts) lists catalog roles by day and slot. Each optional `credits` entry on a program slot records the user's classification for a primary or secondary muscle. Stabilizers remain visible for context only. Direct and indirect totals use planned sets per side. A missing mark conveys no information about effort. Counts across muscles can overlap. The [Pelland et al. meta-regression](https://pubmed.ncbi.nlm.nih.gov/41343037/) compares ways of counting indirect work. This view keeps the columns separate and assigns no fractional weights.

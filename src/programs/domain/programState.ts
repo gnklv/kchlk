@@ -1,3 +1,4 @@
+import type { ScheduleOptions, SuggestedDate } from "./autoSchedule";
 import {
   isExerciseId,
   manifests,
@@ -78,6 +79,12 @@ export type ProgramLink = {
   partial: boolean;
 };
 export type ProgramCommand =
+  | {
+      kind: "autoSchedule";
+      options: ScheduleOptions;
+      preview: SuggestedDate[];
+      zone: string;
+    }
   | {
       kind: "reschedule";
       occurrenceId: string;

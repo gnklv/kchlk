@@ -32,6 +32,8 @@ Open **Profile** in the header to set sex, goal, experience, muscle focus, weekl
 
 Open **Week overview** in the editor or saved plan. Select a day to jump to it. The overview adds the displayed day estimates and counts each side separately. Each set belongs to one catalog group. These counts describe planned work and do not estimate individual muscle contributions. Moving an exercise to another day carries its targets and rest with it. Fill or remove any empty day before saving.
 
+In **Workout → Calendar → Schedule workouts**, select available weekdays and start today or next Monday. Review the suggested dates and tap **Apply schedule**. Existing dates stay fixed unless you allow moves. The planner can continue into later weeks. It uses the current cycle only and saves the dates locally. See the [spacing rules](docs/program-engine.md#automatic-scheduling).
+
 Open **My program → Cycle calendar** to select a workout and tap a date. Tap another date to move it or use **Clear date**. Dates are optional and editable until the workout starts or is skipped. Passing a date never skips a workout automatically. Each new cycle starts without dates.
 
 Open **My program → Weekly results** to compare planned sets and estimated time with saved workouts. Each week follows a program cycle. Use the arrows to review earlier cycles and expand a day to inspect its exercises. Partial sessions count toward logged workouts. Scheduled and running days have no recorded result yet. Free workouts stay in History.

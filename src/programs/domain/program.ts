@@ -1,3 +1,5 @@
+import { suggestDates } from "./autoSchedule";
+import { localDate } from "./calendar";
 export * from "./programState";
 import { fromWeek } from "./fromWeek";
 import type {
@@ -203,6 +205,33 @@ export function applyProgram(
     };
     state.versions.push(version);
     schedule(state, version, base ? cycle : 1, allocate);
+  } else if (command.kind === "autoSchedule") {
+    const dates = suggestDates(
+      state,
+      journal.sessions,
+      localDate(new Date(now)),
+      command.options,
+    );
+    if (
+      !dates.length ||
+      dates.length !== command.preview.length ||
+      dates.some((item, i) => {
+        const old = command.preview[i];
+        return (
+          item.id !== old?.id ||
+          item.date !== old.date ||
+          item.previous !== old.previous
+        );
+      })
+    )
+      return;
+    for (const { id, date, previous } of dates) {
+      if (previous === date) continue;
+      state.occurrences.find((o) => o.id === id)!.plannedDate = {
+        date,
+        zone: command.zone,
+      };
+    }
   } else if (command.kind === "repeat") {
     if (
       !current ||

@@ -17,7 +17,7 @@ const props = defineProps<{
   disabled: boolean;
   initial?: string;
 }>();
-const emit = defineEmits<{ command: [command: ProgramCommand] }>();
+const emit = defineEmits<{ auto: []; command: [command: ProgramCommand] }>();
 const today = useToday();
 const days = computed(() =>
   cycleSchedule(props.state, props.sessions).map((d) => ({
@@ -91,6 +91,16 @@ function assign(date: string | null) {
 </script>
 <template>
   <div class="calendar">
+    <button
+      v-if="current && !days.some((d) => d.status === 'running')"
+      class="plain auto"
+      :disabled
+      @click="emit('auto')"
+    >
+      <UiIcon name="calendar" />{{
+        t("Распределить по дням", "Schedule workouts")
+      }}<UiIcon name="right" />
+    </button>
     <div class="month">
       <button
         class="round"
@@ -213,6 +223,17 @@ function assign(date: string | null) {
   </div>
 </template>
 <style scoped>
+.auto {
+  background: var(--panel);
+  border-radius: var(--radius);
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  gap: 10px;
+}
+.auto svg:last-child {
+  margin-left: auto;
+}
 .calendar {
   font: var(--type-label);
 }
