@@ -14,6 +14,8 @@ import type {
 } from "../domain/program";
 import UiIcon from "../../ui/UiIcon.vue";
 import UiButton from "../../ui/UiButton.vue";
+import ExerciseThumb from "../../catalog/ExerciseThumb.vue";
+import WorkoutHome from "./WorkoutHome.vue";
 import ProgramCalendar from "./ProgramCalendar.vue";
 import { formatPlanDate } from "./formatPlanDate";
 import WeekReport from "./WeekReport.vue";
@@ -22,6 +24,7 @@ import { weekOverview } from "../weekOverview";
 import ProgramEditor from "./ProgramEditor.vue";
 
 const props = defineProps<{
+  woman: boolean;
   state?: ProgramState;
   draft: Entry[];
   preferences?: TrainingPreferences;
@@ -91,6 +94,11 @@ function navigate(to: typeof screen.value) {
   openedRevision.value = active.value?.revisionId;
   screen.value = to;
   nextTick(() => drawer.value?.scrollTo(0, 0));
+}
+function showFromHome(to: "calendar" | "report", id?: string) {
+  initial.value = id;
+  navigate(to);
+  drawer.value?.showModal();
 }
 function show() {
   navigate(active.value ? "plan" : "new");
@@ -221,7 +229,38 @@ const planned = computed(
 </script>
 <template>
   <div v-if="!temporary" class="program">
+    <WorkoutHome
+      v-if="state && active && !draft.length && !running"
+      :state
+      :sessions
+      :woman
+      :disabled
+      @calendar="showFromHome('calendar', $event)"
+      @report="showFromHome('report')"
+      @start="changeDay('start', $event)"
+    />
     <button
+      v-if="!active && !draft.length"
+      type="button"
+      class="plain launcher create"
+      aria-haspopup="dialog"
+      :disabled
+      @click="show"
+    >
+      <span
+        ><strong>{{ t("Создать программу", "Create program") }}</strong>
+        <small>{{
+          t(
+            "Соберите неделю по своему профилю или с нуля.",
+            "Plan your week from your profile or from scratch.",
+          )
+        }}</small>
+        <span class="round acid"><UiIcon name="plus" /></span
+      ></span>
+      <ExerciseThumb id="barbellSquat" :woman />
+    </button>
+    <button
+      v-else
       type="button"
       class="plain launcher"
       aria-haspopup="dialog"
@@ -480,8 +519,21 @@ const planned = computed(
   text-align: left;
   gap: 12px;
 }
-.launcher span:nth-child(2) {
+.launcher:not(.create) span:nth-child(2) {
   flex: 1;
+}
+.launcher.create {
+  padding: 16px;
+  --thumb-width: clamp(98px, 32vw, 155px);
+  --thumb-height: var(--thumb-width);
+}
+.create strong {
+  font: var(--type-action);
+  text-transform: uppercase;
+}
+.create small {
+  margin: 8px 0 12px;
+  display: block;
 }
 .drawer {
   padding: 0 18px calc(22px + env(safe-area-inset-bottom));

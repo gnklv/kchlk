@@ -144,6 +144,7 @@ it.each(catalogIds)(
       "/design-system",
       "/history",
       "/workout",
+      "/exercises",
       "/",
     ]).not.toContain(path);
     expect(exerciseFromLab(new URLSearchParams(labParam))).toBe(id);

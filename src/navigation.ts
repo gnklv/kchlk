@@ -6,7 +6,11 @@ import {
 } from "./exercises/presentation/exerciseViews";
 export type Page = "exercises" | "workout" | "history";
 type Route = { page: Page; exercise?: ExerciseId };
-const paths = { exercises: "/", workout: "/workout", history: "/history" };
+const paths = {
+  exercises: "/exercises",
+  workout: "/workout",
+  history: "/history",
+};
 // Subdirectory deployments keep the request on index.html on static hosts.
 export function routePath(path: string, base = import.meta.env.BASE_URL) {
   return base === "/" ? path : base + (path === "/" ? "" : "#" + path);
@@ -19,7 +23,7 @@ export function readRoute(url: URL, base = import.meta.env.BASE_URL): Route {
     );
   const path = url.pathname.replace(/\/$/, "") || "/";
   const page =
-    path === paths.workout
+    path === "/" || path === paths.workout
       ? "workout"
       : path === paths.history
         ? "history"

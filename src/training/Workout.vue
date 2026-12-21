@@ -112,6 +112,7 @@ function complete() {
   <h1 v-else>{{ t("Тренировка", "Workout") }}</h1>
   <div class="flow" :class="{ active: journal.live }">
     <ProgramPanel
+      :woman
       :preferences
       :sessions="journal.sessions"
       :state="journal.programs"
@@ -134,7 +135,12 @@ function complete() {
         @click="emit('control', { kind: 'resume' })"
         >{{ t("Продолжить", "Resume") }}</UiButton
       >
-      <p v-if="!journal.draft.length">
+      <p
+        v-if="
+          !journal.draft.length &&
+          (!journal.programs?.versions.length || temporary)
+        "
+      >
         {{
           t(
             "Выберите первое упражнение в каталоге.",
@@ -351,7 +357,12 @@ function complete() {
         </div>
       </article>
       <UiButton
-        :variant="journal.draft.length ? 'ghost' : 'primary'"
+        :variant="
+          journal.draft.length ||
+          (journal.programs?.versions.length && !temporary)
+            ? 'ghost'
+            : 'primary'
+        "
         icon="plus"
         @click="emit('catalog')"
         >{{ t("Добавить упражнение", "Add exercise") }}</UiButton

@@ -118,7 +118,7 @@ watch(
       temporary.value ||
       snapshot.value.revision ||
       route.value.exercise ||
-      route.value.page !== "exercises" ||
+      route.value.page === "history" ||
       journal.value.draft.length
     )
       return;
@@ -127,11 +127,12 @@ watch(
   },
   { once: true },
 );
-async function closeProfile() {
+async function closeProfile(browse = false) {
   if (first.value && !snapshot.value.revision && !profileError.value)
     await profileState.save(snapshot.value.profile, 0);
   first.value = false;
   showProfile.value = false;
+  if (browse) go("exercises");
 }
 watch(route, () => {
   if (showProfile.value) void closeProfile();

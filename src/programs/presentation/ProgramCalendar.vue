@@ -1,13 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted } from "vue";
-import {
-  completionDate,
-  localDate,
-  monthGrid,
-  shiftMonth,
-} from "../domain/calendar";
+import { computed, ref } from "vue";
+import { monthGrid, shiftMonth } from "../domain/calendar";
 import { isExerciseId } from "../../exercises/library";
-import { programCycles, weekReport } from "../weekReport";
+import { cycleSchedule } from "../schedule";
+import { useToday } from "./useToday";
 import type { ProgramState, ProgramCommand } from "../domain/programState";
 import type { Session } from "../../training/log";
 import { t } from "../../preferences";
@@ -22,30 +18,17 @@ const props = defineProps<{
   initial?: string;
 }>();
 const emit = defineEmits<{ command: [command: ProgramCommand] }>();
-const today = ref(localDate(new Date()));
-const days = computed(() => {
-  const cycle = programCycles(props.state)[0];
-  if (!cycle) return [];
-  const workouts = new Map(
-    cycle.days.map(({ occurrence, day }) => [occurrence.id, day.slots]),
-  );
-  return weekReport(cycle, props.state, props.sessions).days.map((d) => ({
-    id: d.id,
-    number: d.number,
-    planned: d.plannedDate?.date,
-    actual:
-      d.finishedAt === undefined
-        ? undefined
-        : completionDate(d.finishedAt, d.plannedDate?.zone),
-    status: d.status,
-    exercises: workouts
-      .get(d.id)
-      ?.map(({ exerciseId }) =>
+const today = useToday();
+const days = computed(() =>
+  cycleSchedule(props.state, props.sessions).map((d) => ({
+    ...d,
+    exercises: d.slots
+      .map(({ exerciseId }) =>
         isExerciseId(exerciseId) ? title(exerciseId) : exerciseId,
       )
       .join(" · "),
-  }));
-});
+  })),
+);
 const selected = ref(props.initial);
 const current = computed(
   () =>
@@ -105,11 +88,6 @@ function assign(date: string | null) {
       : null,
   });
 }
-function refresh() {
-  today.value = localDate(new Date());
-}
-onMounted(() => document.addEventListener("visibilitychange", refresh));
-onUnmounted(() => document.removeEventListener("visibilitychange", refresh));
 </script>
 <template>
   <div class="calendar">

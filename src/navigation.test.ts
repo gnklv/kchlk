@@ -9,3 +9,18 @@ it("keeps static deployments on the project index including nested exercise view
     expect(readRoute(deployed, base)).toEqual(readRoute(root, "/"));
   }
 });
+
+it("lands on workout and keeps explicit catalog and workout URLs on static hosts", () => {
+  for (const base of ["/", "/kchlk/"]) {
+    for (const [path, page] of [
+      ["/", "workout"],
+      ["/workout", "workout"],
+      ["/exercises", "exercises"],
+      ["/history", "history"],
+    ] as const) {
+      expect(
+        readRoute(new URL(routePath(path, base), "https://example.org"), base),
+      ).toEqual({ page, exercise: undefined });
+    }
+  }
+});

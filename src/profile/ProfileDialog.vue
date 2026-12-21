@@ -32,7 +32,7 @@ const { state, first } = defineProps<{
   state: ReturnType<typeof useProfile>;
   first: boolean;
 }>();
-const emit = defineEmits<{ close: [] }>();
+const emit = defineEmits<{ close: [browse?: boolean] }>();
 const { snapshot, busy, error, save, refresh } = state;
 const panel = ref<HTMLDialogElement>();
 const content = ref<HTMLElement>();
@@ -151,7 +151,7 @@ onBeforeUnmount(() => panel.value?.close());
               ? t('К упражнениям', 'Browse exercises')
               : t('Закрыть', 'Close')
           "
-          @click="emit('close')"
+          @click="emit('close', first)"
         >
           <template v-if="first">{{
             t("К упражнениям", "Browse exercises")
