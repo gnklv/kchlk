@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RecoverySummary from "../programs/presentation/RecoverySummary.vue";
 import SessionReport from "../programs/presentation/SessionReport.vue";
 import { sessionReport } from "../programs/sessionReport";
 import { computed, ref, onMounted } from "vue";
@@ -11,6 +12,7 @@ import UiButton from "../ui/UiButton.vue";
 import UiIcon from "../ui/UiIcon.vue";
 const props = defineProps<{
   session: Session;
+  sessions: Session[];
   programs: Journal["programs"];
 }>();
 defineEmits<{ close: [] }>();
@@ -91,6 +93,7 @@ onMounted(() => sheet.value?.showModal());
         }}</strong><span><UiIcon name="check" />{{ entry.sets.length }}</span>
       </div>
     </template>
+    <RecoverySummary :sessions :programs :at="session.finishedAt" />
     <UiButton class="history" @click="sheet?.close()">{{
       t("К истории", "View history")
     }}</UiButton>

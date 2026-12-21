@@ -1,8 +1,14 @@
-import { sessionReport } from "../sessionReport";
+import {
+  extraRest,
+  limitingSide,
+  loggedLoad,
+  plannedLoad,
+  type DailyLoad,
+  type Work,
+} from "./recovery";
 import type { MuscleId } from "../../exercises/domain/muscleRoles";
-import { isExerciseId, manifests } from "../../exercises/library";
 import type { Session } from "../../training/log";
-import type { ProgramState, SlotInput } from "./programState";
+import type { ProgramState } from "./programState";
 import { localDate } from "./calendar";
 
 export type ScheduleOptions = {
@@ -16,18 +22,8 @@ export type SuggestedDate = {
   previous?: string;
   date: string;
   rest: MuscleId[];
+  extended: (Work & { muscle: MuscleId; date: string })[];
 };
-
-function targets(slots: readonly Pick<SlotInput, "exerciseId" | "credits">[]) {
-  const result = new Set<MuscleId>();
-  for (const { exerciseId, credits } of slots) {
-    const roles = manifests[exerciseId].roles;
-    for (const muscle of roles.primary) result.add(muscle);
-    for (const muscle of roles.secondary)
-      if (credits?.[muscle] === "direct") result.add(muscle);
-  }
-  return result;
-}
 
 // Integer civil days keep the spacing independent of daylight saving changes.
 const dayMs = 86400000;
@@ -57,36 +53,26 @@ export function suggestDates(
       )
       .map((o) => [o.dayId, o]),
   );
-  const occupied = new Map<number, Set<MuscleId>>();
-  function reserve(day: number, muscles: Set<MuscleId>) {
-    const existing = occupied.get(day);
-    if (!existing) occupied.set(day, muscles);
-    else for (const id of muscles) existing.add(id);
-  }
+  const occupied = new Map<number, DailyLoad>();
   const start = ordinal(today);
   if (!Number.isFinite(start)) return [];
   let cursor = start + (nextWeek ? 7 - weekday(start) : 0);
   for (const session of sessions) {
     const day = ordinal(localDate(new Date(session.finishedAt)));
-    if (day < cursor - 1 || day > start) continue;
-    const work = session.entries.flatMap((e) =>
-      isExerciseId(e.id) && e.sets.some((s) => !s.warmup)
-        ? [{ exerciseId: e.id }]
-        : [],
-    );
-    if (!work.length) continue;
-    const muscles = targets(work);
-    for (const credit of sessionReport(session, state)?.credits ?? []) {
-      if (credit.kind === "direct" && (credit.left || credit.right))
-        muscles.add(credit.muscle);
-    }
-    reserve(day, muscles);
+    if (day < cursor - 2 || day > start) continue;
+    const load = loggedLoad(session, state, occupied.get(day));
+    if (load.size) occupied.set(day, load);
   }
-  if (!replaceDates)
+  if (!replaceDates) {
     for (const day of version.days) {
       const fixed = pending.get(day.dayId)?.plannedDate;
-      if (fixed) reserve(ordinal(fixed.date), targets(day.slots));
+      if (!fixed) continue;
+      const at = ordinal(fixed.date);
+      // Overdue plans are not evidence of completed work.
+      if (at >= start)
+        occupied.set(at, plannedLoad(day.slots, occupied.get(at)));
     }
+  }
   const result: SuggestedDate[] = [];
   for (const [index, day] of version.days.entries()) {
     const item = pending.get(day.dayId);
@@ -98,26 +84,44 @@ export function suggestDates(
       cursor = Math.max(cursor, anchor + 1);
       continue;
     }
-    const muscles = targets(day.slots);
+    const load = plannedLoad(day.slots);
+    const extended = new Map<MuscleId, SuggestedDate["extended"][number]>();
     const rest = new Set<MuscleId>();
     // The earliest eligible date also leaves the most room for all later days.
     for (; ; cursor++) {
       if (cursor > lastDay) return [];
       if (!weekdays.includes(weekday(cursor)) || occupied.has(cursor)) continue;
-      const repeated = [...muscles].filter(
-        (m) =>
-          occupied.get(cursor - 1)?.has(m) || occupied.get(cursor + 1)?.has(m),
-      );
-      if (!repeated.length) break;
-      for (const m of repeated) rest.add(m);
+      let blocked = false;
+      for (const [muscle, sides] of load) {
+        const earlier = occupied.get(cursor - 2)?.get(muscle);
+        // The earlier workout sets the interval in either direction.
+        const prior = earlier && limitingSide(earlier);
+        const own = limitingSide(sides);
+        if (prior && extraRest(prior)) {
+          extended.set(muscle, {
+            muscle,
+            date: new Date((cursor - 2) * dayMs).toISOString().slice(0, 10),
+            ...prior,
+          });
+        } else if (!(
+          occupied.get(cursor - 1)?.has(muscle) ||
+          occupied.get(cursor + 1)?.has(muscle) ||
+          (extraRest(own) && occupied.get(cursor + 2)?.has(muscle))
+        ))
+          continue;
+        rest.add(muscle);
+        blocked = true;
+      }
+      if (!blocked) break;
     }
-    reserve(cursor, muscles);
+    occupied.set(cursor, load);
     result.push({
       id: item.id,
       number: index + 1,
       previous: item.plannedDate?.date,
       date: new Date(cursor * dayMs).toISOString().slice(0, 10),
       rest: [...rest],
+      extended: [...extended.values()],
     });
     cursor++;
   }

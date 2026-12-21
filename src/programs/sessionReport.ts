@@ -55,6 +55,7 @@ export function dayReport(
       if (!set.warmup)
         recorded.set(set.setId, { entryId: entry.entryId, id: entry.id, set });
     }
+  const originalSlots = new Map<string, ProgramDay["slots"][number]>();
   const credits = new Map<string, CreditResult>();
   let completed = 0,
     replaced = 0;
@@ -99,6 +100,7 @@ export function dayReport(
         );
         continue;
       }
+      originalSlots.set(attempt.setId, slot);
       if (attempt.side !== "right") originalLeft++;
       if (attempt.side !== "left") originalRight++;
     }
@@ -135,6 +137,7 @@ export function dayReport(
   });
   return {
     rows,
+    originalSlots,
     planned: rows.reduce((total, row) => total + row.planned, 0),
     completed,
     replaced,

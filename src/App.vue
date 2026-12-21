@@ -325,6 +325,7 @@ function train(id: ExerciseId) {
       <WorkoutSummary
         v-if="summary"
         :session="summary"
+        :sessions="journal.sessions"
         :programs="journal.programs"
         @close="summary = undefined"
       />

@@ -2,8 +2,8 @@
 import { computed, ref, watch } from "vue";
 import { t } from "../../preferences";
 import type { Session } from "../../training/log";
-import { muscleNames } from "../../exercises/domain/muscleRoles";
-import { englishNames } from "../../exercises/presentation/englishNames";
+import { muscleLabel, recoveryRule, workloadText } from "./recoveryText";
+import type { SuggestedDate } from "../domain/autoSchedule";
 import { title } from "../../catalog/catalog";
 import UiButton from "../../ui/UiButton.vue";
 import type { ProgramCommand, ProgramState } from "../domain/programState";
@@ -52,6 +52,25 @@ function exercises(number: number) {
     .at(-1)!
     .days[number - 1]!.slots.map((s) => title(s.exerciseId))
     .join(" · ");
+}
+function standardRest(day: SuggestedDate) {
+  return day.rest
+    .filter((m) => !day.extended.some((e) => e.muscle === m))
+    .map(muscleLabel)
+    .join(", ");
+}
+function reasons(day: SuggestedDate) {
+  const groups = new Map<string, string[]>();
+  for (const load of day.extended) {
+    const label = formatPlanDate(load.date) + " · " + workloadText(load);
+    const names = groups.get(label) ?? [];
+    names.push(muscleLabel(load.muscle));
+    groups.set(label, names);
+  }
+  return [...groups].map(([label, names]) => ({
+    label,
+    muscles: names.join(", "),
+  }));
 }
 const submitted = ref<string>();
 function apply() {
@@ -102,12 +121,7 @@ watch(
       }}
       ({{ fixed.length }})</label
     >
-    <small>{{
-      t(
-        "Между нагрузками на одни и те же основные мышцы оставляем хотя бы день. Учитываем и ваши отметки прямой нагрузки. Если дней мало, продолжим на следующей неделе.",
-        "We leave at least one day between workouts targeting the same primary muscles, including muscles you marked as direct. When needed, scheduling continues into the following week.",
-      )
-    }}</small>
+    <small>{{ recoveryRule() }}</small>
     <div aria-live="polite">
       <p v-if="!replaceDates && fixed.length === pending.length">
         {{
@@ -138,10 +152,16 @@ watch(
           <div>
             <b>{{ t("День ", "Day ") }}{{ d.number }}</b>
             <small>{{ exercises(d.number) }}</small>
-            <small class="rest" v-if="d.rest.length"
+            <small class="rest" v-if="standardRest(d)"
               >{{ t("Пауза для восстановления", "Rest day for recovery") }} ·
-              {{
-                d.rest.map((m) => t(muscleNames[m], englishNames[m])).join(", ")
+              {{ standardRest(d) }}</small
+            >
+            <small
+              v-for="reason in reasons(d)"
+              :key="reason.label"
+              class="extra"
+              ><b>{{ t("+1 день", "+1 day") }}</b> {{ reason.muscles }}<br />{{
+                reason.label
               }}</small
             >
           </div>
@@ -223,6 +243,15 @@ input {
 .date {
   flex: none;
   text-align: right;
+}
+.extra b {
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: var(--outline);
+  padding: 2px 5px;
+  border-radius: 5px;
+  display: inline-block;
+  margin: 3px 0;
 }
 .rest {
   color: var(--text);

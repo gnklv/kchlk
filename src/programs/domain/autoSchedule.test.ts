@@ -151,3 +151,106 @@ it("rechecks the entire preview before applying and rejects stale or invalid dat
   expect(applyProgram(journal, command, id, now)).toBeUndefined();
   expect(state.occurrences.every((o) => !o.plannedDate)).toBe(true);
 });
+
+it("extends the interval only after a high effort dose for the same muscle", () => {
+  const { state, preview } = plan(press, squat, "dumbbellBenchPress");
+  const slot = state.versions[0]!.days[0]!.slots[0]!;
+  slot.sets = 3;
+  for (const rir of [undefined, 2, 3]) {
+    slot.targetRir = rir;
+    expect(dates(preview())).toEqual([monday, "2026-12-08", "2026-12-09"]);
+  }
+  slot.targetRir = 1;
+  expect(dates(preview())).toEqual([monday, "2026-12-08", "2026-12-10"]);
+  expect(preview()[2]!.extended[0]).toMatchObject({
+    muscle: "pectoralisMajor",
+    sets: 3,
+    hard: 3,
+    date: monday,
+  });
+  slot.targetRir = 0;
+  slot.sets = 2;
+  expect(preview()[2]!.date).toBe("2026-12-09");
+});
+
+it("sums daily volume across exercises but only delays overlapping targets", () => {
+  const { state, preview } = plan(squat, "seatedMachineLegExtension");
+  const day = state.versions[0]!.days[0]!;
+  day.slots[0]!.sets = 4;
+  day.slots.push({
+    ...day.slots[0]!,
+    slotId: "extra",
+    exerciseId: "seatedMachineLegExtension",
+    sets: 3,
+  });
+  expect(preview()[1]!.date).toBe("2026-12-09");
+  day.slots[1]!.sets = 4;
+  expect(preview()[1]!.extended).toEqual([
+    { date: monday, muscle: "quadriceps", sets: 8, rated: 0, hard: 0 },
+  ]);
+  expect(preview()[1]!.date).toBe("2026-12-10");
+});
+
+it("checks the workload of the earlier day on either side of a fixed date", () => {
+  const { state, preview } = plan(press, press);
+  state.occurrences[1]!.plannedDate = { date: "2026-12-09", zone: "UTC" };
+  const days = state.versions[0]!.days;
+  days[1]!.slots[0]!.sets = 8;
+  expect(dates(preview())).toEqual([monday]);
+  days[0]!.slots[0]!.sets = 8;
+  expect(preview()).toEqual([]);
+  delete state.occurrences[1]!.plannedDate;
+  state.occurrences[0]!.plannedDate = { date: monday, zone: "UTC" };
+  expect(dates(preview())).toEqual(["2026-12-10"]);
+  state.occurrences[0]!.plannedDate.date = "2026-12-06";
+  expect(dates(preview())).toEqual([monday]);
+});
+
+it("combines logged work across sessions two days back and excludes warm-ups", () => {
+  const { journal, preview } = plan(press);
+  for (let i = 0; i < 2; i++) {
+    journal.sessions.push({
+      finishedAt: new Date(2026, 11, 5, 10 + i).getTime(),
+      entries: [
+        {
+          entryId: id(),
+          id: press,
+          sets: [0, 1].map((rir) => ({
+            rir,
+            weight: 40,
+            reps: 10,
+            setId: id(),
+          })),
+        },
+      ],
+    });
+  }
+  expect(preview()[0]!.date).toBe("2026-12-08");
+  const sets = journal.sessions[0]!.entries[0]!.sets;
+  sets[0]!.warmup = true;
+  expect(preview()[0]!.extended[0]).toMatchObject({ sets: 3, hard: 3 });
+  delete sets[1]!.rir;
+  expect(preview()[0]!.date).toBe(monday);
+});
+
+it("uses logged effort instead of target effort for completed workouts", () => {
+  const { journal, state } = plan(press, press);
+  Object.assign(state.versions[0]!.days[0]!.slots[0]!, {
+    sets: 3,
+    targetRir: 0,
+  });
+  const running = applyProgram(
+    journal,
+    { kind: "start", occurrenceId: state.occurrences[0]!.id },
+    id,
+    now,
+  )!;
+  for (const set of running.draft[0]!.sets)
+    Object.assign(set, { done: true, weight: "60", reps: "6" });
+  expect(finish(running, now)).toBe(true);
+  const preview = () =>
+    suggestDates(running.programs!, running.sessions, monday, all);
+  expect(dates(preview())).toEqual(["2026-12-09"]);
+  for (const set of running.sessions[0]!.entries[0]!.sets) set.rir = 1;
+  expect(dates(preview())).toEqual(["2026-12-10"]);
+});
