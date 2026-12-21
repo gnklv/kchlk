@@ -1,3 +1,5 @@
+import { needsReassessment, progressionStep } from "./progression";
+import { localDate } from "../programs/domain/calendar";
 import { manifests, type ExerciseId } from "../exercises/library";
 import {
   runningDay,
@@ -7,7 +9,7 @@ import {
 } from "../programs/domain/programState";
 import type { Journal, Session, Entry } from "./log";
 
-export const policy = "repeat-v1";
+export const policy = "repeat-v2";
 export function basis(id: ExerciseId) {
   const m = manifests[id];
   return [m.load, m.sideBasis ?? "both", m.planning?.revision ?? 1].join("/");
@@ -28,6 +30,7 @@ export type Sample = {
   pain: boolean;
 };
 type Reason =
+  | "stale"
   | "priorPain"
   | "pain"
   | "partial"
@@ -204,7 +207,12 @@ function total(row: Sample, side?: "left" | "right") {
     0,
   );
 }
-export function progress(j: Journal, id: ExerciseId, entry?: Entry) {
+export function progress(
+  j: Journal,
+  id: ExerciseId,
+  entry?: Entry,
+  today = localDate(new Date()),
+) {
   const history = samples(j, id);
   const run = entry ? runningDay(j.programs) : undefined;
   const slot = entry
@@ -242,6 +250,11 @@ export function progress(j: Journal, id: ExerciseId, entry?: Entry) {
       j.draft.some((e) => e.id === id && e.sets.some((s) => s.pain))
     )
       return "pain";
+    if (
+      history.some((s) => s.time >= (previous?.time ?? latest.time) && s.pain)
+    )
+      return "priorPain";
+    if (needsReassessment(today, latest, previous)) return "stale";
     if (latest.problem) return latest.problem;
     if (!entry && slot && j.programs) {
       const day = j.programs.versions
@@ -264,8 +277,24 @@ export function progress(j: Journal, id: ExerciseId, entry?: Entry) {
       if (needsStation(id) && entry.station?.trim() !== latest.station)
         return "station";
       if (j.draft.filter((e) => e.id === id).length > 1) return "ambiguous";
-      if (!equalDose(slot, latest.slot) || (slot && slot.exerciseId !== id))
-        return "dose";
+      if (slot && slot.exerciseId !== id) return "dose";
+      if (!equalDose(slot, latest.slot)) {
+        // Preserve the load only for the exact one-rep adjustment supported by both sessions.
+        const old = latest.slot;
+        if (
+          !old?.min ||
+          !slot ||
+          !previous ||
+          difference ||
+          !latest.knownBasis ||
+          !previous.knownBasis ||
+          slot.load !== old.load ||
+          slot.sideBasis !== old.sideBasis ||
+          !equalDose(slot, { ...old, min: old.min + 1 }) ||
+          progressionStep(old, latest, previous) !== "raise"
+        )
+          return "dose";
+      }
       if (slot && run && run.occurrence.cycle !== (latest.cycle ?? 0) + 1)
         return "gap";
       const work = entry.sets.filter((s) => !s.warmup);
@@ -300,7 +329,6 @@ export function progress(j: Journal, id: ExerciseId, entry?: Entry) {
       return "review";
     if (!previous) return "first";
     if (difference) return difference;
-    if (previous.pain) return "priorPain";
     if (!slot?.max || !load || first?.assistanceKg !== undefined)
       return "repeat";
     if (latest.sets.some((s) => s.reps! < slot.max!)) return "range";
@@ -308,17 +336,9 @@ export function progress(j: Journal, id: ExerciseId, entry?: Entry) {
     if (slot.targetRir === undefined) return "reserve";
     const both = [...latest.sets, ...previous.sets];
     if (both.some((s) => s.rir === undefined)) return "effort";
-    if (
-      both.some(
-        (s) =>
-          s.reps! < slot.max! ||
-          s.rir! < slot.targetRir! ||
-          s.rir === 0 ||
-          s.pain !== false,
-      )
-    )
-      return "confirm";
-    return "check";
+    return progressionStep(slot, latest, previous) === "check"
+      ? "check"
+      : "confirm";
   }
   const action = reason(last);
   const baseline =

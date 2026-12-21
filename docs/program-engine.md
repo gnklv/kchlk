@@ -6,7 +6,10 @@ Workouts and versioned programs share [IndexedDB v4](journal-storage.md). The jo
 
 After all scheduled days are closed, the [cycle review](../src/programs/nextCycle.ts) compares the same program, day and slot across two consecutive cycles. Skipped days, partial sessions, replacements, missing results, changed targets, inconsistent loads, unknown measurement conventions and missing or mismatched machine labels prevent suggestions. Each working set must have a positive external load, recorded RIR and explicit absence of pain. Pain since the earlier session also suspends suggestions for that exercise. Holds, bodyweight and assisted exercises remain manual.
 
-- If every set exceeded the minimum with at least the planned reserve and positive RIR, offer to raise the minimum by one within the existing range. Keep the weight unchanged.
+The [shared progression policy](../src/training/progression.ts) suspends load reuse and cycle changes after 28 local calendar days since the last exposure or between exposures. Future dates and non-increasing cycle timestamps also require reassessment. The cutoff is a provisional product heuristic pending field validation. History remains visible. Two new comparable sessions restore eligibility. Imported unilateral sets without a side remain in history and count toward neither side in recovery, scheduling, records or trends.
+
+- If all sets in both sessions reached the upper bound with the planned reserve and positive RIR, both screens suggest checking the smallest available load increment. The plan and weight stay unchanged.
+- Otherwise, if every set exceeded the minimum with at least the planned reserve and positive RIR, offer to raise the minimum by one within the existing range. Keep the weight unchanged. The next workout retains the previous load reference only when the new target matches that exact suggestion or the prescription stays unchanged.
 - For bilateral work, if the first set met the minimum and reserve but the last fell below the minimum at or below the target reserve in both cycles, offer 30 additional seconds of rest up to 180 seconds. Disabled rest stays disabled.
 
 These are optional product heuristics. [Plotkin et al.](https://pubmed.ncbi.nlm.nih.gov/36199287/) studied repetition progression and [Willardson](https://pubmed.ncbi.nlm.nih.gov/17194236/) reviewed rest intervals. Neither establishes these exact thresholds. Compare suggestions with unchanged repeats in future usability and outcome reviews.
@@ -210,7 +213,7 @@ A suggestion never mutates history or the active plan. Apply an accepted adjustm
 
 ## Progress and next-session guidance
 
-The [repeat-v1 policy](../src/training/progress.ts) reads finished entries by time and session ID. The chart shows up to eight consecutive comparable sessions, oldest first. Each side has its own series. Reps and seconds are separate. Matching reps at different uniform weights show the change in load or assistance without ranking it. Bodyweight results show reps only. A missing side, ambiguous repeated entry, mismatched station or partial session blocks inference. Marked warm-ups never contribute to totals.
+The [repeat-v2 policy](../src/training/progress.ts) reads finished entries by time and session ID. The chart shows up to eight consecutive comparable sessions, oldest first. Each side has its own series. Reps and seconds are separate. Matching reps at different uniform weights show the change in load or assistance without ranking it. Bodyweight results show reps only. A missing side, ambiguous repeated entry, mismatched station or partial session blocks inference. Marked warm-ups never contribute to totals.
 
 For planned work, match the stable slot, target range, reserve, rest and set count across adjacent cycles. Exclude extras, substitutions and missing attempts from progression. A live session uses its pinned revision. For free workouts the user may copy a uniform load to fewer blank bilateral sets. The journal cannot verify technique, actual rest or the identity of a machine beyond the supplied label.
 

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useToday } from "../programs/presentation/useToday";
+import { progressionLabels } from "./progressionLabels";
 import { computed, ref } from "vue";
 import {
   progress,
@@ -19,7 +21,10 @@ const props = defineProps<{
 defineEmits<{
   advise: [command: AdviceCommand];
 }>();
-const info = computed(() => progress(props.journal, props.id, props.entry));
+const today = useToday();
+const info = computed(() =>
+  progress(props.journal, props.id, props.entry, today.value),
+);
 const unit = computed(() =>
   timed(props.id) ? t("с", "s") : t("повт.", "reps"),
 );
@@ -115,10 +120,7 @@ const labels = computed(() => ({
     "Подтвердите цель и запас повторов в двух занятиях подряд. Отметьте, была ли боль.",
     "Confirm the target and reserve in two consecutive sessions. Record whether you felt pain.",
   ),
-  check: t(
-    "Дважды достигнута верхняя граница с нужным запасом без боли. Рассмотрите минимальный доступный шаг веса.",
-    "Twice at the top of the range with the target reserve and no pain. Consider the smallest available weight increase.",
-  ),
+  ...progressionLabels(),
 }));
 const custom = ref("");
 const canRepeat = computed(() =>

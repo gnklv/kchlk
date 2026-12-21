@@ -1,7 +1,15 @@
-import { expect, it } from "vitest";
+import { vi, beforeEach, afterEach, expect, it } from "vitest";
 import { applyProgram, type ProgramCommand } from "../programs/domain/program";
 import { emptyJournal, finish, validJournal } from "./log";
 import { progress, respond } from "./progress";
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(1000);
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const bench = "barbellBenchPress";
 function free() {
@@ -182,7 +190,7 @@ it("keeps the source, decision and actuals distinct, even after a manual correct
   expect(finish(j, 10)).toBe(true);
   const saved = j.sessions[0]!.entries[0]!;
   expect(saved.decision).toMatchObject({
-    policy: "repeat-v1",
+    policy: "repeat-v2",
     baseline: 60,
     chosen: 62.5,
     response: "custom",
@@ -244,4 +252,20 @@ it("copies only the load in a free draft with fewer sets and respects pain in th
   delete draft.sets[0]!.pain;
   expect(respond(j, draft, { response: "repeat" })).toBe(true);
   expect(draft.sets).toEqual([{ ...e.sets[0], weight: "60" }]);
+});
+
+it("keeps history but refuses stale or future weights at response time", () => {
+  const j = plan(),
+    entry = j.draft[0]!;
+  expect(progress(j, bench, entry)?.baseline).toBe(60);
+  for (const time of [120 * 86400000, -86400000]) {
+    vi.setSystemTime(time);
+    expect(progress(j, bench, entry)).toMatchObject({
+      action: "stale",
+      baseline: undefined,
+      series: [{ values: [16, 16] }],
+    });
+    expect(respond(j, entry, { response: "repeat" })).toBe(false);
+    expect(entry.sets[0]!.weight).toBe("");
+  }
 });

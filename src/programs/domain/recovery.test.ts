@@ -1,6 +1,11 @@
 import { it, expect } from "vitest";
 import { extraRest, limitingSide, loggedLoad, plannedLoad } from "./recovery";
-import type { Session, SetSide } from "../../training/log";
+import {
+  emptyJournal,
+  validJournal,
+  type Session,
+  type SetSide,
+} from "../../training/log";
 it("keeps sides independent, including when the smaller side has more near-failure work", () => {
   const sets = (side: SetSide, n: number, rir: number) =>
     Array.from({ length: n }, (_, i) => ({
@@ -53,4 +58,30 @@ it("does not double count a marked primary muscle or apply indirect marks to ass
   expect(load.has("bicepsBrachii")).toBe(false);
   expect(load.get("latissimusDorsi")!.left.sets).toBe(4);
   expect(load.get("brachialis")!.right.hard).toBe(4);
+});
+
+it("preserves imported unknown sides without crediting either side", () => {
+  const j = emptyJournal();
+  const session: Session = {
+    finishedAt: 10,
+    entries: [
+      {
+        entryId: "row",
+        id: "singleArmDumbbellRow",
+        sets: [{ setId: "old", weight: 10, reps: 5 }],
+      },
+    ],
+  };
+  j.sessions.push(session);
+  expect(validJournal(j)).toBe(true);
+  expect(loggedLoad(session).size).toBe(0);
+  session.entries[0]!.sets.push({
+    setId: "new",
+    weight: 10,
+    reps: 5,
+    side: "left",
+  });
+  const load = loggedLoad(session).get("latissimusDorsi")!;
+  expect([load.left.sets, load.right.sets]).toEqual([1, 0]);
+  expect(session.entries[0]!.sets).toHaveLength(2);
 });

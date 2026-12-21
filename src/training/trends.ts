@@ -5,7 +5,6 @@ import { loggedSets } from "../programs/domain/recovery";
 import {
   assisted,
   repsOnly,
-  requiresSide,
   timed,
   type Journal,
   type Session,
@@ -38,11 +37,7 @@ export function tracks(journal: Journal) {
     );
     for (const { id, set, targets } of loggedSets(session, journal.programs)) {
       const entry = entries.get(set.setId)!;
-      if (
-        (entry.basis !== undefined && entry.basis !== basis(id)) ||
-        (requiresSide(id) && !set.side)
-      )
-        continue;
+      if (entry.basis !== undefined && entry.basis !== basis(id)) continue;
       const station = entry.station?.trim() || undefined;
       const key = JSON.stringify([id, set.side, station]);
       const sample = { date, at: session.finishedAt, id, set };

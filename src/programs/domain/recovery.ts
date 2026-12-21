@@ -75,7 +75,7 @@ export function* loggedSets(session: Session, state?: ProgramState) {
   for (const entry of session.entries) {
     if (!isExerciseId(entry.id)) continue;
     for (const set of entry.sets) {
-      if (set.warmup) continue;
+      if (set.warmup || (manifests[entry.id].sideBasis && !set.side)) continue;
       const credits = original?.get(set.setId)?.credits;
       yield { id: entry.id, set, targets: targets(entry.id, credits) };
     }

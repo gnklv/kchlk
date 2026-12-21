@@ -1,4 +1,5 @@
-import { it, expect } from "vitest";
+import { progress } from "../training/progress";
+import { vi, beforeEach, afterEach, it, expect } from "vitest";
 import { emptyJournal, finish, validJournal } from "../training/log";
 import {
   applyProgram,
@@ -8,6 +9,14 @@ import {
 import { nextCycle, cycleInput } from "./nextCycle";
 import { checkProgramWrite } from "../platform/storage/programWrite";
 import { sessionReport } from "./sessionReport";
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(1000);
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const slot: SlotInput = {
   exerciseId: "barbellBenchPress",
   sets: 2,
@@ -145,7 +154,7 @@ it("requires comparable stations, all sides and room in the range", () => {
   expect(row.rows()[0]!.reason).toBe("raise");
   row.j.sessions[0]!.entries[0]!.sets[1]!.reps = 8;
   expect(row.rows()[0]!.reason).toBe("keep");
-  expect(setup({ max: 8 }).rows()[0]!.reason).toBe("keep");
+  expect(setup({ max: 8 }).rows()[0]!.reason).toBe("check");
 });
 it("atomically schedules a child revision, keeps old results and rejects stale or repeated submissions", () => {
   const { j, allocate, review, revisionId } = setup();
@@ -190,4 +199,75 @@ it("atomically schedules a child revision, keeps old results and rejects stale o
   )!;
   expect(repeated.programs!.versions).toHaveLength(1);
   expect(applyProgram(repeated, command, allocate, 1001)).toBeUndefined();
+});
+
+it.each([7, 27, 28, 120])(
+  "uses one progression window across a %i-day gap",
+  (days) => {
+    const { j, rows } = setup();
+    const now = new Date(2026, 11, 15, 12);
+    vi.setSystemTime(now);
+    j.sessions[0]!.finishedAt = now.getTime();
+    j.sessions[1]!.finishedAt = new Date(2026, 11, 15 - days, 12).getTime();
+    expect(rows().map((r) => r.reason)).toEqual(
+      days >= 28 ? ["stale", "stale"] : ["raise", "rest"],
+    );
+    expect(progress(j, slot.exerciseId)?.action).toBe(
+      days >= 28 ? "stale" : "range",
+    );
+  },
+);
+it("suggests only a weight check at the ceiling and never changes the plan for it", () => {
+  const { j, rows, review } = setup({ max: 10 });
+  const row = rows()[0]!;
+  expect(row.reason).toBe("check");
+  expect(progress(j, slot.exerciseId)?.action).toBe("check");
+  expect(cycleInput(review(), [row.slot.slotId])).toEqual(
+    cycleInput(review(), []),
+  );
+});
+it("retires old suggestions even when both sessions were close together", () => {
+  const { rows, j } = setup();
+  vi.setSystemTime(120 * 86400000);
+  expect(rows().map((r) => r.reason)).toEqual(["stale", "stale"]);
+  j.sessions[0]!.entries[0]!.sets[0]!.pain = true;
+  expect(rows()[0]!.reason).toBe("pain");
+});
+
+it.each([true, false])(
+  "keeps the weight reference when accepting the rep change is %s",
+  (accept) => {
+    const { j, rows, review, allocate, revisionId } = setup();
+    const input = cycleInput(review(), accept ? [rows()[0]!.slot.slotId] : []);
+    const advanced = applyProgram(
+      j,
+      { kind: "advance", input, cycle: 2, baseId: revisionId },
+      allocate,
+      500,
+    )!;
+    const running = applyProgram(
+      advanced,
+      {
+        kind: "start",
+        occurrenceId: advanced.programs!.occurrences.at(-1)!.id,
+      },
+      allocate,
+      600,
+    )!;
+    const result = progress(running, slot.exerciseId, running.draft[0]);
+    expect(result).toMatchObject({
+      baseline: 50,
+      action: "range",
+      slot: { min: accept ? 9 : 8 },
+    });
+  },
+);
+it("blocks tied timestamps and resumes after two fresh results", () => {
+  const { j, rows } = setup({}, 3);
+  const [last, prior, old] = j.sessions;
+  old!.finishedAt = -120 * 86400000;
+  prior!.finishedAt = last!.finishedAt;
+  expect(rows()[0]!.reason).toBe("stale");
+  prior!.finishedAt = -7 * 86400000;
+  expect(rows()[0]!.reason).toBe("raise");
 });

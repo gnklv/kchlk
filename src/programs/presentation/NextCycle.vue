@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, nextTick } from "vue";
+import { useToday } from "./useToday";
+import { progressionLabels } from "../../training/progressionLabels";
 import { title } from "../../catalog/catalog";
 import { resultLabel } from "../../training/resultLabel";
 import { t } from "../../preferences";
@@ -24,7 +26,10 @@ const props = defineProps<{
   disabled: boolean;
 }>();
 const emit = defineEmits<{ command: [command: ProgramCommand] }>();
-const review = computed(() => nextCycle(props.state, props.sessions));
+const today = useToday();
+const review = computed(() =>
+  nextCycle(props.state, props.sessions, today.value),
+);
 const accepted = ref<string[]>([]);
 const editing = ref(false);
 const root = ref<HTMLElement>();
@@ -55,6 +60,7 @@ const plan = computed(
   () => review.value && cycleInput(review.value, accepted.value),
 );
 const reasons = computed(() => ({
+  ...progressionLabels(),
   raise: t(
     "Два цикла подряд во всех подходах было больше минимума с нужным запасом. Можно поднять минимум на один повтор при том же весе.",
     "All sets beat the minimum with enough reserve in both cycles. Raise the lower bound by one rep at the same load.",
