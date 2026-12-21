@@ -41,6 +41,18 @@ export function guidanceBlock(
     return "sameDay";
 }
 
+// A hold can advance only as far as the shortest demonstrated attempt.
+export function nextMinimum(slot: ProgramSlot, current: Sample, prior: Sample) {
+  const { min, max } = slot;
+  if (!min || !max) return min;
+  if (slot.load !== "duration") return Math.min(max, min + 1);
+  return Math.min(
+    max,
+    min + 5,
+    ...[current, prior].flatMap((r) => r.sets.map((s) => s.seconds ?? 0)),
+  );
+}
+
 // Called only for comparable exposures with a known measurement basis.
 export function progressionStep(
   slot: ProgramSlot,
@@ -49,8 +61,23 @@ export function progressionStep(
 ) {
   if (!slot.min || !slot.max) return "keep";
   const sets = [...prior.sets, ...current.sets];
-  const load = sets[0]?.weight;
-  if (!load || sets.some((s) => s.weight !== load)) return "changed";
+  if (!sets.length) return "changed";
+  if (slot.load === "duration") {
+    if (sets.some((s) => s.pain !== false)) return "feedback";
+    if (sets.every((s) => s.seconds! >= slot.max!)) return "check";
+    return nextMinimum(slot, current, prior)! > slot.min ? "raise" : "keep";
+  }
+  const first = sets[0]!;
+  if (slot.load === "assistance") {
+    if (
+      first.assistanceKg === undefined ||
+      sets.some((s) => s.assistanceKg !== first.assistanceKg)
+    )
+      return "changed";
+  } else if (slot.load === "bodyweight") {
+    if (sets.some((s) => s.weight !== 0)) return "changed";
+  } else if (!first.weight || sets.some((s) => s.weight !== first.weight))
+    return "changed";
   const target = slot.targetRir;
   if (
     target === undefined ||

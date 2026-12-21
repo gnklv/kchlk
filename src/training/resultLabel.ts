@@ -9,5 +9,14 @@ export function resultLabel(id: ExerciseId, set: Result) {
   const kg = (set.assistanceKg ?? set.weight).toLocaleString(locale.value, {
     maximumFractionDigits: 10,
   });
-  return (addedWeight(id) ? "+" : "") + kg + t(" кг × ", " kg × ") + set.reps;
+  return (
+    (set.assistanceKg !== undefined
+      ? t("противовес ", "assistance ")
+      : addedWeight(id)
+        ? "+"
+        : "") +
+    kg +
+    t(" кг × ", " kg × ") +
+    set.reps
+  );
 }

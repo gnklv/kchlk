@@ -2,7 +2,7 @@
 import ExerciseNotes from "../profile/ExerciseNotes.vue";
 import type { GymRef } from "../profile/gyms";
 import { useToday } from "../programs/presentation/useToday";
-import { progressionLabels } from "./progressionLabels";
+import { ceilingLabel, progressionLabels } from "./progressionLabels";
 import { isWorkSet, needsStation, validWeight } from "./results";
 import { computed, ref } from "vue";
 import { progressView, type AdviceCommand } from "./progress";
@@ -114,17 +114,22 @@ const labels = computed(() => ({
     "Пока один результат. Используйте его как ориентир.",
     "One result so far. Use it as a reference.",
   ),
-  range: t(
-    "Сохраните вес и работайте в заданном диапазоне повторов.",
-    "Keep the load and work within the target rep range.",
-  ),
+  range: timed(props.id)
+    ? t(
+        "Сохраняйте заданное время удержания.",
+        "Keep the prescribed hold time.",
+      )
+    : t(
+        "Работайте в заданном диапазоне повторов.",
+        "Work within the target rep range.",
+      ),
   effort: t(
-    "Повторите вес. Для пересмотра укажите запас повторов после каждого подхода.",
-    "Repeat the load. Log reps in reserve for each set to reassess.",
+    "Для пересмотра укажите запас повторов после каждого подхода.",
+    "Log reps in reserve for each set to reassess.",
   ),
   reserve: t(
-    "Повторите вес. Для пересмотра задайте целевой RIR в программе.",
-    "Repeat the load. Set a target RIR in the program to reassess.",
+    "Для пересмотра задайте целевой RIR в программе.",
+    "Set a target RIR in the program to reassess.",
   ),
   repeat: t(
     "Ориентир на следующее занятие — повторить результат.",
@@ -134,11 +139,17 @@ const labels = computed(() => ({
     "Результат ниже цели по повторам, времени или запасу. Проверьте, стоит ли снизить нагрузку.",
     "Reps, time or reserve fell below target. Consider whether a lower load is appropriate.",
   ),
-  confirm: t(
-    "Подтвердите цель и запас повторов в двух занятиях подряд. Отметьте, была ли боль.",
-    "Confirm the target and reserve in two consecutive sessions. Record whether you felt pain.",
-  ),
+  confirm: timed(props.id)
+    ? t(
+        "Отметьте наличие боли для каждого удержания в двух тренировках.",
+        "Record pain feedback for every hold in both workouts.",
+      )
+    : t(
+        "Подтвердите цель и запас повторов в двух занятиях подряд. Отметьте, была ли боль.",
+        "Confirm the target and reserve in two consecutive sessions. Record whether you felt pain.",
+      ),
   ...progressionLabels(),
+  check: ceilingLabel(props.id, info.value?.last.sets[0]?.assistanceKg),
 }));
 const custom = ref("");
 const canRepeat = computed(() =>
@@ -272,7 +283,15 @@ function delta(values: number[]) {
         ></strong
       >
       <div :class="{ warning: !!view.warning }">
-        {{ labels[info.action] }}
+        {{
+          info.action === "raise" && timed(id)
+            ? labels.raiseTime
+            : labels[info.action]
+        }}
+        <strong v-if="info.suggestedMin !== undefined">
+          {{ t("Новый минимум", "Suggested minimum") }} ·
+          {{ info.suggestedMin }} {{ unit }}</strong
+        >
       </div>
       <small
         v-if="

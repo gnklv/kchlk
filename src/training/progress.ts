@@ -1,6 +1,6 @@
 import { painFlags } from "./painFlags";
 import { validGymRef, type GymRef } from "../profile/gyms";
-import { guidanceBlock, progressionStep } from "./progression";
+import { guidanceBlock, nextMinimum, progressionStep } from "./progression";
 import { localDate } from "../programs/domain/calendar";
 import { manifests, type ExerciseId } from "../exercises/library";
 import { runningDay } from "../programs/domain/programState";
@@ -15,7 +15,7 @@ import {
   type Sample,
 } from "./exerciseHistory";
 
-export const policy = "repeat-v4";
+export const policy = "repeat-v5";
 type Reason =
   | ComparisonIssue
   | "sameDay"
@@ -23,6 +23,8 @@ type Reason =
   | "priorPain"
   | "pain"
   | "first"
+  | "rest"
+  | "raise"
   | "range"
   | "effort"
   | "reserve"
@@ -153,7 +155,7 @@ export function progress(
       if (j.draft.filter((e) => e.id === id).length > 1) return "ambiguous";
       if (slot && slot.exerciseId !== id) return "dose";
       if (!equalDose(slot, latest.slot)) {
-        // Preserve the load only for the exact one-rep adjustment supported by both sessions.
+        // Preserve the load only for the exact minimum adjustment supported by both sessions.
         const old = latest.slot;
         if (
           !old?.min ||
@@ -164,7 +166,10 @@ export function progress(
           !previous.knownBasis ||
           slot.load !== old.load ||
           slot.sideBasis !== old.sideBasis ||
-          !equalDose(slot, { ...old, min: old.min + 1 }) ||
+          !equalDose(slot, {
+            ...old,
+            min: nextMinimum(old, latest, previous),
+          }) ||
           progressionStep(old, latest, previous) !== "raise"
         )
           return "dose";
@@ -190,6 +195,16 @@ export function progress(
       if (work.some((s, i) => s.side !== latest.sets[i]?.side)) return "side";
     }
     if (!uniform) return "different";
+    const step =
+      slot &&
+      previous &&
+      !difference &&
+      equalDose(slot, latest.slot) &&
+      latest.knownBasis &&
+      previous.knownBasis
+        ? progressionStep(slot, latest, previous)
+        : undefined;
+    if (step === "rest") return "rest";
     if (
       slot &&
       latest.sets.some(
@@ -203,16 +218,17 @@ export function progress(
       return "review";
     if (!previous) return "first";
     if (difference) return difference;
-    if (!slot?.max || !load || first?.assistanceKg !== undefined)
-      return "repeat";
-    if (latest.sets.some((s) => s.reps! < slot.max!)) return "range";
+    if (!slot?.min || !slot.max) return "repeat";
     if (!latest.knownBasis || !previous.knownBasis) return "changed";
+    if (!equalDose(slot, latest.slot)) return "range";
+    if (step === "check" || step === "raise" || step === "changed") return step;
+    if (slot.load === "duration")
+      return step === "feedback" ? "confirm" : "range";
     if (slot.targetRir === undefined) return "reserve";
     const both = [...latest.sets, ...previous.sets];
     if (both.some((s) => s.rir === undefined)) return "effort";
-    return progressionStep(slot, latest, previous) === "check"
-      ? "check"
-      : "confirm";
+    if (step === "feedback") return "confirm";
+    return latest.sets.some((s) => s.reps! < slot.max!) ? "range" : "confirm";
   }
   const action = reason(last);
   const baseline =
@@ -221,6 +237,7 @@ export function progress(
     [
       "first",
       "repeat",
+      "raise",
       "range",
       "reserve",
       "effort",
@@ -245,6 +262,10 @@ export function progress(
       ? { before: previousLoad, after: load }
       : undefined;
   return {
+    suggestedMin:
+      action === "raise" && slot && previous
+        ? nextMinimum(slot, last, previous)
+        : undefined,
     loadChange,
     last,
     previous,

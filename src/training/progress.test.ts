@@ -221,7 +221,7 @@ it("only offers a step check after comparable complete exposures with explicit f
   expect(respond(j, entry, { response: "repeat" })).toBe(false);
   set.pain = false;
   set.reps = 7;
-  expect(result()?.action).toBe("range");
+  expect(result()?.action).toBe("raise");
   set.reps = 5;
   expect(result()?.action).toBe("review");
 });
@@ -258,7 +258,7 @@ it("keeps the source, decision and actuals distinct, even after a manual correct
   expect(finish(j, 10)).toBe(true);
   const saved = j.sessions[0]!.entries[0]!;
   expect(saved.decision).toMatchObject({
-    policy: "repeat-v4",
+    policy: "repeat-v5",
     baseline: 60,
     chosen: 62.5,
     response: "custom",

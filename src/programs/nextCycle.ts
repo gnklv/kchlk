@@ -17,7 +17,11 @@ import {
   volumeEvidence,
   type VolumeEvidence,
 } from "./domain/personalization";
-import { guidanceBlock, progressionStep } from "../training/progression";
+import {
+  guidanceBlock,
+  nextMinimum,
+  progressionStep,
+} from "../training/progression";
 import { localDate } from "./domain/calendar";
 import type { ExerciseId } from "../exercises/library";
 import type { Session } from "../training/log";
@@ -46,7 +50,6 @@ type Reason =
   | "missing"
   | "first"
   | "changed"
-  | "unchanged"
   | "unsupported"
   | "keep"
   | "partial"
@@ -97,8 +100,7 @@ function assess(
       return "pain";
     if (day?.status === "partial") return "partial";
     if (!current || day?.status !== "completed") return "missing";
-    if (!slot.min || !slot.max || slot.load === "assistance")
-      return "unsupported";
+    if (!slot.min || !slot.max) return "unsupported";
     if (!prior || previous?.status !== "completed") return "first";
     if (blocked) return blocked;
     if (needsStation(slot.exerciseId) && current.gymId !== gymId)
@@ -118,18 +120,6 @@ function assess(
       prior.slot.sideBasis !== slot.sideBasis
     )
       return "changed";
-    if (slot.load === "duration" || slot.load === "bodyweight") {
-      const sets = [...current.sets, ...prior.sets];
-      if (
-        sets.some(
-          (s) =>
-            s.pain !== false ||
-            (slot.load === "bodyweight" && s.rir === undefined),
-        )
-      )
-        return "feedback";
-      return "unchanged";
-    }
     return progressionStep(slot, current, prior);
   }
   const action = reason();
@@ -232,9 +222,7 @@ export function nextCycle(
   const deload =
     !active.deload &&
     rows.every((r) =>
-      ["reduce", "raise", "keep", "rest", "check", "unchanged"].includes(
-        r.reason,
-      ),
+      ["reduce", "raise", "keep", "rest", "check"].includes(r.reason),
     ) &&
     new Set(reductions.map((r) => r.slot.exerciseId)).size >= 2 &&
     new Set(reductions.map((r) => r.evidence?.[1]?.date)).size >= 2 &&
@@ -254,9 +242,15 @@ export function nextCycle(
   };
 }
 
-export function proposedSlot({ slot, reason }: Review): ProgramSlot {
+export function proposedSlot({
+  slot,
+  reason,
+  current,
+  prior,
+}: Review): ProgramSlot {
   if (reason === "reduce") return { ...slot, sets: slot.sets - 1 };
-  if (reason === "raise") return { ...slot, min: slot.min! + 1 };
+  if (reason === "raise" && current && prior)
+    return { ...slot, min: nextMinimum(slot, current, prior) };
   if (reason === "rest")
     return { ...slot, restSeconds: Math.min(180, slot.restSeconds + 30) };
   return { ...slot };

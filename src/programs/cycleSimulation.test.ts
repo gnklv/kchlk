@@ -41,7 +41,9 @@ function perform(entry: Entry, base: SlotInput, week: number) {
     set.done = true;
     if (week !== 19) set.pain = false;
     if (set.seconds !== undefined) {
-      set.seconds = String(base.min);
+      set.seconds = String(
+        week >= 23 ? base.max : base.min! + (week >= 5 && week <= 11 ? 5 : 0),
+      );
       continue;
     }
     // Fixed responses relative to the original plan, independent of accepted changes.
@@ -201,9 +203,7 @@ function simulate(input: ProgramInput, accept: boolean) {
     if (week === 20)
       for (const row of rows)
         if (needsStation(row.slot.exerciseId))
-          expect(row.reason).toBe(
-            row.slot.load === "assistance" ? "unsupported" : "station",
-          );
+          expect(row.reason).toBe("station");
     if (week === 24) expect(reasons).toContain("check");
     const estimates = active.days.map((d) => estimateDay(d.slots)!);
     trace.push({
@@ -342,14 +342,11 @@ if (import.meta.env.VITE_CATALOG_REPLAY) {
     }
     const reasons = [...new Set(accepted.map((row) => row.reasons[index]))];
     const { load, sideBasis } = manifests[id];
-    if (load === "assistance") expect(reasons).toEqual(["unsupported"]);
-    else if (load === "duration" || load === "bodyweight") {
-      expect(reasons).toContain("unchanged");
-      expect(reasons).not.toContain("raise");
-    } else {
-      expect(reasons).toContain("raise");
-      expect(reasons.includes("reduce")).toBe(!sideBasis);
-    }
+    expect(reasons).toContain("raise");
+    expect(reasons).toContain("check");
+    expect(reasons.includes("reduce")).toBe(
+      !sideBasis && !["duration", "assistance", "bodyweight"].includes(load),
+    );
     console.log(
       "REPLAY",
       id,

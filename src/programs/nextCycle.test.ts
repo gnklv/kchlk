@@ -1,3 +1,6 @@
+import { ceilingLabel } from "../training/progressionLabels";
+import { needsStation } from "../training/results";
+import { repsOnly } from "../training/log";
 import { progress } from "../training/progress";
 import { vi, beforeEach, afterEach, it, expect } from "vitest";
 import { emptyJournal, finish, validJournal } from "../training/log";
@@ -63,14 +66,18 @@ function setup(change: Partial<SlotInput> = {}, count = 2) {
     if (i) run({ kind: "repeat", revisionId });
     run({ kind: "start", occurrenceId: j.programs!.occurrences.at(-1)!.id });
     j.draft.forEach((entry, k) => {
-      if (entry.id === "latPulldown") entry.station = "A";
+      if (needsStation(entry.id)) entry.station = "A";
       entry.sets.forEach((s, index) =>
         Object.assign(s, {
-          weight: "50",
-          reps: k && index ? "7" : "10",
+          ...(s.seconds !== undefined
+            ? { seconds: "25" }
+            : {
+                weight: repsOnly(entry.id) ? "" : "50",
+                reps: k && index ? "7" : "10",
+                rir: k && index ? 1 : 3,
+              }),
           done: true,
           pain: false,
-          rir: k && index ? 1 : 3,
         }),
       );
     });
@@ -240,7 +247,7 @@ it.each([7, 27, 28, 120])(
       days >= 28 ? ["stale", "stale"] : ["raise", "rest"],
     );
     expect(progress(j, slot.exerciseId)?.action).toBe(
-      days >= 28 ? "stale" : "range",
+      days >= 28 ? "stale" : "raise",
     );
   },
 );
@@ -284,7 +291,7 @@ it.each([true, false])(
     const result = progress(running, slot.exerciseId, running.draft[0]);
     expect(result).toMatchObject({
       baseline: 50,
-      action: "range",
+      action: accept ? "range" : "raise",
       slot: { min: accept ? 9 : 8 },
     });
   },
@@ -667,4 +674,97 @@ it("respects a protected block, pins and a deload", () => {
   expect(saved.programs!.versions.at(-1)!.days[0]!.slots[1]!.pinned).toBe(true);
   active.days[0]!.slots[1]!.pinned = true;
   expect(offer()).toBeUndefined();
+});
+
+it.each([
+  "forearmPlank",
+  "forearmSidePlank",
+  "pronatedPullUp",
+  "assistedNeutralPullUp",
+  "weightedPronatedPullUp",
+  "singleArmDumbbellRow",
+] as const)(
+  "uses the same minimum for %s in history, cycle and accepted draft",
+  (exerciseId) => {
+    const timed =
+      exerciseId === "forearmPlank" || exerciseId === "forearmSidePlank";
+    const { j, rows, review, revisionId, allocate } = setup({
+      exerciseId,
+      ...(timed ? { min: 15, max: 30, targetRir: undefined } : {}),
+    });
+    const row = rows()[0]!;
+    const expected = timed ? 20 : 9;
+    expect(row.reason).toBe("raise");
+    expect(progress(j, exerciseId)).toMatchObject({
+      action: "raise",
+      suggestedMin: expected,
+    });
+    const input = cycleInput(review(), [row.slot.slotId]);
+    expect(input.days[0]!.slots[0]!.min).toBe(expected);
+    const advanced = applyProgram(
+      j,
+      { kind: "advance", input, cycle: 2, baseId: revisionId },
+      allocate,
+      500,
+    )!;
+    const running = applyProgram(
+      advanced,
+      {
+        kind: "start",
+        occurrenceId: advanced.programs!.occurrences.at(-1)!.id,
+      },
+      allocate,
+      600,
+    )!;
+    expect(validJournal(running)).toBe(true);
+    const entry = running.draft[0]!;
+    if (needsStation(exerciseId)) entry.station = "A";
+    const info = progress(running, exerciseId, entry)!;
+    expect(info.action).toBe("range");
+    expect(info.suggestedMin).toBeUndefined();
+    expect(info.baseline).toBe(timed || repsOnly(exerciseId) ? undefined : 50);
+  },
+);
+it("limits the hold increase to the shortest side across the two sessions", () => {
+  const id = "forearmSidePlank";
+  const { j, rows } = setup({
+    exerciseId: id,
+    min: 20,
+    max: 30,
+    targetRir: undefined,
+  });
+  const set = j.sessions[1]!.entries[0]!.sets[1]!;
+  set.seconds = 22;
+  expect(progress(j, id)?.suggestedMin).toBe(22);
+  set.seconds = 20;
+  expect(rows()[0]!.reason).toBe("keep");
+  set.pain = undefined;
+  expect(rows()[0]!.reason).toBe("feedback");
+  set.pain = true;
+  expect(progress(j, id)?.action).toBe("priorPain");
+});
+it("requires the weaker side to clear both repetitions and reserve", () => {
+  const { j, rows } = setup({ exerciseId: "singleArmDumbbellRow" });
+  const set = j.sessions[1]!.entries[0]!.sets[1]!;
+  set.reps = 8;
+  expect(rows()[0]!.reason).toBe("keep");
+  set.reps = 10;
+  set.rir = 1;
+  expect(rows()[0]!.reason).toBe("keep");
+  delete set.side;
+  expect(rows()[0]!.reason).toBe("changed");
+});
+it("distinguishes zero assistance from a smaller counterweight and checks the station", () => {
+  const id = "assistedParallelBarDip";
+  const { j, rows } = setup({ exerciseId: id, max: 10 });
+  expect(progress(j, id)).toMatchObject({ action: "check", baseline: 50 });
+  expect(ceilingLabel(id, 50)).toContain("уменьшить противовес");
+  for (const session of j.sessions)
+    for (const set of session.entries[0]!.sets) set.assistanceKg = 0;
+  expect(progress(j, id)).toMatchObject({ action: "check", baseline: 0 });
+  expect(ceilingLabel(id, 0)).not.toContain("уменьшить");
+  j.sessions[1]!.entries[0]!.sets[0]!.assistanceKg = 5;
+  expect(rows()[0]!.reason).toBe("changed");
+  j.sessions[1]!.entries[0]!.station = "B";
+  expect(rows()[0]!.reason).toBe("station");
 });

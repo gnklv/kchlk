@@ -10,6 +10,7 @@
 - **Programs.** Manual programs support local versions, recurring cycles, scheduling with recovery estimates, substitutions and weekly comparisons of planned and completed work.
 - **Training blocks.** Optional 4, 6 and 8 week blocks show calendar progress and a session recap. The [cycle review](program-engine.md#training-blocks) flags identical performance and offers optional grouped set reductions with a path back to the previous plan.
 - **Exercise variation.** Auto and cycle review offer [one optional change](program-engine.md#optional-exercise-variation) based on recent results, available equipment and favorites. Users can pin exercises in the editor.
+- **Load progression.** History and cycle review share [progression rules](program-engine.md#next-cycle-review) for all 100 exercises. Check assistance direction, hold targets and separate weighted variants during gym trials.
 - **Next cycle.** Review [optional changes](program-engine.md#next-cycle-review) to rep targets and rest, edit the next week or repeat unchanged.
 - **Personal records.** History shows best working sets by load, reps at a given load, hold time and minimum assistance. Summaries link each improvement to its original set.
 - **Trends.** Compare rolling 4, 8 or 12 week periods by exercise or muscle. Each week links to the recorded sets. Eligible barbell lifts have a separate estimated one-rep max view.

@@ -8,7 +8,10 @@ import { formatPlanDate } from "./formatPlanDate";
 import VolumeEvidence from "./VolumeEvidence.vue";
 import { computed, inject, ref, watch, nextTick } from "vue";
 import { useToday } from "./useToday";
-import { progressionLabels } from "../../training/progressionLabels";
+import {
+  ceilingLabel,
+  progressionLabels,
+} from "../../training/progressionLabels";
 import { title } from "../../catalog/catalog";
 import { resultLabel } from "../../training/resultLabel";
 import { t } from "../../preferences";
@@ -163,14 +166,6 @@ const reasons = computed(() => ({
     "Можно попробовать на один подход меньше. Остальные цели сохранятся.",
     "Try one fewer set while keeping other targets unchanged.",
   ),
-  raise: t(
-    "Два цикла подряд во всех подходах было больше минимума с нужным запасом. Можно поднять минимум на один повтор при том же весе.",
-    "All sets beat the minimum with enough reserve in both cycles. Raise the lower bound by one rep at the same load.",
-  ),
-  rest: t(
-    "Дважды не хватило повторов в последнем подходе. Можно увеличить отдых при том же весе.",
-    "The final set fell short twice. Try more rest at the same load.",
-  ),
   pain: t(
     "Отмечена боль. Пересмотрите упражнение перед повтором.",
     "Pain recorded. Review this exercise before repeating.",
@@ -190,10 +185,6 @@ const reasons = computed(() => ({
   changed: t(
     "Вес, план или условия изменились.",
     "Load, plan or conditions changed.",
-  ),
-  unchanged: t(
-    "Объём этого упражнения не меняется.",
-    "This exercise keeps its current volume.",
   ),
   unsupported: t(
     "Оставьте цель или скорректируйте её вручную.",
@@ -421,6 +412,17 @@ function save(input?: ProgramInput) {
                 )
               }}
             </p>
+            <p v-else-if="r.reason === 'check'">
+              {{
+                ceilingLabel(
+                  r.slot.exerciseId,
+                  r.current?.sets[0]?.assistanceKg,
+                )
+              }}
+            </p>
+            <p v-else-if="r.reason === 'raise' && r.slot.load === 'duration'">
+              {{ reasons.raiseTime }}
+            </p>
             <p v-else>{{ reasons[r.reason] }}</p>
             <label
               v-if="
@@ -441,7 +443,9 @@ function save(input?: ProgramInput) {
                     " → " +
                     proposedSlot(r).sets
                   : r.reason === "raise"
-                    ? t("Минимум повторов", "Min reps") +
+                    ? (r.slot.load === "duration"
+                        ? t("Минимум, с", "Minimum, s")
+                        : t("Минимум повторов", "Min reps")) +
                       " · " +
                       r.slot.min +
                       " → " +
