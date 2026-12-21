@@ -7,10 +7,12 @@ import {
   type TrainingPreferences,
 } from "../profile/profile";
 import { emptyJournal, validJournal } from "../training/log";
-import { expanded } from "./domain/catalogPolicy";
+import { catalogIds, manifests } from "../exercises/library";
+import { expansion } from "../exercises/library/expansion";
 import { starters } from "./starterCatalog";
 import {
   starterOptions,
+  starterPreview,
   movementDays,
   pressAlternative,
 } from "./starterPrograms";
@@ -33,7 +35,9 @@ describe("manual starter programs", () => {
         expect(plan.note).toBeDefined();
         expect(plan.days).toHaveLength(original.days.length);
         expect(
-          plan.days.flatMap((d) => d.slots).some((s) => expanded(s.exerciseId)),
+          plan.days
+            .flatMap((d) => d.slots)
+            .some((s) => Object.hasOwn(expansion, s.exerciseId)),
         ).toBe(true);
         expect(validInput({ name: plan.title[0], days: plan.days })).toBe(true);
         expect(
@@ -76,6 +80,12 @@ describe("manual starter programs", () => {
         ],
       },
     ];
+    const auto = starterOptions({ ...p, edition: "auto" }, sessions);
+    for (const plan of auto)
+      for (const day of plan.days)
+        expect(day.extras.map((e) => e.slot.exerciseId)).not.toContain(
+          "dumbbellFloorPress",
+        );
     for (const id of ["pair", "express"]) {
       const only = { ...p, gear: ["dumbbell" as const] };
       const plan = starterOptions(only, [], ["flatBench"]).find(
@@ -330,3 +340,50 @@ function simulatedMinutes(
   }
   return Math.ceil(seconds / 60);
 }
+
+it("can save every registered exercise in an auto draft with its own logging basis", () => {
+  const plans = starterOptions(
+    { ...defaults, minutes: 90, edition: "auto" },
+    [],
+  );
+  expect(plans).toHaveLength(9);
+  for (const id of catalogIds) {
+    const plan = plans.find(
+      (p) =>
+        !p.blocked && p.days[0]!.extras.some((e) => e.slot.exerciseId === id),
+    )!;
+    const days = starterPreview(plan, [], { 0: id });
+    expect(days[0]!.minutes).toBe(simulatedMinutes(days[0]!.slots));
+    const journal = applyProgram(
+      emptyJournal(),
+      {
+        kind: "save",
+        input: { name: "Auto", days: days.map(({ slots }) => ({ slots })) },
+      },
+      () => crypto.randomUUID(),
+      1,
+    );
+    expect(journal?.programs?.versions[0]?.days[0]?.slots.at(-1)).toMatchObject(
+      { exerciseId: id, load: manifests[id].load },
+    );
+  }
+});
+it("adapts unavailable equipment and filters additions without changing fixed menus", () => {
+  const p = { ...defaults, edition: "auto" as const, minutes: 45 as const };
+  const plan = starterOptions(p, [], ["flatBench", "smithMachine"]).find(
+    (r) => r.id === "full",
+  )!;
+  expect(plan.blocked).toBe(false);
+  expect(plan.adapted).toBe(true);
+  for (const day of plan.days)
+    for (const { slot, minutes } of day.extras) {
+      expect(manifests[slot.exerciseId].supports).not.toContain("smithMachine");
+      expect(day.slots.map((s) => s.exerciseId)).not.toContain(slot.exerciseId);
+      expect(minutes).toBeLessThanOrEqual(45);
+    }
+  expect(
+    starterOptions({ ...p, edition: "original" }, [], ["flatBench"]).find(
+      (r) => r.id === "full",
+    )?.blocked,
+  ).toBe(true);
+});

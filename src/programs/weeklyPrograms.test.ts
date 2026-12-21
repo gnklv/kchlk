@@ -239,14 +239,14 @@ it.each([
   },
 );
 it.each([glutes, strength])(
-  "keeps the result deterministic and blocks pending variants for $preferences.days days",
+  "keeps the result deterministic and builds registry drafts for $preferences.days days",
   (request) => {
     expect(
       previewProgram({ ...request, catalog: [...request.catalog].reverse() }),
     ).toEqual(previewProgram(request));
     expect(
       previewProgram({ ...request, catalog: planningCatalog() }).kind,
-    ).toBe("blocked");
+    ).toBe("ready");
   },
 );
 it.each([
@@ -427,7 +427,7 @@ it("pins the original week and expands each side once on start", () => {
 
 it("round-trips transition timers into the editor and still accepts v2 previews", () => {
   const week = ready(strength);
-  expect(week.ruleVersion).toBe("weekly-v3");
+  expect(week.ruleVersion).toBe("weekly-v4");
   const minutes = (w: typeof week) =>
     fromWeek("Test", w)?.days.map((day) => estimateDay(day.slots)?.minutes);
   expect(minutes(week)).toEqual(week.days.map((d) => d.estimatedSeconds / 60));
@@ -438,13 +438,13 @@ it("round-trips transition timers into the editor and still accepts v2 previews"
   expect(minutes(week)).toEqual([45, 37, 45, 45]);
 });
 
-it("rejects a pending variant smuggled into a ready week without touching the journal", () => {
+it("rejects a variant missing its setup injected into a ready week without touching the journal", () => {
   const week = ready(glutes);
   const slot = week.days
     .flatMap((d) => d.slots)
     .find((s) => s.exerciseId === "latPulldown")!;
   slot.exerciseId = "neutralGripLatPulldown";
-  slot.requirements = [...manifests.neutralGripLatPulldown.supports, "cable"];
+  slot.requirements = ["cable"];
   const journal = emptyJournal();
   expect(
     applyProgram(

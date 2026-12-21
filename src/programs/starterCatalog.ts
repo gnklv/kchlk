@@ -198,7 +198,7 @@ export const starters = [
 
 // A second fixed menu, selected explicitly. These lists do not grant planning
 // approval or add any exercises to the suggested replacement pool.
-export type StarterEdition = "original" | "alternate";
+export type StarterEdition = "original" | "alternate" | "auto";
 type Alternate = Pick<Blueprint, "days"> & { note: Blueprint["title"] };
 const alternatives: Record<(typeof starters)[number]["id"], Alternate> = {
   foundation: {
@@ -407,6 +407,8 @@ const alternatives: Record<(typeof starters)[number]["id"], Alternate> = {
 export function starterMenu(
   edition: StarterEdition,
 ): (Blueprint & { note?: Blueprint["title"] })[] {
+  if (edition === "auto")
+    return [...starterMenu("original"), ...starterMenu("alternate")];
   return starters.map((plan) => ({
     ...plan,
     days: edition === "original" ? plan.days : alternatives[plan.id].days,

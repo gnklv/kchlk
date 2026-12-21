@@ -1,5 +1,5 @@
 import { manifests, type ExerciseId } from "../../exercises/library";
-import { expansion } from "../../exercises/library/expansion";
+
 import type {
   Manifest,
   PlanningObjective,
@@ -8,26 +8,54 @@ import type { Candidate } from "./model";
 import { families } from "./prescription";
 import { contributions } from "./volume";
 
-export function expanded(id: ExerciseId): id is keyof typeof expansion {
-  return Object.hasOwn(expansion, id);
+const objectives = Object.keys(families) as PlanningObjective[];
+// A template may specify a narrower movement than its family.
+function objectiveFor(id: ExerciseId) {
+  const family = manifests[id].family;
+  if (
+    family === "hinge" &&
+    !["romanianBarbellDeadlift", "dumbbellRomanianDeadlift"].includes(id)
+  )
+    return;
+  if (
+    family === "horizontalPress" &&
+    [
+      "inclineBarbellBenchPress",
+      "inclineDumbbellBenchPress",
+      "inclineSmithBenchPress",
+      "plateLoadedInclineChestPress",
+      "closeGripBarbellBenchPress",
+    ].includes(id)
+  )
+    return;
+  return objectives.find((key) => families[key] === family);
 }
-
-// A review target is a question for the reviewer, never permission to prescribe.
-export const reviewTargets = {
-  bentOverDumbbellRow: "row",
-  seatedMachineRow: "row",
-  chestSupportedTBarRow: "row",
-  seatedMachineChestPress: "flatPress",
-  smithBenchPress: "flatPress",
-  standingBarbellOverheadPress: "overheadPress",
-  seatedMachineShoulderPress: "overheadPress",
-  plateLoadedShoulderPress: "overheadPress",
-  neutralGripLatPulldown: "verticalPull",
-  supinatedLatPulldown: "verticalPull",
-  barbellFrontSquat: "squat",
-  smithSquat: "squat",
-  dumbbellForwardLunge: "lunge",
-} as const satisfies Partial<Record<keyof typeof expansion, PlanningObjective>>;
+// Only the two explicit weekly targets need draft set counts. Unmapped
+// movements stay unmeasured. Never infer credits from the muscle drawing.
+export function draftRule(id: ExerciseId) {
+  const objective = objectiveFor(id),
+    m = manifests[id];
+  if (
+    !objective ||
+    families[objective] !== m.family ||
+    m.review !== "pending" ||
+    (m.planning?.revision ?? 1) !== 1
+  )
+    return;
+  const muscle =
+    objective === "flatPress"
+      ? "pectoralisMajor"
+      : objective === "squat" ||
+          objective === "hipThrust" ||
+          objective === "romanianHinge" ||
+          objective === "lunge"
+        ? "gluteusMaximus"
+        : undefined;
+  const volume: Candidate["volume"] = muscle
+    ? { direct: [muscle], indirect: [] }
+    : undefined;
+  return { objective, revision: 1, volume };
+}
 
 export function currentApproval(m: Manifest) {
   const a = m.planning?.approval;
@@ -42,32 +70,38 @@ export function currentApproval(m: Manifest) {
 
 export function planningAllowed(
   id: ExerciseId,
-  ...slot: [] | [objective: PlanningObjective, revision: number]
+  objective: PlanningObjective,
+  revision: number,
 ) {
-  if (!expanded(id)) return true;
   const m = manifests[id],
-    approval = currentApproval(m);
-  if (!approval || !Object.hasOwn(reviewTargets, id)) return false;
-  const target = reviewTargets[id as keyof typeof reviewTargets];
+    approval = currentApproval(m),
+    draft = draftRule(id);
+  if (draft)
+    return draft.objective === objective && draft.revision === revision;
   return (
-    (!slot.length || (target === slot[0] && slot[1] === approval.revision)) &&
-    families[target] === m.family &&
-    approval.objectives.includes(target) &&
+    !!approval &&
+    approval.revision === revision &&
+    approval.objectives.includes(objective) &&
+    families[objective] === m.family &&
     !!contributions(approval.volume)
   );
 }
 
-// An injected preview may narrow the approved pool but cannot remove a station,
-// change the logging basis or substitute its own volume coefficients.
+// Registry drafts and reviewed entries retain their setup and workload metadata.
+// The pure selector also accepts independent candidate fixtures for scenario tests.
 export function verifiedCandidate(
   candidate: Candidate,
   objective: PlanningObjective,
 ): Candidate | undefined {
   const { id, revision } = candidate;
-  if (!expanded(id)) return candidate;
+  if (!candidate.draftFor && manifests[id].review === "pending")
+    return candidate;
   if (
     !planningAllowed(id, objective, revision) ||
-    !candidate.approvedFor?.includes(objective)
+    !(
+      candidate.approvedFor?.includes(objective) ||
+      candidate.draftFor === objective
+    )
   )
     return;
   const m = manifests[id];
@@ -76,31 +110,14 @@ export function verifiedCandidate(
     family: m.family,
     load: m.load,
     sideBasis: m.sideBasis,
-    volume: m.planning?.approval?.volume,
+    volume: currentApproval(m)?.volume ?? draftRule(id)?.volume,
     requirements: [
       ...new Set([...candidate.requirements, m.gear, ...m.supports]),
     ],
   };
 }
 
-type PairApproval = {
-  from: ExerciseId;
-  to: ExerciseId;
-  sourceRevision: number;
-  targetRevision: number;
-};
-// Directional. Review of A -> B grants no permission for B -> A.
-const reviewedPairs: readonly PairApproval[] = [];
-
 export function replacementDecision(from: ExerciseId, to: ExerciseId) {
-  return assessReplacement(from, to, reviewedPairs);
-}
-
-export function assessReplacement(
-  from: ExerciseId,
-  to: ExerciseId,
-  pairs: readonly PairApproval[],
-) {
   const a = manifests[from],
     b = manifests[to];
   if (from === to) return "same-exercise";
@@ -109,7 +126,7 @@ export function assessReplacement(
   if ((a.load === "duration") !== (b.load === "duration")) return "unit";
   if (!a.roles.primary.some((m) => b.roles.primary.some((n) => m === n)))
     return "muscle";
-  if (!expanded(from) && !expanded(to)) return "eligible";
+
   if (
     a.load !== b.load &&
     [a.load, b.load].some(
@@ -120,19 +137,5 @@ export function assessReplacement(
     )
   )
     return "load-mode";
-  if (a.review !== "reviewed" || b.review !== "reviewed")
-    return "pending-review";
-  return pairs.some(
-    (pair) =>
-      pair.from === from &&
-      pair.to === to &&
-      pair.sourceRevision === a.planning?.revision &&
-      pair.targetRevision === b.planning?.revision &&
-      Number.isSafeInteger(pair.sourceRevision) &&
-      Number.isSafeInteger(pair.targetRevision) &&
-      pair.sourceRevision > 0 &&
-      pair.targetRevision > 0,
-  )
-    ? "eligible"
-    : "pending-pair";
+  return "eligible";
 }

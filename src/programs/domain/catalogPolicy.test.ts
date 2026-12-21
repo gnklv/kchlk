@@ -1,10 +1,9 @@
 import {
-  assessReplacement,
   replacementDecision,
-  reviewTargets,
+  draftRule,
   planningAllowed,
 } from "./catalogPolicy";
-import { families, prescribe } from "./prescription";
+import { families } from "./prescription";
 import type { Inventory } from "./model";
 import type { Template } from "./templates";
 import { expect, it } from "vitest";
@@ -18,40 +17,24 @@ import { planningCatalog, projectCandidate } from "../adapters/catalog";
 import { weekOptions } from "../firstWeek";
 import { applyProgram } from "./program";
 import { emptyJournal } from "../../training/log";
-import { starters } from "../starterCatalog";
+
 import { compatibleReplacement } from "./programState";
 import { replacementPool } from "./replacements";
 import { collectOptions } from "./selection";
 
-it("keeps the original planning and substitution pools isolated from catalog expansion", () => {
-  const baseline = exerciseIds.filter((id) => !Object.hasOwn(expansion, id));
-  expect(planningCatalog().map((c) => c.id)).toEqual(baseline);
-  for (const plan of starters)
-    for (const id of plan.days.flat()) expect(baseline).toContain(id);
-  for (const id of exerciseIds) {
-    const pool = replacementPool(id);
-    if (!baseline.includes(id)) expect(pool).toHaveLength(0);
-    for (const row of pool) expect(baseline).toContain(row.id);
-  }
+it("uses the full catalog for drafts and compatible substitutions", () => {
+  expect(planningCatalog().map((c) => c.id)).toEqual(exerciseIds);
   expect(compatibleReplacement("smithBenchPress", "barbellBenchPress")).toBe(
-    false,
+    true,
   );
   expect(compatibleReplacement("barbellBenchPress", "smithBenchPress")).toBe(
-    false,
-  );
-  expect(compatibleReplacement("barbellBenchPress", "dumbbellBenchPress")).toBe(
     true,
   );
 });
-
-it("does not accept catalog-only variants even from an injected planner catalog", () => {
-  const catalog = (["barbellBenchPress", "smithBenchPress"] as const).map(
-    (id) => ({
-      ...projectCandidate(id, manifests[id], true),
-      family: "horizontalPress",
-      approvedFor: ["flatPress"] as const,
-    }),
-  );
+it("rejects stale draft revisions even from an injected planner catalog", () => {
+  const catalog = planningCatalog()
+    .filter((c) => ["barbellBenchPress", "smithBenchPress"].includes(c.id))
+    .map((c) => (c.id === "smithBenchPress" ? { ...c, revision: 2 } : c));
   const { groups } = collectOptions(
     {
       id: "test",
@@ -146,30 +129,26 @@ it("keeps every directed decision consistent with both the picker and the write 
     replacementDecision("straightBarCablePushdown", "singleArmCablePushdown"),
   ).toBe("side");
   expect(replacementDecision("smithBenchPress", "barbellBenchPress")).toBe(
-    "pending-review",
+    "eligible",
   );
   expect(
     replacementDecision("assistedParallelBarDip", "weightedParallelBarDip"),
   ).toBe("load-mode");
 });
 
-it("screens proposed slots against the actual family, units and working side", () => {
-  for (const [key, objective] of Object.entries(reviewTargets)) {
-    const id = key as keyof typeof reviewTargets;
-    const m = manifests[id];
-    expect(m.family).toBe(families[objective]);
-    const candidate = projectCandidate(id, m, true);
-    const sets = prescribe(
-      { objective, sets: 2, range: [8, 12] },
-      candidate,
-      90,
+it("matches draft objectives to movement families and current revisions", () => {
+  for (const id of exerciseIds) {
+    const draft = draftRule(id);
+    if (!draft) continue;
+    expect(families[draft.objective]).toBe(manifests[id].family);
+    expect(planningAllowed(id, draft.objective, draft.revision)).toBe(true);
+    expect(planningAllowed(id, draft.objective, draft.revision + 1)).toBe(
       false,
     );
-    expect(sets).toHaveLength(m.sideBasis ? 4 : 2);
-    expect(planningAllowed(id)).toBe(false);
   }
+  expect(draftRule("inclineSmithBenchPress")).toBeUndefined();
+  expect(draftRule("sumoBarbellDeadlift")).toBeUndefined();
 });
-
 it("checks equipment, current approval, volume and objective independently of replacements", () => {
   const id = "smithBenchPress";
   const original = manifests[id];
@@ -189,7 +168,7 @@ it("checks equipment, current approval, volume and objective independently of re
     };
     const candidate = projectCandidate(id, manifests[id], true);
     expect(planningCatalog().some((c) => c.id === id)).toBe(true);
-    expect(replacementPool(id)).toEqual([]);
+    expect(replacementPool(id).length).toBeGreaterThan(0);
     expect(planningAllowed(id, "row", 1)).toBe(false);
     expect(planningAllowed(id, "flatPress", 2)).toBe(false);
     const template: Template = {
@@ -215,34 +194,13 @@ it("checks equipment, current approval, volume and objective independently of re
     );
     expect(option.mapping).toEqual(approval.volume);
     manifests[id] = { ...manifests[id], planning: { revision: 2, approval } };
-    expect(planningAllowed(id)).toBe(false);
+    expect(planningAllowed(id, "flatPress", 1)).toBe(false);
     manifests[id] = {
       ...manifests[id],
       planning: { revision: 1, approval: { ...approval, volume: undefined } },
     };
-    expect(planningAllowed(id)).toBe(false);
+    expect(planningAllowed(id, "flatPress", 1)).toBe(false);
   } finally {
     manifests[id] = original;
-  }
-});
-
-it("requires the reviewed direction and both current revisions even for two variants with the same load", () => {
-  const from = "neutralGripLatPulldown",
-    to = "supinatedLatPulldown";
-  const a = manifests[from],
-    b = manifests[to];
-  const pairs = [{ from, to, sourceRevision: 1, targetRevision: 1 }] as const;
-  try {
-    expect(assessReplacement(from, to, pairs)).toBe("pending-review");
-    manifests[from] = { ...a, review: "reviewed" };
-    manifests[to] = { ...b, review: "reviewed" };
-    expect(assessReplacement(from, to, pairs)).toBe("eligible");
-    expect(assessReplacement(to, from, pairs)).toBe("pending-pair");
-    expect(planningAllowed(to)).toBe(false);
-    manifests[to] = { ...b, review: "reviewed", planning: { revision: 2 } };
-    expect(assessReplacement(from, to, pairs)).toBe("pending-pair");
-  } finally {
-    manifests[from] = a;
-    manifests[to] = b;
   }
 });

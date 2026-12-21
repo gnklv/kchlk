@@ -3,13 +3,17 @@ import { localDate } from "./domain/calendar";
 import { starterHistory, volumeEvidence } from "./domain/personalization";
 import type { ProgramState } from "./domain/programState";
 import { starterMenu, type StarterEdition } from "./starterCatalog";
-import { manifests, type ExerciseId } from "../exercises/library";
+import { catalogIds, manifests, type ExerciseId } from "../exercises/library";
 import type { TrainingPreferences } from "../profile/profile";
 import type { Entry, Session } from "../training/log";
 import type { SlotInput } from "./domain/programState";
 import { estimateDay } from "./firstWeek";
 
-import type { Support } from "./domain/replacements";
+import {
+  replacementPool,
+  rankReplacements,
+  type Support,
+} from "./domain/replacements";
 export type { Support };
 function target(
   exerciseId: ExerciseId,
@@ -22,20 +26,22 @@ function target(
   const strength = p.goal === "strength",
     heavy =
       strength &&
+      role !== "accessory" &&
       regular &&
       ["barbellBenchPress", "barbellSquat"].includes(exerciseId);
-  const isolation = [
-    "seatedMachineLegCurl",
-    "standingCableHipAbduction",
-    "dumbbellBicepsCurl",
-    "standingBarbellBicepsCurl",
-    "seatedMachineChestFly",
-    "floorCrunch",
-    "reverseCrunch",
-    "seatedMachineHipAbduction",
-    "standingDumbbellHammerCurl",
-    "standingDumbbellCalfRaise",
-  ].includes(exerciseId);
+  const isolation = ![
+    "horizontalPress",
+    "verticalPress",
+    "horizontalPull",
+    "verticalPull",
+    "hinge",
+    "squat",
+    "stepUp",
+    "lunge",
+    "supportedHipExtension",
+    "legPress",
+    "dip",
+  ].includes(manifests[exerciseId].family);
   const sets = returning
     ? 1
     : regular &&
@@ -97,6 +103,116 @@ export function movementDays(days: readonly (readonly ExerciseId[])[]) {
   };
 }
 
+function autoDay(
+  day: readonly ExerciseId[],
+  planId: string,
+  p: TrainingPreferences,
+  recent: ReturnType<typeof starterHistory>,
+  unavailable: readonly Support[],
+) {
+  const used = [...day];
+  const context = {
+    ...recent,
+    preferences: p,
+    favorites: new Set<ExerciseId>(),
+  };
+  return day.map((id) => {
+    if (
+      recent.pain.has(id) ||
+      (["barbell", "bench"].includes(planId) &&
+        ["barbellBenchPress", "barbellSquat"].includes(id))
+    )
+      return id;
+    const m = manifests[id];
+    const available =
+      p.gear.includes(m.gear) &&
+      !m.supports.some((s) => unavailable.includes(s));
+    if (available && recent.familiar(id)) return id;
+    const match = rankReplacements(
+      replacementPool(id),
+      context,
+      used,
+      p.gear,
+      unavailable,
+    ).find(
+      (r) =>
+        r.exact &&
+        (!available || r.familiar) &&
+        (!["pair", "split", "barbell", "stations"].includes(planId) ||
+          r.gear === m.gear) &&
+        (m.family !== "hinge" ||
+          ["romanianBarbellDeadlift", "dumbbellRomanianDeadlift"].includes(
+            r.id,
+          )),
+    );
+    if (!match) return id;
+    used.push(match.id);
+    return match.id;
+  });
+}
+
+function additions(
+  day: readonly ExerciseId[],
+  slots: SlotInput[],
+  p: TrainingPreferences,
+  recent: ReturnType<typeof starterHistory>,
+  unavailable: readonly Support[],
+) {
+  const families = new Set(day.map((id) => manifests[id].family));
+  const groups = new Set(day.map((id) => manifests[id].group));
+  const ranked = catalogIds
+    .flatMap((id) => {
+      const m = manifests[id];
+      if (
+        day.includes(id) ||
+        recent.pain.has(id) ||
+        !p.gear.includes(m.gear) ||
+        m.supports.some((s) => unavailable.includes(s))
+      )
+        return [];
+      const slot = target(id, p, "accessory");
+      const minutes = estimateDay([...slots, slot])!.minutes;
+      if (minutes > p.minutes) return [];
+      const familiar = recent.familiar(id);
+      const priority =
+        p.priority !== "balanced" &&
+        m.priorities.some((tag) => tag === p.priority);
+      return [
+        {
+          slot,
+          minutes,
+          familiar,
+          priority,
+          novel: !families.has(m.family),
+          related: groups.has(m.group),
+          advanced: m.load === "addedWeight" && !familiar,
+        },
+      ];
+    })
+    .sort(
+      (a, b) =>
+        Number(a.advanced) - Number(b.advanced) ||
+        Number(b.priority) - Number(a.priority) ||
+        Number(b.novel) - Number(a.novel) ||
+        Number(b.familiar) - Number(a.familiar) ||
+        Number(b.related) - Number(a.related) ||
+        a.minutes - b.minutes,
+    );
+  // Show distinct movements before more variations of the same exercise.
+  const seen = new Set<string>();
+  const first: typeof ranked = [],
+    others: typeof ranked = [];
+  for (const row of ranked) {
+    const family = manifests[row.slot.exerciseId].family;
+    if (seen.has(family) || row.advanced) others.push(row);
+    else {
+      seen.add(family);
+      first.push(row);
+    }
+  }
+  return [...first, ...others];
+}
+
 export function starterOptions(
   p: TrainingPreferences & { edition?: StarterEdition },
   sessions: readonly Session[],
@@ -106,9 +222,16 @@ export function starterOptions(
   draft: readonly Entry[] = [],
 ) {
   const recent = starterHistory(sessions, programs, today, draft);
-  return starterMenu(p.edition ?? "original")
+  const ranked = starterMenu(p.edition ?? "original")
     .map((plan) => {
-      const ids = [...new Set(plan.days.flat())];
+      const auto = p.edition === "auto";
+      const schedule = auto
+        ? plan.days.map((day) => autoDay(day, plan.id, p, recent, unavailable))
+        : plan.days;
+      const adapted = schedule.some((day, i) =>
+        day.some((id, j) => id !== plan.days[i]![j]),
+      );
+      const ids = [...new Set(schedule.flat())];
       const gear = [...new Set(ids.map((id) => manifests[id].gear))];
       const supports = [
         ...new Set(ids.flatMap((id) => manifests[id].supports)),
@@ -117,7 +240,7 @@ export function starterOptions(
       const absent = supports.filter((s) => unavailable.includes(s));
       const pain = ids.filter((id) => recent.pain.has(id));
       const familiar = ids.filter(recent.familiar);
-      const days = plan.days.map((day, i) => {
+      const days = schedule.map((day, i) => {
         const slots = day.map((id, j) => {
           if (j >= 2) return target(id, p, "accessory");
           const lead =
@@ -131,7 +254,12 @@ export function starterOptions(
             return;
           return volumeEvidence(slot, current, prior, today);
         });
-        return { slots, adjustments, minutes: estimateDay(slots)!.minutes };
+        return {
+          slots,
+          adjustments,
+          extras: auto ? additions(day, slots, p, recent, unavailable) : [],
+          minutes: estimateDay(slots)!.minutes,
+        };
       });
       const minutes = Math.max(...days.map((d) => d.minutes));
       const distance = Math.abs(days.length - p.days);
@@ -147,7 +275,9 @@ export function starterOptions(
         (plan.id === "bench" || plan.id === "barbell");
       return {
         ...plan,
-        coverage: movementDays(plan.days),
+        adapted,
+        note: adapted ? undefined : plan.note,
+        coverage: movementDays(schedule),
         days,
         minutes,
         gear,
@@ -174,8 +304,16 @@ export function starterOptions(
         b.matches - a.matches ||
         Number(b.focus === "balanced") - Number(a.focus === "balanced") ||
         b.familiar.length / b.exerciseCount -
-          a.familiar.length / a.exerciseCount,
+          a.familiar.length / a.exerciseCount ||
+        (p.edition === "auto"
+          ? a.minutes - b.minutes ||
+            Number(!!b.coverage.press) - Number(!!a.coverage.press)
+          : 0),
     );
+  // Preserve one card per routine. Never change the stored routine in place.
+  return ranked.filter(
+    (row, i) => ranked.findIndex((r) => r.id === row.id) === i,
+  );
 }
 
 export function pressAlternative(
@@ -195,6 +333,7 @@ export function pressAlternative(
 export function starterPreview(
   plan: ReturnType<typeof starterOptions>[number],
   accepted: readonly string[],
+  extras: Partial<Record<number, ExerciseId>> = {},
 ) {
   return plan.days.map((day, i) => {
     const slots = day.slots.map((slot, j) =>
@@ -202,6 +341,8 @@ export function starterPreview(
         ? { ...slot, sets: slot.sets - 1 }
         : { ...slot },
     );
+    const extra = day.extras.find((e) => e.slot.exerciseId === extras[i]);
+    if (extra && !plan.blocked) slots.push({ ...extra.slot });
     return { slots, minutes: estimateDay(slots)!.minutes };
   });
 }

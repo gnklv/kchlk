@@ -45,7 +45,7 @@ function candidates(
       (approvedFor && !approvedFor.includes(objective))
     )
       continue;
-    if (!approvedFor) {
+    if (!approvedFor && candidate.draftFor !== objective) {
       pending = true;
       continue;
     }

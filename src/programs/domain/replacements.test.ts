@@ -61,12 +61,13 @@ it("uses profile gear until the user temporarily changes availability", () => {
   c.preferences.gear = ["bar"];
   expect(rankReplacements(pool, c, []).map((r) => r.id)).toEqual([
     "inclineBarbellBenchPress",
+    "closeGripBarbellBenchPress",
   ]);
   expect(
     rankReplacements(pool, c, [], ["dumbbell"], ["inclineBench"]).map(
       (r) => r.id,
     ),
-  ).toEqual([dumbbell]);
+  ).toEqual([dumbbell, "dumbbellFloorPress"]);
   expect(c.preferences.gear).toEqual(["bar"]);
   expect(rankReplacements(pool, c, [], ["bar"], ["rack"])).toEqual([]);
 });
@@ -79,8 +80,8 @@ it("never recommends duplicates or a recently painful favorite", () => {
       ["inclineBarbellBenchPress"],
       ["bar", "dumbbell"],
       ["inclineBench"],
-    ),
-  ).toEqual([]);
+    ).map((row) => row.id),
+  ).toEqual(["closeGripBarbellBenchPress", "dumbbellFloorPress"]);
   expect(rankReplacements(pool, c, []).map((r) => r.id)).not.toContain(
     dumbbell,
   );
@@ -123,7 +124,7 @@ it("identifies a profile focus without expanding to another family", () => {
   const c = context();
   c.preferences.priority = "glutes";
   const rows = rankReplacements(replacementPool("barbellSquat"), c, []);
-  expect(rows).toHaveLength(2);
+  expect(rows).toHaveLength(4);
   expect(rows.every((r) => r.priority)).toBe(true);
   expect(rows.map((r) => r.id)).not.toContain("barbellHipThrust");
 });

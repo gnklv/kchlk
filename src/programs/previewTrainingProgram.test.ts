@@ -110,19 +110,15 @@ it("reproduces audit A, including side attempts, time and distinct slot IDs", ()
 
 it("never treats a catalog preview as approval", () => {
   const result = previewTrainingProgram({ preferences, inventory: {} });
-  expect(result.kind).toBe("blocked");
+  expect(result.kind).toBe("needs-input");
   expect(planningCatalog().every((c) => c.approvedFor === null)).toBe(true);
-  if (result.kind === "blocked")
-    expect(result.issues.every((i) => i.cause.code === "unreviewed")).toBe(
-      true,
-    );
 });
 it("uses only registry candidates at the application boundary", () => {
   const withExtraFields = { preferences, inventory, catalog };
   expect(previewTrainingProgram(withExtraFields)).toEqual(
     previewTrainingProgram({ preferences, inventory }),
   );
-  expect(previewTrainingProgram(withExtraFields).kind).toBe("blocked");
+  expect(previewTrainingProgram(withExtraFields).kind).toBe("ready");
 });
 it("requires both review and revision-specific approval", () => {
   const id = "dumbbellBenchPress";
@@ -320,11 +316,40 @@ it("reports a hard time floor even when the bench is absent", () => {
   });
 });
 it("reports pending review at the objective level without naming incompatible variations", () => {
-  const result = previewTrainingProgram({ preferences, inventory });
+  const result = previewProgram({
+    ...input,
+    catalog: catalog.map((c) => ({ ...c, approvedFor: null })),
+  });
   if (result.kind !== "blocked") throw Error("Expected pending review");
   expect(
     result.issues
       .filter((i) => i.location === "A.flatPress")
       .map((i) => i.cause),
   ).toEqual([{ code: "unreviewed" }]);
+});
+
+it("selects familiar new variants with a confirmed setup and rejects missing supports", () => {
+  const request = {
+    preferences: { ...preferences, gear: emptyProfile().training.gear },
+    inventory: {
+      ...inventory,
+      machine: "available" as const,
+      smithMachine: "available" as const,
+    },
+    comparableHistory: ["smithBenchPress" as const],
+  };
+  const result = previewTrainingProgram(request);
+  if (result.kind !== "ready") throw Error(JSON.stringify(result));
+  expect(result.week.days[0]?.slots[1]?.exerciseId).toBe("smithBenchPress");
+  const other = previewTrainingProgram({
+    ...request,
+    inventory: { ...request.inventory, smithMachine: "absent" },
+  });
+  if (other.kind !== "ready") throw Error(JSON.stringify(other));
+  expect(other.week.days[0]?.slots[1]?.exerciseId).toBe("dumbbellFloorPress");
+  expect(
+    other.week.days
+      .flatMap((day) => day.slots)
+      .every((slot) => !slot.requirements.includes("smithMachine")),
+  ).toBe(true);
 });

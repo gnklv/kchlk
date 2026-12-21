@@ -2,7 +2,7 @@
 
 ## Current starter audit
 
-The [starter menu](../src/programs/starterCatalog.ts) contains two fixed editions of each routine. Originals remain the default. New variants are an explicit choice inside the manual picker. Twelve exercises from the [54 additions](variant-review.md) appear in these alternatives. Neither edition confers approval for generated weeks or exercise replacements. Existing journal revisions contain the selected slots and need no migration.
+The [starter menu](../src/programs/starterCatalog.ts) contains two fixed editions of each routine. The picker opens in Auto. These tables cover the two fixed menus before equipment substitutions, history adjustments or optional additions. Twelve exercises from the [54 additions](variant-review.md) appear in these alternatives. Neither edition confers approval for generated weeks or exercise replacements. Existing journal revisions contain the selected slots and need no migration.
 
 ### Timing and movement coverage
 

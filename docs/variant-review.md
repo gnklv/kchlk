@@ -8,7 +8,7 @@
 2. Keep performance history scoped to the exact exercise and comparable setup. Even a change between two machines using the same unit can change the resistance path. A [meta-analysis of 13 studies](https://pubmed.ncbi.nlm.nih.gov/37582807/) found that strength gains depended in part on the test modality. It supplies no conversion between machines, free weights or individual exercises.
 3. Count both sides for time estimates when the manifest records a working side. Keep separate records for each side. Retain the per-dumbbell unit when both hands carry weights in a single-leg exercise.
 4. A positive assistance value and a positive added weight have opposite meanings. Never infer a starting load from another mode. Bodyweight, added mass and assistance need separate progress histories.
-5. Keep technique review, substitution approval and programming approval separate. Before enabling either automated use, record the reviewed version, reviewer, scope, exclusions, and tests. Until then support explicit manual selection. A completed manual session supplies no approval.
+5. Track specialist review separately from draft selection. Record scope, version, reviewer and exclusions when validated.
 
 ## Priority questions for specialist review
 
@@ -87,13 +87,13 @@ The registry now distinguishes spinal extensor stabilization in the unsupported 
 
 ## Reproducing the matrix
 
-Run `pnpm --silent catalog:audit > replacement-matrix.csv` from the repository root. The export uses the same [decision function](../src/programs/domain/catalogPolicy.ts) as the picker and replacement command. It evaluates 100 sources against 100 targets, including the diagonal. The first failed check becomes the decision. At this revision, 60 original directions remain eligible and 242 involving additions await review. Equipment, recent pain flags, duplicates and the current session still filter the eligible pool at runtime. A shared load label grants no permission to carry a weight over.
+Run `pnpm --silent catalog:audit > replacement-matrix.csv` from the repository root. The export uses the same [decision function](../src/programs/domain/catalogPolicy.ts) as the picker and replacement command. It evaluates 100 sources against 100 targets, including the diagonal. The first failed check becomes the decision. At this revision, 296 directions across 70 source exercises pass the structural checks. Equipment, recent pain flags, duplicates and the current session still filter the eligible pool at runtime. A shared load label grants no permission to carry a weight over.
 
-Filter by `pending-review` to inspect primary muscle changes, working sides, units and target requirements. Check range, support, intent and available apparatus against the reference queue. Record decisions for each direction in `reviewedPairs` with both exercise revisions and the supporting review record. Both manifests need a reviewed status and current positive planning revisions. A changed revision invalidates the pair. New variants cannot exchange assistance, bodyweight and added weight across modes.
+Filter by `eligible` to inspect changes in primary muscles, sides, units and target requirements. Assistance, bodyweight and added weight stay separate. All 100 entries participate in optional starter additions, including movements without a compatible swap.
 
 ## First planning review queue
 
-The 13 candidates below match existing slot families and logging conventions. These are provisional product decisions. Other variants remain available to manual programs. For example, the bilateral abduction station cannot fill a slot that records separate legs, and the sumo deadlift has no dedicated objective in the current templates.
+The 13 candidates below match existing slot families and logging conventions. These are provisional product decisions. This historical queue no longer restricts eligibility. For example, the bilateral abduction station cannot fill a slot that records separate legs, and the sumo deadlift has no dedicated objective in the current templates.
 
 | Slot | Review candidates |
 | --- | --- |
@@ -104,6 +104,6 @@ The 13 candidates below match existing slot families and logging conventions. Th
 | Overhead press | Standing barbell, seated machine and plate-loaded shoulder presses |
 | Lunge | Dumbbell forward lunge |
 
-To enable an addition for the generator, confirm its slot in `reviewTargets`, review the manifest, and record the approved objective and unambiguous direct and indirect volume mapping at its current revision. The adapter, selection and acceptance paths all check admission. The test suite uses temporary fixtures for the approved case. Update the frozen baseline tests only alongside recorded approvals.
+The [draft rules](../src/programs/domain/catalogPolicy.ts) match the objectives of the weekly templates. The full starter pool is independent of these narrower objectives. Record formal approvals with a matching revision and explicit workload mapping.
 
 The [exercise variation review](https://pubmed.ncbi.nlm.nih.gov/35438660/) informs the decision to avoid automatic rotation. [Fitbod's workout editor](https://help.fitbod.me/hc/en-us/articles/360006335593-Editing-Workouts-in-Fitbod) is a product reference for user-initiated swaps and filtering. Neither source validates an individual pair.

@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import {
+  catalogIds,
+  manifests,
+  type ExerciseId,
+} from "../../exercises/library";
+import UiField from "../../ui/UiField.vue";
 import type { StarterEdition } from "../starterCatalog";
 import { supportNames } from "./supportNames";
 import { useToday } from "./useToday";
@@ -8,6 +14,7 @@ import { timingText } from "./timingText";
 import { computed, ref, nextTick, watch } from "vue";
 import {
   starterPreview,
+  movementDays,
   pressAlternative,
   starterOptions,
   type Support,
@@ -43,7 +50,7 @@ const emit = defineEmits<{ apply: [input: ProgramInput] }>();
 const defaults = () => props.preferences ?? emptyProfile().training;
 const settings = ref({ ...defaults(), gear: [...defaults().gear] });
 const frequency = ref(3);
-const edition = ref<StarterEdition>("original");
+const edition = ref<StarterEdition>("auto");
 const unavailable = ref<Support[]>([]);
 const chosen = ref<string>();
 const confirmed = ref(false);
@@ -61,11 +68,23 @@ const options = computed(() =>
   ),
 );
 const list = computed(() => options.value.filter((o) => !o.distance));
-const supports = computed(() => [
-  ...new Set(
-    list.value.filter((o) => !o.missing.length).flatMap((o) => o.supports),
-  ),
-]);
+const supports = computed(() =>
+  edition.value === "auto"
+    ? [
+        ...new Set(
+          catalogIds
+            .filter((id) => settings.value.gear.includes(manifests[id].gear))
+            .flatMap((id) => manifests[id].supports),
+        ),
+      ]
+    : [
+        ...new Set(
+          list.value
+            .filter((o) => !o.missing.length)
+            .flatMap((o) => o.supports),
+        ),
+      ],
+);
 function toggleSupport(id: Support) {
   unavailable.value = unavailable.value.includes(id)
     ? unavailable.value.filter((x) => x !== id)
@@ -86,16 +105,47 @@ const movementNames = computed(() => ({
     "Hip extension and leg curls",
   ),
 }));
+const extras = ref<Partial<Record<number, ExerciseId>>>({});
+const queries = ref<string[]>([]);
+const expanded = ref<boolean[]>([]);
+function suggestions(i: number) {
+  const query = queries.value[i]?.trim().toLowerCase();
+  const items = selected.value?.days[i]?.extras ?? [];
+  return query
+    ? items.filter((row) =>
+        title(row.slot.exerciseId).toLowerCase().includes(query),
+      )
+    : expanded.value[i]
+      ? items
+      : items.slice(0, 3);
+}
+function setExtra(i: number, id?: ExerciseId) {
+  extras.value[i] = id;
+  confirmed.value = false;
+  queries.value[i] = "";
+  expanded.value[i] = false;
+}
 const preview = computed(() =>
-  selected.value ? starterPreview(selected.value, accepted.value) : [],
+  selected.value
+    ? starterPreview(selected.value, accepted.value, extras.value)
+    : [],
 );
+const ids = computed(() =>
+  preview.value.map((day) => day.slots.map((slot) => slot.exerciseId)),
+);
+const coverage = computed(() => movementDays(ids.value));
+const required = computed(() => ids.value.flat().map((id) => manifests[id]));
+const gear = computed(() => [...new Set(required.value.map((m) => m.gear))]);
+const setup = computed(() => [
+  ...new Set(required.value.flatMap((m) => m.supports)),
+]);
 function choose(id?: string) {
   chosen.value = id;
   confirmed.value = false;
   nextTick(() => dialog.value?.scrollTo(0, 0));
 }
 function open() {
-  edition.value = "original";
+  edition.value = "auto";
   const p = defaults();
   settings.value = { ...p, gear: [...p.gear] };
   unavailable.value = [...(p.gym?.unavailable ?? [])];
@@ -116,6 +166,9 @@ function back() {
 watch(selected, () => {
   confirmed.value = false;
   accepted.value = [];
+  extras.value = {};
+  expanded.value = [];
+  queries.value = selected.value?.days.map(() => "") ?? [];
 });
 function apply() {
   const item = selected.value;
@@ -124,7 +177,11 @@ function apply() {
   emit("apply", {
     name:
       t(...item.title) +
-      (item.note ? t(" · Вариант 2", " · Option 2") : "") +
+      (edition.value === "auto"
+        ? t(" · Авто", " · Auto")
+        : item.note
+          ? t(" · Вариант 2", " · Option 2")
+          : "") +
       " · " +
       label(settings.value.goal),
     days: preview.value.map(({ slots }) => ({ slots })),
@@ -216,10 +273,17 @@ function apply() {
         v-model="edition"
         :label="t('Версия программы', 'Program edition')"
         :options="[
+          { value: 'auto', label: t('Авто', 'Auto') },
           { value: 'original', label: t('Исходные', 'Originals') },
           { value: 'alternate', label: t('Новые варианты', 'New variants') },
         ]"
       />
+      <small v-if="edition === 'auto'">{{
+        t(
+          "Учитываем инвентарь, время и знакомые упражнения. К каждому дню можно добавить упражнение из каталога.",
+          "Matched to your equipment, time and training history. You can add one exercise per day from the catalog.",
+        )
+      }}</small>
       <details v-if="supports.length || unavailable.length" class="settings">
         <summary>
           {{ t("Чего нет в зале?", "Unavailable equipment")
@@ -281,14 +345,23 @@ function apply() {
           ><b>{{ t(...item.title) }}</b
           ><UiIcon v-if="!item.blocked" name="right"
         /></span>
+        <small v-if="edition === 'auto'" class="match">{{
+          item.adapted
+            ? t("С заменами", "With substitutions")
+            : item.note
+              ? t("Вариант 2", "Option 2")
+              : t("Исходная", "Original")
+        }}</small>
         <small v-if="item.note">{{ t(...item.note) }}</small>
         <small>{{ item.gear.map(label).join(" · ") }}</small>
         <small v-if="!item.coverage.press" class="match">{{
           t("Без жимов на грудь и плечи", "No chest or shoulder presses")
         }}</small>
         <small v-if="!item.blocked && item.familiar.length" class="match"
-          >{{ t("Знакомые упражнения", "Familiar exercises") }} ·
-          {{ item.familiar.length }} / {{ item.exerciseCount }}</small
+          >{{
+            t("Знакомые в основе программы", "Familiar exercises in base plan")
+          }}
+          · {{ item.familiar.length }} / {{ item.exerciseCount }}</small
         >
         <small
           v-if="
@@ -340,7 +413,7 @@ function apply() {
           "Work sets × reps or seconds. RIR is reps left in reserve. Choose loads yourself.",
         )
       }}</small>
-      <div class="settings" v-if="!selected.coverage.press">
+      <div class="settings" v-if="!coverage.press">
         <strong>{{
           t("Без жимов на грудь и плечи", "No chest or shoulder presses")
         }}</strong>
@@ -370,14 +443,16 @@ function apply() {
         }}</small>
         <div class="frequency" v-for="(name, key) in movementNames" :key="key">
           <span>{{ name }}</span><strong
-            >{{ selected.coverage[key] }} / {{ selected.days.length }}</strong
+            >{{ coverage[key] }} / {{ selected.days.length }}</strong
           >
         </div>
       </details>
       <details class="settings" v-if="selected.familiar.length">
         <summary>
-          {{ t("Знакомые упражнения", "Familiar exercises") }} ·
-          {{ selected.familiar.length }} / {{ selected.exerciseCount }}
+          {{
+            t("Знакомые в основе программы", "Familiar exercises in base plan")
+          }}
+          · {{ selected.familiar.length }} / {{ selected.exerciseCount }}
         </summary>
         <small
           >{{
@@ -444,14 +519,72 @@ function apply() {
             >
           </template>
         </div>
+        <template v-if="edition === 'auto'">
+          <UiButton v-if="extras[i]" variant="ghost" @click="setExtra(i)">{{
+            t("Убрать дополнение", "Remove extra exercise")
+          }}</UiButton>
+          <details
+            v-else-if="selected.days[i]!.extras.length"
+            class="settings extras"
+          >
+            <summary>
+              {{ t("Дополнить день", "Add an exercise") }} ·
+              {{ selected.days[i]!.extras.length }}
+            </summary>
+            <small>{{
+              t(
+                "Сначала варианты по вашей цели и истории, которые укладываются в лимит. Остальные можно найти по названию.",
+                "Top matches for your focus, history and time budget. Search by name for more.",
+              )
+            }}</small>
+            <UiField
+              :model-value="queries[i] ?? ''"
+              @update:model-value="queries[i] = $event"
+              :label="t('Найти упражнение', 'Find exercise')"
+            />
+            <button
+              type="button"
+              class="card"
+              v-for="row in suggestions(i)"
+              :key="row.slot.exerciseId"
+              @click="setExtra(i, row.slot.exerciseId)"
+            >
+              <b>+ {{ title(row.slot.exerciseId) }}</b>
+              <small
+                >{{ label(manifests[row.slot.exerciseId].gear) }} ·
+                {{ row.minutes - selected.days[i]!.minutes + day.minutes }}
+                {{ t("мин всего", "min total") }}</small
+              >
+            </button>
+            <UiButton
+              variant="ghost"
+              v-if="!queries[i]?.trim() && selected.days[i]!.extras.length > 3"
+              @click="expanded[i] = !expanded[i]"
+              >{{
+                expanded[i]
+                  ? t("Свернуть", "Show less")
+                  : t("Показать все", "Show all")
+              }}</UiButton
+            >
+            <small v-if="!suggestions(i).length">{{
+              t("Нет подходящих упражнений", "No matching exercises")
+            }}</small>
+          </details>
+          <small v-else>{{
+            t(
+              "Нет дополнений с учётом времени и инвентаря.",
+              "No additions fit your time and equipment.",
+            )
+          }}</small>
+        </template>
       </section>
       <div class="settings">
         <b>{{ t("Что понадобится", "Equipment checklist") }}</b>
         <p>
           {{
             [
-              ...selected.gear.map(label),
-              ...selected.supports.map((k) => supportNames[k] ?? k),
+              ...gear.map(label),
+              ...setup.map((k) => supportNames[k] ?? k),
             ].join(" · ")
           }}
         </p>

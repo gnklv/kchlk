@@ -4,7 +4,7 @@ import type { Volume, Week } from "./model";
 import type { Template } from "./templates";
 import type { Option } from "./selection";
 
-// Only accept a reviewed, unambiguous mapping. One set cannot be both direct and indirect for the same muscle.
+// Only accept an unambiguous mapping. One set cannot be both direct and indirect for the same muscle.
 export function contributions(mapping?: SetContributions) {
   if (!mapping) return;
   const all = [...mapping.direct, ...mapping.indirect];

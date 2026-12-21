@@ -1,6 +1,6 @@
 # Catalog expansion and variant selection
 
-Implementation status. All 54 additions are available for manual logging. The [register](exercise-register.md) maps each to its permanent ID. Small complete groups use inline controls, including a third Smith machine column for both bench positions. Larger and irregular groups use the list. Quick technique and history views retain the recorded variant. See [review notes](expansion-evidence.md) for limitations.
+Implementation status. All 54 additions are available for manual logging, Auto and compatible substitutions. The [register](exercise-register.md) maps each to its permanent ID. Small complete groups use inline controls, including a third Smith machine column for both bench positions. Larger and irregular groups use the list. Quick technique and history views retain the recorded variant. See [review notes](expansion-evidence.md) for limitations.
 
 Original design proposal against the [46 live demonstrations](exercise-register.md) at `72fefd7`. Queue positions in this document refer to the original proposal and are independent of stable exercise IDs.
 
@@ -39,7 +39,7 @@ Keep individual tiles in search, favorites and the first browse release. Expand 
 2. Keep the [manifest](../src/exercises/library/manifest.ts) family and planning revision stable for a UI change. Preserve every ID, slug, favorite and historical reference. A new ID needs a reproducible execution difference that matters to technique or comparison. Do not mint IDs for aliases, every centimeter of grip or left versus right.
 3. Use the existing [player](../src/catalog/ExercisePlayer.vue) with an explicit ID transition. Its setup and initial camera are captured at creation. Key the player by ID or rebind all ID-dependent state. Preserve the lazy motion boundary. Never load all variants to show a menu.
 4. Keep the program's original ID until the user confirms a replacement. Do not transfer completed sets, weights or records. Show comparable results for the target or an empty state. Preserve existing gym and machine context. Leave automatic rotation off.
-5. Gate new suggestions in [replacement discovery](../src/programs/domain/replacements.ts) before expanding the registry. The [compatibility predicate](../src/programs/domain/programState.ts) is broader than a specific training objective. Preserve existing saved replacements and freeze the current suggestion baseline in tests. New IDs should start outside suggestion lists until explicitly evaluated. Independent planning approval still applies. Preserve the original starters when adding optional manual editions.
+5. The current [compatibility predicate](../src/programs/domain/catalogPolicy.ts) evaluates all registered pairs. Preserve saved replacements and the two fixed starter menus.
 
 ## Expansion queue
 

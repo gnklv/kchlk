@@ -23,7 +23,7 @@ const requiredSide: Partial<Record<PlanningObjective, Candidate["sideBasis"]>> =
     lunge: "frontLeg",
     hipAbduction: "leg",
   };
-export const policy = { version: "weekly-v3" };
+export const policy = { version: "weekly-v4" };
 
 export function prescribe(
   spec: SlotSpec,

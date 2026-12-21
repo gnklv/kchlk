@@ -11,8 +11,9 @@ try {
   const { catalogIds, manifests } = await server.ssrLoadModule(
     "/src/exercises/library/index.ts",
   );
-  const { replacementDecision, reviewTargets, expanded, planningAllowed } =
-    await server.ssrLoadModule("/src/programs/domain/catalogPolicy.ts");
+  const { replacementDecision, draftRule } = await server.ssrLoadModule(
+    "/src/programs/domain/catalogPolicy.ts",
+  );
   const write = (...values) =>
     console.log(
       values.map((v) => '"' + String(v).replaceAll('"', '""') + '"').join(","),
@@ -32,8 +33,7 @@ try {
     "To load",
     "Required gear and supports",
     "Target review",
-    "Proposed slot for new target",
-    "New target planning enabled",
+    "Draft objective",
   );
   for (const from of catalogIds) {
     const a = manifests[from];
@@ -56,8 +56,7 @@ try {
         b.load,
         [...new Set([b.gear, ...b.supports])].join(" "),
         b.review,
-        reviewTargets[to] ?? "",
-        expanded(to) ? planningAllowed(to) : "",
+        draftRule(to)?.objective ?? "",
       );
     }
   }

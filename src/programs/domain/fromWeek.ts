@@ -17,6 +17,9 @@ export function fromWeek(name: string, week: Week): ProgramInput | undefined {
       if (
         !def ||
         !planningAllowed(slot.exerciseId, slot.objective, slot.revision) ||
+        ![def.gear, ...def.supports].every((key) =>
+          slot.requirements.includes(key),
+        ) ||
         !first ||
         slot.load !== def.load ||
         slot.sideBasis !== def.sideBasis

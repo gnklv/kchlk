@@ -18,6 +18,7 @@ export type Candidate = {
   id: ExerciseId;
   family: string;
   revision: number;
+  draftFor?: PlanningObjective;
   approvedFor: readonly PlanningObjective[] | null;
   requirements: readonly Capability[];
   load: LoadBasis;

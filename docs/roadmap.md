@@ -17,7 +17,7 @@
 
 ## Proposed delivery order
 
-[Variant selection](catalog-expansion.md) now covers presses and other movement groups. The [54 added demonstrations](expansion-evidence.md) have a [desk review and reproducible replacement matrix](variant-review.md). Review the 13 proposed planning candidates first. Each of the nine starters now has a [second manual edition](program-audit.md#current-starter-audit). Specialist approval for a planning objective and approval for a directed replacement are independent.
+[Variant selection](catalog-expansion.md) now covers presses and other movement groups. The [54 added demonstrations](expansion-evidence.md) have a [desk review and reproducible replacement matrix](variant-review.md). Auto considers the full registry for additions and compatible substitutions. Review draft selections in actual gyms. Each of the nine starters now has a [second manual edition](program-audit.md#current-starter-audit). Specialist validation remains pending.
 
 | Priority | Feature | Acceptance check |
 | --- | --- | --- |

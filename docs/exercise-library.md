@@ -12,7 +12,7 @@ A new variant of a supported movement should need one feature folder and one exp
 
 - Register a stable key, a static manifest and a literal dynamic import in one place. Follow the [engine guide](animation-engine.md#adding-an-exercise). The key identifies the exercise variant. The journal also stores separate entry and set IDs. The slug provides the public path and lab flag. Registry order controls the lab menu, `labOrder` resolves simultaneous flags and `catalogOrder` sets the default catalog order.
 - Search, profile ranking, load labels, cameras, lab controls and journal validation read metadata without running a solver. The public viewer loads the selected motion. The lab, component gallery and geometry tests use the eager [adapter](../src/exercises/domain/movements.ts).
-- The preview badge preserves existing UI behavior. Review is pending for all 100. Neither catalog presence nor a missing badge qualifies a variant for automatic plans.
+- The preview badge preserves existing UI behavior. Review is pending for all 100. All registered variants participate in automatic draft selection subject to slot constraints.
 - Completed legacy weight-and-repetition entries with unknown IDs display the stored ID and results read-only. Drafts and favorites still require active keys. Migrate these references before retiring any exercise. This change requires no IndexedDB schema migration.
 - Existing solvers remain in `domain`. New pose shapes may still need skeleton and illustration adapters. The sections below describe further work on rendering, planning and measurement.
 
@@ -119,11 +119,11 @@ Keep three independent decisions.
 
 - **Visibility** — research only, lab, public preview, public or retired. The lab can exercise a prototype before it appears in the catalog.
 - **Review** — evidence, motion, visual and specialist review each refer to a particular variant revision. The current preliminary flag only controls a label. Passing automated checks cannot certify technique.
-- **Eligibility** — manual logging and automatic selection are separate. Automatic selection defaults to off and requires an explicit review decision, compatible logging and an available demonstration. A material change reopens affected reviews.
+- **Eligibility** — use the full catalog for draft suggestions. Apply the same constraints to every registration. Track formal review independently.
 
 A priority is a ranking hint. The catalog keeps alternatives visible. Planning requires a complete compatible setup. Model equipment as any one of several complete requirement sets. A flat barbell press may require the bar, compatible rack and bench together. The current profile’s six gear categories cannot prove this. Ask for missing inventory details when needed, and keep unknown distinct from absent. Never interpret a historical barbell preference as access to every barbell station.
 
-A replacement must match the purpose of the planned slot, relevant movement pattern and constraints, fit the available apparatus and pass the same review gates. Explain differences and let the user choose a change for today or a plan revision. Same muscle involvement alone is insufficient. Never copy kilograms between variants by default. If no candidate fits, report the exact gap.
+A replacement must match the purpose of the planned slot, relevant movement pattern and constraints, fit the available apparatus and preserve logging compatibility. Explain differences and let the user choose a change for today or a plan revision. Same muscle involvement alone is insufficient. Never copy kilograms between variants by default. If no candidate fits, report the exact gap.
 
 ## 4. Historical compatibility before new load types
 
