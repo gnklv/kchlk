@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { emptyJournal, type Result, type Session } from "./log";
-import { metrics, tracks, trend } from "./trends";
+import { metrics, tracks, trend, ratingTrend } from "./trends";
 const end = "2026-03-30";
 const bench = "barbellBenchPress";
 const lift = (weight: number, reps = 5) => ({ weight, reps });
@@ -141,3 +141,61 @@ it("counts bilateral work once per side and keeps unilateral sources separate", 
   ]);
   expect(result.exercise).toHaveLength(3);
 });
+
+it("averages ratings per answer, not per week or logged set", () => {
+  const a = {
+    ...session("2026-03-03", [lift(50), lift(40)]),
+    readiness: 5,
+    exertion: 9,
+  };
+  const b = { ...session(end, [lift(10)]), readiness: 2 };
+  const c = { ...session(end, [lift(10)]), exertion: 5, readiness: 2 };
+  const data = ratingTrend([a, b, c, session(end, [lift(20)])], end, 4);
+  expect(data.current).toEqual({
+    total: 4,
+    readiness: { count: 3, mean: 3 },
+    exertion: { count: 2, mean: 7 },
+  });
+  expect(data.weeks.map((w) => w.readiness.mean)).toEqual([
+    5,
+    undefined,
+    undefined,
+    2,
+  ]);
+  expect(data.weeks[3]!.sessions).toHaveLength(3);
+  expect(data.weeks[3]!.exertion).toEqual({ count: 1, mean: 5 });
+  expect(data.older).toBe(false);
+});
+it("keeps unrated and archived sessions available and uses local dates at both boundaries", () => {
+  const data = ratingTrend(
+    [
+      "2026-02-02",
+      "2026-02-03",
+      "2026-03-02",
+      "2026-03-03",
+      end,
+      "2026-03-31",
+    ].map((day, i) => ({
+      ...session(day, [], "archived"),
+      exertion: i === 4 ? undefined : i + 1,
+    })),
+    end,
+    4,
+  );
+  expect(data.older).toBe(true);
+  expect(data.previous.exertion).toEqual({ count: 2, mean: 2.5 });
+  expect(data.current.exertion).toEqual({ count: 1, mean: 4 });
+  expect(data.weeks.at(-1)?.total).toBe(1);
+  expect(data.current.readiness.mean).toBeUndefined();
+});
+it.each([4, 8, 12])(
+  "keeps empty weeks visible over %i weeks without inventing scores",
+  (n) => {
+    const result = ratingTrend([], end, n);
+    expect(result.weeks).toHaveLength(n);
+    expect(
+      result.weeks.every((w) => w.total === 0 && w.exertion.mean === undefined),
+    ).toBe(true);
+    expect(result.previous.total).toBe(0);
+  },
+);

@@ -9,19 +9,33 @@ import { useToday } from "../programs/presentation/useToday";
 import UiIcon from "../ui/UiIcon.vue";
 import UiSegments from "../ui/UiSegments.vue";
 import { resultLabel } from "./resultLabel";
-import { tracks, trend, metrics, type Track, type Metric } from "./trends";
-import type { Journal } from "./log";
+import {
+  ratingTrend,
+  tracks,
+  trend,
+  metrics,
+  type Track,
+  type Metric,
+} from "./trends";
+import RatingTrends from "./RatingTrends.vue";
+
+import type { Journal, Session } from "./log";
 const props = defineProps<{ journal: Journal }>();
-const emit = defineEmits<{ reveal: [id: string] }>();
+const emit = defineEmits<{
+  reveal: [id: string];
+  summary: [session: Session];
+}>();
 const today = useToday(),
   dialog = ref<HTMLDialogElement>(),
   visible = ref(false);
-const mode = ref<"exercise" | "muscle">("exercise"),
+const mode = ref<"exercise" | "muscle" | "ratings">("exercise"),
   index = ref(0),
   weeks = ref(4),
   offset = ref(0);
 const catalog = computed(() => tracks(props.journal));
-const options = computed(() => catalog.value[mode.value]);
+const options = computed(() =>
+  mode.value === "ratings" ? [] : catalog.value[mode.value],
+);
 const track = computed(() => options.value[index.value] ?? options.value[0]);
 const choices = computed(() => (track.value ? metrics(track.value) : []));
 const choice = ref<Metric>();
@@ -47,6 +61,12 @@ const data = computed(() =>
     ? trend(track.value, metric.value, end.value, weeks.value)
     : undefined,
 );
+const ratings = computed(() =>
+  mode.value === "ratings"
+    ? ratingTrend(props.journal.sessions, end.value, weeks.value)
+    : undefined,
+);
+const period = computed(() => ratings.value ?? data.value);
 const focus = ref<number>();
 const rows = computed(() => data.value?.current.weeks ?? []);
 const peak = computed(() =>
@@ -59,8 +79,10 @@ const selected = computed(
         rows.value.map((r) => r.value !== undefined).lastIndexOf(true)
     ],
 );
-const older = computed(() =>
-  track.value?.samples.some((s) => s.date < (data.value?.start ?? "")),
+const older = computed(
+  () =>
+    ratings.value?.older ??
+    track.value?.samples.some((s) => s.date < (data.value?.start ?? "")),
 );
 watch(mode, () => {
   index.value = 0;
@@ -116,6 +138,7 @@ async function open() {
   dialog.value?.showModal();
   dialog.value?.scrollTo(0, 0);
 }
+defineExpose({ close: () => dialog.value?.close() });
 function show(id: string) {
   dialog.value?.close();
   emit("reveal", id);
@@ -153,11 +176,13 @@ function show(id: string) {
         </button>
       </header>
       <UiSegments
+        class="modes"
         v-model="mode"
         :label="t('Группировка', 'Group by')"
         :options="[
           { value: 'exercise', label: t('Упражнения', 'Exercises') },
           { value: 'muscle', label: t('Мышцы', 'Muscles') },
+          { value: 'ratings', label: t('Оценки', 'Ratings') },
         ]"
       />
       <template v-if="track && data">
@@ -180,6 +205,8 @@ function show(id: string) {
             {{ labels[m] }}
           </button>
         </div>
+      </template>
+      <template v-if="period">
         <UiSegments
           v-model="weeks"
           :label="t('Период', 'Period')"
@@ -199,7 +226,7 @@ function show(id: string) {
           >
             <UiIcon name="back" />
           </button>
-          <span>{{ range(data.start, data.end) }}</span>
+          <span>{{ range(period.start, period.end) }}</span>
           <button
             class="round next"
             :aria-label="t('Позже', 'Later')"
@@ -209,6 +236,13 @@ function show(id: string) {
             <UiIcon name="back" />
           </button>
         </div>
+      </template>
+      <RatingTrends
+        v-if="ratings"
+        :data="ratings"
+        @summary="emit('summary', $event)"
+      />
+      <template v-else-if="track && data">
         <section class="plot">
           <small>{{ labels[metric] }}</small>
           <div class="value">
@@ -239,8 +273,9 @@ function show(id: string) {
             </button>
           </div>
           <div class="row">
-            <small>{{ date(data.start) }}</small
-            ><small>{{ date(data.end) }}</small>
+            <small>{{ date(data.start) }}</small><small>{{
+              date(data.end)
+            }}</small>
           </div>
         </section>
         <small v-if="mode === 'muscle'">{{
@@ -272,8 +307,7 @@ function show(id: string) {
           <div class="row">
             <strong>{{
               range(selected.from, shiftDate(selected.from, 6))
-            }}</strong
-            ><b>{{ format(selected.value) }}</b>
+            }}</strong><b>{{ format(selected.value) }}</b>
           </div>
           <button
             v-for="point in selected.points"
@@ -343,6 +377,16 @@ header {
   background: var(--bg);
   z-index: 1;
   padding: 12px 0 4px;
+}
+.modes :deep(button) {
+  flex: 1 0 auto;
+  padding-inline: 6px;
+}
+@media (max-width: 360px) {
+  .modes :deep(button) {
+    font-size: 13px;
+    padding-inline: 3px;
+  }
 }
 .pick {
   position: relative;

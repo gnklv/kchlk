@@ -118,17 +118,12 @@ function aggregate(values: readonly number[], metric: Metric) {
         : a + b,
   );
 }
-export function trend(
-  track: Track,
-  metric: Metric,
-  end: string,
-  count: number,
-) {
+function weeklyBuckets<T>(end: string, count: number) {
   const start = shiftDate(end, 1 - count * 7),
     before = shiftDate(start, -count * 7);
   const buckets = Array.from({ length: count * 2 }, (_, i) => ({
     from: shiftDate(before, 7 * i),
-    points: [] as Point[],
+    points: [] as T[],
   }));
   const days = new Map(
     buckets.flatMap((bucket) =>
@@ -138,6 +133,16 @@ export function trend(
       ),
     ),
   );
+  return { start, before, buckets, days };
+}
+
+export function trend(
+  track: Track,
+  metric: Metric,
+  end: string,
+  count: number,
+) {
+  const { start, before, buckets, days } = weeklyBuckets<Point>(end, count);
   if (metrics(track).includes(metric))
     for (const sample of track.samples) {
       const bucket = days.get(sample.date);
@@ -164,4 +169,53 @@ export function trend(
     };
   }
   return { start, end, before, current: period(count), previous: period(0) };
+}
+
+function average(sessions: readonly Session[], key: "readiness" | "exertion") {
+  let sum = 0,
+    count = 0;
+  for (const session of sessions) {
+    const value = session[key];
+    if (value === undefined) continue;
+    sum += value;
+    count++;
+  }
+  return { count, mean: count ? sum / count : undefined };
+}
+
+function ratings(sessions: readonly Session[]) {
+  return {
+    total: sessions.length,
+    readiness: average(sessions, "readiness"),
+    exertion: average(sessions, "exertion"),
+  };
+}
+
+// Each session contributes once per answered question, regardless of set count.
+export function ratingTrend(
+  sessions: readonly Session[],
+  end: string,
+  count: number,
+) {
+  const { start, before, buckets, days } = weeklyBuckets<Session>(end, count);
+  let older = false;
+  for (const session of sessions) {
+    const day = localDate(new Date(session.finishedAt));
+    if (day < start) older = true;
+    days.get(day)?.points.push(session);
+  }
+  const weeks = buckets.slice(count).map(({ from, points }) => ({
+    from,
+    sessions: points.sort((a, b) => b.finishedAt - a.finishedAt),
+    ...ratings(points),
+  }));
+  return {
+    start,
+    before,
+    end,
+    older,
+    weeks,
+    current: ratings(weeks.flatMap((w) => w.sessions)),
+    previous: ratings(buckets.slice(0, count).flatMap((w) => w.points)),
+  };
 }

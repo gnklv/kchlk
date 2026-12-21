@@ -16,6 +16,7 @@ defineEmits<{
   repeat: [session: Session];
   summary: [session: Session];
 }>();
+const trends = ref<InstanceType<typeof TrainingTrends>>();
 const selection = ref<ExerciseId>();
 watch(
   () => props.journal.sessions[0]?.id,
@@ -48,6 +49,7 @@ function bindSet(id: string, el: unknown) {
   else setElements.delete(id);
 }
 function reveal(id: string) {
+  trends.value?.close();
   const set = setElements.get(id);
   set?.focus({ preventScroll: true });
   set?.scrollIntoView({ block: "center" });
@@ -63,7 +65,13 @@ const records = computed(() =>
 );
 </script>
 <template>
-  <TrainingTrends v-if="!only && ids.length" :journal @reveal="reveal" />
+  <TrainingTrends
+    ref="trends"
+    v-if="!only && journal.sessions.length"
+    :journal
+    @reveal="reveal"
+    @summary="$emit('summary', $event)"
+  />
   <div class="stack progress" v-if="selected">
     <template v-if="!only"
       ><h2>{{ t("Прогресс", "Progress") }}</h2>
