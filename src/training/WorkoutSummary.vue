@@ -7,6 +7,7 @@ import SessionReport from "../programs/presentation/SessionReport.vue";
 import { sessionReport } from "../programs/sessionReport";
 import { computed, ref, onMounted } from "vue";
 import type { Session, Journal } from "./log";
+import { sessionFeedback } from "./setFeedback";
 import { totals, clock } from "./live";
 import { t, locale } from "../preferences";
 import { title } from "../catalog/catalog";
@@ -26,6 +27,7 @@ const achieved = computed(() => {
     e.sets.flatMap((s) => improvements.get(s.setId) ?? []),
   );
 });
+const feedback = computed(() => sessionFeedback(props.session));
 const stats = computed(() => totals(props.session));
 const report = computed(() => sessionReport(props.session, props.programs));
 const sheet = ref<HTMLDialogElement>();
@@ -86,6 +88,14 @@ onMounted(() => sheet.value?.showModal());
       <div v-if="stats.warmups">
         <dt>{{ t("Разминка, подходы", "Warm-up sets") }}</dt>
         <dd>{{ stats.warmups }}</dd>
+      </div>
+      <div v-if="feedback.total">
+        <dt>{{ t("Подходы с RIR", "Sets with RIR") }}</dt>
+        <dd>{{ feedback.rated }} / {{ feedback.total }}</dd>
+      </div>
+      <div v-if="feedback.pain" class="warning">
+        <dt>{{ t("Отметки о боли", "Pain reports") }}</dt>
+        <dd>{{ feedback.pain }}</dd>
       </div>
       <div v-if="report">
         <dt>{{ t("Подходы по плану", "Planned sets done") }}</dt>
@@ -162,6 +172,9 @@ dt {
   font: var(--type-label);
   color: var(--muted);
   font-size: 13px;
+}
+.warning dd {
+  color: var(--error);
 }
 dd {
   font: var(--type-heading);

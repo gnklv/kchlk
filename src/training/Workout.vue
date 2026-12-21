@@ -8,7 +8,8 @@ import type { AdviceCommand } from "./progress";
 import ProgramPanel from "../programs/presentation/ProgramPanel.vue";
 import PlannedTarget from "../programs/presentation/PlannedTarget.vue";
 import { runningDay, type ProgramCommand } from "../programs/domain/program";
-import { computed } from "vue";
+import { computed, ref, nextTick } from "vue";
+import { feedbackFor, previousMeasurement } from "./setFeedback";
 import { t, locale } from "../preferences";
 import { previousResults } from "./repeatSession";
 import { resultLabel } from "./resultLabel";
@@ -80,9 +81,13 @@ function focus(entryId: string) {
   emit("control", { kind: "focus", entryId });
 }
 const run = computed(() => runningDay(journal.programs));
-const linkedSets = computed(
-  () => new Set(run.value?.occurrence.attempts?.map((a) => a.setId)),
-);
+const linkedSets = computed(() => {
+  const active = run.value;
+  const slots = new Map(active?.day.slots.map((slot) => [slot.slotId, slot]));
+  return new Map(
+    active?.occurrence.attempts?.map((a) => [a.setId, slots.get(a.slotId)]),
+  );
+});
 const repeatLabel = computed(() =>
   t(
     "Повторить упражнение отдельной записью",
@@ -92,10 +97,60 @@ const repeatLabel = computed(() =>
 const ready = computed(() =>
   journal.draft.some((e) => e.sets.some((s) => s.done)),
 );
+const feedback = computed(() => feedbackFor(journal.draft));
+const expanded = ref<string>();
+const list = ref<HTMLElement>();
+function reveal(setId: string, moveFocus = false) {
+  expanded.value = setId;
+  // Let the workout screen reset its scroll position after switching exercises.
+  nextTick(() =>
+    requestAnimationFrame(() => {
+      const row = Array.from(
+        list.value?.querySelectorAll<HTMLElement>("[data-set-id]") ?? [],
+      ).find((el) => el.dataset.setId === setId);
+      if (moveFocus)
+        row
+          ?.querySelector<HTMLButtonElement>("button[aria-expanded]")
+          ?.focus({ preventScroll: true });
+      row?.scrollIntoView({ block: "nearest" });
+    }),
+  );
+}
+function toggleDone(entryId: string, set: DraftSet) {
+  emit("update", entryId, set.setId, { done: !set.done });
+  if (!set.done && !set.warmup) reveal(set.setId);
+  else expanded.value = undefined;
+}
+function reviewFeedback() {
+  const first = feedback.value.incomplete[0];
+  if (!first || paused.value) return;
+  if (current.value && current.value.entryId !== first.entryId)
+    focus(first.entryId);
+  reveal(first.setId, true);
+}
+const copy = computed(() => {
+  const entry = current.value,
+    set = pending.value;
+  if (!entry || !set) return;
+  const source = previousMeasurement(entry, entry.sets.indexOf(set));
+  if (source)
+    return { patch: source.patch, label: resultLabel(entry.id, source.result) };
+});
 function remove(entryId: string, set: DraftSet) {
   if (
-    (set.done || set.seconds || set.weight || set.reps) &&
-    !confirm(t("Удалить подход?", "Delete set?"))
+    (set.done ||
+      set.seconds ||
+      set.weight ||
+      set.reps ||
+      set.rir !== undefined ||
+      set.pain !== undefined ||
+      linkedSets.value.has(set.setId)) &&
+    !confirm(
+      t(
+        "Удалить подход из этой тренировки? Отменить удаление нельзя.",
+        "Remove this set from the workout? This cannot be undone.",
+      ),
+    )
   )
     return;
   emit("remove", entryId, set.setId);
@@ -141,7 +196,7 @@ function complete() {
       :disabled
       @command="emit('program', $event)"
     />
-    <div class="stack workout">
+    <div class="stack workout" ref="list">
       <UiButton
         v-if="!journal.live && journal.draft[0]"
         icon="play"
@@ -232,8 +287,8 @@ function complete() {
         <div v-if="current" class="set-label">
           {{
             pending
-              ? t("Подход ", "Set ") +
-                (entry.sets.indexOf(pending) + 1) +
+              ? t("Выполнено ", "Sets done ") +
+                entry.sets.filter((s) => s.done).length +
                 " / " +
                 entry.sets.length
               : t("Все подходы выполнены", "All sets complete")
@@ -267,6 +322,15 @@ function complete() {
               {{ side === "left" ? t("Левая", "Left") : t("Правая", "Right") }}
             </button>
           </div>
+          <button
+            v-if="pending?.setId === s.setId && copy"
+            class="plain copy-set"
+            type="button"
+            @click="emit('update', entry.entryId, s.setId, copy.patch)"
+          >
+            <UiIcon name="copy" />{{ t("Повторить ввод", "Copy values") }} ·
+            {{ copy.label }}
+          </button>
           <div
             class="set"
             :class="{
@@ -309,21 +373,21 @@ function complete() {
               :disabled="!parseSet(entry.id, s)"
               :aria-pressed="s.done"
               :aria-label="t('Подход выполнен', 'Set complete') + ' ' + (i + 1)"
-              @click="emit('update', entry.entryId, s.setId, { done: !s.done })"
+              @click="toggleDone(entry.entryId, s)"
             >
               <UiIcon name="check" />
             </button>
-            <button
-              class="plain"
-              :aria-label="t('Удалить подход', 'Remove set') + ' ' + (i + 1)"
-              @click="remove(entry.entryId, s)"
-            >
-              <UiIcon name="remove" />
-            </button>
           </div>
           <SetEffort
+            :number="i + 1"
+            :expanded="expanded === s.setId"
+            @toggle="
+              expanded === s.setId ? (expanded = undefined) : reveal(s.setId)
+            "
+            @remove="remove(entry.entryId, s)"
             :set="s"
             :planned="linkedSets.has(s.setId)"
+            :target="linkedSets.get(s.setId)?.targetRir"
             @update="emit('update', entry.entryId, s.setId, $event)"
           />
           <small
@@ -390,6 +454,44 @@ function complete() {
         >{{ t("Добавить упражнение", "Add exercise") }}</UiButton
       >
       <template v-if="journal.draft.length">
+        <section class="feedback" v-if="feedback.work">
+          <div class="row">
+            <b>{{ t("Оценка нагрузки", "Set feedback") }}</b><strong
+              >{{ feedback.work - feedback.incomplete.length }} /
+              {{ feedback.work }}</strong
+            >
+          </div>
+          <small v-if="feedback.pain" class="warning"
+            >{{ t("Отмечена боль", "Pain reported") }} ·
+            {{ feedback.pain }}</small
+          >
+          <template v-if="feedback.incomplete.length">
+            <small>{{
+              [
+                feedback.missingRir
+                  ? t("Без RIR", "Missing RIR") + " · " + feedback.missingRir
+                  : "",
+                feedback.missingPain
+                  ? t("Без ответа о боли", "Missing pain response") +
+                    " · " +
+                    feedback.missingPain
+                  : "",
+              ]
+                .filter(Boolean)
+                .join("  /  ")
+            }}</small>
+            <small>{{
+              t(
+                "Ответы помогают подобрать нагрузку. Можно завершить и без них.",
+                "Feedback helps guide load suggestions. You can finish without it.",
+              )
+            }}</small>
+            <button class="plain" v-if="!paused" @click="reviewFeedback">
+              {{ t("Дополнить ответы", "Review missing feedback")
+              }}<UiIcon name="right" />
+            </button>
+          </template>
+        </section>
         <small>{{
           t(
             "В историю попадут только подходы с галочкой.",
@@ -510,14 +612,37 @@ small {
 .sides button:disabled {
   cursor: default;
 }
+[data-set-id] {
+  scroll-margin-block-start: 78px;
+  scroll-margin-block-end: 10px;
+}
+.copy-set {
+  font-size: 13px;
+  justify-content: start;
+  text-align: left;
+}
+.feedback {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.feedback .row {
+  justify-content: space-between;
+}
+.feedback strong {
+  font: var(--type-action);
+  font-size: 20px;
+}
+.feedback .warning {
+  color: var(--error);
+}
 .set {
   display: grid;
-  grid-template-columns: 1.15fr 1fr 44px 44px;
+  grid-template-columns: 1.15fr 1fr 52px;
   gap: 7px;
   align-items: end;
 }
 .set.reps-only {
-  grid-template-columns: 1fr 44px 44px;
+  grid-template-columns: 1fr 52px;
 }
 .set button {
   height: 48px;
