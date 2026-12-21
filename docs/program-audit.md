@@ -2,6 +2,8 @@
 
 Snapshot of the 46 variants at `ef4c19e`. Scope is healthy adults training in a gym. This is a desk review by Codex and research agents, pending external review. The examples test product requirements. They are neither individual prescriptions nor enabled plans. See the [register](exercise-register.md), [evidence policy](methodology.md) and [scenario tests](../src/exercises/library/programCoverage.test.ts).
 
+The [program engine design](program-engine.md) translates these findings into proposed contracts and acceptance tests.
+
 ## Decision
 
 Prototype a planner against a confirmed inventory. Keep automatic assignment off. Every variant currently has `review: "pending"`. Even after review, eligibility needs an explicit decision, a playable demonstration and compatible logging. The profile defaults to all six gear categories and cannot confirm any of the 25 support types. Ask about missing details only when they affect the proposed week. Distinguish unknown, unavailable and temporarily occupied.

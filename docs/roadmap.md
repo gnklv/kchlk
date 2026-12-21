@@ -1,10 +1,10 @@
 # KCHLK roadmap
 
-KCHLK currently demonstrates six exercises using the same model in the main app and the camera lab. They are the standing dumbbell biceps curl, barbell back squat, flat barbell bench press, conventional barbell deadlift, seated lat pulldown and standing dumbbell lateral raise. The [animation engine guide](animation-engine.md) describes the shared movement contract.
+KCHLK started with six exercises using the same model in the main app and the camera lab. They are the standing dumbbell biceps curl, barbell back squat, flat barbell bench press, conventional barbell deadlift, seated lat pulldown and standing dumbbell lateral raise. The [animation engine guide](animation-engine.md) describes the shared movement contract.
 
 The curl opens at 70° so the biceps and dumbbell path are both visible. The 90° profile shows the full arc without foreshortening. The front view at 0° shows the grip. The bench press also has an overhead view. Expert review of exercise technique is still pending.
 
-The [exercise library design](exercise-library.md) covers safe expansion, the [variant register](exercise-register.md) lists the six demonstrations and 40 research candidates, and the [brief](exercise-brief.md) records each review.
+The [exercise library design](exercise-library.md) covers safe expansion, the [variant register](exercise-register.md) lists 46 demonstrations, and the [brief](exercise-brief.md) records each review.
 
 ## What we want to learn
 
@@ -26,6 +26,10 @@ The [exercise library design](exercise-library.md) covers safe expansion, the [v
 
 The milestones describe the order of demos. Work on the training log can begin with a single exercise after milestone 2. Illustration caching can be tested after milestone 3. Both can start before the full catalog is available.
 
+## Program engine
+
+The [readiness audit](program-audit.md) defines three sample weeks. The [engine design](program-engine.md) starts with a read-only preview, then adds weekly constraints, stable workout entries, offline execution and progression. Current demonstrations await specialist review.
+
 ## Movement checks in the camera lab
 
 Use both characters for each check.
@@ -35,7 +39,7 @@ Use both characters for each check.
 - **Lat pulldown.** Check contact with the seat and thigh pads, handle clearance in front of the face and weight stack travel.
 - **Lateral raise.** Compare elbow heights, check clearance at the thighs and follow shoulder girdle rotation and both dumbbell paths.
 
-All six movements now share one contract. The catalog, technique previews and local training log use the same exercise IDs. Repeating a completed workout and offline startup are still pending. The [tool review and ten reference exercises](motion-research.md) describe the next experiment and limitations of available motion sources.
+All 46 movements now share one contract. The catalog, technique previews and local training log use the same exercise IDs. Repeating a completed workout and offline startup are still pending. The [tool review and ten reference exercises](motion-research.md) describe the next experiment and limitations of available motion sources.
 
 ## Workflow for each exercise
 

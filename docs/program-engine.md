@@ -1,0 +1,152 @@
+# Training program engine
+
+**Proposed design · baseline `c24b561`**. This document describes future contracts. The app still supports manual training with IndexedDB v2. The [coverage audit](program-audit.md) supplies paper scenarios and the [methodology](methodology.md) describes the evidence needed for a rule. Nothing here grants exercise eligibility or switches on recommendations.
+
+## Decision and boundaries
+
+Build a deterministic TypeScript planner on the device. Start with reviewed weekly templates containing ordered training objectives. Fill these objectives from the existing exercise registry. Let people preview, change and explicitly accept the result. A free workout must remain available independently.
+
+A weekly template makes it possible to audit the intended workload before ranking candidates. A fixed exercise list would fail when equipment changes. Unrestricted generation would make it harder to explain why a particular combination was chosen. Extend coverage by adding versioned templates and policies. Introduce a more general solver only if measured failures justify it.
+
+```mermaid
+flowchart LR
+  UI[Vue and localized explanations] --> App[Program use cases]
+  App --> Core[Pure planning and comparison rules]
+  App --> Ports[Snapshot and commit ports]
+  Registry[Exercise manifests] --> Map[Planning catalog adapter]
+  Map --> App
+  Storage[IndexedDB adapter] -. implements .-> Ports
+  Storage --> DB[(Programs, drafts and history)]
+```
+
+| Planned location | Responsibility | Dependency rule |
+| --- | --- | --- |
+| `src/programs/domain` | Weekly objectives, constraints, ranking, budgets, comparison and reasons | Plain values and functions. No Vue, animation modules, storage, clock, random IDs or translated labels. |
+| `src/programs/application` | Preview, accept, start, replace, finish, skip and suggest. Own the use-case ports. | Depend on the domain. Inject snapshot reads, atomic writes, time and ID allocation. |
+| `src/programs/adapters` | Project manifests, profile and completed measurements to domain inputs | Reuse existing vocabularies and stable IDs. No second editable catalog. |
+| `src/platform/storage` | Implement reads, compare-and-write transactions, migrations and notifications | Share the workspace and transaction helper with the journal. |
+| `src/programs/presentation` | Preview, resolve missing facts, compare changes, translate reason codes | Invoke application commands. Keep the current exercise viewer and training journal. |
+
+Use direct imports and functions. Add a port for an actual I/O boundary only. No runtime dependency, network service or generic rules language is required.
+
+## Data and identity
+
+| Record | Identity | Meaning and lifetime |
+| --- | --- | --- |
+| Template | template ID + version | Ordered days and slots, required or optional, target objective, allowed patterns, constraints and dose ranges. Shared read-only content. |
+| Exercise variant | existing `ExerciseId` + referenced definition revision | One technique and load convention. Resolve the current demo by ID. Preserve the historical definition for comparison. |
+| Proposal | input revisions + policy, catalog and template versions | Recomputable preview with reasons. No generated IDs or edits to the active program. |
+| Program revision | program ID + immutable revision ID + parent revision ID | Accepted week, template version, selected variants, target snapshots and rationale. A separate workspace pointer chooses the active revision. |
+| Slot | revision ID + slot ID | The intent of one position in a day. A stable template slot key supports diffs across revisions. Two slots can use the same exercise. |
+| Occurrence | occurrence ID | One scheduled performance of one day pinned to one revision. Repeat a day with a new ID. Capture planned local date and time zone when scheduled. |
+| Draft entry and set | entry ID and set ID | One actual exercise and one attempt. Optional occurrence and slot references. Free additions have no slot. A replacement gets a fresh entry ID. |
+| Session | session ID | Immutable completed observations linked to the occurrence when present. Preserve original targets and actual variants separately. |
+| Recommendation | decision ID + policy version | Evidence references, proposed change, uncertainty and response. Acceptance, editing and rejection are explicit actions. |
+
+Use workspace-scoped stable IDs across devices. Keep numeric local revisions for optimistic writes separate from immutable revision IDs. A calendar date, route, translated name, array index or exercise ID cannot identify an attempt.
+
+### Planning input
+
+- Read [training preferences](../src/profile/profile.ts) for goal, level, chosen priority, days and minutes. A day count gives an ordered schedule without dates. Ask for available weekdays before assigning dates or claiming spacing. Unsupported combinations produce a reason. Character, language and theme have no effect on the plan. Use sex only for documented evidence applicability. Never infer a focus or a starting weight from it.
+- Keep a confirmed inventory per gym separate from broad profile filters. Store capability state as available, absent or unknown. A busy station is a temporary occurrence override. Preserve a stable equipment instance ID and available increments where load comparisons require them. Existing default gear selections leave supports unconfirmed.
+- Project each [manifest](../src/exercises/library/manifest.ts) to a planning candidate. Start with one complete requirement set containing gear and all supports. Normalize the duplicate pull-up bar. Eventually allow alternative complete sets. Never combine parts from two incomplete setups.
+- Extend the registry with explicit planning approval tied to the variant revision, supported objectives, comparison semantics and reviewed workload contributions. Keep family, ranking priority, muscle roles and contribution to weekly volume separate. The current 46 pending variants yield zero live automatic selections. A synthetic approved catalog belongs exclusively in tests.
+- Read a bounded history projection with stable source IDs and an explicit cutoff. Pin input versions for retries. A snapshot contains the facts needed to explain the decision, without copying the entire profile into every workout.
+
+## Preview contract
+
+The following sketch names result shapes, independent of persistence. Each reason includes a machine-readable code, affected slot or day, relevant facts and rule version. The UI owns Russian and English copy.
+
+```ts
+type Blocker =
+  | { code: "confirm-capability"; capability: string }
+  | { code: "missing-setup"; missing: readonly string[] }
+  | { code: "unreviewed" | "unplayable" | "unsupported-log"; exerciseId: string }
+  | { code: "time-limit"; requiredSeconds: number; availableSeconds: number }
+  | { code: "unsupported-schedule" | "no-compatible-variant" | "search-limit" }
+
+type Issue = { location: string; cause: Blocker; ruleVersion: string }
+type Issues = readonly [Issue, ...Issue[]]
+type Preview<Week> =
+  | { kind: "ready"; week: Week; warnings: readonly Issue[] }
+  | { kind: "needs-input"; issues: Issues }
+  | { kind: "blocked"; issues: Issues }
+```
+
+Only a ready week can be accepted. Return a question when an answer could make a valid week possible. If a known constraint already prevents success, show that first. Never prompt for equipment to rescue an unapproved exercise. Display reversible options with the affected days. Recompute after every answer.
+
+### Selection order
+
+1. Validate the profile and narrow to compatible template versions. Keep an explicit mapping of supported goals, experience levels and schedule sizes. Preserve pinned choices when revising a week.
+2. Enumerate candidates for each slot. Require matching intent, any specified variant, approval, compatible logging, a supported demonstration and one complete setup. Collect rejection reasons. Separate unknown equipment from confirmed matches. An offline cache miss at execution needs a playback warning without blocking journal access.
+3. Resolve the prescription before scoring. Validate weekly targets, user exclusions, scheduling constraints and time. Reserve time for the remaining required work. Never relax a hard constraint through ranking.
+4. Try the most constrained required slot first. Prefer the user's selected focus, comparable history and fewer setup changes, in that order for the prototype. Break ties by stable ID using a fixed ordering. Backtrack when a local choice prevents a valid week. Bound the search by nodes, independent of device speed. Return `search-limit` if exhausted without a solution. Do not claim impossibility in that case.
+5. Try optional work within remaining capacity. Record omissions. Validate the complete week again in display order, including transitions and planned rest. Recheck global constraints after edits and substitutions. Return reasons for the chosen variants and relevant rejected alternatives.
+
+The seven [audit slots](../src/exercises/library/programCoverage.test.ts) are scenario expectations. Each template declares its own requirements. Avoid generalizing one test week to every goal.
+
+### Dose, time and volume
+
+Each slot has ordered target sets with a role, optional side, optional effort target and rest after the set. Require positive integer range endpoints with the minimum no greater than the maximum. Store time in seconds. A missing load is an explicit choice to let the user establish it.
+
+| Target | Valid measurements | Comparison |
+| --- | --- | --- |
+| Loaded repetitions | Rep range plus optional load in kg, with total bar, per dumbbell, stack or added plates basis | Same basis and compatible setup. Require a known machine identity where applicable. |
+| Assisted repetitions | Rep range plus optional assistance in kg | Less assistance increases the task demand. Never store it as negative external load. |
+| Bodyweight repetitions | Rep range only | Preserve the legacy zero-weight encoding at the journal boundary. |
+| Hold | Seconds range only | Compare each required support side independently. |
+
+Expand a unilateral prescription into explicit left and right attempts before computing duration. Count each attempt once for time. Attribute sets per side for volume. Track direct and indirect contributions separately, with no automatic credit for stabilizers. Missing contribution data cannot satisfy a hard volume target.
+
+Use the [audit time assumptions](program-audit.md) only as a versioned test policy. Sum preparation, transitions, attempt time and rest intervals without a trailing rest. Report estimates and remaining minutes. Real session timing must be evaluated before adopting defaults.
+
+## Execution and change
+
+- **Accept.** Show the diff and validate the exact preview against current inputs. If relevant profile, inventory, policy, catalog or history changed, return a fresh preview for confirmation. Saving a character preference alone must leave the week unchanged. Activate a revision atomically. Replace only unstarted future occurrences and preserve superseded records.
+- **Start.** Move scheduled to in progress. Pin revision, targets, exercise definitions and a completion ID in the single workspace draft. Resume the same occurrence after reload. If another draft exists, offer resume or explicit resolution. Never overwrite it. A profile edit cannot rewrite active work.
+- **Replace today.** Reuse the same candidate filters and time check. Preserve the original slot and completed sets. Close the old entry and create a linked replacement for the remaining work. Show changed measurement and clear incompatible load suggestions. A busy rack allows dumbbells for a general horizontal press if a bench is free. It cannot fulfill a barbell-specific practice objective.
+- **Change future days.** Replan from the accepted revision with user locks. Show changes and create a child revision on acceptance. An in-progress occurrence finishes against its pinned revision even when another revision is active.
+- **Finish.** Save valid completed sets as observations. Keep skipped, incomplete and unrecorded targets distinct in the occurrence outcome. Record a partial workout if some work was completed. A wholly skipped day produces an outcome without a fake session. Explicit abandonment requires confirmation for recorded work. Never silently redistribute missed sets.
+- **Repeat.** Create another occurrence with fresh attempts. Schedule the next week only after an explicit decision in the first version. No background rewrite when a calendar boundary passes.
+
+### Progression as a separate decision
+
+Compare performed work by exercise, definition compatibility, setup, basis, side, set role and comparable target context. Sort by performance time and stable ID. Import order is unreliable. Ignore warm-ups, missing measurements and unperformed targets. A replacement contributes to its actual exercise only. Unknown machine or side identity prevents claims requiring that identity.
+
+Return observations even when the proposed action is to hold, request more information or suspend. Each decision references the sessions, matched sets, differences, missing facts, policy version and a repeat-previous baseline. For example, 10/9/8 followed by 10/10/9 at the same load is two additional reps. Missing effort leaves readiness for a heavier load unknown. Reported pain suspends automatic progression. No numerical threshold from the audit is enabled by this design.
+
+A suggestion never mutates history or the active plan. Apply an accepted adjustment to the next unstarted occurrence or explicitly revise future weeks. Reject stale suggestions when the source results or target changed.
+
+## Local persistence and later sync
+
+Build on the [current journal contract](journal-storage.md). No schema upgrade is part of this decision. Introduce each store only when a use case needs it.
+
+| Proposed storage | Responsibility |
+| --- | --- |
+| Inventory | Workspace and gym ID, capability states, instances and revision |
+| Program revisions | Immutable accepted snapshots with parent IDs and rule versions |
+| Program state | Workspace pointer, schedule revision and history change token |
+| Occurrences | Pinned day, state, overrides, outcomes, expected revision and session link |
+| Existing drafts and sessions | Versioned entries, stable set IDs and measurement snapshots. Preserve manual records. |
+| Decisions | Versioned proposals and responses when progression ships |
+| Future outbox | Stable operation ID, entity and base revision, payload version and pending state |
+
+Read planner inputs in a consistent local snapshot. Perform search and comparison outside IndexedDB transactions. Recheck revisions inside the write transaction. Use application commands such as `acceptProgram`, `startOccurrence` and `finishOccurrence` for operations spanning stores. Chaining independent repository commits could leave partial state.
+
+**Finish transaction.** Flush queued draft edits first. Use the completion ID allocated at start. An identical committed retry returns the original result, a reused ID with different contents conflicts. Compare draft and occurrence revisions, verify their link, insert the session under the existing unique workspace/session index, persist the outcome, advance the history token and clear the draft together. Once sync exists, enqueue the operation in this same transaction. Only publish after transaction completion. Failure rolls back all writes. Free sessions also advance the history token. Temporary mode cannot advance a stored program.
+
+**Concurrency.** Two tabs accepting the same base revision cannot both win. Keep losing edits available for inspection. Use notifications to refresh views, never for correctness. On another device retain both conflicting child revisions for resolution. Deduplicate identical operations by ID. Preserve distinct completed sessions and flag conflicting claims on a single occurrence. Never use wall-clock last-write-wins for recorded sets.
+
+**Compatibility.** Append migrations to [database.ts](../src/platform/storage/database.ts). Preserve existing session IDs, legacy import markers and checked drafts. Decode historical measurements by stored schema and original basis. Missing source information stays unknown. Preserve retired exercise names and IDs even when playback is unavailable. Never infer the working side of the original single-arm curl. Extend recovery exports before relying on persisted programs. Offline shell and motion asset caching remain separate PWA work.
+
+## Delivery order and acceptance tests
+
+| Increment | Observable result | Failure case to test |
+| --- | --- | --- |
+| 1. Read-only preview | Project catalog and confirmed inventory. Fill the seven distinct variants in audit A with synthetic approvals. Same input and reordered catalog produce identical results. | Real pending catalog blocks automatic selection. Unknown bench prompts only if approval gates pass. An absent bench and a 30-minute cap yield actionable conflicts. |
+| 2. Weekly constraints | Add B and C, side expansion, time accounting and bounded backtracking. Expose reason codes in both locales. | A preferred option breaks the time limit but a lower-ranked one fits. Search exhaustion stays distinct from infeasibility. |
+| 3. Manual journal identity | Replace exercise-ID and array-index targeting in [useJournal](../src/training/useJournal.ts) and [Workout](../src/training/Workout.vue). Migrate old drafts and readers. | Edit the second of two identical lifts, remove a preceding set and reload. The first entry and its history stay intact. |
+| 4. Accept and train | Store revisions and occurrences, resume the draft, replace today, finish or skip. | Simulate a write failure, interrupted retry, two tabs and a new program revision mid-workout. Exactly one completed session survives. |
+| 5. Explain progress | Replay comparable histories against the repeat baseline. Record responses before enabling individual rules. | Changed stack, missing RIR, reversed assistance, partial sides and missed days never create false records or automatic increases. |
+
+Implementation starts with a pure preview test. Keep approval fixtures outside production imports. Do not enable live selection until the review, playback and logging gates in the [library policy](exercise-library.md) pass.
