@@ -31,7 +31,7 @@ import { notesKey, useProfile } from "./profile/useProfile";
 import { openWorkspace } from "./platform/storage/workspace";
 import { indexedProfile } from "./platform/storage/indexedProfile";
 const storage = openWorkspace();
-const { route, open, back, go } = useNavigation();
+const { route, open, back, go, switchVariant } = useNavigation();
 const {
   journal,
   loading,
@@ -455,7 +455,8 @@ function train(id: ExerciseId) {
         :profile-error="!!profileError"
         :gym="workoutGym"
         :changing="busy || finishing"
-        :key="route.exercise"
+        :key="route.page"
+        @variant="switchVariant"
         :id="route.exercise"
         :page="route.page"
         :journal

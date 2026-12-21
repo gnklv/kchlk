@@ -1,5 +1,9 @@
 import type { MuscleId } from "../domain/muscleRoles";
 export const englishNames: Record<MuscleId, string> = {
+  wristFlexors: "Wrist flexors",
+  wristExtensors: "Wrist extensors",
+  hipAdductors: "Hip adductors",
+  hipFlexors: "Hip flexors",
   middleDeltoid: "Middle deltoid",
   supraspinatus: "Supraspinatus",
   serratusAnterior: "Serratus anterior",

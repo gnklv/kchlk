@@ -1,3 +1,4 @@
+import { catalogOnly } from "./catalogPolicy";
 import { exerciseSeconds, timing } from "./timing";
 import type { SetContributions } from "../../exercises/library/manifest";
 import type { Request, Capability, Issue, Blocker, PlannedSlot } from "./model";
@@ -36,7 +37,7 @@ function candidates(
   let pending = false;
   for (const candidate of request.catalog) {
     const { id, requirements, approvedFor, playable, family } = candidate;
-    if (required && id !== required) continue;
+    if (catalogOnly(id) || (required && id !== required)) continue;
     if (
       family !== families[objective] ||
       (approvedFor && !approvedFor.includes(objective))

@@ -1,3 +1,4 @@
+import { rigSolids } from "./rigScene";
 import { sidePlankSolids } from "./sidePlank";
 import { ezExtensionSolids } from "./ezExtension";
 import { ropeExtensionSolids } from "./ropeExtension";
@@ -71,6 +72,7 @@ export function buildSolids<T extends ModelPose>(
   hidePlates = false,
 ): Solid[] {
   const { woman } = f;
+  if ("rig" in f) return rigSolids(f.rig, woman);
   if ("lowCable" in f) return lowCableSolids(f.lowCable, woman);
   if ("dumbbellHinge" in f) return dumbbellHingeSolids(f.dumbbellHinge, woman);
   if ("inclineCurl" in f) return inclineCurlSolids(f.inclineCurl, woman);
@@ -103,8 +105,22 @@ export function buildSolids<T extends ModelPose>(
     const shape = getBicepsDynamics({ ...right, progress }, false);
     return [
       ...torso(center, 0, woman, "standing"),
-      ...limbs(left, woman, -1, false, "grip", shape),
-      ...limbs(right, woman, 1, false, "grip", shape),
+      ...limbs(
+        left,
+        woman,
+        -1,
+        false,
+        "bar" in curl ? "underhand" : "grip",
+        shape,
+      ),
+      ...limbs(
+        right,
+        woman,
+        1,
+        false,
+        "bar" in curl ? "underhand" : "grip",
+        shape,
+      ),
       ...("bar" in curl
         ? barbell(curl.bar, curl.left.plate, curl.right.plate, 23)
         : [...handWeight(curl.left), ...handWeight(curl.right)]),
@@ -358,7 +374,7 @@ export function buildSolids<T extends ModelPose>(
       woman,
       1,
       false,
-      "grip",
+      "underhand",
       dynamics && "lengthRatio" in dynamics ? dynamics : undefined,
     ),
     cylinder(right.grip, 38, 4, "var(--steel)"),

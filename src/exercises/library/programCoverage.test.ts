@@ -137,11 +137,10 @@ it("reports the gaps left by removing the bench and pulldown station", () => {
   const available = exerciseIds.filter((id) =>
     fits(id, { gear: compact.gear, supports: [] }),
   );
-  expect(gaps(available)).toEqual([
-    "horizontalPress",
-    "horizontalPull",
-    "verticalPull",
-  ]);
+  expect(available).toEqual(
+    expect.arrayContaining(["pushUp", "bentOverDumbbellRow"]),
+  );
+  expect(gaps(available)).toEqual(["verticalPull"]);
 });
 it("does not substitute a fly for a press or a row", () => {
   expect(gaps(["seatedMachineChestFly", "seatedMachineReverseFly"])).toEqual(

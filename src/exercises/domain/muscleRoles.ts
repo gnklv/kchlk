@@ -3,6 +3,10 @@ import { projectLibrary } from "../library";
 // Coaching roles for these specific variants. A muscle can have a different
 // role in another movement. Roles are not weights for counting sets.
 export const muscleNames = {
+  wristFlexors: "Сгибатели запястья",
+  wristExtensors: "Разгибатели запястья",
+  hipAdductors: "Приводящие мышцы бедра",
+  hipFlexors: "Сгибатели бедра",
   middleDeltoid: "Средняя часть дельтовидной",
   supraspinatus: "Надостная",
   serratusAnterior: "Передняя зубчатая",

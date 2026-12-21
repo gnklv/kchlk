@@ -113,6 +113,11 @@ export function trace(
   minX: number,
   minY: number,
   minimumPerimeter = 0,
+  boundary?: (
+    region: number,
+    x: readonly number[],
+    y: readonly number[],
+  ) => void,
 ): Map<number, string> {
   if (
     !Number.isInteger(width) ||
@@ -181,6 +186,7 @@ export function trace(
         ys.push(ys[0]!);
       }
       if (xs.length - 1 < minimumPerimeter * scale) continue;
+      boundary?.(color, xs, ys);
       paths.set(
         color,
         (paths.get(color) ?? "") + path(xs, ys, scale, minX, minY),

@@ -1,6 +1,12 @@
 import { seatedPull } from "../families/seatedCablePull";
 import { pulldownPulley } from "../equipment/dimensions";
-import { createTorso, pullShoulder, lengths, type Side } from "./body";
+import {
+  createTorso,
+  pullBend,
+  pullShoulder,
+  lengths,
+  type Side,
+} from "./body";
 import type { Point3 } from "./geometry";
 import { cosineEase, createRepetition, smoothStep } from "./repetition";
 
@@ -57,7 +63,12 @@ export function getLatPulldownPose(
       shoulder: shoulderAt(trunk, sign, progress),
       knee: [sign * kneeX, 0, kneeZ],
       ankle: [sign * kneeX, -lengths.shin, kneeZ],
-      bend: [sign, -0.3 - 2.2 * progress, 0.47 - 0.24 * progress],
+      bend: pullBend(
+        shoulderAt(trunk, sign, progress),
+        [sign * halfGrip, bar[1], bar[2]],
+        sign,
+        1.65,
+      ),
       tip: [sign * 110, bar[1] - 9, bar[2]],
     }),
   });

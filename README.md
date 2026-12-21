@@ -192,7 +192,7 @@ In Settings, choose **Download** under **Backup**. Keep the unencrypted JSON pri
 
 ### Animation engine
 
-The forty-six exercises share a [typed exercise registry](src/exercises/library/index.ts). Each [variant](docs/exercise-library.md) owns a lightweight manifest and a lazy motion module. Each dynamic movement defines timing, pose and a single landmark for the equipment path. The demo computes one model per frame and shares it across cameras. Each camera resolves visibility independently. See the [engine guide](docs/animation-engine.md#adding-an-exercise) for the steps to add a movement.
+The 100 exercises share a [typed exercise registry](src/exercises/library/index.ts). Each [variant](docs/exercise-library.md) has its own manifest and loads its motion on demand. The [variant picker](src/catalog/variants.ts) keeps exercise IDs, previous loads, notes and records separate. The [54 new demonstrations](docs/expansion-evidence.md) are available in manual workouts and programs pending specialist review. Each dynamic movement defines timing, pose and a single landmark for the equipment path. The demo computes one model per frame and shares it across cameras. Each camera resolves visibility independently. See the [engine guide](docs/animation-engine.md#adding-an-exercise) for the steps to add a movement.
 
 ### Camera lab
 

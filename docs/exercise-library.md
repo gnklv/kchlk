@@ -1,6 +1,8 @@
 # Scaling the KCHLK exercise library
 
-The [registry](../src/exercises/library/index.ts) ships forty-six demonstrations. Each variant owns a [manifest](../src/exercises/library/barbellSquat/manifest.ts) and a [motion module](../src/exercises/library/barbellSquat/motion.ts). The [register](exercise-register.md) lists the current variants and supporting research. Use the [variant brief](exercise-brief.md) before implementation.
+The [registry](../src/exercises/library/index.ts) ships 100 demonstrations. The original 46 each own a [manifest](../src/exercises/library/barbellSquat/manifest.ts) and a [motion module](../src/exercises/library/barbellSquat/motion.ts). The [register](exercise-register.md) lists the current variants and supporting research. Use the [variant brief](exercise-brief.md) before implementation.
+
+The next 54 variants share a [manifest directory](../src/exercises/library/expansion.ts) and [lazy motion module](../src/exercises/library/expanded/motions.ts). The [rig](../src/exercises/library/expanded/rig.ts) binds the limbs and trunk. Separate routines solve presses, pulls, arm work and lower-body or trunk movements. Each ID has a distinct record and path. [Selection groups](../src/catalog/variants.ts) are independent of solver routing and planning eligibility.
 
 ## The acceptance test for this architecture
 
@@ -10,7 +12,7 @@ A new variant of a supported movement should need one feature folder and one exp
 
 - Register a stable key, a static manifest and a literal dynamic import in one place. Follow the [engine guide](animation-engine.md#adding-an-exercise). The key identifies the exercise variant. The journal also stores separate entry and set IDs. The slug provides the public path and lab flag. Registry order controls the lab menu, `labOrder` resolves simultaneous flags and `catalogOrder` sets the default catalog order.
 - Search, profile ranking, load labels, cameras, lab controls and journal validation read metadata without running a solver. The public viewer loads the selected motion. The lab, component gallery and geometry tests use the eager [adapter](../src/exercises/domain/movements.ts).
-- The preview badge preserves existing UI behavior. Review is pending for all forty-six. Neither catalog presence nor a missing badge qualifies a variant for automatic plans.
+- The preview badge preserves existing UI behavior. Review is pending for all 100. Neither catalog presence nor a missing badge qualifies a variant for automatic plans.
 - Completed legacy weight-and-repetition entries with unknown IDs display the stored ID and results read-only. Drafts and favorites still require active keys. Migrate these references before retiring any exercise. This change requires no IndexedDB schema migration.
 - Existing solvers remain in `domain`. New pose shapes may still need skeleton and illustration adapters. The sections below describe further work on rendering, planning and measurement.
 
@@ -125,7 +127,7 @@ A replacement must match the purpose of the planned slot, relevant movement patt
 
 ## 4. Historical compatibility before new load types
 
-Keep active IDs typed, but decode persisted references independently of the active animation map. Use a historical directory of immutable legacy meanings, including all forty-six current IDs and their load conventions. Never recycle an ID. Keep deprecated routes as aliases when a name changes.
+Keep active IDs typed, but decode persisted references independently of the active animation map. Use a historical directory of immutable legacy meanings, including all 100 current IDs and their load conventions. Never recycle an ID. Keep deprecated routes as aliases when a name changes.
 
 | Case | Expected behavior |
 | --- | --- |

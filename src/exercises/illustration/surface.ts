@@ -3,6 +3,7 @@ import {
   type Camera,
   type Point3,
 } from "../presentation/projection";
+import { fingerCreases } from "./fingerCreases";
 import { trace } from "./trace";
 
 export type Ring = readonly [
@@ -11,6 +12,7 @@ export type Ring = readonly [
   depthAxis: Point3,
 ];
 export type Solid = {
+  digit?: number;
   quadriceps?: {
     belly: readonly Ring[];
     bend: number;
@@ -111,9 +113,13 @@ export function createIllustrator(halfWidth = 184, minY = -228, maxY = 252) {
         depth,
       };
     }
-    for (const { color, rings, group = "" } of solids) {
-      let groupId = groups.indexOf(group);
-      if (groupId < 0) groupId = groups.push(group) - 1;
+    // Digit masks share the skin fill but retain their own visible contours.
+    const digits = new Map<number, { group: string; digit: number }>();
+    for (const { color, rings, group = "", digit } of solids) {
+      const region = digit ? group + "-digit-" + digit : group;
+      let groupId = groups.indexOf(region);
+      if (groupId < 0) groupId = groups.push(region) - 1;
+      if (digit) digits.set(groupId, { group, digit });
       let label = colors.indexOf(color);
       if (label < 0) label = colors.push(color) - 1;
       let previous: Vertex[] | undefined;
@@ -148,8 +154,34 @@ export function createIllustrator(halfWidth = 184, minY = -228, maxY = 252) {
       ([id, path]) => ({ color: colors[id]!, path }),
     );
     const masks = new Map<string, string>();
-    for (const [id, path] of trace(owners, width, height, scale, minX, minY, 6))
-      masks.set(groups[id]!, path);
-    return { paths, masks };
+    const fingers: string[] = [];
+    for (const [id, path] of trace(
+      owners,
+      width,
+      height,
+      scale,
+      minX,
+      minY,
+      6,
+      (id, x, y) => {
+        const finger = digits.get(id);
+        if (finger)
+          fingers.push(
+            fingerCreases(x, y, scale, minX, minY, (i, j) => {
+              const other = digits.get(owners[j * width + i]!);
+              return (
+                other?.group === finger.group &&
+                (finger.digit === 5 ||
+                  (other.digit === finger.digit + 1 && other.digit !== 5))
+              );
+            }),
+          );
+      },
+    )) {
+      const hand = digits.get(id)?.group;
+      const key = hand ?? groups[id]!;
+      masks.set(key, (masks.get(key) ?? "") + path);
+    }
+    return { paths, masks, fingers: fingers.join("") };
   };
 }

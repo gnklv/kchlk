@@ -1,3 +1,4 @@
+import { posture, rigBounds, rigMuscles } from "./rigScene";
 import {
   sidePlankTrunk,
   sidePlankHead,
@@ -48,6 +49,7 @@ export function muscleLayers(
 ): MuscleLayer[] {
   if ("physique" in f || !f.muscle || "arm" in f) return [];
   const { solids, dynamics } = f;
+  if ("rig" in f) return rigMuscles(f.rig, solids, camera, deep);
   if ("sidePlank" in f) return projectSidePlankMuscles(solids, camera);
   if ("ezExtension" in f || "ropeExtension" in f) {
     const lying = "ezExtension" in f;
@@ -192,6 +194,7 @@ export function muscleLayers(
 }
 
 export function frameBounds(f: Subject, camera: Camera) {
+  if ("rig" in f) return rigBounds(f.rig, camera, f.closeUp);
   const lateral = Math.sin((camera.azimuthDeg * Math.PI) / 180);
   if ("sidePlank" in f) {
     if (f.closeUp) return "-125 -98 250 195";
@@ -351,26 +354,28 @@ export function projectHead(
       ? sidePlankHead(f.sidePlank)
       : headFrame(
           trunk,
-          "bridge" in f
-            ? "bridge"
-            : "inclineCurl" in f ||
-                "ezExtension" in f ||
-                "bench" in f ||
-                ("fly" in f && f.fly.kind === "flat") ||
-                "hack" in f ||
-                "plank" in f
-              ? "supine"
-              : "crunch" in f
-                ? "crunch"
-                : "dumbbellHinge" in f ||
-                    "straightArm" in f ||
-                    "freeRow" in f ||
-                    "sled" in f ||
-                    "legCurl" in f ||
-                    "deadlift" in f ||
-                    "thrust" in f
-                  ? "deadlift"
-                  : "default",
+          "rig" in f
+            ? posture(f.rig)
+            : "bridge" in f
+              ? "bridge"
+              : "inclineCurl" in f ||
+                  "ezExtension" in f ||
+                  "bench" in f ||
+                  ("fly" in f && f.fly.kind === "flat") ||
+                  "hack" in f ||
+                  "plank" in f
+                ? "supine"
+                : "crunch" in f
+                  ? "crunch"
+                  : "dumbbellHinge" in f ||
+                      "straightArm" in f ||
+                      "freeRow" in f ||
+                      "sled" in f ||
+                      "legCurl" in f ||
+                      "deadlift" in f ||
+                      "thrust" in f
+                    ? "deadlift"
+                    : "default",
         );
   const p = createProjection(camera);
   const view = hairView(p, local);
@@ -389,7 +394,7 @@ export function projectHead(
 }
 
 export function projectShadows(f: Subject, camera: Camera) {
-  if ("sidePlank" in f || "ezExtension" in f) return [];
+  if ("rig" in f || "sidePlank" in f || "ezExtension" in f) return [];
   if ("lowCable" in f) {
     const { kind, left, right, floorY } = f.lowCable;
     const project = createProjection(camera);

@@ -2,7 +2,7 @@
 
 ## Available today
 
-- **Exercise library.** The [register](exercise-register.md) covers 46 movements. The catalog, camera lab and workout previews share stable exercise IDs and a common [animation contract](animation-engine.md). Both characters support multiple views, movement paths and muscle highlights. See the [library design](exercise-library.md) and [review brief](exercise-brief.md).
+- **Exercise library.** The [register](exercise-register.md) covers 100 movements. The catalog, camera lab and workout previews share stable exercise IDs and a common [animation contract](animation-engine.md). Both characters support multiple views, movement paths and muscle highlights. See the [library design](exercise-library.md) and [review brief](exercise-brief.md).
 - **Personal setup.** Exercise cues, gym-specific machine settings, workout comments, profile, gym-specific equipment, plate inventories and load defaults, favorites, Russian and English interfaces, and light, dark and system themes.
 - **Gym sessions.** Build a free workout or start a scheduled day. Preview warm-up sets and calculate symmetric barbell loading from available pairs. Review technique, record sets, pair exercises into supersets, add lower-load drop stages, pause, adjust rest, resume a draft and inspect the summary.
 - **History.** Repeat a saved workout as a free session. Reorder or omit exercises, start immediately or edit a blank draft. Previous results come from the selected session. A separate action opens the program editor with the selected work sets.
@@ -17,7 +17,7 @@
 
 ## Proposed delivery order
 
-[Catalog expansion proposal](catalog-expansion.md) covers a four-press pilot and 54 candidates for review. The pilot can run alongside device and specialist validation.
+[Variant selection](catalog-expansion.md) now covers presses and other movement groups. The [54 added demonstrations](expansion-evidence.md) need specialist review before inclusion in suggested replacements or automatic planning.
 
 | Priority | Feature | Acceptance check |
 | --- | --- | --- |
@@ -30,7 +30,7 @@
 - **History and offline use.** Follow the [device checklist and local results](offline-validation.md). On physical phones, install the production build, enable airplane mode and repeat an older planned workout. Check that the selected set hints survive a cold start, a draft cannot be overwritten and the original week stays intact. Finish only part of the repeat. Check history after an app update and a backup round trip.
 - **Timers.** Verify elapsed time after locking and reopening the phone. Background alerts on iPhone and Apple Watch remain outside the release criteria. The Apple Shortcuts experiment is deferred.
 - **Guidance.** The [program engine](program-engine.md) has three read-only generation scenarios. Validate recommendations against recorded responses and a repeat baseline before automating changes. Check current research and comparable workout apps before expanding guidance.
-- **Technique.** The [visual and motion audit](technique-audit.md) covers both models and all 46 demonstrations. Specialist review is pending. Ask first-time users to identify the movement endpoints and highlighted muscle and choose a view that reveals the grip without coaching. Record where they need help.
+- **Technique.** The [visual and motion audit](technique-audit.md) covers both models and the original 46 demonstrations. Specialist review is pending. Ask first-time users to identify the movement endpoints and highlighted muscle and choose a view that reveals the grip without coaching. Record where they need help.
 
 ## Catalog and workout accessibility checks
 

@@ -2,6 +2,28 @@ import { computed } from "vue";
 import { t } from "../../preferences";
 import type { Support } from "../domain/replacements";
 export const supportNames = computed<Record<Support, string>>(() => ({
+  chestPressStation: t("Жим от груди", "Chest press station"),
+  machineRowStation: t("Тяга с упором грудью", "Chest-supported row station"),
+  shoulderPressStation: t("Жим вверх", "Shoulder press station"),
+  neutralHandle: t("Узкая параллельная рукоять", "Close neutral handle"),
+  preacherBench: t("Скамья Скотта", "Preacher bench"),
+  dualPulley: t("Двойной блок с рукоятями", "Dual pulley with handles"),
+  hipAbductionStation: t("Разведение ног", "Hip abduction station"),
+  hipAdductionStation: t("Сведение ног", "Hip adduction station"),
+  stepBox: t("Платформа для зашагиваний", "Step box"),
+  extensionBench: t("Скамья для гиперэкстензии 45°", "45° extension bench"),
+  neutralPullUpBar: t(
+    "Параллельные рукояти турника",
+    "Neutral pull-up handles",
+  ),
+  parallelBars: t("Брусья", "Parallel bars"),
+  smithMachine: t("Тренажёр Смита", "Smith machine"),
+  tBarStation: t("Т-гриф с упором грудью", "Chest-supported T-bar"),
+  inclineLeverPress: t("Рычажный жим на наклонной", "Incline lever press"),
+  overheadLeverPress: t("Рычажный жим вверх", "Overhead lever press"),
+  assistedDipStation: t("Гравитрон с брусьями", "Assisted dip station"),
+  dipBelt: t("Пояс для отягощений", "Dip belt"),
+  adjustablePulley: t("Регулируемый блок", "Adjustable pulley"),
   flatBench: t("Горизонтальная скамья", "Flat bench"),
   rack: t("Стойки", "Rack"),
   pulldownStation: t("Верхний блок", "Lat pulldown station"),

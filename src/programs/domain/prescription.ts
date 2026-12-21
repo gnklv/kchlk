@@ -48,6 +48,7 @@ export function prescribe(
   // No unassisted pull-ups until there is an explicit ability check.
   if (
     load === "bodyweight" ||
+    load === "addedWeight" ||
     (load === "assistance" && objective !== "verticalPull")
   )
     return;

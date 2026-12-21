@@ -43,6 +43,7 @@ const camera = computed(() => benchView.value?.camera ?? props.camera);
 const nearArm = ["upper-arm1", "forearm1", "hand1"];
 const hairForeground = computed(() => {
   const f = props.figure;
+  if ("rig" in f) return nearArm;
   if ("press" in f || "standingPress" in f)
     return [...nearArm, "near-dumbbell"];
   if ("ezExtension" in f) return [...nearArm, "barbell"];
@@ -70,6 +71,7 @@ const equipmentOverHair = computed(
 );
 // Keep the depth buffer alive across frames with the same framing.
 const bufferSizes = {
+  expanded: [280, -321, 285],
   ropeExtension: [300, -310],
   straightArm: [272, -300],
   pullUp: [184, -330, 292],
@@ -83,6 +85,7 @@ const bufferSizes = {
 } as const;
 const bufferMode = computed(() => {
   const f = props.figure;
+  if ("rig" in f) return "expanded";
   if ("lowCable" in f || "seatedCalf" in f || "inclineCurl" in f) return "row";
   if ("ropeExtension" in f) return "ropeExtension";
   if ("sidePlank" in f || "ezExtension" in f) return "large";
@@ -342,6 +345,16 @@ const trail = computed(() => {
             :clip-path="`url(#${id + s.group})`"
           />
         </g>
+        <path
+          v-if="image.fingers"
+          :d="image.fingers"
+          fill="none"
+          stroke="var(--skin-line)"
+          opacity=".71"
+          stroke-width=".94"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
         <MuscleLayer
           v-if="biceps"
           :opacity="anteriorVisibility(camera.azimuthDeg)"

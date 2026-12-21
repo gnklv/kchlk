@@ -11,6 +11,13 @@ export const lengths = {
 
 export type Side = -1 | 1;
 
+// The elbow plane follows the line to the handle even as it passes eye level.
+export function pullBend(a: Point3, g: Point3, s: Side, flare: number): Point3 {
+  const y = g[1] - a[1],
+    z = g[2] - a[2];
+  return [s * flare * Math.hypot(y, z), -z, y];
+}
+
 export const thoracicBase = 55;
 
 export function createTorso(

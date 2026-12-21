@@ -12,6 +12,17 @@ export function basis(id: ExerciseId) {
   const m = manifests[id];
   return [m.load, m.sideBasis ?? "both", m.planning?.revision ?? 1].join("/");
 }
+export function addedWeight(id: string) {
+  return isExerciseId(id) && manifests[id].load === "addedWeight";
+}
+export function validWeight(id: ExerciseId, value: string) {
+  const kg = Number(value.replace(",", "."));
+  return (
+    /^\d+([.,]\d+)?$/.test(value) &&
+    Number.isFinite(kg) &&
+    (!addedWeight(id) || kg > 0)
+  );
+}
 export function needsStation(id: ExerciseId) {
   return ["machine", "cable"].includes(manifests[id].gear);
 }

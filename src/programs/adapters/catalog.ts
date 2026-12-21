@@ -1,3 +1,4 @@
+import { catalogOnly } from "../domain/catalogPolicy";
 import {
   exerciseIds,
   manifests,
@@ -38,9 +39,9 @@ export function projectCandidate(
 
 // Every registered variant has a lazy movement loader. Do not load animations during selection.
 export function planningCatalog(unplayable: readonly ExerciseId[] = []) {
-  return exerciseIds.map((id) =>
-    projectCandidate(id, manifests[id], !unplayable.includes(id)),
-  );
+  return exerciseIds
+    .filter((id) => !catalogOnly(id))
+    .map((id) => projectCandidate(id, manifests[id], !unplayable.includes(id)));
 }
 
 // A selected gear category permits consideration. Only a gym inventory confirms availability.

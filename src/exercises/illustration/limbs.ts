@@ -1,6 +1,7 @@
 import { footplateAngle } from "../equipment/dimensions";
 import { shoe } from "./shoe";
-import { handleRing } from "./handle";
+import { handParts, type Hold } from "./hands";
+import { scale, add, unit, cross } from "./vectors";
 import { thighSections, type LowerBodyShape } from "./lowerBodyShape";
 
 import type { BicepsDynamics } from "../domain/bicepsDynamics";
@@ -17,6 +18,7 @@ export type SidePose = {
   elbow: Point3;
   grip: Point3;
   axis?: Point3;
+  wrist?: Point3;
   clavicle: Point3;
 };
 
@@ -26,19 +28,6 @@ type Section = readonly [
   depth: number,
   shift?: number,
 ];
-
-function scale([x, y, z]: Point3, n: number): Point3 {
-  return [x * n, y * n, z * n];
-}
-function add([x, y, z]: Point3, [a, b, c]: Point3): Point3 {
-  return [x + a, y + b, z + c];
-}
-function cross([x, y, z]: Point3, [a, b, c]: Point3): Point3 {
-  return [y * c - z * b, z * a - x * c, x * b - y * a];
-}
-function unit(v: Point3): Point3 {
-  return scale(v, 1 / Math.hypot(...v));
-}
 
 // The anterior surface turns upwards with the knee even when the thigh
 // passes through horizontal. All cross sections follow the bone.
@@ -90,7 +79,7 @@ export function limbs(
   woman: boolean,
   sign: -1 | 1,
   squat: boolean,
-  hand: "relaxed" | "grip" = squat || sign === 1 ? "grip" : "relaxed",
+  hand: "relaxed" | Hold = squat || sign === 1 ? "grip" : "relaxed",
   dynamics?: BicepsDynamics | LowerBodyShape,
   floor?:
     | number
@@ -103,14 +92,14 @@ export function limbs(
     floor === undefined &&
     !squat &&
     sign === 1 &&
-    hand === "grip";
+    hand !== "relaxed";
   const skin = "var(--skin)";
   const fabric = "var(--fabric)";
   const result: Solid[] = [];
   const { clavicle, shoulder, elbow, grip, hip, knee, ankle } = side;
   const upper = segment(shoulder, elbow);
   const cap = segment(clavicle, shoulder);
-  const forearm = segment(elbow, grip);
+  const forearm = segment(elbow, side.wrist ?? grip);
   const size = r / 15;
   result.push({
     color: skin,
@@ -186,20 +175,9 @@ export function limbs(
       ],
     });
   } else {
-    const ring = handleRing(grip, side.axis);
-    const fist = (x: number, thickness: number) =>
-      ring(x * size, thickness * size, thickness * 0.94 * size);
-    result.push({
-      color: skin,
-      group: "hand" + sign,
-      rings: [
-        fist(-11, 5),
-        fist(-8, 9),
-        fist(0, 10.5),
-        fist(8, 9),
-        fist(11, 5),
-      ],
-    });
+    result.push(
+      ...handParts(grip, side.axis, side.wrist ?? elbow, sign, size, hand),
+    );
   }
   const bend = flexion(hip, knee, ankle);
   const thigh = segment(hip, knee);

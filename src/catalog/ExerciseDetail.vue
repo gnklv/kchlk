@@ -2,7 +2,10 @@
 import type { GymRef } from "../profile/gyms";
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { t } from "../preferences";
-import { subtitle, title } from "./catalog";
+import VariantPicker from "./VariantPicker.vue";
+import { useVariant } from "./useVariant";
+import type { Playback } from "./variants";
+import { subtitle, title, weightLabel } from "./catalog";
 import type { ExerciseId } from "../exercises/library";
 import type { Journal } from "../training/log";
 import type { Page } from "../navigation";
@@ -23,6 +26,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   back: [];
+  variant: [id: ExerciseId];
   favorite: [id: ExerciseId];
   train: [id: ExerciseId];
 }>();
@@ -31,7 +35,24 @@ const quick = computed(() => props.page === "workout");
 const added = computed(() =>
   props.journal.draft.some((e) => e.id === props.id),
 );
-const { movement, failed, retry } = useMovement(() => props.id);
+const player = ref<InstanceType<typeof ExercisePlayer>>();
+const playback = ref<Playback>();
+const { pick, group, pending, unavailable, prepared } = useVariant(
+  () => props.id,
+  (id) => {
+    playback.value = player.value?.capture();
+    emit("variant", id);
+  },
+);
+const {
+  movement: initial,
+  failed,
+  retry,
+} = useMovement(() => (prepared.value ? undefined : props.id));
+const movement = computed(() => prepared.value ?? initial.value);
+const variants = computed(() =>
+  props.page === "exercises" ? group.value : undefined,
+);
 const dialog = ref<HTMLDialogElement>();
 
 onMounted(() => dialog.value?.showModal());
@@ -68,6 +89,13 @@ function end(event: PointerEvent) {
                 : t("Упражнения", "Exercises")
           }}
         </button>
+        <VariantPicker
+          v-if="variants && !variants.controls"
+          :id
+          :group="variants"
+          :favorites="journal.favorites"
+          @pick="pick"
+        />
         <Favorite
           :label="t('Избранное', 'Favorite')"
           :active="journal.favorites.includes(id)"
@@ -75,9 +103,34 @@ function end(event: PointerEvent) {
         />
       </div>
       <div class="content">
-        <small v-if="!quick">{{ subtitle(id) }}</small>
-        <h2 id="exercise-name">{{ title(id) }}</h2>
+        <small v-if="!quick"
+          >{{ subtitle(id)
+          }}<template v-if="variants"> · {{ weightLabel(id) }}</template></small
+        >
+        <h2 aria-live="polite" id="exercise-name">{{ title(id) }}</h2>
+        <VariantPicker
+          v-if="variants?.controls"
+          :id
+          :group="variants"
+          :favorites="journal.favorites"
+          @pick="pick"
+        />
+        <small v-if="pending" role="status">{{
+          t("Загружаем вариант…", "Loading variant…")
+        }}</small>
+        <div v-else-if="unavailable" class="row" role="alert">
+          <small
+            >{{ t("Не удалось открыть", "Could not open") }} «{{
+              title(unavailable)
+            }}»</small
+          >
+          <button class="plain" @click="pick(unavailable)">
+            {{ t("Повторить", "Retry") }}
+          </button>
+        </div>
         <ExercisePlayer
+          ref="player"
+          :playback
           v-if="movement"
           :key="id"
           :motion="movement"
@@ -106,7 +159,7 @@ function end(event: PointerEvent) {
       </div>
       <footer>
         <UiButton
-          :disabled="!quick && !added && changing"
+          :disabled="!!pending || (!quick && !added && changing)"
           :icon="quick || added ? undefined : 'plus'"
           @click="quick ? emit('back') : emit('train', id)"
           >{{
@@ -163,6 +216,8 @@ footer {
   padding-inline: var(--pad);
 }
 .top {
+  flex-wrap: wrap;
+  gap: 4px;
   padding-block: 5px;
 }
 .top button:last-child {

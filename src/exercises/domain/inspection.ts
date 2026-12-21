@@ -87,7 +87,10 @@ export function getInspectionPose(
       Math.hypot(shoulderOffset - 10, 11),
     );
     bone("Плечо " + side, shoulder, elbow, lengths.upperArm);
-    bone("От локтя до хвата " + side, elbow, grip, lengths.elbowToGrip);
+    if ("wrist" in half && half.wrist) {
+      bone("Предплечье " + side, elbow, half.wrist, 59);
+      bone("Кисть " + side, half.wrist, grip, 14);
+    } else bone("От локтя до хвата " + side, elbow, grip, lengths.elbowToGrip);
     // The axis through each hip and shoulder follows the torso, avoiding
     // a spurious lateral angle caused by pelvis or shoulder width.
     angle(
@@ -105,6 +108,40 @@ export function getInspectionPose(
       elbow,
     );
     angle("Локоть " + side, shoulder, elbow, grip);
+    if ("rig" in frame) {
+      if (sign === 1) {
+        const base = sample(0, shape);
+        if ("rig" in base)
+          for (const [limb, joint] of frame.rig.anchors) {
+            const lunge = exercise === "dumbbellForwardLunge";
+            if (lunge || exercise === "standingDumbbellCalfRaise") {
+              const toe = lunge ? 39.6 : 31;
+              const { ankle, shoeAngle: a } = frame.rig[limb];
+              const point: Point3 = [
+                ankle[0],
+                ankle[1] + toe * Math.sin(a) - 17 * Math.cos(a),
+                ankle[2] + toe * Math.cos(a) + 17 * Math.sin(a),
+              ];
+              result.contacts.push({
+                name: "Опора носка " + limb,
+                point,
+                target: [lunge ? -37 : limb === "left" ? -38 : 38, -212, toe],
+              });
+              continue;
+            }
+            const point = frame.rig[limb][joint],
+              target = base.rig[limb][joint];
+            if (point && target)
+              result.contacts.push({
+                name:
+                  "Опора " + joint + (limb === "left" ? " слева" : " справа"),
+                point,
+                target,
+              });
+          }
+      }
+      continue;
+    }
     if ("contacts" in pose) {
       if (sign === 1) result.contacts.push(...pose.contacts);
       continue;

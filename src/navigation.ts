@@ -59,9 +59,14 @@ export function useNavigation() {
     );
     sync();
   }
+  function switchVariant(id: ExerciseId) {
+    if (route.value.page !== "exercises" || !route.value.exercise) return;
+    history.replaceState(history.state, "", routePath(exerciseViews[id].path));
+    sync();
+  }
   function back() {
     if (history.state?.detail) history.back();
     else go(route.value.page);
   }
-  return { route, go, open, back };
+  return { route, go, open, back, switchVariant };
 }

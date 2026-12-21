@@ -1,8 +1,14 @@
+import { expansion } from "../library/expansion";
 import { expect, it } from "vitest";
 import { exerciseIds, type ExerciseId } from "./movements";
 import { getInspectionPose } from "./inspection";
 
 const contactCounts: Partial<Record<ExerciseId, number>> = {
+  pushUp: 4,
+  standingCableHipExtension: 3,
+  dumbbellForwardLunge: 1,
+  dumbbellStepUp: 1,
+  singleLegDumbbellRomanianDeadlift: 1,
   chestSupportedDumbbellRow: 5,
   pronatedPullUp: 2,
   plateLoadedHackSquat: 8,
@@ -27,7 +33,10 @@ for (const exercise of exerciseIds) {
       const fixedSupports = start.contacts.filter((c) =>
         c.name.startsWith("Опора"),
       );
-      expect(fixedSupports).toHaveLength(2);
+      const expanded = Object.hasOwn(expansion, exercise);
+      expect(fixedSupports).toHaveLength(
+        expanded ? (contactCounts[exercise] ?? 2) : 2,
+      );
       // Scan between the detailed inspection poses too. Aggregate the
       // largest residual so dense sampling stays inexpensive in CI.
       let worstContact = 0;
@@ -48,13 +57,21 @@ for (const exercise of exerciseIds) {
         expect(pose.bones).toHaveLength(
           ["latPulldown", "seatedCableRow", "floorCrunch"].includes(exercise)
             ? 16
-            : 15,
+            : [
+                  "barbellFrontSquat",
+                  "seatedDumbbellWristCurl",
+                  "seatedReverseDumbbellWristCurl",
+                ].includes(exercise)
+              ? 17
+              : 15,
         );
         expect(pose.lengths).toHaveLength(pose.bones.length);
         expect(pose.angles).toHaveLength(8);
-        expect(pose.contacts).toHaveLength(contactCounts[exercise] ?? 4);
+        expect(pose.contacts).toHaveLength(
+          contactCounts[exercise] ?? (expanded ? 2 : 4),
+        );
         // Contact travels over the rounded step as the foot rotates.
-        if (exercise !== "standingMachineCalfRaise")
+        if (exercise !== "standingMachineCalfRaise" && !expanded)
           expect(
             pose.contacts.filter((c) => c.name.startsWith("Опора")),
           ).toEqual(fixedSupports);

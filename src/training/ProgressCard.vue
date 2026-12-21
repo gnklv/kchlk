@@ -3,9 +3,9 @@ import ExerciseNotes from "../profile/ExerciseNotes.vue";
 import type { GymRef } from "../profile/gyms";
 import { useToday } from "../programs/presentation/useToday";
 import { progressionLabels } from "./progressionLabels";
-import { isWorkSet, needsStation } from "./results";
+import { isWorkSet, needsStation, validWeight } from "./results";
 import { computed, ref } from "vue";
-import { progressView, validWeight, type AdviceCommand } from "./progress";
+import { progressView, type AdviceCommand } from "./progress";
 import {
   assisted,
   repsOnly,
@@ -345,7 +345,7 @@ function delta(values: number[]) {
             <button
               type="button"
               class="pill acid"
-              :disabled="!validWeight(custom)"
+              :disabled="!validWeight(id, custom)"
               @click="$emit('advise', { response: 'custom', weight: custom })"
             >
               {{ t("Применить", "Apply") }}

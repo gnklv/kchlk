@@ -25,18 +25,26 @@ it("matches Russian and English terms, including muscle roles", () => {
     "barbellBenchPress",
     "dumbbellBenchPress",
     "lyingEzBarTricepsExtension",
+    "closeGripBarbellBenchPress",
+    "dumbbellFloorPress",
+    "smithBenchPress",
   ]);
   for (const query of ["Трицепс штанга", "barbell triceps"])
     expect(results(query)).toEqual([
       "barbellBenchPress",
       "inclineBarbellBenchPress",
       "lyingEzBarTricepsExtension",
+      "standingBarbellOverheadPress",
+      "closeGripBarbellBenchPress",
     ]);
   expect(results("rotator cuff bench")).toEqual([
     "barbellBenchPress",
     "dumbbellBenchPress",
     "inclineBarbellBenchPress",
     "inclineDumbbellBenchPress",
+    "closeGripBarbellBenchPress",
+    "smithBenchPress",
+    "inclineSmithBenchPress",
   ]);
 });
 it("combines favorites, group and equipment", () => {
@@ -50,6 +58,9 @@ it("combines favorites, group and equipment", () => {
     "dumbbellBicepsCurl",
     "standingDumbbellHammerCurl",
     "inclineDumbbellBicepsCurl",
+    "seatedConcentrationCurl",
+    "seatedDumbbellWristCurl",
+    "seatedReverseDumbbellWristCurl",
   ]);
   expect(search(filters, [])).toEqual([]);
 });

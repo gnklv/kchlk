@@ -2,7 +2,7 @@ import { singleArmCurl } from "../exercises/library/legacyCurl";
 import { clearMissingPairs, validGroups, type SetGroup } from "./setGroups";
 import { validRating, validNote } from "./sessionRatings";
 import { elapsed, validLive, type LiveWorkout } from "./live";
-import { basis } from "./results";
+import { addedWeight, basis, validWeight } from "./results";
 import { validNotes, type EntryNotes } from "./progress";
 import {
   closeOccurrence,
@@ -168,8 +168,7 @@ function parseMeasurement(
   const weight = Number(set.weight.replace(",", ".")),
     reps = Number(set.reps);
   if (
-    (bodyweight ? set.weight !== "" : !/^\d+([.,]\d+)?$/.test(set.weight)) ||
-    !Number.isFinite(weight) ||
+    (bodyweight ? set.weight !== "" : !validWeight(id, set.weight)) ||
     !/^\d+$/.test(set.reps) ||
     !Number.isSafeInteger(reps) ||
     reps < 1
@@ -240,7 +239,7 @@ function validResult(id: string, s: Result) {
   return (
     !assisted(id) &&
     Number.isFinite(s.weight) &&
-    s.weight >= 0 &&
+    (addedWeight(id) ? s.weight > 0 : s.weight >= 0) &&
     (!repsOnly(id) || s.weight === 0)
   );
 }

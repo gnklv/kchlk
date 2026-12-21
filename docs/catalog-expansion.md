@@ -1,6 +1,8 @@
 # Catalog expansion and variant selection
 
-Design proposal against the [46 live demonstrations](exercise-register.md) at `72fefd7`. The 54 candidates below are a research queue. They have no IDs, release commitments or technique approval. Drop a candidate if it duplicates an existing setup or adds no useful choice.
+Implementation status. All 54 additions are available for manual logging. The [register](exercise-register.md) maps each to its permanent ID. Small complete groups use inline controls, including a third Smith machine column for both bench positions. Larger and irregular groups use the list. Quick technique and history views retain the recorded variant. See [review notes](expansion-evidence.md) for limitations.
+
+Original design proposal against the [46 live demonstrations](exercise-register.md) at `72fefd7`. Queue positions in this document refer to the original proposal and are independent of stable exercise IDs.
 
 ## Start with a choice people already have
 

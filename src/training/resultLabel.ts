@@ -1,4 +1,5 @@
 import type { ExerciseId } from "../exercises/library";
+import { addedWeight } from "./results";
 import { locale, t } from "../preferences";
 import { repsOnly, type Result } from "./log";
 
@@ -8,5 +9,5 @@ export function resultLabel(id: ExerciseId, set: Result) {
   const kg = (set.assistanceKg ?? set.weight).toLocaleString(locale.value, {
     maximumFractionDigits: 10,
   });
-  return kg + t(" кг × ", " kg × ") + set.reps;
+  return (addedWeight(id) ? "+" : "") + kg + t(" кг × ", " kg × ") + set.reps;
 }

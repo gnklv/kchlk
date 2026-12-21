@@ -5,7 +5,7 @@ import { localDate } from "../programs/domain/calendar";
 import { manifests, type ExerciseId } from "../exercises/library";
 import { runningDay } from "../programs/domain/programState";
 import type { Journal, Entry } from "./log";
-import { isWorkSet, needsStation, stationLabel } from "./results";
+import { isWorkSet, needsStation, stationLabel, validWeight } from "./results";
 import {
   equalDose,
   findSlot,
@@ -42,12 +42,6 @@ export type Decision = {
 export type Answer =
   { response: "repeat" | "dismiss" } | { response: "custom"; weight: string };
 export type AdviceCommand = { station: string } | Answer;
-export function validWeight(value: string) {
-  return (
-    /^\d+([.,]\d+)?$/.test(value) &&
-    Number.isFinite(Number(value.replace(",", ".")))
-  );
-}
 export type EntryNotes = {
   gym?: GymRef;
   station?: string;
@@ -285,10 +279,9 @@ export function respond(j: Journal, entry: Entry, answer: Answer) {
   const { baseline, action, last, previous } = result;
   const sets = entry.sets.filter(isWorkSet);
   const { response } = answer;
-  if (response === "custom" && !validWeight(answer.weight)) return false;
   const value = response === "custom" ? answer.weight : String(baseline);
   if (response !== "dismiss") {
-    if (!validWeight(value)) return false;
+    if (!validWeight(entry.id, value)) return false;
     if (
       !sets.length ||
       sets.some((s) => s.done || s.weight !== "" || s.reps !== "")

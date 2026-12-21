@@ -1,3 +1,4 @@
+import { expansion } from "./expansion";
 import type { Manifest } from "./manifest";
 import type { defineMovement } from "../domain/defineMovement";
 import barbellSquat from "./barbellSquat/manifest";
@@ -61,6 +62,14 @@ type Registration = {
 };
 
 // Keys are durable journal IDs. Order here preserves the lab's original menu.
+function variant<Id extends keyof typeof expansion>(id: Id) {
+  return {
+    manifest: expansion[id],
+    load: async () => ({
+      default: (await import("./expanded/motions")).motion(id),
+    }),
+  };
+}
 export const library = {
   barbellSquat: {
     manifest: barbellSquat,
@@ -246,6 +255,62 @@ export const library = {
     manifest: forearmSidePlank,
     load: () => import("./forearmSidePlank/motion"),
   },
+  pushUp: variant("pushUp"),
+  bentOverDumbbellRow: variant("bentOverDumbbellRow"),
+  seatedMachineChestPress: variant("seatedMachineChestPress"),
+  seatedMachineRow: variant("seatedMachineRow"),
+  seatedMachineShoulderPress: variant("seatedMachineShoulderPress"),
+  standingBarbellOverheadPress: variant("standingBarbellOverheadPress"),
+  neutralGripLatPulldown: variant("neutralGripLatPulldown"),
+  supinatedLatPulldown: variant("supinatedLatPulldown"),
+  wideGripCableRow: variant("wideGripCableRow"),
+  ropeCablePushdown: variant("ropeCablePushdown"),
+  singleArmCablePushdown: variant("singleArmCablePushdown"),
+  seatedEzBarPreacherCurl: variant("seatedEzBarPreacherCurl"),
+  closeGripBarbellBenchPress: variant("closeGripBarbellBenchPress"),
+  dumbbellFloorPress: variant("dumbbellFloorPress"),
+  standingCableChestFly: variant("standingCableChestFly"),
+  seatedMachineHipAbduction: variant("seatedMachineHipAbduction"),
+  seatedMachineHipAdduction: variant("seatedMachineHipAdduction"),
+  standingCableHipExtension: variant("standingCableHipExtension"),
+  barbellFrontSquat: variant("barbellFrontSquat"),
+  dumbbellForwardLunge: variant("dumbbellForwardLunge"),
+  dumbbellStepUp: variant("dumbbellStepUp"),
+  sumoBarbellDeadlift: variant("sumoBarbellDeadlift"),
+  bodyweightHipExtension: variant("bodyweightHipExtension"),
+  cablePullThrough: variant("cablePullThrough"),
+  chinUp: variant("chinUp"),
+  neutralGripPullUp: variant("neutralGripPullUp"),
+  parallelBarDip: variant("parallelBarDip"),
+  ropeFacePull: variant("ropeFacePull"),
+  bentOverDumbbellReverseFly: variant("bentOverDumbbellReverseFly"),
+  dumbbellFrontRaise: variant("dumbbellFrontRaise"),
+  reverseCrunch: variant("reverseCrunch"),
+  kneelingCableCrunch: variant("kneelingCableCrunch"),
+  hangingKneeRaise: variant("hangingKneeRaise"),
+  standingDumbbellCalfRaise: variant("standingDumbbellCalfRaise"),
+  sledCalfPress: variant("sledCalfPress"),
+  standingEzBarBicepsCurl: variant("standingEzBarBicepsCurl"),
+  smithBenchPress: variant("smithBenchPress"),
+  inclineSmithBenchPress: variant("inclineSmithBenchPress"),
+  smithSquat: variant("smithSquat"),
+  chestSupportedTBarRow: variant("chestSupportedTBarRow"),
+  plateLoadedInclineChestPress: variant("plateLoadedInclineChestPress"),
+  plateLoadedShoulderPress: variant("plateLoadedShoulderPress"),
+  assistedParallelBarDip: variant("assistedParallelBarDip"),
+  weightedPronatedPullUp: variant("weightedPronatedPullUp"),
+  weightedParallelBarDip: variant("weightedParallelBarDip"),
+  seatedConcentrationCurl: variant("seatedConcentrationCurl"),
+  reverseEzBarCurl: variant("reverseEzBarCurl"),
+  standingCableBicepsCurl: variant("standingCableBicepsCurl"),
+  seatedDumbbellWristCurl: variant("seatedDumbbellWristCurl"),
+  seatedReverseDumbbellWristCurl: variant("seatedReverseDumbbellWristCurl"),
+  dumbbellShrug: variant("dumbbellShrug"),
+  singleLegDumbbellRomanianDeadlift: variant(
+    "singleLegDumbbellRomanianDeadlift",
+  ),
+  singleLegSledPress: variant("singleLegSledPress"),
+  halfKneelingSingleArmCablePress: variant("halfKneelingSingleArmCablePress"),
 } as const satisfies Record<string, Registration>;
 
 export type ExerciseId = keyof typeof library;

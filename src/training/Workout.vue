@@ -21,6 +21,7 @@ import { computed, ref, nextTick } from "vue";
 import { feedbackFor, previousMeasurement } from "./setFeedback";
 import { t, locale } from "../preferences";
 import { previousResults } from "./repeatSession";
+import { addedWeight } from "./results";
 import { resultLabel } from "./resultLabel";
 import type { ExerciseId } from "../exercises/library";
 import ExerciseThumb from "../catalog/ExerciseThumb.vue";
@@ -404,10 +405,16 @@ function complete() {
           :disabled
           @add="(rows, weight) => emit('warmup', entry.entryId, rows, weight)"
         />
+        <small v-if="addedWeight(entry.id)">{{
+          t(
+            "Введите только вес отягощения, без веса тела. Для подхода без отягощения выберите вариант с собственным весом.",
+            "Enter only the added load, excluding body weight. For unweighted sets, choose the bodyweight variation.",
+          )
+        }}</small>
         <small v-if="assisted(entry.id)">{{
           t(
-            "Чем больше противовес, тем легче подтягиваться.",
-            "More assistance makes each pull-up easier.",
+            "Чем больше противовес, тем легче выполнять упражнение.",
+            "More assistance makes the exercise easier.",
           )
         }}</small>
         <div v-if="current" class="set-label">

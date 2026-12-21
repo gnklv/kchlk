@@ -1,3 +1,4 @@
+import { catalogOnly } from "./catalogPolicy";
 import { unassignedCurl } from "../../exercises/library/legacyCurl";
 import {
   blockLengths,
@@ -345,6 +346,8 @@ export function compatibleReplacement(from: ExerciseId, to: ExerciseId) {
     b = manifests[to];
   return (
     from !== to &&
+    !catalogOnly(from) &&
+    !catalogOnly(to) &&
     a.family === b.family &&
     a.sideBasis === b.sideBasis &&
     (a.load === "duration") === (b.load === "duration")

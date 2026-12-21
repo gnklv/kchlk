@@ -1,5 +1,6 @@
 import {
   armToGrip,
+  pullBend,
   createTorso,
   lengths,
   pullShoulder,
@@ -67,7 +68,7 @@ export function pullUpPose(
       shoeAngle: -0.34,
       clavicle,
       shoulder,
-      ...armToGrip(shoulder, grip, [sign, -0.2 - 2.8 * progress, -0.35]),
+      ...armToGrip(shoulder, grip, pullBend(shoulder, grip, sign, 1.65)),
       tip: shoulder,
     };
   }

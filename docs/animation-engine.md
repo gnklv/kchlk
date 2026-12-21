@@ -173,7 +173,9 @@ Frame data form the first boundary. A common graphics API and a second full rend
 
 **When to revisit this choice.** Test one view, two views and rapid scrubbing in a production build on a physical phone. At 60 Hz the entire frame has a budget of about 16.7 ms. Check dropped frames and touch latency. Profile calculations, DOM updates and painting. If rendering takes most of the time, compare SVG and Canvas 2D using the same pose sequence, image size and pixel density. Visually compare the extreme and intermediate frames. We have no such measurements yet.
 
-## Validation across forty-six exercises
+## Validation across 100 exercises
+
+For the 54 additions, use the [per-exercise checks](expansion-evidence.md) and [rig tests](../src/exercises/library/expanded/motions.test.ts). Check contact stability separately from visual placement. A fixed anchor verifies drift relative to the first frame. This alone cannot detect clipping or prove the starting position is correct. The original checks follow below.
 
 | Exercise | Motion input | What to verify | Views |
 | --- | --- | --- | --- |

@@ -152,13 +152,6 @@ export function bodyDetails(
       );
     } else if (group.startsWith("shin")) {
       add(group, `M${pos(0.18, 4)} Q${pos(0.36, 10)} ${pos(0.6, 3)}`, 0.47);
-    } else if (group.startsWith("hand") && lowerBody) {
-      add(
-        group,
-        [-0.22, 0, 0.22]
-          .map((delta) => `M${pos(0.5 + delta, -7 * direction)} l0 7`)
-          .join(" "),
-      );
     }
   }
   return result;

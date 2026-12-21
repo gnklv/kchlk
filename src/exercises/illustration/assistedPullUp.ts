@@ -53,7 +53,7 @@ export function assistedPullUpSolids(
   return [
     ...parts,
     ...torso(center, pitch, woman),
-    ...limbs(left, woman, -1, false, "grip", undefined, support),
-    ...limbs(right, woman, 1, false, "grip", undefined, support),
+    ...limbs(left, woman, -1, false, "overhead", undefined, support),
+    ...limbs(right, woman, 1, false, "overhead", undefined, support),
   ];
 }

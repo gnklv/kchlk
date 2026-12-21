@@ -9,6 +9,7 @@ export type LoadBasis =
   | "stack"
   | "plates"
   | "bodyweight"
+  | "addedWeight"
   | "assistance"
   | "duration";
 export type Translation = readonly [ru: string, en: string];
@@ -69,6 +70,25 @@ export type Manifest = {
   group: Group;
   gear: Gear;
   supports: readonly (
+    | "chestPressStation"
+    | "machineRowStation"
+    | "shoulderPressStation"
+    | "neutralHandle"
+    | "preacherBench"
+    | "dualPulley"
+    | "hipAbductionStation"
+    | "hipAdductionStation"
+    | "stepBox"
+    | "extensionBench"
+    | "neutralPullUpBar"
+    | "parallelBars"
+    | "smithMachine"
+    | "tBarStation"
+    | "inclineLeverPress"
+    | "overheadLeverPress"
+    | "assistedDipStation"
+    | "dipBelt"
+    | "adjustablePulley"
     | "lowPulley"
     | "ankleCuff"
     | "singleHandle"

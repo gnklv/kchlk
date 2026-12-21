@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { transferCycle, type Playback } from "./variants";
 import ExerciseNotes from "../profile/ExerciseNotes.vue";
 import type { GymRef } from "../profile/gyms";
 import { ref, computed, onBeforeUnmount } from "vue";
@@ -20,6 +21,7 @@ import HistoryLog from "../training/HistoryLog.vue";
 const props = defineProps<{
   id: ExerciseId;
   motion: Movement;
+  playback?: Playback;
   quick: boolean;
   journal: Journal;
   gym?: GymRef;
@@ -55,6 +57,35 @@ function rotate(n: number) {
   angle.value = n;
 }
 const tab = ref(0);
+const previous = props.playback;
+if (previous) {
+  angle.value = previous.angle;
+  cycle.value = transferCycle(
+    previous.cycle,
+    previous.turnaround,
+    props.motion.repetition.turnaround,
+  );
+  tab.value = previous.tab;
+  speed.value = previous.speed;
+  muscle.value = previous.muscle;
+  trail.value = previous.trail;
+  closeUp.value = previous.closeUp;
+  if (previous.playing) toggle();
+}
+function capture(): Playback {
+  return {
+    angle: angle.value,
+    cycle: cycle.value,
+    turnaround: props.motion.repetition.turnaround,
+    playing: playing.value,
+    tab: tab.value,
+    speed: speed.value,
+    muscle: muscle.value,
+    trail: trail.value,
+    closeUp: closeUp.value,
+  };
+}
+defineExpose({ capture });
 
 const development = import.meta.env.DEV;
 onBeforeUnmount(() => {

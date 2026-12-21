@@ -62,6 +62,20 @@ export function loadRegions(woman: boolean): Record<MuscleId, Region> {
       "M40 -102 Q51 -101 57 -84 L65 -90 Q74 -63 57 -43 Q39 -57 40 -102Z",
     ),
     anconeus: arm(true, "M59 -50 L70 -55 L63 -36Z"),
+    hipAdductors: thigh(false, "M5 11 L21 13 Q13 46 12 68 Q3 46 5 11Z"),
+    hipFlexors: thigh(false, "M12 -14 L31 -10 Q21 2 18 21 L10 7Z"),
+    wristFlexors: {
+      back: false,
+      groups: ["forearm"],
+      scale: woman ? 0.94 : 1,
+      path: "M51 -44 Q68 -41 69 -1 L65 1 Q53 -13 51 -44Z",
+    },
+    wristExtensors: {
+      back: true,
+      groups: ["forearm"],
+      scale: woman ? 0.94 : 1,
+      path: "M56 -45 Q74 -42 72 -1 L67 1 Q52 -18 56 -45Z",
+    },
     brachioradialis: {
       back: false,
       groups: ["forearm"],
