@@ -81,6 +81,18 @@ it("restricts Epley estimates to matching lifts and eligible working sets", () =
   expect(r.current.weeks.at(-1)?.points).toHaveLength(1);
   expect(trend(other!, "estimate", end, 12).current.value).toBeUndefined();
 });
+it("names unlabeled tracks by gym without enabling load comparisons", () => {
+  const first = session(end, [lift(35)], "latPulldown");
+  const second = session("2026-03-29", [lift(60)], "latPulldown");
+  first.entries[0]!.gym = { id: "one", name: "Home" };
+  second.entries[0]!.gym = { id: "two", name: "Club" };
+  const rows = series(first, second).exercise;
+  expect(rows.map((r) => r.gym?.name)).toEqual(["Home", "Club"]);
+  for (const row of rows) {
+    expect(row.station).toBeUndefined();
+    expect(metrics(row)).toEqual(["sets", "reps"]);
+  }
+});
 it("separates stations and only counts work when the machine label is missing", () => {
   const rows = series(
     ...[" A ", "B", undefined].map((s) =>

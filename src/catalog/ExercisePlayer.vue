@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { GymRef } from "../profile/gyms";
 import { ref, computed, onBeforeUnmount } from "vue";
 import { t } from "../preferences";
 import type { Movement, ExerciseId } from "../exercises/library";
@@ -20,6 +21,7 @@ const props = defineProps<{
   motion: Movement;
   quick: boolean;
   journal: Journal;
+  gym?: GymRef;
   profileError: boolean;
   changing: boolean;
   positions: Map<ExerciseId, { angle: number; cycle: number }>;
@@ -186,7 +188,7 @@ onBeforeUnmount(() => {
         :roles="exercise.roles"
         :bench="setup.tools === 'bench'"
       />
-      <HistoryLog v-else :journal :only="id" />
+      <HistoryLog v-else :gym :journal :only="id" />
     </section>
   </div>
 </template>

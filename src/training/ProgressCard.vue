@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { GymRef } from "../profile/gyms";
 import { useToday } from "../programs/presentation/useToday";
 import { progressionLabels } from "./progressionLabels";
 import { isWorkSet, needsStation } from "./results";
@@ -10,6 +11,7 @@ import { t, locale } from "../preferences";
 import { weightLabel } from "../catalog/catalog";
 const props = defineProps<{
   journal: Journal;
+  gym?: GymRef;
   id: ExerciseId;
   entry?: Entry;
   compact?: boolean;
@@ -19,9 +21,14 @@ defineEmits<{
 }>();
 const today = useToday();
 const view = computed(() =>
-  progressView(props.journal, props.id, props.entry, today.value),
+  progressView(props.journal, props.id, props.entry, today.value, props.gym),
 );
 const info = computed(() => view.value.info);
+const location = computed(() =>
+  needsStation(props.id)
+    ? (props.gym?.name ?? t("Без зала", "No gym"))
+    : undefined,
+);
 const unit = computed(() =>
   timed(props.id) ? t("с", "s") : t("повт.", "reps"),
 );
@@ -150,6 +157,15 @@ function delta(values: number[]) {
   >
     {{ labels[view.warning] }}
   </div>
+  <small v-else-if="!entry && location && !info">
+    {{ location }} ·
+    {{
+      t(
+        "Нет сопоставимых результатов для этого тренажёра.",
+        "No comparable results for this machine.",
+      )
+    }}
+  </small>
   <component
     :is="compact ? 'details' : 'div'"
     v-else-if="info && !entry?.decision"
@@ -165,10 +181,12 @@ function delta(values: number[]) {
           entry
             ? t("Прошлый раз", "Last time")
             : t("Последняя тренировка", "Latest workout")
-        }}</strong><small
-          >{{ date(info.last.time) }} {{ info.last.station }}</small
-        >
+        }}</strong><small>{{ date(info.last.time) }}</small>
       </div>
+      <small v-if="!entry && location"
+        >{{ location }} ·
+        {{ info.last.station || t("Без метки", "Unlabeled") }}</small
+      >
       <div v-if="summary" class="facts">{{ summary }}</div>
       <small v-if="!repsOnly(id) && !timed(id)"
         >{{ weightLabel(id) }} × {{ t("повторы", "reps") }}</small

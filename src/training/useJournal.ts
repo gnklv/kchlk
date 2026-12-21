@@ -22,6 +22,7 @@ export function useJournal(
   repository: JournalRepository,
   createId: () => string,
   selectedGym: () => GymRef | undefined = () => undefined,
+  gymPending: () => boolean = () => false,
 ) {
   const journal = shallowRef(emptyJournal());
   const loading = ref(true),
@@ -135,7 +136,11 @@ export function useJournal(
   const draftActions = createDraftActions({
     read: () => journal.value,
     createId,
-    canEdit: () => !loading.value && !finishing.value && !disposed,
+    canEdit: () =>
+      !loading.value &&
+      !finishing.value &&
+      !disposed &&
+      (!!journal.value.draft.length || !gymPending()),
     publish(draft, live) {
       bindGym(draft);
       const readiness = draft.length ? journal.value.readiness : undefined;
@@ -147,6 +152,11 @@ export function useJournal(
     command: JournalCommand,
     previewInput?: PreviewInput,
   ) {
+    if (
+      (command.kind === "start" || command.kind === "repeatSession") &&
+      gymPending()
+    )
+      return false;
     if (temporary.value && command.kind !== "complete") return false;
     if (disposed || finishing.value || problem.value || loading.value)
       return false;

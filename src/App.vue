@@ -63,6 +63,7 @@ const {
   indexedJournal(storage),
   createId,
   () => trainingFor(snapshot.value.profile).gym,
+  () => busy.value,
 );
 const errorText = computed(() => ({
   conflict: t(
@@ -153,12 +154,20 @@ const training = computed(() =>
       : undefined,
   ),
 );
+const workoutGym = computed(
+  () => training.value.gym ?? journal.value.draft[0]?.gym,
+);
 provideReplacements(journal, () =>
   profileError.value ? undefined : training.value,
 );
 async function switchGym(id?: string) {
   const { profile, revision } = snapshot.value;
-  if (!journal.value.draft.length && !busy.value)
+  if (
+    !journal.value.draft.length &&
+    !busy.value &&
+    !finishing.value &&
+    !saving.value
+  )
     await profileState.save({ ...profile, activeGymId: id }, revision);
 }
 const showProfile = ref(false);
@@ -228,6 +237,7 @@ async function scrollToEntry(entryId: string | undefined) {
 }
 function train(id: ExerciseId) {
   const entryId = add(id);
+  if (!entryId) return;
   go("workout");
   void scrollToEntry(entryId);
 }
@@ -349,7 +359,7 @@ function train(id: ExerciseId) {
             snapshot.profile.sex && !profileError ? training : undefined
           "
           :temporary
-          :disabled="!!problem || finishing || saving"
+          :disabled="!!problem || finishing || saving || busy"
           :storage-error="problem ? errorText[problem] : undefined"
           @control="control"
           @program="program"
@@ -378,6 +388,7 @@ function train(id: ExerciseId) {
         />
         <HistoryLog
           ref="historyLog"
+          :gym="workoutGym"
           :journal
           @repeat="replay = $event"
           @summary="summaryId = $event.id"
@@ -390,7 +401,7 @@ function train(id: ExerciseId) {
         v-if="replay"
         :session="replay"
         :journal
-        :disabled="!!problem || finishing || saving"
+        :disabled="!!problem || finishing || saving || busy"
         :temporary
         :error="problem ? errorText[problem] : undefined"
         @close="replay = undefined"
@@ -425,7 +436,8 @@ function train(id: ExerciseId) {
         :positions
         v-if="route.exercise && !problem && ready"
         :profile-error="!!profileError"
-        :changing="busy"
+        :gym="workoutGym"
+        :changing="busy || finishing"
         :key="route.exercise"
         :id="route.exercise"
         :page="route.page"

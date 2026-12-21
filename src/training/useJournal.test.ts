@@ -16,7 +16,10 @@ afterEach(() => {
   for (const scope of scopes.splice(0)) scope.stop();
 });
 
-async function setup(gym?: () => { id: string; name: string }) {
+async function setup(
+  gym?: () => { id: string; name: string },
+  pending?: () => boolean,
+) {
   let sequence = 0;
   const scope = effectScope();
   scopes.push(scope);
@@ -42,6 +45,7 @@ async function setup(gym?: () => { id: string; name: string }) {
       },
       () => "id-" + ++sequence,
       gym,
+      pending,
     ),
   )!;
   await vi.waitFor(() => expect(state.loading.value).toBe(false));
@@ -441,6 +445,32 @@ it("inserts both sides and leaves a blank work set unchanged by default", async 
   ]);
 });
 
+it("keeps draft creation locked until a gym switch completes", async () => {
+  let pending = false;
+  const gym = { id: "b", name: "Club" };
+  const { state, commit } = await setup(
+    () => gym,
+    () => pending,
+  );
+  await state.program({
+    kind: "save",
+    input: {
+      name: "Plan",
+      days: [{ slots: [{ exerciseId: bench, sets: 1, restSeconds: 60 }] }],
+    },
+  });
+  const occurrenceId = state.journal.value.programs!.occurrences[0]!.id;
+  state.journal.value.sessions.push(originalWorkout());
+  pending = true;
+  expect(state.add(bench)).toBeUndefined();
+  expect(await state.repeatSession(["original"], true)).toBe(false);
+  expect(await state.program({ kind: "start", occurrenceId })).toBe(false);
+  expect(state.journal.value.draft).toHaveLength(0);
+  expect(commit).toHaveBeenCalledTimes(1);
+  pending = false;
+  expect(await state.program({ kind: "start", occurrenceId })).toBe(true);
+  expect(state.journal.value.draft[0]!.gym).toEqual(gym);
+});
 it("pins a workout to its first gym and resets machine labels for a repeat elsewhere", async () => {
   let gym = { id: "a", name: "Home" };
   const { state } = await setup(() => gym);

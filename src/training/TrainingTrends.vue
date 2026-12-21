@@ -8,6 +8,7 @@ import { formatPlanDate as date } from "../programs/presentation/formatPlanDate"
 import { useToday } from "../programs/presentation/useToday";
 import UiIcon from "../ui/UiIcon.vue";
 import UiSegments from "../ui/UiSegments.vue";
+import { needsStation } from "./results";
 import { resultLabel } from "./resultLabel";
 import {
   ratingTrend,
@@ -93,6 +94,9 @@ watch(data, () => (focus.value = undefined));
 function name(row: Track) {
   return [
     row.exercise ? title(row.exercise) : muscleLabel(row.muscle!),
+    row.exercise && needsStation(row.exercise)
+      ? (row.gym?.name ?? t("Без зала", "No gym"))
+      : "",
     row.station,
     row.side === "left"
       ? t("Левая", "Left")

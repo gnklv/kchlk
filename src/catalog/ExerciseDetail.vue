@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { GymRef } from "../profile/gyms";
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { t } from "../preferences";
 import { subtitle, title } from "./catalog";
@@ -15,6 +16,7 @@ const props = defineProps<{
   id: ExerciseId;
   page: Page;
   journal: Journal;
+  gym?: GymRef;
   profileError: boolean;
   changing: boolean;
   positions: Map<ExerciseId, { angle: number; cycle: number }>;
@@ -81,6 +83,7 @@ function end(event: PointerEvent) {
           :motion="movement"
           :id
           :quick
+          :gym
           :journal
           :positions
           :profile-error
@@ -103,6 +106,7 @@ function end(event: PointerEvent) {
       </div>
       <footer>
         <UiButton
+          :disabled="!quick && !added && changing"
           :icon="quick || added ? undefined : 'plus'"
           @click="quick ? emit('back') : emit('train', id)"
           >{{

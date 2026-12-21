@@ -88,6 +88,61 @@ it("counts two extra reps regardless of import order, excluding warmups", () => 
   expect(progress(j, bench)?.action).toBe("repeat");
   expect(j).toEqual(snapshot);
 });
+const machine = "latPulldown";
+const home = { id: "a", name: "Home" },
+  club = { id: "b", name: "Club" };
+function machines() {
+  const j = emptyJournal();
+  j.sessions = [home, club, home, undefined].map((gym, i) => ({
+    finishedAt: 900 - i,
+    entries: [
+      {
+        id: machine,
+        entryId: "e" + i,
+        gym,
+        station: i === 2 ? "4" : "3",
+        sets: [{ setId: "s" + i, reps: 10, weight: 65 - i * 10 }],
+      },
+    ],
+  }));
+  return j;
+}
+it("limits history to the selected gym by ID and keeps unassigned results separate", () => {
+  const j = machines();
+  expect(progress(j, machine, undefined, undefined, club)?.baseline).toBe(55);
+  expect(
+    progress(j, machine, undefined, undefined, { ...club, name: "Renamed" })
+      ?.baseline,
+  ).toBe(55);
+  expect(
+    progress(j, machine, undefined, undefined, { ...club, id: "new" }),
+  ).toBeUndefined();
+  expect(progress(j, machine)?.baseline).toBe(35);
+  expect(progress(free(), bench, undefined, undefined, club)?.baseline).toBe(
+    60,
+  );
+});
+it("uses the draft gym and actual machine before picking a prior load", () => {
+  const j = machines();
+  const entry = {
+    id: machine,
+    gym: home,
+    station: " 4 ",
+    entryId: "d",
+    sets: [{ setId: "s", weight: "", reps: "", done: false }],
+  } as const;
+  j.draft.push({ ...entry, sets: [...entry.sets] });
+  const e = j.draft[0]!;
+  expect(progress(j, machine, undefined, undefined, club)?.baseline).toBe(45);
+  expect(progress(j, machine, e)?.baseline).toBe(45);
+  e.station = "Other";
+  expect(progress(j, machine, e)).toBeUndefined();
+  delete e.station;
+  expect(respond(j, e, { response: "repeat" })).toBe(false);
+  e.station = "3";
+  expect(respond(j, e, { response: "repeat" })).toBe(true);
+  expect(e.sets[0]!.weight).toBe("65");
+});
 it("reports load at identical reps without treating more assistance as a gain", () => {
   const j = emptyJournal();
   const id = "assistedNeutralPullUp";

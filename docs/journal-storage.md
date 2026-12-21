@@ -62,6 +62,8 @@ The profile optionally stores gyms and an active gym ID. These fields use the ex
 
 The first exercise pins a gym ID and display name to the draft. Later entries inherit that reference through completion. Renaming or removing a gym leaves historical names intact. Equipment settings resolve by ID and fall back to general settings if the gym was removed. Repeating a workout uses the selected gym and drops machine labels when changing gyms.
 
+Draft creation from the catalog, history or a planned day is disabled while the gym selection is being saved. Switching gyms is also disabled during journal writes.
+
 Machine and cable loads require a matching gym ID and station label for comparison. Unassigned entries retain their own history. Free weights remain comparable across gyms, and pain feedback remains relevant across locations.
 
 ## Full backups

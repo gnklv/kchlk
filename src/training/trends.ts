@@ -1,3 +1,4 @@
+import type { GymRef } from "../profile/gyms";
 import type { MuscleId } from "../exercises/domain/muscleRoles";
 import type { ExerciseId } from "../exercises/library";
 import { localDate, shiftDate } from "../programs/domain/calendar";
@@ -22,6 +23,7 @@ export type Track = {
   exercise?: ExerciseId;
   muscle?: MuscleId;
   side?: SetSide;
+  gym?: GymRef;
   station?: string;
   samples: Sample[];
 };
@@ -42,7 +44,8 @@ export function tracks(journal: Journal) {
       if (!track) {
         track = {
           exercise: id,
-          station: gym && station ? gym.name + " · " + station : station,
+          gym,
+          station,
           side: set.side,
           samples: [],
         };

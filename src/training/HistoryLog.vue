@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { GymRef } from "../profile/gyms";
 import TrainingTrends from "./TrainingTrends.vue";
 import PersonalRecords from "./PersonalRecords.vue";
 import { personalRecords } from "./personalRecords";
@@ -10,7 +11,11 @@ import { title, weightLabel, sideLabel } from "../catalog/catalog";
 import { requiresSide, repsOnly, type Session, type Journal } from "./log";
 import { isExerciseId, type ExerciseId } from "../exercises/library";
 import UiIcon from "../ui/UiIcon.vue";
-const props = defineProps<{ journal: Journal; only?: ExerciseId }>();
+const props = defineProps<{
+  journal: Journal;
+  gym?: GymRef;
+  only?: ExerciseId;
+}>();
 defineEmits<{
   open: [id: ExerciseId];
   repeat: [session: Session];
@@ -89,7 +94,7 @@ const records = computed(() =>
         @pick="selection = $event"
     /></template>
     <PersonalRecords :key="selected" :items="bests" @reveal="reveal" />
-    <ProgressCard :journal :id="selected" />
+    <ProgressCard :gym :journal :id="selected" />
   </div>
   <p v-if="!records.length">
     {{

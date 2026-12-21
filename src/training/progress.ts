@@ -87,20 +87,28 @@ export function progress(
   id: ExerciseId,
   entry?: Entry,
   today = localDate(new Date()),
+  gym?: GymRef,
 ) {
   const history = samples(j, id);
+  // Pain checks use the entire history. Scope loads before choosing a program slot.
+  const machine = needsStation(id);
+  const active = entry ?? j.draft.find((e) => e.id === id);
+  const pinned = entry ?? j.draft[0];
+  const gymId = (pinned ? pinned.gym : gym)?.id;
+  const station = stationLabel(active?.station);
+  const local = machine
+    ? history.filter(
+        (row) => row.gymId === gymId && (!active || row.station === station),
+      )
+    : history;
   const run = entry ? runningDay(j.programs) : undefined;
   const slot = entry
     ? findSlot(j.programs, run?.occurrence, entry.entryId)
-    : history[0]?.slot;
+    : local[0]?.slot;
   const matching = slot
-    ? history.filter((s) => s.slot?.slotId === slot.slotId)
-    : history;
-  const candidates = matching.length ? matching : history;
-  const records =
-    entry && needsStation(id)
-      ? candidates.filter((s) => s.gymId === entry.gym?.id)
-      : candidates;
+    ? local.filter((s) => s.slot?.slotId === slot.slotId)
+    : local;
+  const records = matching.length ? matching : local;
   const [last, previous] = records;
   if (!last) return;
 
@@ -147,12 +155,6 @@ export function progress(
         return "gap";
     }
     if (entry) {
-      if (
-        needsStation(id) &&
-        (entry.gym?.id !== latest.gymId ||
-          stationLabel(entry.station) !== latest.station)
-      )
-        return "station";
       if (j.draft.filter((e) => e.id === id).length > 1) return "ambiguous";
       if (slot && slot.exerciseId !== id) return "dose";
       if (!equalDose(slot, latest.slot)) {
@@ -266,8 +268,9 @@ export function progressView(
   id: ExerciseId,
   entry?: Entry,
   today?: string,
+  gym?: GymRef,
 ) {
-  const info = progress(j, id, entry, today);
+  const info = progress(j, id, entry, today, gym);
   const warning = info
     ? info.action === "pain" || info.action === "priorPain"
       ? info.action
