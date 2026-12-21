@@ -8,13 +8,7 @@ const disposePreferences = installPreferences();
 if (import.meta.hot) import.meta.hot.dispose(disposePreferences);
 
 async function mount() {
-  if (new URLSearchParams(location.search).has("timers")) {
-    const { default: TimerLab } = await import("./lab/timers/TimerLab.vue");
-    createApp(TimerLab).mount("#app");
-  } else if (
-    import.meta.env.DEV &&
-    /^\/design-system\/?$/.test(location.pathname)
-  ) {
+  if (import.meta.env.DEV && /^\/design-system\/?$/.test(location.pathname)) {
     const { default: DesignSystem } =
       await import("./design-system/DesignSystem.vue");
     createApp(DesignSystem).mount("#app");

@@ -26,7 +26,7 @@ In **Workout**, choose **Create program** to plan days and set targets. Search b
 
 Open **History** to select an exercise and see up to eight comparable results. In **Workout**, expand **Set details** to mark warm-ups, record reps in reserve (RIR) or report pain. Give each machine a consistent label. In the program editor, optionally set a target RIR alongside a rep range. For matching loads, choose **Repeat load**, enter a custom load or dismiss the suggestion. Reps and completion always remain manual. See [progress rules](docs/program-engine.md#progress-and-next-session-guidance).
 
-Open **Profile** in the header to set sex, goal, experience, muscle focus, weekly frequency, duration and available equipment. Setup also appears on the first catalog visit unless a workout is in progress. Choose **Browse exercises** for a free workout without completing setup. The catalog ranks available gear first, then muscle focus, and keeps every exercise accessible. These preferences do not generate a program yet. The [program readiness audit](docs/program-audit.md) tests three sample weeks against the current inventory. The [program engine design](docs/program-engine.md) describes how to turn those scenarios into editable plans.
+Open **Profile** in the header to set sex, goal, experience, muscle focus, weekly frequency, duration and available equipment. Setup also appears on the first catalog visit unless a workout is in progress. Choose **Browse exercises** for a free workout without completing setup. The catalog ranks available gear first, then muscle focus, and keeps every exercise accessible. Choose **Create program → Week from profile** for an editable draft. The latest sessions fill the requested number of days in chronological order. Only compatible exercises and working set counts carry over. Unfilled days remain blank. Review equipment, duration, rest and targets before saving. The preview does not prescribe new exercises or loads. The [program readiness audit](docs/program-audit.md) tests three sample weeks against the current inventory. The [program engine design](docs/program-engine.md) describes how to turn those scenarios into editable plans.
 
 Birth year, height and dated weight entries are optional under **Measurements**. Data stays in the local IndexedDB workspace. Deleting a weight in the editor takes effect on Save. A stale tab must reload the profile before it can save over newer changes.
 
@@ -121,17 +121,6 @@ pnpm preview
 For a GitHub Pages project named `kchlk`, use `pnpm build:pages` and `pnpm preview --mode pages`. This prepares `dist/` for the `/kchlk/` base. Hash routes such as `/kchlk/#/workout` allow direct opening on a static host. For another project name, change the Pages base in [vite.config.ts](vite.config.ts). Neither command publishes anything.
 
 The [build hook](build/offline.mjs) generates a release-specific [service worker](build/worker.js) with integrity checks for the shell, local font, icons and all movement chunks. Asset caching stays separate from IndexedDB. New releases wait for all KCHLK tabs and standalone windows to close. If files are evicted, reopen online to refill the cache. Clearing site data can also remove workouts.
-
-### Timer lab
-
-Open **Settings → Timer lab** in the installed app, or use `/kchlk/?timers` in a Pages build. For local testing, run `pnpm build:pages` and `pnpm preview --mode pages`. The development server only supports Main Thread and Web Worker timing. Use a secure context and wait for the offline build to activate before testing all three engines. On iPhone, start KCHLK from the Home Screen and explicitly enable notifications in the lab.
-
-1. Start a 15-second trial for each engine with the page open. Run one engine at a time so a service worker cannot keep another trial alive.
-2. Repeat with a 90-second duration. Choose Background and switch apps, then choose Locked for a separate run and lock the phone. These buttons label the experiment. The browser can detect visibility changes but cannot verify a screen lock.
-3. Allow ten extra seconds before returning. Mark the observed alert on the phone or watch, or record a late or missed alert. If the callback never ran, stop the pending trial. Repeat offline and in low power mode separately.
-4. Save JSON to compare trials. The export contains the browser user agent and up to 100 local trials. It excludes workouts and profile data.
-
-Delay measures the timestamp of the callback relative to its deadline. The dedicated worker saves its own timestamp before asking the page to display a notification. The service worker uses `waitUntil` and can request a notification itself. A browser may suspend or terminate either worker. A successful API request does not establish actual delivery. Alerts more than ten seconds late are suppressed. No push server is involved. The lab uses a separate IndexedDB database and does not change workout behavior.
 
 ### Backups
 

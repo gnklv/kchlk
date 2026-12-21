@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import type { TrainingPreferences } from "../../profile/profile";
 import { computed, ref, watch, nextTick } from "vue";
 import { title } from "../../catalog/catalog";
 import { isExerciseId } from "../../exercises/library";
 import { t, locale } from "../../preferences";
-import type { Entry } from "../../training/log";
+import type { Entry, Session } from "../../training/log";
 import type {
   ProgramState,
   ProgramCommand,
@@ -18,6 +19,8 @@ import ProgramEditor from "./ProgramEditor.vue";
 const props = defineProps<{
   state?: ProgramState;
   draft: Entry[];
+  preferences?: TrainingPreferences;
+  sessions: Session[];
   disabled: boolean;
   temporary: boolean;
   storageError?: string;
@@ -235,6 +238,8 @@ const planned = computed(
       </header>
       <p role="alert" v-if="storageError">{{ storageError }}</p>
       <ProgramEditor
+        :preferences
+        :sessions
         v-if="editing"
         :draft
         :base="screen === 'edit' ? active : undefined"

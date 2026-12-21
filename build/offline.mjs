@@ -20,23 +20,10 @@ export async function writeOfflineWorker(directory, bundle) {
       ];
     }),
   );
-  const { build } = await import("vite");
-  const [lab] = await build({
-    configFile: false,
-    logLevel: "silent",
-    build: {
-      write: false,
-      lib: {
-        entry: "src/lab/timers/service.ts",
-        name: "timerLab",
-        formats: ["iife"],
-      },
-    },
-  });
-  const source =
-    lab.output[0].code +
-    "\n" +
-    (await readFile(new URL("./worker.js", import.meta.url), "utf8"));
+  const source = await readFile(
+    new URL("./worker.js", import.meta.url),
+    "utf8",
+  );
   const manifest = JSON.stringify(resources);
   const version = createHash("sha256")
     .update(manifest)

@@ -1,9 +1,19 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import type { TrainingPreferences } from "../../profile/profile";
+import WeekDraft from "./WeekDraft.vue";
+import { prioritize } from "../../catalog/personalization";
+import { label } from "../../profile/labels";
+import type { DraftDay } from "../weekDraft";
+import { computed, ref } from "vue";
 import ExercisePicker from "../../catalog/ExercisePicker.vue";
 import { catalogIds } from "../../catalog/catalog";
 import { t } from "../../preferences";
-import { requiresSide, timed, type Entry } from "../../training/log";
+import {
+  requiresSide,
+  timed,
+  type Entry,
+  type Session,
+} from "../../training/log";
 import type { ExerciseId } from "../../exercises/library";
 import type {
   ProgramInput,
@@ -16,6 +26,8 @@ import UiIcon from "../../ui/UiIcon.vue";
 const props = defineProps<{
   base?: ProgramRevision;
   draft: Entry[];
+  preferences?: TrainingPreferences;
+  sessions: Session[];
   disabled: boolean;
 }>();
 const emit = defineEmits<{ save: [input: ProgramInput] }>();
@@ -32,7 +44,7 @@ function slot(source?: SlotInput) {
     restSeconds: source?.restSeconds ?? 0,
   };
 }
-function day(source?: ProgramRevision["days"][number]) {
+function day(source?: ProgramInput["days"][number]) {
   return {
     key: ++key,
     dayId: source?.dayId,
@@ -41,6 +53,28 @@ function day(source?: ProgramRevision["days"][number]) {
 }
 const name = ref(props.base?.name ?? "");
 const days = ref(props.base?.days.map(day) ?? [day()]);
+const options = computed(() => prioritize([...catalogIds], props.preferences));
+const blank = computed(
+  () =>
+    !props.base &&
+    days.value.length === 1 &&
+    days.value[0]?.slots.length === 1 &&
+    days.value[0].slots.every(
+      (s) =>
+        !s.exerciseId &&
+        s.sets === 1 &&
+        s.min === "" &&
+        s.max === "" &&
+        s.restSeconds === 0,
+    ),
+);
+function applyWeek(week: DraftDay[]) {
+  if (!props.preferences || !blank.value) return;
+  days.value = week.map((row) => day(row.slots.length ? row : undefined));
+  if (!name.value.trim())
+    name.value =
+      label(props.preferences.priority) + " · " + label(props.preferences.goal);
+}
 function importDraft() {
   days.value[0]!.slots = props.draft.map(({ id, sets }) =>
     slot({
@@ -81,6 +115,13 @@ function submit() {
 </script>
 <template>
   <form class="stack" @submit.prevent="submit">
+    <WeekDraft
+      v-if="preferences && blank"
+      :preferences
+      :sessions
+      :disabled
+      @apply="applyWeek"
+    />
     <label
       >{{ t("Название программы", "Program name")
       }}<input
@@ -97,14 +138,7 @@ function submit() {
       )
     }}</small>
     <UiButton
-      v-if="
-        !base &&
-        draft.length &&
-        draft.length <= 20 &&
-        days.length === 1 &&
-        days[0]?.slots.length === 1 &&
-        !days[0].slots[0]?.exerciseId
-      "
+      v-if="blank && draft.length && draft.length <= 20"
       variant="ghost"
       icon="copy"
       @click="importDraft"
@@ -128,7 +162,7 @@ function submit() {
       <div class="exercise" v-for="(s, j) in d.slots" :key="s.key">
         <div class="row">
           <ExercisePicker
-            :options="catalogIds"
+            :options
             :value="s.exerciseId"
             :label="t('Выберите упражнение', 'Choose exercise')"
             :disabled

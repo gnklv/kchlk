@@ -66,16 +66,3 @@ self.addEventListener("message", (event) => {
     ),
   );
 });
-
-self.addEventListener("notificationclick", (event) => {
-  if (!event.notification.data?.timerLab) return;
-  event.notification.close();
-  event.waitUntil(
-    (async () => {
-      const url = new URL("?timers", scope).href;
-      const tabs = await self.clients.matchAll({ type: "window" });
-      const existing = tabs.find((client) => client.url === url);
-      return existing ? existing.focus() : self.clients.openWindow(url);
-    })(),
-  );
-});

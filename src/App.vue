@@ -289,6 +289,11 @@ function train(id: ExerciseId) {
       </main>
       <main v-show="route.page === 'workout'" ref="workout">
         <Workout
+          :preferences="
+            snapshot.profile.sex && !profileError
+              ? snapshot.profile.training
+              : undefined
+          "
           :temporary
           :disabled="!!problem || finishing || saving"
           :storage-error="problem ? errorText[problem] : undefined"

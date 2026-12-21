@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TrainingPreferences } from "../profile/profile";
 import WorkoutBar from "./WorkoutBar.vue";
 import { clock, nextEntry, plannedRest, type LiveCommand } from "./live";
 import SetEffort from "./SetEffort.vue";
@@ -28,6 +29,7 @@ import {
 const { journal } = defineProps<{
   journal: Journal;
   woman: boolean;
+  preferences?: TrainingPreferences;
   disabled: boolean;
   temporary: boolean;
   storageError?: string;
@@ -110,6 +112,8 @@ function complete() {
   <h1 v-else>{{ t("Тренировка", "Workout") }}</h1>
   <div class="flow" :class="{ active: journal.live }">
     <ProgramPanel
+      :preferences
+      :sessions="journal.sessions"
       :state="journal.programs"
       :draft="journal.draft"
       :storage-error="storageError"
