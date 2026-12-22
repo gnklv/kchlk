@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import type { TrainingPreferences } from "../../profile/profile";
-import { computed, ref, nextTick } from "vue";
+import { computed, ref, nextTick, defineAsyncComponent, watch } from "vue";
 import { useProgramNavigation } from "./useProgramNavigation";
 import { title } from "../../catalog/catalog";
 import { isExerciseId } from "../../exercises/library";
 import { t, locale } from "../../preferences";
 import type { Entry, Session } from "../../training/log";
-import type { ProgramState, ProgramCommand } from "../domain/program";
+import type {
+  ProgramInput,
+  ProgramState,
+  ProgramCommand,
+} from "../domain/program";
 import UiIcon from "../../ui/UiIcon.vue";
 import UiButton from "../../ui/UiButton.vue";
 import ExerciseThumb from "../../catalog/ExerciseThumb.vue";
@@ -21,6 +25,11 @@ import { dose } from "./dose";
 import NextCycle from "./NextCycle.vue";
 import ProgramEditor from "./ProgramEditor.vue";
 
+import { label } from "../../profile/labels";
+const StarterPrograms = defineAsyncComponent(
+  () => import("./StarterPrograms.vue"),
+);
+const starter = ref<ProgramInput>();
 const props = defineProps<{
   woman: boolean;
   state?: ProgramState;
@@ -64,6 +73,17 @@ const {
   },
   backInCycle: () => nextView.value?.back() ?? false,
   confirm: (message) => confirm(message),
+});
+function useStarter(input: ProgramInput) {
+  if (props.disabled || active.value || props.draft.length) return;
+  starter.value = input;
+  show();
+  nextTick(() =>
+    drawer.value?.querySelector("h2")?.focus({ preventScroll: true }),
+  );
+}
+watch(screen, (value) => {
+  if (value !== "new") starter.value = undefined;
 });
 const overview = computed(() =>
   weekOverview(active.value?.days ?? [], props.preferences?.minutes),
@@ -115,26 +135,56 @@ const planned = computed(
       @report="showFromHome('report')"
       @start="changeDay('start', $event)"
     />
-    <button
-      v-if="!active && !draft.length"
-      type="button"
-      class="plain launcher create"
-      aria-haspopup="dialog"
-      :disabled
-      @click="show"
-    >
-      <span
-        ><strong>{{ t("Создать программу", "Create program") }}</strong>
-        <small>{{
-          t(
-            "Выберите готовую программу или соберите свою.",
-            "Choose a starter program or build your own.",
-          )
-        }}</small>
-        <span class="round acid"><UiIcon name="plus" /></span
-      ></span>
-      <ExerciseThumb id="barbellSquat" :woman />
-    </button>
+    <template v-if="!active && !draft.length">
+      <StarterPrograms
+        :draft
+        :state
+        :preferences
+        :sessions
+        :disabled
+        @apply="useStarter"
+        v-slot="{ open }"
+      >
+        <button
+          type="button"
+          class="plain launcher create"
+          aria-haspopup="dialog"
+          :disabled
+          @click="open"
+        >
+          <span>
+            <small v-if="preferences"
+              >{{ label(preferences.goal) }}<br />{{ preferences.days }} ×
+              {{ preferences.minutes }} {{ t("мин", "min") }}</small
+            >
+            <small v-else>{{
+              t(
+                "По цели, опыту и инвентарю",
+                "By goal, experience and equipment",
+              )
+            }}</small>
+            <strong>{{ t("Подобрать программу", "Find a program") }}</strong>
+            <span class="round acid"><UiIcon name="right" /></span>
+          </span>
+          <ExerciseThumb
+            :id="
+              preferences && !preferences.gear.includes('bar')
+                ? 'pushUp'
+                : 'barbellSquat'
+            "
+            :woman
+          />
+        </button>
+      </StarterPrograms>
+      <UiButton
+        variant="ghost"
+        icon="plus"
+        :disabled
+        aria-haspopup="dialog"
+        @click="show"
+        >{{ t("Собрать вручную", "Build manually") }}</UiButton
+      >
+    </template>
     <button
       v-else
       type="button"
@@ -170,7 +220,7 @@ const planned = computed(
       @close="navigate('plan')"
     >
       <header class="row">
-        <h2>{{ heading }}</h2>
+        <h2 tabindex="-1">{{ heading }}</h2>
         <button
           type="button"
           class="round"
@@ -190,6 +240,7 @@ const planned = computed(
         :preferences
         :sessions
         v-if="editing"
+        :initial="starter"
         :draft
         :base="screen === 'edit' ? active : undefined"
         :disabled="disabled || stale"
@@ -413,6 +464,10 @@ const planned = computed(
   margin-bottom: 14px;
   overflow-wrap: anywhere;
 }
+.program > button:not(.launcher) {
+  width: 100%;
+  margin-top: 6px;
+}
 .launcher {
   width: 100%;
   padding: 10px 12px;
@@ -430,11 +485,14 @@ const planned = computed(
   --thumb-height: var(--thumb-width);
 }
 .create strong {
+  color: var(--indicator);
+  display: block;
+  margin-bottom: 14px;
   font: var(--type-action);
   text-transform: uppercase;
 }
 .create small {
-  margin: 8px 0 12px;
+  margin: 0 0 8px;
   display: block;
 }
 .drawer {

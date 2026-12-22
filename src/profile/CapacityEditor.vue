@@ -23,8 +23,10 @@ function invalid(text: string) {
 function update(id: CapacityExercise, text: string) {
   const field = fields.value.find((item) => item.id === id)!;
   field.text = text;
-  valid.value = !fields.value.some((item) => invalid(item.text));
-  if (!valid.value) return;
+  // The parent echoes v-model updates on the next render.
+  const hasErrors = fields.value.some((item) => invalid(item.text));
+  valid.value = !hasErrors;
+  if (hasErrors) return;
   const next: Capacity = {};
   for (const item of fields.value)
     if (item.text !== "") next[item.id] = Number(item.text);

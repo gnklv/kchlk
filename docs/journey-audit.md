@@ -66,3 +66,13 @@ P1 means a blocked path or a consequential action with unclear scope. P2 means r
 ## Verification boundaries
 
 The offline check covered one warmed browser context. No physical phone, system keyboard, screen reader, locked-screen timer, measured contrast compliance, real fatigue or participant study was involved. The checks cover selected screens in English/light and the main path in Russian/dark. The fixture contains no elapsed workout durations. Do not infer real adherence, recovery, safety or workout length from it. The next device pass should first retest 01–04, then focus return, enlarged text, one-handed entry, and app switching during rest.
+
+
+## First-run regression checks
+
+Use a clean test profile. Repeat in both themes and languages. Keep the original audit above as a record of the baseline.
+
+1. Select a model. On step 2 enter 9999 for pull-ups and collapse the optional section. Go back one step and return. Review the answer. The disclosure should open with focus on the invalid value. Clear it and continue. Verify the profile saves at the end. Repeat with a corrected value of 5 and check it after reopening the profile.
+2. Choose Back as the muscle focus. Tab through the text choices once. On step 4 clear all gear, go back, verify the focus choice and return. Only the equipment step should block saving. Choose Bodyweight, three days and 60 minutes. Save and reload.
+3. Open the program picker from Home in one action. Preview the alternative with dumbbells and press Escape. Check that Bodyweight alone is selected and that scroll and keyboard focus return to the preview button. Accept the alternative and verify that the editor contains its days. Discard it and check that manual creation opens a blank editor.
+4. Start without a program and check that the catalog opens. Separately try the first-screen catalog shortcut, return via Profile and choose five days. Verify that the template limit is explained and that the saved frequency remains five.

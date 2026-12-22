@@ -39,6 +39,8 @@ const emit = defineEmits<{ close: [browse?: boolean] }>();
 const { snapshot, busy, error, save, refresh } = state;
 const panel = ref<HTMLDialogElement>();
 const content = ref<HTMLElement>();
+const heading = ref<HTMLElement>();
+const abilities = ref<HTMLDetailsElement>();
 const metrics = ref<InstanceType<typeof Measurements>>();
 const valid = ref(true);
 const initial = () => structuredClone(snapshot.value);
@@ -51,10 +53,10 @@ const step = ref(existing.value ? 0 : 1);
 const editing = ref(false);
 const titles = computed(() => [
   t("Профиль", "Profile"),
-  t("Твой профиль", "Your profile"),
+  editing.value ? t("Пол", "Sex") : t("Настроим тренировки", "Set up workouts"),
   t("Твоя цель", "Your goal"),
   t("На чём акцент?", "Your focus"),
-  t("Твой ритм", "Your schedule"),
+  t("Режим и инвентарь", "Schedule and gear"),
   t("Параметры тела", "Body measurements"),
   t("Мои залы", "My gyms"),
   t("Мои возможности", "My abilities"),
@@ -64,12 +66,27 @@ const stale = computed(
     draft.value.revision !== snapshot.value.revision ||
     error.value === "conflict",
 );
+const missingGear = computed(
+  () => step.value === 4 && !training.value.gear.length,
+);
+const review = computed(
+  () => !valid.value && (step.value === 2 || step.value === 7),
+);
+const blocked = computed(
+  () =>
+    busy.value ||
+    stale.value ||
+    error.value === "load" ||
+    !profile.value.sex ||
+    missingGear.value ||
+    (!valid.value && step.value !== 1 && !review.value),
+);
 function navigate(n: number) {
   step.value = n;
-  valid.value = true;
+  if (editing.value || n === 0) valid.value = true;
   nextTick(() => {
     content.value?.scrollTo(0, 0);
-    content.value?.focus();
+    heading.value?.focus({ preventScroll: true });
   });
 }
 function edit(n: number) {
@@ -85,6 +102,7 @@ function close() {
   } else emit("close");
 }
 function back() {
+  if (busy.value) return;
   if (!editing.value && step.value > 1) navigate(step.value - 1);
   else close();
 }
@@ -94,9 +112,21 @@ async function reload() {
   if (error.value) return;
   draft.value = initial();
   editing.value = false;
+  valid.value = true;
   navigate(existing.value ? 0 : 1);
 }
 async function submit() {
+  if (blocked.value) return;
+  if (review.value) {
+    if (abilities.value) abilities.value.open = true;
+    await nextTick();
+    const field = content.value?.querySelector<HTMLInputElement>(
+      'input[aria-invalid="true"]',
+    );
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView({ block: "center" });
+    return;
+  }
   if (step.value === 0 && model.value === character(snapshot.value.profile)) {
     emit("close");
     return;
@@ -125,7 +155,7 @@ function toggleGear(id: (typeof equipment)[number]) {
 }
 onMounted(() => {
   panel.value?.showModal();
-  content.value?.focus();
+  heading.value?.focus({ preventScroll: true });
 });
 onBeforeUnmount(() => panel.value?.close());
 </script>
@@ -134,7 +164,7 @@ onBeforeUnmount(() => panel.value?.close());
     ref="panel"
     aria-labelledby="profile-name"
     class="profile"
-    @cancel.prevent="close"
+    @cancel.prevent="back"
     @click.self="close"
   >
     <div class="frame">
@@ -148,7 +178,9 @@ onBeforeUnmount(() => panel.value?.close());
         >
           <UiIcon name="back" />
         </button>
-        <small v-if="step && !editing">{{ step }} / 4</small>
+        <small v-if="step && !editing"
+          >{{ t("Шаг", "Step") }} {{ step }} / 4</small
+        >
         <button
           class="plain end"
           :disabled="busy"
@@ -165,10 +197,12 @@ onBeforeUnmount(() => panel.value?.close());
         </button>
       </header>
       <div class="progress" v-if="step && !editing">
-        <i :style="{ width: step * 25 + '%' }" />
+        <i v-for="n in 4" :key="n" :class="{ filled: n <= step }" />
       </div>
-      <div class="content" ref="content" tabindex="-1" autofocus :inert="busy">
-        <h1 id="profile-name">{{ titles[step] }}</h1>
+      <div class="content" ref="content" :inert="busy">
+        <h1 ref="heading" tabindex="-1" autofocus id="profile-name">
+          {{ titles[step] }}
+        </h1>
         <template v-if="step === 0">
           <div class="summary">
             <StandingModel :model :angle="24" />
@@ -243,8 +277,8 @@ onBeforeUnmount(() => panel.value?.close());
           <p>
             {{
               t(
-                "Выбери пол. Эту модель ты увидишь в каталоге и на тренировках.",
-                "Select your sex. This model will appear in the catalog and workouts.",
+                "Выбери пол. Модель для упражнений можно сменить в профиле.",
+                "Select your sex. You can change the exercise model in your profile.",
               )
             }}
           </p>
@@ -261,11 +295,11 @@ onBeforeUnmount(() => panel.value?.close());
               }}<UiIcon v-if="profile.sex === sex" name="check" />
             </button>
           </div>
-          <p>
+          <p v-if="!editing">
             {{
               t(
-                "Модель можно поменять отдельно в профиле.",
-                "You can change the model separately in your profile.",
+                "Дальше уточним цель, опыт и доступный инвентарь, чтобы подобрать программу.",
+                "Next, we’ll use your goal, experience and equipment to find a program.",
               )
             }}
           </p></template
@@ -290,12 +324,6 @@ onBeforeUnmount(() => panel.value?.close());
           >
             {{ label(l) }}
           </button>
-          <details v-if="!editing" class="abilities">
-            <summary>
-              {{ t("Мои возможности · по желанию", "My abilities · optional") }}
-            </summary>
-            <CapacityEditor v-model="training.capacity" v-model:valid="valid" />
-          </details>
         </template>
         <PriorityMap
           v-else-if="step === 3"
@@ -303,49 +331,49 @@ onBeforeUnmount(() => panel.value?.close());
           :model
         />
         <template v-else-if="step === 4">
-          <h3>{{ t("Тренировок в неделю", "Workouts per week") }}</h3>
-          <UiSegments
-            v-model="training.days"
-            :options="
-              [1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: String(n) }))
-            "
-            :label="t('Тренировок в неделю', 'Workouts per week')"
-          />
-          <h3>{{ t("Длительность, мин", "Duration, min") }}</h3>
-          <UiSegments
-            v-model="training.minutes"
-            :options="durations.map((n) => ({ value: n, label: String(n) }))"
-            :label="t('Длительность, мин', 'Duration, min')"
-          />
-          <h2>
-            {{
-              profile.activeGymId
-                ? t("Инвентарь без зала", "Gear without a gym")
-                : t("Твой зал", "Equipment")
-            }}
-          </h2>
-          <button
-            class="plain option"
-            v-for="g in equipment"
-            :key="g"
-            :aria-pressed="training.gear.includes(g)"
-            @click="toggleGear(g)"
-          >
-            {{ label(g) }}
-          </button>
-          <p>
-            {{
-              training.gear.length
-                ? t(
-                    "Упражнения с выбранным оборудованием будут в начале каталога.",
-                    "Exercises with this equipment will appear first.",
-                  )
-                : t(
-                    "Выбери хотя бы один вариант.",
-                    "Choose at least one option.",
-                  )
-            }}
-          </p>
+          <div class="schedule">
+            <h3>{{ t("Тренировок в неделю", "Workouts per week") }}</h3>
+            <UiSegments
+              v-model="training.days"
+              :options="
+                [1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: String(n) }))
+              "
+              :label="t('Тренировок в неделю', 'Workouts per week')"
+            />
+            <p v-if="training.days < 2 || training.days > 4">
+              {{
+                t(
+                  "Готовые программы рассчитаны на 2–4 дня в неделю. Для своего расписания собери программу вручную.",
+                  "Starter programs cover 2–4 days per week. Build your own for this schedule.",
+                )
+              }}
+            </p>
+            <h3>{{ t("Длительность, мин", "Duration, min") }}</h3>
+            <UiSegments
+              v-model="training.minutes"
+              :options="durations.map((n) => ({ value: n, label: String(n) }))"
+              :label="t('Длительность, мин', 'Duration, min')"
+            />
+            <h2>
+              {{
+                profile.activeGymId
+                  ? t("Инвентарь без зала", "Gear without a gym")
+                  : t("Доступный инвентарь", "Available equipment")
+              }}
+            </h2>
+            <div class="gear">
+              <button
+                class="plain option"
+                v-for="g in equipment"
+                :key="g"
+                :aria-pressed="training.gear.includes(g)"
+                @click="toggleGear(g)"
+              >
+                {{ label(g)
+                }}<UiIcon name="check" v-if="training.gear.includes(g)" />
+              </button>
+            </div>
+          </div>
         </template>
         <CapacityEditor
           v-else-if="step === 7"
@@ -354,8 +382,31 @@ onBeforeUnmount(() => panel.value?.close());
         />
         <GymEditor v-else-if="step === 6" :profile @valid="valid = $event" />
         <Measurements v-else :profile ref="metrics" v-model="valid" />
+        <details
+          v-if="!existing"
+          v-show="step === 2"
+          :key="draft.revision"
+          ref="abilities"
+          class="abilities"
+        >
+          <summary>
+            {{ t("Мои возможности · по желанию", "My abilities · optional") }}
+            <span v-if="!valid" role="alert">{{
+              t("Проверь введённые значения", "Check your answers")
+            }}</span>
+          </summary>
+          <CapacityEditor v-model="training.capacity" v-model:valid="valid" />
+        </details>
       </div>
       <footer>
+        <div v-if="missingGear" role="alert">
+          {{
+            t(
+              "Выбери хотя бы один вариант. Без инвентаря — «Свой вес».",
+              "Choose at least one option. For no equipment, select Bodyweight.",
+            )
+          }}
+        </div>
         <div v-if="stale || error" role="alert">
           {{
             stale
@@ -372,18 +423,10 @@ onBeforeUnmount(() => panel.value?.close());
             {{ t("Загрузить", "Reload") }}
           </button>
         </div>
-        <UiButton
-          :busy
-          :disabled="
-            !valid ||
-            !profile.sex ||
-            !training.gear.length ||
-            stale ||
-            error === 'load'
-          "
-          @click="submit"
-          >{{
-            editing
+        <UiButton :busy :disabled="blocked" @click="submit">{{
+          review
+            ? t("Исправить ответ", "Review answer")
+            : editing
               ? t("Сохранить", "Save")
               : step === 0
                 ? model === character(snapshot.profile)
@@ -392,8 +435,7 @@ onBeforeUnmount(() => panel.value?.close());
                 : step === 4
                   ? t("Сохранить профиль", "Save profile")
                   : t("Дальше", "Next")
-          }}</UiButton
-        >
+        }}</UiButton>
       </footer>
     </div>
   </dialog>
@@ -428,14 +470,44 @@ header button {
   margin: 0 -4px;
 }
 .progress {
+  display: flex;
+  gap: 5px;
   height: 4px;
-  background: var(--control);
 }
 .progress i {
-  display: block;
-  height: 100%;
+  flex: 1;
   transform: skew(-15deg);
+  background: var(--control);
+}
+.progress .filled {
   background: var(--indicator);
+}
+.gear {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.gear button {
+  padding: 12px 10px;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.gear svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--indicator);
+}
+.abilities span {
+  display: block;
+  margin-top: 6px;
+}
+footer [role="alert"] {
+  margin-bottom: 10px;
+}
+h1:focus {
+  outline: none;
 }
 h1 {
   font-size: clamp(30px, 9vw, 39px);
@@ -541,6 +613,23 @@ small {
 [role="alert"] {
   font-size: 14px;
   color: var(--error);
+}
+@media (max-height: 720px) {
+  .schedule h2,
+  .schedule h3 {
+    margin: 12px 0 8px;
+  }
+  .schedule h2 {
+    font-size: 24px;
+  }
+  .schedule p {
+    margin: 8px 0;
+    font-size: 14px;
+  }
+  .gear button {
+    padding-block: 8px;
+    min-height: 44px;
+  }
 }
 @media (min-width: 600px) {
   .profile {

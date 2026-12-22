@@ -15,7 +15,7 @@ import { replacementKey } from "./replacementContext";
 import VariationOffer from "./VariationOffer.vue";
 import WeeklyLoad from "./WeeklyLoad.vue";
 import { rankWeek } from "../domain/rankWeek";
-import { computed, ref, nextTick, watch, inject } from "vue";
+import { computed, ref, nextTick, watch, inject, useId } from "vue";
 import {
   starterPreview,
   movementDays,
@@ -44,6 +44,7 @@ import type { ProgramInput, ProgramState } from "../domain/programState";
 import UiButton from "../../ui/UiButton.vue";
 import UiSegments from "../../ui/UiSegments.vue";
 import UiIcon from "../../ui/UiIcon.vue";
+const headingId = useId();
 const props = defineProps<{
   preferences?: TrainingPreferences;
   state?: ProgramState;
@@ -81,9 +82,26 @@ const fallback = computed(() => {
   const match = starterMatch(request.value, options.value, rank);
   return match?.kind === "exact" ? undefined : match;
 });
+let search:
+  | {
+      gear: TrainingPreferences["gear"];
+      days: number;
+      top: number;
+      source: string;
+    }
+  | undefined;
+function remember(source: string) {
+  search = {
+    gear: [...settings.value.gear],
+    days: frequency.value,
+    top: dialog.value?.scrollTop ?? 0,
+    source,
+  };
+}
 function previewFallback() {
   const match = fallback.value;
   if (!match) return;
+  remember("fallback");
   settings.value.gear = [...match.preferences.gear];
   frequency.value = match.preferences.days;
   choose(match.plan.id);
@@ -183,9 +201,13 @@ const setup = computed(() => [
 function choose(id?: string) {
   chosen.value = id;
   confirmed.value = false;
-  nextTick(() => dialog.value?.scrollTo(0, 0));
+  nextTick(() => {
+    dialog.value?.scrollTo(0, 0);
+    dialog.value?.querySelector("h2")?.focus({ preventScroll: true });
+  });
 }
 function open() {
+  search = undefined;
   edition.value = "auto";
   const p = defaults();
   settings.value = { ...p, gear: [...p.gear] };
@@ -201,8 +223,22 @@ function toggle(item: TrainingPreferences["gear"][number]) {
     : [...gear, item];
 }
 function back() {
-  if (chosen.value) choose();
-  else dialog.value?.close();
+  if (!chosen.value) return dialog.value?.close();
+  const previous = search;
+  search = undefined;
+  if (!previous) return choose();
+  settings.value.gear = previous.gear;
+  frequency.value = previous.days;
+  chosen.value = undefined;
+  nextTick(() => {
+    const panel = dialog.value;
+    if (!panel) return;
+    const source = panel.querySelector<HTMLButtonElement>(
+      `[data-starter="${CSS.escape(previous.source)}"]`,
+    );
+    panel.scrollTop = previous.top;
+    (source ?? panel.querySelector("h2"))?.focus({ preventScroll: true });
+  });
 }
 watch(selected, () => {
   vary.value = false;
@@ -231,17 +267,19 @@ function apply() {
 }
 </script>
 <template>
-  <UiButton :disabled icon="list" @click="open">{{
-    t("Готовые программы", "Starter programs")
-  }}</UiButton>
+  <slot :open="open"
+    ><UiButton :disabled icon="list" @click="open">{{
+      t("Готовые программы", "Starter programs")
+    }}</UiButton></slot
+  >
   <dialog
     class="drawer starters"
     ref="dialog"
-    aria-labelledby="starter-title"
+    :aria-labelledby="headingId"
     @cancel.prevent="back"
   >
     <header class="row">
-      <h2 id="starter-title">
+      <h2 :id="headingId" tabindex="-1" autofocus>
         {{
           selected
             ? t(...selected.title)
@@ -257,7 +295,7 @@ function apply() {
         <UiIcon :name="selected ? 'back' : 'close'" />
       </button>
     </header>
-    <div class="stack" v-if="!selected">
+    <div class="stack" v-show="!selected">
       <details class="settings">
         <summary>
           {{ label(settings.goal) }} · {{ label(settings.level)
@@ -416,11 +454,16 @@ function apply() {
             fallback.plan.supports.map((k) => supportNames[k] ?? k).join(", ")
           }}</small
         >
-        <UiButton variant="secondary" @click="previewFallback">{{
-          "gear" in fallback && fallback.gear
-            ? t("Посмотреть с этим инвентарём", "Preview with this equipment")
-            : t("Посмотреть программу", "Preview plan")
-        }}</UiButton>
+        <UiButton
+          variant="secondary"
+          data-starter="fallback"
+          @click="previewFallback"
+          >{{
+            "gear" in fallback && fallback.gear
+              ? t("Посмотреть с этим инвентарём", "Preview with this equipment")
+              : t("Посмотреть программу", "Preview plan")
+          }}</UiButton
+        >
       </section>
       <small v-else-if="!list.some((p) => !p.blocked)">{{
         t(
@@ -434,7 +477,11 @@ function apply() {
         v-for="item in list"
         :key="item.id"
         :disabled="item.blocked"
-        @click="choose(item.id)"
+        :data-starter="item.id"
+        @click="
+          remember(item.id);
+          choose(item.id);
+        "
       >
         <span class="row"
           ><b>{{ t(...item.title) }}</b
@@ -503,7 +550,7 @@ function apply() {
         )
       }}</small>
     </div>
-    <div v-else class="stack">
+    <div v-if="selected" class="stack">
       <strong v-if="selected.note && !vary">{{ t(...selected.note) }}</strong>
       <p>{{ label(settings.goal) }} · {{ label(settings.level) }}</p>
       <small>{{

@@ -34,20 +34,19 @@ const views = [
       )
     }}
   </p>
-  <div class="map">
+  <div class="map" aria-hidden="true">
     <div v-for="view in views" :key="view.angle">
       <StandingModel :model :angle="view.angle" />
-      <button
+      <span
         v-for="[id, x, y] in view.points"
         :key="id"
-        class="plain"
+        class="point"
         :style="{ left: x + '%', top: y + '%' }"
-        :aria-label="label(id)"
-        :aria-pressed="selected === id"
+        :class="{ active: selected === id }"
         @click="selected = id"
       >
         <i />
-      </button>
+      </span>
     </div>
   </div>
   <div class="wrap">
@@ -88,7 +87,12 @@ const views = [
   width: 100%;
   height: 100%;
 }
-.map button {
+.point {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  width: 26px;
+  height: 26px;
   position: absolute;
   transform: translate(-50%, -50%);
   border-radius: 50%;
@@ -102,7 +106,7 @@ const views = [
   border: 2px solid #151615;
   box-shadow: 0 0 0 4px #0002;
 }
-.map [aria-pressed="true"] i {
+.point.active i {
   width: 21px;
   height: 21px;
   background: var(--accent);

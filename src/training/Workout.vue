@@ -39,7 +39,7 @@ import {
   type DraftPatch,
   type DraftSet,
 } from "./log";
-const { journal } = defineProps<{
+const { journal, temporary } = defineProps<{
   journal: Journal;
   woman: boolean;
   preferences?: TrainingPreferences;
@@ -202,6 +202,10 @@ function remove(entryId: string, set: DraftSet) {
     return;
   emit("remove", entryId, set.setId);
 }
+const emptyWorkout = computed(
+  () =>
+    !temporary && !journal.draft.length && !journal.programs?.versions.length,
+);
 function complete() {
   if (
     journal.draft.some((e) =>
@@ -301,12 +305,7 @@ function complete() {
         @click="emit('control', { kind: 'resume' })"
         >{{ t("Продолжить", "Resume") }}</UiButton
       >
-      <p
-        v-if="
-          !journal.draft.length &&
-          (!journal.programs?.versions.length || temporary)
-        "
-      >
+      <p v-if="temporary && !journal.draft.length">
         {{
           t(
             "Выберите первое упражнение в каталоге.",
@@ -636,14 +635,20 @@ function complete() {
       </article>
       <UiButton
         :variant="
-          journal.draft.length ||
-          (journal.programs?.versions.length && !temporary)
-            ? 'ghost'
-            : 'primary'
+          emptyWorkout
+            ? 'secondary'
+            : journal.draft.length ||
+                (journal.programs?.versions.length && !temporary)
+              ? 'ghost'
+              : 'primary'
         "
         icon="plus"
         @click="emit('catalog')"
-        >{{ t("Добавить упражнение", "Add exercise") }}</UiButton
+        >{{
+          emptyWorkout
+            ? t("Начать без программы", "Start without a program")
+            : t("Добавить упражнение", "Add exercise")
+        }}</UiButton
       >
       <template v-if="journal.draft.length">
         <section class="feedback" v-if="feedback.work">
