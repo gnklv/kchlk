@@ -32,7 +32,7 @@ The [648-profile ranking audit](recommendation-audit.md#auto-ranking-and-26-week
 
 ## Journey review
 
-The [original journey audit](journey-audit.md) and [release retest](journey-retest.md) cover first launch through renewal. The four original high-priority paths passed uninterrupted browser checks. Renewal and starter choices now survive equivalent journal refreshes in Chrome. Keyboard focus now returns through the editor, schedule and workout summary in Chrome. Undated repeats now show the latest closed cycle separately from the previous block. Next verify touch targets and text scaling. Repeat on a physical phone before closing the mobile findings.
+The [original journey audit](journey-audit.md) and [release retest](journey-retest.md) cover first launch through renewal. The four original high-priority paths passed uninterrupted browser checks. Renewal and starter choices now survive equivalent journal refreshes in Chrome. Keyboard focus now returns through the editor, schedule and workout summary in Chrome. Undated repeats now show the latest closed cycle separately from the previous block. The sampled starter and editor disclosure rows now reach 44 CSS px. Navigation passed the double-size text check in Chrome. Next preserve block duration and dates in the save confirmation and review scheduling copy. Repeat on a physical phone before closing the mobile findings.
 
 ## Validation still needed
 

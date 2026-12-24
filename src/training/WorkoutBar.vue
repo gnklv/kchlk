@@ -137,8 +137,13 @@ function select(entryId: string) {
 .row {
   justify-content: space-between;
 }
+.bar > .row {
+  flex-wrap: wrap;
+}
 .queue {
-  min-width: 0;
+  container-type: inline-size;
+  flex: 1 0 5em;
+  text-align: left;
   justify-content: flex-start;
   gap: 8px;
 }
@@ -156,9 +161,21 @@ function select(entryId: string) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+@container (width < 7em) {
+  .queue b {
+    display: none;
+  }
+}
 .pause-label {
   font: var(--type-label);
   font-variant-numeric: tabular-nums;
+}
+.time span,
+.queue span {
+  white-space: nowrap;
+}
+.time {
+  margin-left: auto;
 }
 .time.acid {
   border-radius: var(--radius);
@@ -171,7 +188,7 @@ function select(entryId: string) {
 .time span,
 .n {
   font: var(--type-action);
-  font-size: 22px;
+  font-size: 1.375rem;
   font-variant-numeric: tabular-nums;
 }
 .planned {

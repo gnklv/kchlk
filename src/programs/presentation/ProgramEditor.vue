@@ -674,6 +674,9 @@ function submit() {
 :global(dialog.drawer:has(form.program-editor)) {
   padding-bottom: 0;
 }
+form {
+  container-type: inline-size;
+}
 .actions .primary {
   flex: 1;
   padding-inline: 12px;
@@ -707,6 +710,14 @@ form :deep([aria-invalid="true"]) {
 }
 form :deep(:is(input, button, summary)) {
   scroll-margin-block: 88px 108px;
+}
+@container (width < 15em) {
+  .actions .primary {
+    font: var(--type-label);
+  }
+  footer {
+    position: static;
+  }
 }
 @media (max-height: 450px) {
   footer {
@@ -754,6 +765,7 @@ h3 {
   text-transform: uppercase;
 }
 .exercise {
+  container-type: inline-size;
   display: grid;
   gap: 10px;
   background: var(--panel);
@@ -773,7 +785,7 @@ label {
   font: var(--type-label);
 }
 .numbers label {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 input {
   width: 100%;
@@ -782,14 +794,14 @@ input {
   min-height: 44px;
   border: 1px solid var(--muted);
   background: var(--bg);
-  font: 600 16px var(--font-body);
+  font: 600 1rem var(--font-body);
   color: var(--text);
   padding: 8px;
 }
 .round {
   background: var(--bg);
 }
-@media (max-width: 360px) {
+@container (width < 18em) {
   .numbers {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

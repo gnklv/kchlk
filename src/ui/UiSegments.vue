@@ -37,7 +37,8 @@ button {
   padding: var(--space-2);
   min-width: var(--touch);
   min-height: var(--touch);
-  flex: 1;
+  flex: 1 1 min-content;
+  max-width: 100%;
   display: grid;
   place-items: center;
   cursor: pointer;

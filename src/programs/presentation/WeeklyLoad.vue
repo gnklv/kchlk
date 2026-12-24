@@ -76,14 +76,18 @@ const rows = computed(() =>
 .weekly {
   background: var(--panel);
   border-radius: var(--radius);
-  padding: 14px;
+  padding: 4px 14px;
+}
+details[open] {
+  padding-bottom: 10px;
 }
 summary {
+  padding-block: 10px;
   font: var(--type-label);
   cursor: pointer;
 }
 p {
-  margin: 0 0 12px;
+  margin: 10px 0 4px;
   border-inline-start: 3px solid var(--accent);
   padding-inline-start: 10px;
 }
@@ -96,7 +100,7 @@ table {
   width: 100%;
   margin-top: 12px;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
 th,
@@ -110,7 +114,7 @@ th:first-child {
   overflow-wrap: anywhere;
 }
 th small {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 400;
   margin-top: 3px;
 }

@@ -53,6 +53,7 @@ const left = computed(() => remaining(props.live, now.value));
 </template>
 <style scoped>
 .rest {
+  container-type: inline-size;
   background: var(--accent);
   color: var(--on-accent);
   box-shadow: var(--outline);
@@ -74,19 +75,31 @@ const left = computed(() => remaining(props.live, now.value));
   align-items: center;
   gap: 8px;
   max-width: 640px;
+  flex-wrap: wrap;
+  justify-content: space-between;
 }
 .counter {
-  flex: 1;
-  min-width: 0;
+  flex: 1 0 min-content;
   font: var(--type-label);
-  font-size: 12px;
+  font-size: 0.75rem;
+}
+@container (width < 16em) {
+  .counter {
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
 }
 strong {
+  white-space: nowrap;
   display: block;
   font: var(--type-title);
-  font-size: 34px;
+  font-size: 2.125rem;
 }
 .round {
+  padding-inline: 4px;
   color: inherit;
   background: none;
   border: 1.5px solid currentColor;
@@ -105,14 +118,14 @@ button:focus-visible {
     gap: 4px;
   }
   .skip {
-    font-size: 12px;
+    font-size: 0.75rem;
     padding: 0;
   }
   .counter {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
   strong {
-    font-size: 28px;
+    font-size: 1.75rem;
   }
 }
 </style>

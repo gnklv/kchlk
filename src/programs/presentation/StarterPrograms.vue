@@ -894,6 +894,12 @@ section {
   border-radius: var(--radius);
   padding: 14px;
 }
+details.settings {
+  padding-block: 4px;
+}
+details.settings > summary {
+  padding-block: 10px;
+}
 .card {
   font: inherit;
   text-align: left;
@@ -921,8 +927,12 @@ small {
   font: var(--type-label);
   margin-top: 12px;
 }
-.frequency strong {
-  white-space: nowrap;
+.frequency,
+.line {
+  flex-wrap: wrap;
+}
+.line span {
+  flex: 1 1 9em;
 }
 .match {
   font: var(--type-label);
@@ -980,7 +990,7 @@ input {
   font: var(--type-label);
 }
 .line strong {
-  white-space: nowrap;
+  margin-left: auto;
   text-align: right;
 }
 </style>

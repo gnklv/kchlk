@@ -2,6 +2,7 @@
   box-sizing: border-box;
 }
 body {
+  overflow-wrap: anywhere;
   margin: 0;
   font: var(--type-body);
 }
@@ -24,8 +25,9 @@ main,
   font-size: 30px;
   min-height: 68px;
 }
-.brand {
-  margin-right: auto;
+.shell > header .brand {
+  flex: 1;
+  container-type: inline-size;
 }
 main {
   overflow-y: auto;
@@ -39,6 +41,7 @@ main {
 }
 .stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 h1,
@@ -58,7 +61,7 @@ h1 {
 small,
 .note {
   color: var(--muted);
-  font: 400 13px/1.35 var(--font-body);
+  font: 400 0.8125rem/1.35 var(--font-body);
 }
 .plain,
 .round,
@@ -73,8 +76,12 @@ small,
   cursor: pointer;
   gap: 6px;
   background: transparent;
-  min-height: 44px;
-  min-width: 44px;
+  min-height: var(--touch);
+  min-width: var(--touch);
+}
+summary {
+  min-height: var(--touch);
+  align-content: center;
 }
 .round,
 .pill {
@@ -82,10 +89,9 @@ small,
   background: var(--panel);
 }
 .pill {
-  min-height: 36px;
-  padding: 0 10px;
-  min-width: 0;
-  font-size: 12px;
+  padding: 4px 10px;
+  max-width: 100%;
+  font-size: 0.75rem;
   background: var(--control);
 }
 .pill[aria-pressed="true"],

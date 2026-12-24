@@ -50,6 +50,8 @@ Repeat unchanged after a completed block, skip both days without assigning dates
 
 Some weekly load, time and additional exercise summaries in the starter preview measured 18 CSS px high. Editor disclosures measured 18–30 px. Increase the clickable row toward 44 px while keeping the label aligned. This is a touch usability target. At 390 px wide, doubling computed font sizes on the live screen produced 397 px body width and clipped the last navigation label. This synthetic stress test needs confirmation with system text sizing. Verify all three destinations remain readable and operable.
 
+**R4 follow-up in Chrome.** At default text size, all six disclosures in the sampled 360 px starter preview measured 44 CSS px high. A tap 40 px below the weekly workload row’s top edge opened it. All visible disclosures in the 390 px editor measured at least 44 px. At 320 px with the root font doubled, the preview, editor, active workout, rest and pause fit the viewport. Both Russian and English navigation allowed switching through all three destinations. Doubling computed font sizes on the paused workout also kept the page at 390 and 320 px respectively. Repeat with system text sizing and VoiceOver on a physical iPhone.
+
 ### R5 · Low · Confirmation loses the block context
 
 The save result prioritizes version and cycle. The selected duration and dates disappear just before scheduling. Show the period alongside the unscheduled state. Use one Russian voice across renewal and scheduling. Distinguish a cycle estimate from a calendar week when dates span several weeks.

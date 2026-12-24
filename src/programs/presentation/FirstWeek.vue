@@ -213,7 +213,7 @@ button:disabled {
 }
 .reset {
   background: none;
-  min-height: 36px;
+  min-height: var(--touch);
   justify-self: start;
   text-decoration: underline;
 }

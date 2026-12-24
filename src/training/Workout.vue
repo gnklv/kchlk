@@ -808,7 +808,6 @@ function confirmFinish() {
 }
 .separate {
   font-size: 13px;
-  min-height: 36px;
 }
 .warm-label {
   display: block;
@@ -833,6 +832,7 @@ function confirmFinish() {
   max-width: 640px;
 }
 .flow {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
 }
@@ -990,6 +990,14 @@ small {
 .set:focus-within button:enabled:not(.acid) {
   box-shadow: var(--outline);
   background: var(--selected);
+}
+@container (width < 14em) {
+  .set:not(.reps-only) {
+    grid-template-columns: minmax(0, 1fr) 52px;
+  }
+  .set:not(.reps-only) > :first-child {
+    grid-column: 1 / -1;
+  }
 }
 .set.reps-only {
   grid-template-columns: 1fr 52px;

@@ -140,6 +140,6 @@ small {
   margin: 0;
 }
 .linked button {
-  min-height: 36px;
+  min-height: var(--touch);
 }
 </style>

@@ -115,6 +115,7 @@ defineExpose({ reveal });
 </template>
 <style scoped>
 .overview {
+  container-type: inline-size;
   background: var(--panel);
   border-radius: var(--radius);
   padding: 0 12px;
@@ -157,6 +158,15 @@ details {
 .line {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr) 9em 16px;
+}
+@container (width < 17em) {
+  .line {
+    grid-template-columns: 1fr auto 16px;
+  }
+  .rail {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
 }
 .line svg {
   width: 16px;

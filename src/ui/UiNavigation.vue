@@ -3,7 +3,13 @@ import type { IconName } from "./icons";
 import UiIcon from "./UiIcon.vue";
 defineProps<{
   label: string;
-  items: readonly { id: T; label: string; icon: IconName; count?: number }[];
+  items: readonly {
+    id: T;
+    label: string;
+    icon: IconName;
+    count?: number;
+    breakAt?: number;
+  }[];
 }>();
 const current = defineModel<T>({ required: true });
 </script>
@@ -17,7 +23,11 @@ const current = defineModel<T>({ required: true });
       @click="current = item.id"
     >
       <UiIcon :name="item.icon" /><sup v-if="item.count">{{ item.count }}</sup
-      >{{ item.label }}
+      ><span v-if="item.breakAt"
+        >{{ item.label.slice(0, item.breakAt) }}<wbr />{{
+          item.label.slice(item.breakAt)
+        }}</span
+      ><span v-else>{{ item.label }}</span>
     </button>
   </nav>
 </template>
@@ -35,14 +45,18 @@ nav {
 button {
   position: relative;
   flex: 1;
+  min-width: 0;
   cursor: pointer;
   color: var(--muted);
   border: 0;
   background: none;
-  font: 600 12px var(--font-body);
+  font: 600 0.75rem var(--font-body);
   padding: var(--space-3) 2px;
   display: grid;
-  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  place-items: start center;
+  text-wrap: balance;
   gap: var(--space-2);
 }
 button[aria-current] {

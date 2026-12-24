@@ -365,12 +365,6 @@ function delta(values: number[]) {
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-.disclosure:not([open]) > summary {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
 .disclosure {
   min-width: 0;
 }

@@ -65,6 +65,7 @@ const weeks = defineModel<BlockLength>();
 </template>
 <style scoped>
 fieldset {
+  container-type: inline-size;
   border: 0;
   min-width: 0;
   padding: 0;
@@ -83,14 +84,14 @@ legend {
 .choices button {
   min-height: 44px;
   padding: 6px 9px;
-  font-size: 14px;
+  font-size: 0.875rem;
   white-space: normal;
 }
 small {
   display: block;
   margin-top: 8px;
 }
-@media (max-width: 374px) {
+@container (width < 21em) {
   .choices {
     grid-template-columns: 1fr 1fr;
   }

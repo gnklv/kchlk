@@ -43,7 +43,7 @@ input {
   border-radius: var(--radius);
   background: var(--bg);
   color: var(--text);
-  font: 600 18px var(--font-body);
+  font: 600 1.125rem var(--font-body);
   font-variant-numeric: tabular-nums;
 }
 input:disabled {

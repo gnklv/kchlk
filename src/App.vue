@@ -11,7 +11,7 @@ import { provideReplacements } from "./programs/presentation/replacementContext"
 import { trainingFor } from "./profile/gyms";
 import BrandLogo from "./BrandLogo.vue";
 import PreferencesMenu from "./PreferencesMenu.vue";
-import { t } from "./preferences";
+import { locale, t } from "./preferences";
 import UiNavigation from "./ui/UiNavigation.vue";
 import UiButton from "./ui/UiButton.vue";
 import Catalog from "./catalog/Catalog.vue";
@@ -240,12 +240,14 @@ const items = computed(
         id: "workout",
         icon: "workout",
         label: t("Тренировка", "Workout"),
+        breakAt: locale.value === "ru" ? 5 : 4,
         count: journal.value.draft.length,
       },
       {
         id: "exercises",
         icon: "exercises",
         label: t("Упражнения", "Exercises"),
+        breakAt: locale.value === "ru" ? 5 : 4,
       },
       { id: "history", icon: "history", label: t("История", "History") },
     ] as const,

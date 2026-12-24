@@ -240,8 +240,7 @@ function pick(id: ExerciseId) {
 <style scoped>
 .swap {
   justify-self: start;
-  font-size: 13px;
-  min-height: 40px;
+  font-size: 0.8125rem;
 }
 .swap svg {
   width: 16px;

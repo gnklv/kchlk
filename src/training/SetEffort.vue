@@ -175,14 +175,20 @@ legend {
 }
 .ratings {
   display: grid;
-  grid-template-columns: repeat(5, minmax(44px, 1fr));
+  grid-template-columns: repeat(4, minmax(var(--touch), 1fr)) minmax(
+      max-content,
+      1fr
+    );
   gap: 6px;
 }
 .pill {
   min-width: 44px;
   min-height: 44px;
   padding: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
+}
+.ratings .pill {
+  white-space: nowrap;
 }
 .pain-row {
   display: flex;
