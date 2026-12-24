@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { SchedulePeriod } from "./schedulePeriod";
 import { computed, ref, watch } from "vue";
 import { t } from "../../preferences";
 import type { Session } from "../../training/log";
@@ -12,6 +13,7 @@ import { useToday } from "./useToday";
 import { formatPlanDate } from "./formatPlanDate";
 
 const props = defineProps<{
+  period?: SchedulePeriod;
   state: ProgramState;
   sessions: Session[];
   disabled: boolean;
@@ -156,7 +158,7 @@ watch([() => props.state, () => props.disabled], ([state, disabled]) => {
       <p v-if="!replaceDates && fixed.length === pending.length">
         {{
           t(
-            "У всех занятий уже есть даты. Разрешите перенос, чтобы изменить расписание.",
+            "У всех занятий уже есть даты. Разреши перенос, чтобы изменить расписание.",
             "All workouts have dates. Allow moves to change your schedule.",
           )
         }}
@@ -164,7 +166,7 @@ watch([() => props.state, () => props.disabled], ([state, disabled]) => {
       <p v-else-if="!weekdays.length">
         {{
           t(
-            "Выберите хотя бы один день для расчёта.",
+            "Выбери хотя бы один день для расчёта.",
             "Select at least one weekday to preview dates.",
           )
         }}
@@ -172,7 +174,7 @@ watch([() => props.state, () => props.disabled], ([state, disabled]) => {
       <p v-else-if="!preview.length">
         {{
           t(
-            "До назначенной тренировки не хватает свободных дней. Выберите другие дни или разрешите перенос.",
+            "До назначенной тренировки не хватает свободных дней. Выбери другие дни или разреши перенос.",
             "There is not enough room before a fixed workout. Pick other weekdays or allow moves.",
           )
         }}
@@ -182,6 +184,9 @@ watch([() => props.state, () => props.disabled], ([state, disabled]) => {
           <div>
             <b>{{ t("День ", "Day ") }}{{ d.number }}</b>
             <small>{{ exercises(d.number) }}</small>
+            <small v-if="period?.outside(d.date)" class="outside">{{
+              t("Вне дат блока", "Outside block dates")
+            }}</small>
             <small class="rest" v-if="standardRest(d)"
               >{{ t("Пауза для восстановления", "Rest day for recovery") }} ·
               {{ standardRest(d) }}</small
@@ -240,6 +245,7 @@ watch([() => props.state, () => props.disabled], ([state, disabled]) => {
 </template>
 <style scoped>
 .auto {
+  container-type: inline-size;
   font: var(--type-label);
   padding-top: 4px;
 }
@@ -249,8 +255,14 @@ watch([() => props.state, () => props.disabled], ([state, disabled]) => {
 }
 .weekdays {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+@container (width < 320px) or (width < 14em) {
+  .weekdays {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
 }
 .weekdays button {
   min-height: 44px;
@@ -286,6 +298,7 @@ input {
   margin-top: 4px;
 }
 .date {
+  max-width: 45%;
   flex: none;
   text-align: right;
 }
@@ -301,5 +314,8 @@ input {
 .rest {
   color: var(--text);
   font-weight: 600;
+}
+.outside {
+  color: var(--error);
 }
 </style>

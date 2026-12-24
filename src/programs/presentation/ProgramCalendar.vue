@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { SchedulePeriod } from "./schedulePeriod";
 import RecoveryNotice from "./RecoveryNotice.vue";
 import { computed, ref } from "vue";
 import { monthGrid, shiftMonth } from "../domain/calendar";
@@ -13,6 +14,7 @@ import UiIcon from "../../ui/UiIcon.vue";
 import UiButton from "../../ui/UiButton.vue";
 import { title } from "../../catalog/catalog";
 const props = defineProps<{
+  period?: SchedulePeriod;
   state: ProgramState;
   sessions: Session[];
   disabled: boolean;
@@ -184,9 +186,19 @@ function assign(date: string | null, weekdays?: number[]) {
               : status.scheduled
           }}</b
         >
+        <small
+          v-if="current.planned && period?.outside(current.planned)"
+          class="outside"
+          >{{
+            t(
+              "Дата за пределами блока. Срок блока не изменится.",
+              "This date falls outside the block. The block dates stay the same.",
+            )
+          }}</small
+        >
         <small>{{
           t(
-            "Выберите день в списке и нажмите дату в календаре.",
+            "Выбери тренировку в списке и нажми на дату в календаре.",
             "Select a workout below, then tap a calendar date.",
           )
         }}</small>
@@ -237,6 +249,13 @@ function assign(date: string | null, weekdays?: number[]) {
         <small v-if="(d.planned && d.status !== 'scheduled') || d.actual"
           >{{ d.planned ? status[d.status] : "" }}
           {{ d.actual ? formatPlanDate(d.actual) : "" }}</small
+        >
+        <small
+          v-if="
+            d.status === 'scheduled' && d.planned && period?.outside(d.planned)
+          "
+          class="outside"
+          >{{ t("Вне дат блока", "Outside block dates") }}</small
         >
         <small class="titles">{{ d.exercises }}</small></span
       >
@@ -375,5 +394,8 @@ small {
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
+}
+.outside {
+  color: var(--error);
 }
 </style>

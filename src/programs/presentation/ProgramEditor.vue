@@ -648,8 +648,8 @@ function submit() {
           v-if="days.length > 1 || week.attempts"
           class="round"
           type="button"
-          :aria-label="t('К обзору недели', 'Back to week overview')"
-          :title="t('К обзору недели', 'Back to week overview')"
+          :aria-label="t('К плану на цикл', 'Back to cycle plan')"
+          :title="t('К плану на цикл', 'Back to cycle plan')"
           @click="summary?.reveal()"
         >
           <UiIcon name="list" />

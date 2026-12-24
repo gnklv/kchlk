@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { TrainingPreferences } from "../../profile/profile";
 import { computed, ref, nextTick, defineAsyncComponent, watch } from "vue";
-import { blockStatus } from "../domain/trainingBlock";
+import { schedulePeriod } from "./schedulePeriod";
 import EarlyStart from "./EarlyStart.vue";
 import { useToday } from "./useToday";
 import { useProgramNavigation } from "./useProgramNavigation";
@@ -20,7 +20,7 @@ import ExerciseThumb from "../../catalog/ExerciseThumb.vue";
 import WorkoutHome from "./WorkoutHome.vue";
 import AutoSchedule from "./AutoSchedule.vue";
 import ProgramCalendar from "./ProgramCalendar.vue";
-import { formatPlanDate } from "./formatPlanDate";
+import { formatBlockDates, formatPlanDate } from "./formatPlanDate";
 import WeekReport from "./WeekReport.vue";
 import WeekOverview from "./WeekOverview.vue";
 import { weekOverview } from "../weekOverview";
@@ -159,11 +159,14 @@ function escapePanel(event: KeyboardEvent) {
 watch(screen, () => {
   if (screen.value !== "calendar") savedSchedule.value = false;
 });
-const expired = computed(
+const period = computed(() => schedulePeriod(active.value?.block, today.value));
+const outsideCount = computed(
   () =>
-    active.value?.block &&
-    blockStatus(active.value.block, today.value).finished,
+    schedule.value.filter(
+      (day) => day.plannedDate && period.value?.outside(day.plannedDate.date),
+    ).length,
 );
+const expired = computed(() => !!active.value?.block && !period.value);
 const nextLabel = computed(() =>
   expired.value
     ? t("Следующий блок", "Next block")
@@ -350,6 +353,42 @@ const planned = computed(
           t("Расписание сохранено", "Schedule saved")
         }}</b
       >
+      <div
+        v-if="
+          active &&
+          (screen === 'plan' || screen === 'auto' || screen === 'calendar')
+        "
+        class="context"
+      >
+        <b v-if="justSaved" role="status" class="saved">
+          <UiIcon name="check" />{{ t("Программа сохранена", "Program saved") }}
+        </b>
+        <strong v-if="screen === 'plan'">{{ active.name }}</strong>
+        <div class="period" v-if="period">
+          <b
+            >{{ t("Блок", "Block") }} · {{ period.weeks }}
+            {{ t("нед.", "wk") }}</b
+          >
+          <span>{{ formatBlockDates(period.start, period.end) }}</span>
+        </div>
+        <b v-else>{{ t("Без активного блока", "No active block") }}</b>
+        <small v-if="screen === 'plan'"
+          >{{ t("Версия", "Version") }} {{ active.version }} ·
+          {{ t("Цикл", "Cycle") }} {{ state?.occurrences.at(-1)?.cycle }}</small
+        >
+        <span v-if="schedule.length" class="dates" role="status">
+          {{
+            undated.length
+              ? t("Без даты", "Unscheduled")
+              : t("Даты назначены", "Scheduled")
+          }}
+          · {{ undated.length || schedule.length }} / {{ schedule.length }}
+          <small v-if="outsideCount"
+            >{{ t("Вне дат блока", "Outside block dates") }} ·
+            {{ outsideCount }}</small
+          >
+        </span>
+      </div>
       <ProgramEditor
         :state
         :preferences
@@ -364,7 +403,7 @@ const planned = computed(
       <p v-if="stale" role="alert">
         {{
           t(
-            "Программа изменилась. Откройте её заново.",
+            "Программа изменилась. Открой её заново.",
             "The program changed. Reopen it to edit.",
           )
         }}
@@ -385,9 +424,11 @@ const planned = computed(
         :sessions
         :disabled
         @command="emit('command', $event)"
+        :period
         @saved="scheduleSaved"
       />
       <ProgramCalendar
+        :period
         @auto="navigate('auto')"
         v-else-if="screen === 'calendar' && state"
         :initial
@@ -433,11 +474,6 @@ const planned = computed(
         </details>
       </div>
       <div v-else-if="active && screen === 'plan'" class="stack">
-        <b v-if="justSaved" role="status" class="saved"
-          ><UiIcon name="check" />{{
-            t("Программа сохранена", "Program saved")
-          }}</b
-        >
         <section v-if="running" class="running">
           <b>{{ runningLabel }}</b>
           <div class="wrap">
@@ -452,34 +488,21 @@ const planned = computed(
             >
           </div>
         </section>
-        <div>
-          <strong>{{ active.name }}</strong><small
-            >{{ t("Версия", "Version") }} {{ active.version }} ·
-            {{ t("Цикл", "Cycle") }}
-            {{ state?.occurrences.at(-1)?.cycle }}</small
-          >
-        </div>
         <p v-if="draft.length && !running">
           {{
             t(
-              "Завершите текущую тренировку, чтобы начать день программы.",
+              "Заверши текущую тренировку, чтобы начать день программы.",
               "Finish your current workout before starting a program day.",
             )
           }}
         </p>
         <div v-if="canSchedule" class="setup stack">
           <div>
-            <b v-if="undated.length === schedule.length">{{
-              t("Выбери дни тренировок", "Choose training days")
-            }}</b>
-            <b v-else
-              >{{ t("Без даты", "Unscheduled") }} · {{ undated.length }} /
-              {{ schedule.length }}</b
-            >
+            <b>{{ t("Выбери дни тренировок", "Choose training days") }}</b>
             <small>{{
               t(
-                "Автоплан предложит даты с учётом отдыха. Проверь их перед применением.",
-                "Preview dates with rest between workouts before applying them.",
+                "Автоплан предложит даты на один цикл с учётом отдыха. Проверь их перед применением.",
+                "Preview dates for one cycle with rest between workouts before applying them.",
               )
             }}</small>
           </div>
@@ -695,6 +718,25 @@ const planned = computed(
   align-items: center;
   gap: 8px;
   color: var(--success);
+}
+.context {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+  font: var(--type-label);
+}
+.period {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: space-between;
+}
+.dates {
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: 8px;
+}
+.dates small {
+  color: var(--error);
 }
 .setup {
   background: var(--panel);

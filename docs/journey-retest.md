@@ -56,6 +56,8 @@ Some weekly load, time and additional exercise summaries in the starter preview 
 
 The save result prioritizes version and cycle. The selected duration and dates disappear just before scheduling. Show the period alongside the unscheduled state. Use one Russian voice across renewal and scheduling. Distinguish a cycle estimate from a calendar week when dates span several weeks.
 
+**R5 follow-up in Chrome.** Created a six-week block spanning New Year. The saved period stayed visible through manual assignment, auto scheduling, calendar confirmation and reload. Assigning one date reduced the unscheduled count from three to two. Applying the remaining dates showed all three scheduled. Renewed a completed block for four weeks and assigned a date before its start. The calendar flagged the date without moving the block. The English no-block path showed no stale period. The cycle estimate and the illustrative seven-day workload now have separate labels.
+
 ## Visual hierarchy and contrast
 
 The yellow action is easy to locate in the editor and on pause. The partial finish dialog emphasizes continuing and keeps partial save distinct. On the results card the separate counters make incomplete training visible. Preserve these priorities.

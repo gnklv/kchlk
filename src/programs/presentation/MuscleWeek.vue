@@ -21,12 +21,12 @@ const labels = {
 </script>
 <template>
   <details class="muscles">
-    <summary>{{ t("Мышцы за неделю", "Muscles this week") }}</summary>
+    <summary>{{ t("Мышцы за цикл", "Muscles per cycle") }}</summary>
     <p>
       {{
         editable
           ? t(
-              "Выберите мышцу. Отметьте прямые подходы, если она цель упражнения, и косвенные, если она помогает. Нажмите ещё раз, чтобы снять отметку.",
+              "Выбери мышцу. Отметь прямые подходы, если она цель упражнения, и косвенные, если она помогает. Нажми ещё раз, чтобы снять отметку.",
               "Select a muscle. Mark sets as direct if you target it or indirect if it assists. Tap again to clear.",
             )
           : t(

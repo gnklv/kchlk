@@ -210,11 +210,11 @@ const reasons = computed(() => ({
     "Try one fewer set while keeping other targets unchanged.",
   ),
   pain: t(
-    "Отмечена боль. Пересмотрите упражнение перед повтором.",
+    "Отмечена боль. Пересмотри упражнение перед повтором.",
     "Pain recorded. Review this exercise before repeating.",
   ),
   feedback: t(
-    "Для сравнения укажите целевой RIR, запас и наличие боли в каждом подходе.",
+    "Для сравнения укажи целевой RIR, запас и наличие боли в каждом подходе.",
     "Set a target RIR and log reserve and pain for each set.",
   ),
   missing: t(
@@ -230,10 +230,10 @@ const reasons = computed(() => ({
     "Load, plan or conditions changed.",
   ),
   unsupported: t(
-    "Оставьте цель или скорректируйте её вручную.",
+    "Оставь цель или скорректируй её вручную.",
     "Keep this target or edit it manually.",
   ),
-  keep: t("Сохраните текущий диапазон.", "Keep the current range."),
+  keep: t("Сохрани текущий диапазон.", "Keep the current range."),
   partial: t("Тренировка завершена частично.", "Workout partially completed."),
   skipped: t("День пропущен.", "Skipped day."),
   station: t("Проверьте метку тренажёра.", "Check the machine label."),
@@ -283,7 +283,7 @@ function save(input?: ProgramInput) {
     <p role="alert" v-if="stale">
       {{
         t(
-          "План изменился. Откройте цикл заново.",
+          "План изменился. Открой цикл заново.",
           "Plan changed. Reopen the cycle.",
         )
       }}
@@ -357,7 +357,7 @@ function save(input?: ProgramInput) {
           <p v-if="review.volume.atLimit">
             {{
               t(
-                "Объём уже вырос. Прежде чем добавлять подходы, пересмотрите план и восстановление.",
+                "Объём уже вырос. Прежде чем добавлять подходы, пересмотри план и восстановление.",
                 "Volume has increased. Review your plan and recovery before adding sets.",
               )
             }}
@@ -365,7 +365,7 @@ function save(input?: ProgramInput) {
           <p v-else-if="review.volume.addedInBlock && !review.active.deload">
             {{
               t(
-                "В этом блоке объём уже увеличили. Сохраните его до следующего блока.",
+                "В этом блоке объём уже увеличили. Сохрани его до следующего блока.",
                 "Volume already increased in this block. Keep it steady until the next block.",
               )
             }}
@@ -512,7 +512,7 @@ function save(input?: ProgramInput) {
           <p v-if="day.rows.some((row) => row.reviewRest)">
             {{
               t(
-                "Три тренировки подряд не хватало повторов в конце. Более длинные паузы не помещаются в лимит. Пересмотрите нагрузку в редакторе или выделите больше времени в профиле.",
+                "Три тренировки подряд не хватало повторов в конце. Более длинные паузы не помещаются в лимит. Пересмотри нагрузку в редакторе или выдели больше времени в профиле.",
                 "Final sets fell short three times and longer rests exceed your time budget. Review the prescription in the editor or allow more time in your profile.",
               )
             }}
@@ -676,7 +676,7 @@ function save(input?: ProgramInput) {
             <p>
               {{
                 t(
-                  "Снимите часть изменений или оставьте только те, что помещаются в лимит. Текущий отдых не сократится.",
+                  "Сними часть изменений или оставь только те, что помещаются в лимит. Текущий отдых не сократится.",
                   "Deselect some changes or keep only those that fit. Existing rest intervals will stay intact.",
                 )
               }}
@@ -731,7 +731,7 @@ function save(input?: ProgramInput) {
         </section>
         <small>{{
           t(
-            "После создания цикла выберите даты тренировок.",
+            "После создания цикла выбери даты тренировок.",
             "Choose workout dates after creating the cycle.",
           )
         }}</small>

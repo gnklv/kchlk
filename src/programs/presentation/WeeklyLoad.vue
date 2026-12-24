@@ -23,7 +23,9 @@ const rows = computed(() =>
       {{ load.conflicts.map(muscleLabel).join(", ") }}
     </p>
     <details>
-      <summary>{{ t("Нагрузка за неделю", "Weekly workload") }}</summary>
+      <summary>
+        {{ t("Пример нагрузки за неделю", "Sample weekly workload") }}
+      </summary>
       <small
         >{{
           t(

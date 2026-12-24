@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { blockStatus, type TrainingBlock } from "../domain/trainingBlock";
-import { formatPlanDate } from "./formatPlanDate";
+import { formatBlockDates } from "./formatPlanDate";
 import { t } from "../../preferences";
 const props = defineProps<{ block: TrainingBlock; today: string }>();
 const status = computed(() => blockStatus(props.block, props.today));
@@ -15,10 +15,7 @@ const status = computed(() => blockStatus(props.block, props.today));
           ? t("Неделя", "Week") + " " + status.week + " / " + block.weeks
           : t("Начало блока", "Block starts")
     }}</strong>
-    <small
-      >{{ formatPlanDate(block.start) }} –
-      {{ formatPlanDate(status.end) }}</small
-    >
+    <small>{{ formatBlockDates(block.start, status.end) }}</small>
     <span class="track" aria-hidden="true"
       ><i
         v-for="n in block.weeks"

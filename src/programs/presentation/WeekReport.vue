@@ -185,8 +185,8 @@ const status = computed(() => ({
     </details>
     <small class="note">{{
       t(
-        "Неделя — один цикл программы. Факт включает сохранённые тренировки, в том числе частичные. Попадания в диапазон считаем только для выполненных подходов с целью по повторам или времени.",
-        "One week covers one program cycle. Actuals include saved partial sessions. On-target counts cover completed sets with a rep or time target.",
+        "Цикл включает все дни программы и может занимать несколько календарных недель. Факт включает сохранённые тренировки, в том числе частичные. Попадания в диапазон считаем только для выполненных подходов с целью по повторам или времени.",
+        "A cycle includes all program days and may span several calendar weeks. Actuals include saved partial sessions. On-target counts cover completed sets with a rep or time target.",
       )
     }}</small>
   </div>

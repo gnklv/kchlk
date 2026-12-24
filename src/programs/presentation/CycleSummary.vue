@@ -5,7 +5,7 @@ import { t } from "../../preferences";
 import { attemptsFor } from "../firstWeek";
 import type { cycleSelection, nextCycle } from "../nextCycle";
 import { blockStatus, type BlockLength } from "../domain/trainingBlock";
-import { formatPlanDate } from "./formatPlanDate";
+import { formatBlockDates } from "./formatPlanDate";
 
 const props = defineProps<{
   review: NonNullable<ReturnType<typeof nextCycle>>;
@@ -82,12 +82,9 @@ const selectedVolume = computed(() =>
         >{{ t("Новый блок", "New block") }} · {{ weeks }}
         {{ t("нед.", "wk") }}</strong
       >
-      <small
-        >{{ formatPlanDate(today) }} –
-        {{
-          formatPlanDate(blockStatus({ weeks, start: today }, today).end)
-        }}</small
-      >
+      <small>{{
+        formatBlockDates(today, blockStatus({ weeks, start: today }, today).end)
+      }}</small>
     </template>
     <strong v-else
       >{{ t("Следующий цикл", "Next cycle") }} · {{ review.cycle + 1 }}</strong

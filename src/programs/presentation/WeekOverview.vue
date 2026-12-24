@@ -39,7 +39,7 @@ defineExpose({ reveal });
       @click="open = !open"
     >
       <span
-        >{{ t("Обзор недели", "Week overview") }}
+        >{{ t("План на цикл", "Cycle plan") }}
         <small
           >{{ week.attempts }} {{ t("подх.", "sets") }} · ≈ {{ week.minutes }}
           {{ t("мин", "min")
