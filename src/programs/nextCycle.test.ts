@@ -1,3 +1,4 @@
+import { retainCycleChoices } from "./presentation/reviewChoices";
 import { variationHistory } from "./domain/variation";
 import { ceilingLabel } from "../training/progressionLabels";
 import { needsStation } from "../training/results";
@@ -968,4 +969,50 @@ it("rechecks the full day after a variation changes side count", () => {
   expect(fit.blocked).toBe(true);
   expect(fit.input.days[0]!.slots[1]).toEqual(rows[1]!.slot);
   expect(fit.preview.days[0]!.slots[1]!.exerciseId).toBe(variation.to);
+});
+
+it("keeps valid cycle choices across fresh reads and drops only invalid proposals", () => {
+  const { review } = setup();
+  const previous = review();
+  const ids = previous.days[0]!.rows.map((r) => r.slot.slotId);
+  const current = review();
+  expect(retainCycleChoices(previous, current, ids, false)).toEqual({
+    accepted: ids,
+    vary: false,
+    invalidated: false,
+  });
+  current.days[0]!.rows[1]!.reviewRest = true;
+  expect(retainCycleChoices(previous, current, ids, false)).toMatchObject({
+    accepted: [ids[0]],
+    invalidated: true,
+  });
+  current.days[0]!.dayId = "other-day";
+  expect(retainCycleChoices(previous, current, ids, false).accepted).toEqual(
+    [],
+  );
+});
+it("does not transfer a swap to a different exercise when favorites change", () => {
+  const { review } = setup();
+  const current = review();
+  const swap = {
+    day: 0,
+    index: 0,
+    from: "barbellBenchPress",
+    to: "dumbbellGobletSquat",
+    trigger: "history",
+    favorite: false,
+    familiar: true,
+  } as const;
+  expect(
+    retainCycleChoices(current, current, [], true, swap, {
+      ...swap,
+      favorite: true,
+    }).vary,
+  ).toBe(true);
+  expect(
+    retainCycleChoices(current, current, [], true, swap, {
+      ...swap,
+      to: "barbellSquat",
+    }),
+  ).toMatchObject({ vary: false, invalidated: true });
 });

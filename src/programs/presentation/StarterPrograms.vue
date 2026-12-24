@@ -4,6 +4,7 @@ import {
   manifests,
   type ExerciseId,
 } from "../../exercises/library";
+import { retainStarterChoices } from "./starterChoices";
 import UiField from "../../ui/UiField.vue";
 import type { StarterEdition } from "../starterCatalog";
 import { supportNames } from "./supportNames";
@@ -240,7 +241,26 @@ function back() {
     (source ?? panel.querySelector("h2"))?.focus({ preventScroll: true });
   });
 }
-watch(selected, () => {
+const previewChanged = ref(false);
+watch(selected, (current, previous) => {
+  if (current && previous && current.id === previous.id) {
+    const kept = retainStarterChoices(
+      previous,
+      current,
+      accepted.value,
+      extras.value,
+      vary.value,
+    );
+    if (kept.invalidated) {
+      accepted.value = kept.accepted;
+      extras.value = kept.extras;
+      vary.value = kept.vary;
+      confirmed.value = false;
+      previewChanged.value = true;
+    }
+    return;
+  }
+  previewChanged.value = false;
   vary.value = false;
   confirmed.value = false;
   accepted.value = [];
@@ -802,10 +822,26 @@ function apply() {
             ].join(" · ")
           }}
         </p>
+        <p v-if="previewChanged" role="alert">
+          {{
+            selected.blocked
+              ? t(
+                  "После обновления журнала программа недоступна. Выберите другую программу.",
+                  "This program is unavailable after the journal update. Choose another program.",
+                )
+              : t(
+                  "Программа изменилась после обновления журнала. Проверьте упражнения и подтвердите инвентарь ещё раз.",
+                  "The program changed after the journal update. Review the exercises and confirm your equipment again.",
+                )
+          }}
+        </p>
         <label
-          ><input type="checkbox" v-model="confirmed" />{{
-            t("Всё оборудование доступно", "I have this equipment")
-          }}</label
+          ><input
+            type="checkbox"
+            v-model="confirmed"
+            @change="previewChanged = false"
+            :disabled="selected.blocked"
+          />{{ t("Всё оборудование доступно", "I have this equipment") }}</label
         >
       </div>
       <small>{{

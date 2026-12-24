@@ -1,3 +1,4 @@
+import { retainStarterChoices } from "./presentation/starterChoices";
 import { reconcile, remaining } from "../training/live";
 import { describe, it, expect } from "vitest";
 import {
@@ -466,3 +467,21 @@ it.each(["machine", "bodyweight"] as const)(
     ).toBe(false);
   },
 );
+
+it("preserves extras across reordering, but requires review if the preview changes", () => {
+  const plans = () =>
+    starterOptions({ ...defaults, minutes: 90, edition: "auto" }, []);
+  const previous = plans().find((p) => !p.blocked && p.days[0]!.extras.length)!;
+  const current = plans().find((p) => p.id === previous.id)!;
+  const id = previous.days[0]!.extras[0]!.slot.exerciseId;
+  const extras = { 0: id };
+  const keep = () => retainStarterChoices(previous, current, [], extras, false);
+  current.days[0]!.extras.reverse();
+  expect(keep()).toMatchObject({ invalidated: false, extras });
+  current.days[0]!.slots[0]!.sets++;
+  expect(keep()).toMatchObject({ invalidated: true, extras });
+  current.days[0]!.extras = [];
+  expect(keep()).toMatchObject({ invalidated: true, extras: {} });
+  current.blocked = true;
+  expect(keep().invalidated).toBe(true);
+});

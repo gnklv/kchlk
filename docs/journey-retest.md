@@ -21,7 +21,7 @@ No physical iPhone, system keyboard, VoiceOver, locked-screen behavior, real tra
 | 04, 11–12 · Renewal | Day 2 goblet squat was correctly distinguished from Day 1. Jump and Space selected 2 → 3. After uninterrupted save, offline reload showed week 1/4. English results separated 6 complete, 1 partial and 1 skipped with 38 work sets. The eight-week choice opened scheduling. Plateau evidence was grouped. See R1 and R3. |
 | Catalog | Toggling the final favorite twice preserved its position in both views. Muscle highlights and the Muscles tab had distinct names. Escape from bench press returned focus to its card. |
 
-## Open findings in priority order
+## Findings and follow-up checks
 
 ### R1 · High · Review choices reset during a journal refresh
 
@@ -31,6 +31,8 @@ No physical iPhone, system keyboard, VoiceOver, locked-screen behavior, real tra
 4. Separately, in the starter preview confirm all equipment. Dispatching a window focus event clears confirmation and disables Open in editor.
 
 [Journal refresh](../src/training/useJournal.ts) replaces the snapshot. The [cycle review](../src/programs/presentation/NextCycle.vue) and [starter preview](../src/programs/presentation/StarterPrograms.vue) reset local state when computed objects change identity. Preserve still-valid choices across equivalent reads. Revalidate changed recommendations by stable day, slot and proposed dose. If a real change invalidates a choice, explain it and require review. Keep stale-revision protection. Test a changed favorite that actually changes a swap separately.
+
+**R1 follow-up — passed in isolated Chrome.** After the fix, a synthetic focus event and a real favorite update in a second tab preserved the starter equipment confirmation and search text, the four-week choice and the Day 2 set increase. Saving and reloading offline showed week 1/4. In a separate run, changing the latest workout effort to 10/10 in the second tab invalidated the increase. The review retained four weeks, removed the increase and blocked saving until acknowledgement. Repeat with real app switching on iPhone.
 
 ### R2 · Medium · Focus disappears on nested transitions
 

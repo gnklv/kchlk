@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { retainCycleChoices } from "./reviewChoices";
 import VariationOffer from "./VariationOffer.vue";
 import { replacementKey } from "./replacementContext";
 import BlockReview from "./BlockReview.vue";
@@ -95,9 +96,6 @@ const variation = computed(() => {
     context?.value.favorites ?? new Set(),
   );
 });
-watch(variation, () => {
-  vary.value = false;
-});
 const changed = computed(
   () => !!weeks.value || accepted.value.length > 0 || vary.value,
 );
@@ -139,10 +137,22 @@ const stale = computed(
 watch(selectedReduction, (value) => {
   if (!value) permanent.value = false;
 });
-watch(review, () => {
-  permanent.value = false;
-  accepted.value = [];
-  weeks.value = undefined;
+const reviewRequired = ref(false);
+watch([review, variation], ([current, swap], [previous, oldSwap]) => {
+  if (!previous || !current || stale.value) return;
+  const kept = retainCycleChoices(
+    previous,
+    current,
+    accepted.value,
+    vary.value,
+    oldSwap,
+    swap,
+  );
+  if (!kept.invalidated) return;
+  accepted.value = kept.accepted;
+  vary.value = kept.vary;
+  reviewRequired.value = true;
+  nextTick(() => root.value?.closest("dialog")?.scrollTo(0, 0));
 });
 const selection = computed(
   () =>
@@ -237,7 +247,7 @@ function result(sample: Sample, slot: ProgramSlot) {
 }
 function save(input?: ProgramInput) {
   const current = review.value;
-  if (!current || stale.value || props.disabled) return;
+  if (!current || stale.value || props.disabled || reviewRequired.value) return;
   if (input && !editing.value && selection.value?.blocked) return;
   const lighter = !!input && !editing.value && temporary.value;
   if (input && lighter && !matchesDeload(current, input, accepted.value))
@@ -268,6 +278,24 @@ function save(input?: ProgramInput) {
       }}
     </p>
     <template v-else-if="review && plan && selection">
+      <section v-if="reviewRequired">
+        <p role="alert">
+          {{
+            editing
+              ? t(
+                  "Рекомендации изменились. Ваши ручные правки сохранены в редакторе. Проверьте упражнения и нагрузку перед созданием цикла.",
+                  "Recommendations changed. Your edits are still in the editor. Review exercises and targets before creating the cycle.",
+                )
+              : t(
+                  "Журнал обновился. Некоторые выбранные изменения больше недоступны. Проверьте оставшиеся перед сохранением.",
+                  "The journal changed. Some selections are no longer available. Review the remaining changes before saving.",
+                )
+          }}
+        </p>
+        <UiButton variant="secondary" @click="reviewRequired = false">{{
+          t("План проверен", "I reviewed the plan")
+        }}</UiButton>
+      </section>
       <ProgramEditor
         :state
         v-if="editing"
@@ -278,7 +306,7 @@ function save(input?: ProgramInput) {
         :draft="[]"
         :sessions
         :preferences
-        :disabled
+        :disabled="disabled || reviewRequired"
         next-cycle
         @save="save"
       />
@@ -353,7 +381,7 @@ function save(input?: ProgramInput) {
             t("Проверить прежний план", "Review previous plan")
           }}</UiButton>
           <UiButton
-            v-if="!changed"
+            v-if="!changed && !reviewRequired"
             variant="ghost"
             :disabled
             @click="save(plan)"
@@ -694,7 +722,7 @@ function save(input?: ProgramInput) {
         }}</small>
         <UiButton
           v-if="changed"
-          :disabled="disabled || selection.blocked"
+          :disabled="disabled || selection.blocked || reviewRequired"
           icon="check"
           @click="save(plan)"
           >{{
@@ -718,7 +746,7 @@ function save(input?: ProgramInput) {
           >{{ t("Изменить план", "Edit plan") }}</UiButton
         >
         <UiButton
-          :disabled
+          :disabled="disabled || reviewRequired"
           v-if="!changed"
           variant="primary"
           icon="reset"
