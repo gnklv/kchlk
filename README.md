@@ -208,6 +208,10 @@ The [build hook](build/offline.mjs) generates a release-specific [service worker
 
 In Settings, choose **Download** under **Backup**. Keep the unencrypted JSON private. To transfer between devices or origins, choose **From file**, compare the counts and confirm **Replace data**. Download the destination's current data first if you want to keep a copy. This replaces the local profile, journal, programs, draft and preferences. There is no cloud sync or merge. See the [restore contract](docs/journal-storage.md#full-backups).
 
+**Emergency recovery.** A temporary session or a tab conflict can export `kchlk-journal.json`. Import it through **Settings → From file → Replace journal**. This replaces history, programs, the draft, favorites and catalog layout while preserving your current profile, measurements, language and theme. If the existing profile or journal fails validation, use a full backup and confirm recovery separately. Storage must be writable. Keep the original file.
+
+**Undo last import** is available in Settings before the next successful journal or profile edit or another import. Undoing emergency recovery can bring back damaged data.
+
 ### Animation engine
 
 The 100 exercises share a [typed exercise registry](src/exercises/library/index.ts). Each [variant](docs/exercise-library.md) has its own manifest and loads its motion on demand. The [variant picker](src/catalog/variants.ts) keeps exercise IDs, previous loads, notes and records separate. The [54 new demonstrations](docs/expansion-evidence.md) are included in manual workouts, Auto and compatible replacements pending specialist review. Each dynamic movement defines timing, pose and a single landmark for the equipment path. The demo computes one model per frame and shares it across cameras. Each camera resolves visibility independently. See the [engine guide](docs/animation-engine.md#adding-an-exercise) for the steps to add a movement.

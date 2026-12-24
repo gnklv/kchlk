@@ -4,7 +4,7 @@ import OfflineSettings from "./OfflineSettings.vue";
 import UiIcon from "./ui/UiIcon.vue";
 import { ref } from "vue";
 import { t, theme, themes, locale, locales } from "./preferences";
-defineProps<{ backupDisabled?: boolean }>();
+defineProps<{ backupDisabled?: boolean; recovery?: boolean }>();
 const busy = ref(false);
 const visible = ref(false);
 const production = import.meta.env.PROD;
@@ -95,6 +95,7 @@ const labels = {
           v-if="visible && backupDisabled !== undefined"
           v-model:busy="busy"
           :disabled="backupDisabled"
+          :recovery
         />
         <a v-if="gallery" href="/lab"
           >{{ t("Лаборатория ракурсов", "Camera lab") }} ↗</a

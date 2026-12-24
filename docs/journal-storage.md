@@ -52,9 +52,9 @@ Schema upgrades run in ascending order during versionchange. Add new steps to th
 
 At first open, read and validate `kchlk.journal.v1`. Assign missing session, entry and set IDs. Store preferences, raw draft strings, completed flags, history and the import marker in one readwrite transaction. Check the marker inside the transaction to serialize simultaneous first launches. Never update or delete the old key. The legacy copy is a snapshot, not a current backup. A later change to the original is flagged on reopening when SHA-256 is available. It is not imported twice.
 
-An unreadable source prevents automatic migration. Download the original when possible, correct the source and retry. A temporary session is an explicit opt-in and never writes to either journal. The emergency journal-only and legacy downloads are for recovery or inspection. They lack the full backup envelope and cannot replace a workspace.
+An unreadable source prevents automatic migration. Download the original when possible, correct the source and retry. A temporary session is an explicit opt-in and never writes to either journal. The temporary and conflict downloads contain a journal without the profile. Import them through Settings after storage is available. Raw legacy files without stable IDs still require migration.
 
-Each draft write checks its expected revision inside the transaction. A conflict freezes the current in-memory journal, blocks further edits and invalidates any pending pause checkpoint in that tab. Download a journal-only copy for reference before confirming a reload. The conflicting queue is discarded only after the saved snapshot has been read successfully. A failed read keeps the local copy available. Closing the tab can still lose unsaved input. Other write failures retain pending edits for retry. After a failed finish, retry storage and confirm the finish again. Independent favorite changes use a transactional read-modify-write. BroadcastChannel and focus events trigger refreshes. Notifications are not needed for revision checks.
+Each draft write checks its expected revision inside the transaction. A conflict freezes the current in-memory journal, blocks further edits and invalidates any pending pause checkpoint in that tab. Download a journal-only copy for recovery before confirming a reload. The conflicting queue is discarded only after the saved snapshot has been read successfully. A failed read keeps the local copy available. Closing the tab can still lose unsaved input. Other write failures retain pending edits for retry. After a failed finish, retry storage and confirm the finish again. Independent favorite changes use a transactional read-modify-write. BroadcastChannel and focus events trigger refreshes. Notifications are not needed for revision checks.
 
 ## Gym profiles
 
@@ -68,9 +68,17 @@ Machine and cable loads require a matching gym ID and station label for comparis
 
 ## Full backups
 
-[Backup format v1](../src/platform/storage/backup.ts) serializes the persisted journal, program versions and occurrences, feedback, profile, measurement history, theme and locale. Export reads all IndexedDB stores in one transaction. Backup files contain personal information in plain JSON. Files are processed locally. The UI disables full backup operations during pending writes, storage errors and temporary mode.
+[Backup format v1](../src/platform/storage/backup.ts) serializes the persisted journal, program versions and occurrences, feedback, profile, measurement history, theme and locale. Export reads all IndexedDB stores in one transaction. Backup files contain personal information in plain JSON. Files are processed locally. The UI disables full backup operations during pending writes and temporary mode. Initial journal and profile read failures expose the recovery path in Settings.
 
 Restore validates the format, IDs, recorded sets, program links and profile before preview. Confirmation replaces the destination workspace. A single read-write transaction reads the current snapshot again and aborts on changes since preview, including favorites and layout. It preserves the destination workspace ID and legacy import marker, rebuilds session order, replaces drafts and programs and advances local draft and profile revisions. Tabs are notified after commit. Theme and locale use the existing best-effort localStorage writes outside that transaction. A browser that blocks localStorage may forget those two settings.
+
+## Emergency import and undo
+
+[Recovery transactions](../src/platform/storage/recovery.ts) read the destination directly from the active marker. The preview distinguishes a full v1 file from a current journal-only file. Both pass the same journal, ID and program-link checks. A malformed backup envelope cannot be downgraded to a journal. Journal-only import preserves the destination profile and its revision, theme and locale.
+
+If a raw read succeeds but the existing data fails validation, only a full file is eligible for emergency recovery with a separate confirmation. A failed IndexedDB request blocks the operation. If invalid legacy data prevented first initialization, recovery can create the workspace marker without modifying the legacy source. A blocked database, a damaged workspace marker or a failed schema upgrade must be resolved before importing.
+
+The transaction rechecks the preview against stored data, saves one local recovery point in meta under `lastRestore`, replaces the data and reads it back for validation before commit. A failure rolls the entire transaction back. Undo checks the recovery point ID, workspace, revisions, favorites and layout. It restores previous data and advances valid revisions to prevent stale writes. It can intentionally return the app to an unreadable state after a warning. Each successful journal or profile edit deletes the previous recovery point within the edit transaction. Another import replaces the single point. Keep a separate copy outside the browser.
 
 ## Browser checks
 

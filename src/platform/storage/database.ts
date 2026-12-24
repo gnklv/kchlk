@@ -82,6 +82,25 @@ export async function transaction<T>(
     throw error;
   }
 }
+export const undoKey = "lastRestore";
+
+// Remove the previous import's local recovery point only if the edit commits.
+export function commitEdit(
+  db: IDBDatabase,
+  names: readonly Store[],
+  work: (tx: IDBTransaction) => Promise<void>,
+) {
+  return transaction(
+    db,
+    names.includes("meta") ? names : [...names, "meta"],
+    "readwrite",
+    (tx) => {
+      tx.objectStore("meta").delete(undoKey);
+      return work(tx);
+    },
+  );
+}
+
 export function createId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
     b.toString(16).padStart(2, "0"),

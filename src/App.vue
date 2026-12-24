@@ -89,7 +89,10 @@ const errorText = computed(() => ({
     "Close other KCHLK tabs to upgrade storage.",
   ),
   storage: loading.value
-    ? t("Не удалось открыть журнал.", "Cannot open journal.")
+    ? t(
+        "Не удалось открыть журнал. Восстановление — в настройках.",
+        "Cannot open journal. Recovery is in Settings.",
+      )
     : t(
         "Ошибка хранилища. Изменения могут быть не сохранены.",
         "Storage error. Changes may be unsaved.",
@@ -172,6 +175,13 @@ const positions = new Map<ExerciseId, { angle: number; cycle: number }>();
 const profileState = useProfile(indexedProfile(storage), loading, temporary);
 provide(notesKey, profileState);
 const { snapshot, woman, ready, busy, error: profileError } = profileState;
+const recovery = computed(
+  () =>
+    !temporary.value &&
+    ((loading.value &&
+      (problem.value === "storage" || problem.value === "invalid")) ||
+      (!problem.value && profileError.value === "load")),
+);
 const training = computed(() =>
   trainingFor(
     snapshot.value.profile,
@@ -297,11 +307,9 @@ function train(id: ExerciseId) {
         :label="t('Избранное', 'Favorites')"
         @click="starred = !starred"
       /><PreferencesMenu
+        :recovery
         :backup-disabled="
-          loading ||
-          !ready ||
-          !!problem ||
-          !!profileError ||
+          (!recovery && (loading || !ready || !!problem || !!profileError)) ||
           temporary ||
           finishing ||
           saving ||
@@ -342,8 +350,8 @@ function train(id: ExerciseId) {
     <small v-else-if="temporary" role="status"
       >{{
         t(
-          "Временный журнал. Записи исчезнут после перезагрузки.",
-          "Temporary journal. Entries will be lost on reload.",
+          "Временный журнал. Скачай копию до перезагрузки. Позже открой её в настройках.",
+          "Temporary journal. Download before reloading, then import in Settings.",
         )
       }}
       <button class="plain" @click="download(false)">
@@ -367,7 +375,7 @@ function train(id: ExerciseId) {
     <small v-if="profileError && !showProfile" role="alert"
       >{{
         t(
-          "Ошибка профиля. Проверь сохранённые данные.",
+          "Ошибка профиля. Проверь данные в настройках.",
           "Profile error. Check the saved version.",
         )
       }}

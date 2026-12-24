@@ -61,8 +61,8 @@ async function discard() {
       </p>
       <small>{{
         t(
-          "Можно скачать журнал для сверки. Этот файл нельзя импортировать как резервную копию.",
-          "Download the journal for reference. This file cannot be imported as a backup.",
+          "Скачай журнал перед заменой. В настройках его можно импортировать вместо текущего журнала.",
+          "Download the journal before replacing it. You can import it in Settings to replace the current journal.",
         )
       }}</small>
       <UiButton variant="secondary" @click="$emit('download')">{{

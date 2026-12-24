@@ -1,14 +1,10 @@
+import { restoreBackup } from "./recovery";
 import { it, expect } from "vitest";
 import { newGym } from "../../profile/gyms";
 import { emptyProfile } from "../../profile/profile";
 import { emptyJournal, finish } from "../../training/log";
 import { applyProgram } from "../../programs/domain/program";
-import {
-  parseBackup,
-  InvalidBackup,
-  restoreBackup,
-  type Backup,
-} from "./backup";
+import { parseBackup, InvalidBackup, parseImport, type Backup } from "./backup";
 
 function fixture(): Backup {
   let next = 0;
@@ -111,9 +107,13 @@ it("rejects malformed profiles, identities, revisions and links before accessing
   for (const corrupt of corruptions) {
     const broken = fixture();
     corrupt(broken);
-    await expect(restoreBackup(broken, fixture())).rejects.toBeInstanceOf(
-      InvalidBackup,
-    );
+    await expect(
+      restoreBackup({
+        file: { kind: "full", backup: broken },
+        current: fixture(),
+        expected: "",
+      }),
+    ).rejects.toBeInstanceOf(InvalidBackup);
   }
 });
 
@@ -237,4 +237,22 @@ it("round-trips cycle creation dates and accepts legacy backups without them", (
   expect(
     parseBackup(JSON.stringify(copy)).journal.programs?.currentCycleCreatedOn,
   ).toBeUndefined();
+});
+
+it("recognizes journal-only and full files without downgrading malformed envelopes", () => {
+  const b = fixture();
+  expect(parseImport(JSON.stringify(b))).toEqual({ kind: "full", backup: b });
+  expect(parseImport(JSON.stringify(b.journal))).toEqual({
+    kind: "journal",
+    journal: b.journal,
+  });
+  for (const invalid of [
+    { ...b.journal, format: "kchlk" },
+    { ...b.journal, version: 2 },
+    { ...b.journal, profile: {} },
+    { ...b.journal, sessions: [] },
+    { ...b.journal, live: {} },
+    { ...b.journal, programs: undefined },
+  ])
+    expect(() => parseImport(JSON.stringify(invalid))).toThrow(InvalidBackup);
 });

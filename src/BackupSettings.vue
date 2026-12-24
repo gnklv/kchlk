@@ -1,32 +1,44 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef } from "vue";
+import { computed, nextTick, ref, shallowRef, onMounted } from "vue";
 import { t, locale } from "./preferences";
+import { InvalidBackup, BackupConflict } from "./platform/storage/backup";
 import {
   readBackup,
   restoreBackup,
-  parseBackup,
-  InvalidBackup,
-  BackupConflict,
-  type Backup,
-} from "./platform/storage/backup";
+  previewImport,
+  availableUndo,
+  undoRestore,
+  RecoveryNeedsBackup,
+  type Preview,
+} from "./platform/storage/recovery";
+import type { Journal } from "./training/log";
 import UiButton from "./ui/UiButton.vue";
-const props = defineProps<{ disabled: boolean }>();
+const props = defineProps<{ disabled: boolean; recovery?: boolean }>();
 const busy = defineModel<boolean>("busy", { required: true });
 const input = ref<HTMLInputElement>();
 const comparison = ref<HTMLElement>();
-const preview = shallowRef<{ incoming: Backup; current: Backup }>();
-const error = ref<"file" | "conflict" | "storage">();
+const preview = shallowRef<Preview>();
+const undo = ref<Awaited<ReturnType<typeof availableUndo>>>();
+onMounted(async () => {
+  if (!props.disabled && !props.recovery)
+    undo.value = await availableUndo().catch(() => undefined);
+});
+const error = ref<"file" | "conflict" | "storage" | "full">();
 const message = computed(() => ({
+  full: t(
+    "Для аварийного восстановления нужна полная копия с профилем.",
+    "Emergency recovery requires a full backup including the profile.",
+  ),
   file: t(
-    "Нужна полная копия KCHLK версии 1. Файл повреждён или имеет другой формат.",
-    "Choose a full KCHLK v1 backup. This file is invalid or unsupported.",
+    "Не удалось проверить файл. Выбери журнал KCHLK или полную копию версии 1.",
+    "Invalid file. Choose a KCHLK journal or a full version 1 backup.",
   ),
   conflict: t(
-    "Данные изменились. Выберите файл заново для сравнения.",
+    "Данные изменились. Выбери файл заново для сравнения.",
     "Your data changed. Select the file again to compare.",
   ),
   storage: t(
-    "Не удалось прочитать или записать данные. Проверьте доступ к хранилищу и свободное место.",
+    "Не удалось прочитать или записать данные. Проверь доступ к хранилищу и свободное место.",
     "Could not read or write data. Check storage access and free space.",
   ),
 }));
@@ -38,12 +50,15 @@ async function run(task: () => Promise<void>) {
     await task();
   } catch (e) {
     error.value =
-      e instanceof InvalidBackup
-        ? "file"
-        : e instanceof BackupConflict
-          ? "conflict"
-          : "storage";
+      e instanceof RecoveryNeedsBackup
+        ? "full"
+        : e instanceof InvalidBackup
+          ? "file"
+          : e instanceof BackupConflict
+            ? "conflict"
+            : "storage";
     preview.value = undefined;
+    if (e instanceof BackupConflict) undo.value = undefined;
   } finally {
     busy.value = false;
   }
@@ -68,8 +83,7 @@ function select() {
   if (!file) return;
   input.value!.value = "";
   void run(async () => {
-    const incoming = parseBackup(await file.text());
-    preview.value = { incoming, current: await readBackup() };
+    preview.value = await previewImport(await file.text(), !!props.recovery);
     await nextTick();
     comparison.value?.focus({ preventScroll: true });
     comparison.value?.scrollIntoView({ block: "nearest" });
@@ -78,32 +92,71 @@ function select() {
 function restore() {
   const snapshot = preview.value;
   if (!snapshot) return;
+  if (
+    !snapshot.current &&
+    !confirm(
+      t(
+        "Восстановить полную копию поверх повреждённых данных? После восстановления проверь журнал до первой правки.",
+        "Restore this full backup over damaged data? Check your journal before editing.",
+      ),
+    )
+  )
+    return;
   void run(async () => {
-    await restoreBackup(snapshot.incoming, snapshot.current);
+    await restoreBackup(snapshot);
+    location.reload();
+  });
+}
+function rollback() {
+  const point = undo.value;
+  if (
+    !point ||
+    !confirm(
+      point.damaged
+        ? t(
+            "Вернуть повреждённые данные? Приложение может снова не открыться. Сохрани исходный файл копии.",
+            "Restore damaged data? The app may fail to open again. Keep the backup file.",
+          )
+        : t(
+            "Отменить последний импорт и вернуть предыдущие данные?",
+            "Undo the last import and restore previous data?",
+          ),
+    )
+  )
+    return;
+  void run(async () => {
+    await undoRestore(point.id);
     location.reload();
   });
 }
 const rows = computed(() => {
   if (!preview.value) return [];
-  const { current, incoming } = preview.value;
-  const metrics = [
-    [t("Тренировки", "Workouts"), (b: Backup) => b.journal.sessions.length],
+  const { current, file } = preview.value;
+  const incoming = file.kind === "full" ? file.backup.journal : file.journal;
+  const metrics: [string, (journal: Journal) => number][] = [
+    [t("Тренировки", "Workouts"), (j) => j.sessions.length],
     [
       t("Версии программ", "Program versions"),
-      (b: Backup) => b.journal.programs?.versions.length ?? 0,
+      (j) => j.programs?.versions.length ?? 0,
     ],
     [
       t("Подходы в черновике", "Draft sets"),
-      (b: Backup) => b.journal.draft.reduce((n, e) => n + e.sets.length, 0),
+      (j) => j.draft.reduce((n, e) => n + e.sets.length, 0),
     ],
-    [t("Замеры веса", "Weight logs"), (b: Backup) => b.profile.weights.length],
-    [t("Избранное", "Favorites"), (b: Backup) => b.journal.favorites.length],
-  ] as const;
-  return metrics.map(([name, count]) => ({
+    [t("Избранное", "Favorites"), (j) => j.favorites.length],
+  ];
+  const rows = metrics.map(([name, count]) => ({
     name,
-    before: count(current),
+    before: current ? count(current.journal) : undefined,
     after: count(incoming),
   }));
+  if (file.kind === "full")
+    rows.push({
+      name: t("Замеры веса", "Weight logs"),
+      before: current?.profile.weights.length,
+      after: file.backup.profile.weights.length,
+    });
+  return rows;
 });
 </script>
 <template>
@@ -115,10 +168,25 @@ const rows = computed(() => {
         "Profile, programs, history, draft and settings. The JSON file is unencrypted.",
       )
     }}</small>
+    <small v-if="recovery">{{
+      t(
+        "Если журнал или профиль повреждён, выбери полную копию. Если хранилище недоступно, сначала восстанови доступ к нему.",
+        "Choose a full backup for damaged data. If storage is unavailable, restore access first.",
+      )
+    }}</small>
+    <small v-else>{{
+      t(
+        "Из файла можно восстановить полную копию или только журнал.",
+        "Import a full backup or just the journal.",
+      )
+    }}</small>
     <div class="actions">
-      <UiButton :disabled="busy || disabled" @click="download">{{
-        t("Скачать", "Download")
-      }}</UiButton>
+      <UiButton
+        v-if="!recovery"
+        :disabled="busy || disabled"
+        @click="download"
+        >{{ t("Скачать", "Download") }}</UiButton
+      >
       <UiButton
         variant="secondary"
         :disabled="busy || disabled"
@@ -126,6 +194,13 @@ const rows = computed(() => {
         >{{ t("Из файла", "From file") }}</UiButton
       >
     </div>
+    <UiButton
+      v-if="undo && !preview && !recovery"
+      variant="ghost"
+      :disabled="disabled || busy"
+      @click="rollback"
+      >{{ t("Отменить последний импорт", "Undo last import") }}</UiButton
+    >
     <input
       hidden
       type="file"
@@ -135,7 +210,7 @@ const rows = computed(() => {
     />
     <small v-if="disabled">{{
       t(
-        "Дождитесь сохранения данных. Для копирования нужен доступ к хранилищу.",
+        "Дождись сохранения данных. Для импорта нужен доступ к хранилищу.",
         "Wait for changes to save. Backups require storage access.",
       )
     }}</small>
@@ -147,9 +222,19 @@ const rows = computed(() => {
       tabindex="-1"
       ref="comparison"
     >
-      <strong>{{
-        new Date(preview.incoming.createdAt).toLocaleString(locale)
-      }}</strong>
+      <strong v-if="preview.file.kind === 'full'"
+        >{{ t("Полная копия", "Full backup") }} ·
+        {{
+          new Date(preview.file.backup.createdAt).toLocaleString(locale)
+        }}</strong
+      >
+      <strong v-else>{{ t("Только журнал", "Journal only") }}</strong>
+      <small v-if="!preview.current" role="alert">{{
+        t(
+          "Текущие данные не прошли проверку. Сравнение недоступно.",
+          "Current data failed validation. Comparison unavailable.",
+        )
+      }}</small>
       <table>
         <thead>
           <tr>
@@ -161,19 +246,35 @@ const rows = computed(() => {
         <tbody>
           <tr v-for="row in rows" :key="row.name">
             <td>{{ row.name }}</td>
-            <td>{{ row.before }}</td>
+            <td>{{ row.before ?? "—" }}</td>
             <td>{{ row.after }}</td>
           </tr>
         </tbody>
       </table>
-      <small>{{
+      <small v-if="preview.file.kind === 'journal'">{{
+        t(
+          "История, программы, черновик, избранное и вид каталога будут заменены. Профиль, язык и тема сохранятся.",
+          "Replaces history, programs, draft, favorites and catalog layout. Keeps profile, language and theme.",
+        )
+      }}</small>
+      <small v-else-if="preview.current">{{
         t(
           "Файл заменит данные KCHLK в этом браузере, включая незавершённую тренировку. Сначала можно скачать текущую копию.",
           "This replaces all local KCHLK data including the active workout. You can download your current backup first.",
         )
       }}</small>
+      <small>{{
+        t(
+          "Импорт можно отменить в настройках до первой правки данных или следующего импорта.",
+          "Undo in Settings before editing data or importing again.",
+        )
+      }}</small>
       <UiButton :disabled="disabled || busy" @click="restore">{{
-        t("Заменить данные", "Replace data")
+        !preview.current
+          ? t("Восстановить из копии", "Recover from backup")
+          : preview.file.kind === "journal"
+            ? t("Заменить журнал", "Replace journal")
+            : t("Заменить данные", "Replace data")
       }}</UiButton>
       <UiButton variant="ghost" :disabled="busy" @click="preview = undefined">{{
         t("Отмена", "Cancel")
@@ -197,6 +298,9 @@ section {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+}
+.actions button:only-child {
+  grid-column: 1/-1;
 }
 .actions button {
   padding-inline: 8px;

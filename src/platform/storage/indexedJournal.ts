@@ -6,7 +6,7 @@ import {
   type JournalRepository,
   type JournalWrite,
 } from "../../training/journalRepository";
-import { result, stores, transaction } from "./database";
+import { result, stores, transaction, commitEdit } from "./database";
 import { openWorkspace } from "./workspace";
 
 type Preferences = Pick<Journal, "layout" | "favorites">;
@@ -60,7 +60,7 @@ export function indexedJournal(storage = openWorkspace()): JournalRepository {
           : !validRating(write.value, 10)
       )
         throw new Error("Invalid session feedback");
-      await transaction(db, ["drafts", "sessions"], "readwrite", async (tx) => {
+      await commitEdit(db, ["drafts", "sessions"], async (tx) => {
         const drafts = tx.objectStore("drafts");
         const active: Draft = await result(drafts.get(workspace));
         if (active.revision !== expectedRevision) throw new DraftConflict();
@@ -86,14 +86,13 @@ export function indexedJournal(storage = openWorkspace()): JournalRepository {
           (write.readiness !== undefined || write.note !== undefined))
       )
         throw new Error("Invalid draft feedback");
-      await transaction(
+      await commitEdit(
         db,
         write.completed
           ? ["drafts", "sessions", "programs"]
           : write.programs
             ? ["drafts", "programs"]
             : ["drafts"],
-        "readwrite",
         async (tx) => {
           const drafts = tx.objectStore("drafts");
           const active: Draft = await result(drafts.get(workspace));
@@ -144,7 +143,7 @@ export function indexedJournal(storage = openWorkspace()): JournalRepository {
         },
       );
     } else {
-      await transaction(db, ["meta"], "readwrite", async (tx) => {
+      await commitEdit(db, ["meta"], async (tx) => {
         const meta = tx.objectStore("meta");
         const prefs: Preferences = await result(meta.get(workspace));
         if (write.kind === "layout") prefs.layout = write.layout;

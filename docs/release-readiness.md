@@ -21,6 +21,8 @@ Reproduced in two Chrome tabs with BroadcastChannel disabled to simulate missed 
 
 **Acceptance.** Identify exactly what each export contains. Support a validated recovery path for the in-memory journal without silently replacing the profile. When storage is writable but the old state is invalid, stage a validated full backup separately, preserve the original for recovery and require explicit confirmation. Test interrupted writes, malformed imports and rollback. When storage itself is unavailable, explain how to retain a portable copy.
 
+**R2 follow-up.** An isolated Chrome test imported the actual conflict download offline and recovered 40 kg from the losing tab. A subsequent edit persisted and removed the undo action. Journal-only restore preserved the destination profile, locale and theme. Separate tests covered invalid journal and profile revisions, explicit cancellation, full recovery, rollback, a competing favorite change and an interrupted transaction. Repeat installation and Files selection on a physical phone.
+
 ### R3 · High · Startup failure leaves no usable recovery screen
 
 Aborting the initial App JavaScript chunk in Chrome left an empty #app and an unhandled dynamic import error. [Startup](../src/main.ts#L19) has no error UI. Separately, the architecture review exercised the built [worker](../build/worker.js#L45) with mocked cache and network APIs in a Node VM. Rejected cache open or match prevented any network request. A missing old shell during deployment can also fail the old integrity check against new HTML. The latter cases were simulated.
