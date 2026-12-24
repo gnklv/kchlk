@@ -32,7 +32,7 @@ The [648-profile ranking audit](recommendation-audit.md#auto-ranking-and-26-week
 
 ## Journey review
 
-The [first launch through block renewal audit](journey-audit.md) identifies four high-priority tasks. Restore setup navigation, show partial-day consequences before saving, distinguish early starts and identify the exact day and duration at renewal. Retest these flows on a phone before closing the findings.
+The [original journey audit](journey-audit.md) and [release retest](journey-retest.md) cover first launch through renewal. The four original high-priority paths passed uninterrupted browser checks. First protect renewal and starter choices during journal refresh. Then restore focus, distinguish undated repeats from previous block results and verify touch targets and text scaling. Repeat on a physical phone before closing the mobile findings.
 
 ## Validation still needed
 
