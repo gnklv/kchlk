@@ -41,7 +41,7 @@ const status = computed(() => ({
         type="button"
         class="round"
         :disabled="index === cycles.length - 1"
-        :aria-label="t('Предыдущая неделя', 'Previous week')"
+        :aria-label="t('Предыдущий цикл', 'Previous cycle')"
         @click="key = cycles[index + 1]?.key"
       >
         <UiIcon name="back" />
@@ -55,7 +55,7 @@ const status = computed(() => ({
         type="button"
         class="round"
         :disabled="!index"
-        :aria-label="t('Следующая неделя', 'Next week')"
+        :aria-label="t('Следующий цикл', 'Next cycle')"
         @click="key = cycles[index - 1]?.key"
       >
         <UiIcon name="right" />
@@ -100,7 +100,7 @@ const status = computed(() => ({
         </dd>
       </div>
       <div>
-        <dt>{{ t("План на неделю", "Week estimate") }}</dt>
+        <dt>{{ t("План на цикл", "Cycle estimate") }}</dt>
         <dd>≈ {{ week.minutes }} {{ t("мин", "min") }}</dd>
       </div>
       <div v-if="week.targeted">

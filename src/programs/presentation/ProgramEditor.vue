@@ -656,7 +656,12 @@ function submit() {
         </button>
         <UiButton type="submit" :disabled>{{
           nextCycle
-            ? t("Создать следующий цикл", "Create next cycle")
+            ? blockWeeks
+              ? t("Создать блок", "Create block") +
+                " · " +
+                blockWeeks +
+                t(" нед.", " wk")
+              : t("Создать следующий цикл", "Create next cycle")
             : base
               ? t("Сохранить версию", "Save version")
               : t("Сохранить программу", "Save program")

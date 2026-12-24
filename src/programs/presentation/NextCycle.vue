@@ -26,7 +26,7 @@ import type {
   ProgramSlot,
 } from "../domain/programState";
 import { dose } from "./dose";
-import { attemptsFor } from "../firstWeek";
+import CycleSummary from "./CycleSummary.vue";
 import {
   canTemporarilyReduce,
   matchesDeload,
@@ -76,13 +76,6 @@ const temporary = computed(
     !permanent.value &&
     canTemporarilyReduce(review.value, accepted.value),
 );
-const minutes = computed(() => {
-  if (!selection.value) return;
-  return {
-    before: selection.value.days.reduce((sum, d) => sum + d.before, 0),
-    after: selection.value.days.reduce((sum, d) => sum + d.after, 0),
-  };
-});
 const unload = computed(
   () =>
     !!review.value?.deload.length &&
@@ -161,19 +154,30 @@ const selection = computed(
     ),
 );
 const plan = computed(() => selection.value?.preview);
+const plateaus = computed(
+  () =>
+    review.value?.days.flatMap((day, i) =>
+      day.rows.flatMap((row) =>
+        row.plateau ? [{ day: i + 1, slot: row.slot, dates: row.plateau }] : [],
+      ),
+    ) ?? [],
+);
+function jumpToChange() {
+  const target = root.value?.querySelector<HTMLInputElement>(
+    "[data-recommendation]",
+  );
+  if (!target) return;
+  const group = target.closest("details");
+  if (group) group.open = true;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "center" });
+}
 function fitSelection() {
   const fit = selection.value;
   if (!fit) return;
   accepted.value = fit.ids;
   vary.value = !!fit.swap;
 }
-const selectedVolume = computed(() =>
-  plan.value?.days.reduce(
-    (sum, day) =>
-      sum + day.slots.reduce((count, slot) => count + attemptsFor(slot), 0),
-    0,
-  ),
-);
 const reasons = computed(() => ({
   ...progressionLabels(),
   addSet: t(
@@ -267,7 +271,10 @@ function save(input?: ProgramInput) {
       <ProgramEditor
         :state
         v-if="editing"
-        :initial="restoring && review.baseline ? review.baseline : plan"
+        :initial="{
+          ...(restoring && review.baseline ? review.baseline : plan),
+          blockWeeks: weeks,
+        }"
         :draft="[]"
         :sessions
         :preferences
@@ -280,29 +287,23 @@ function save(input?: ProgramInput) {
           >{{ review.active.name }} · {{ t("Цикл", "Cycle") }}
           {{ review.cycle + 1 }}</strong
         >
-        <small>{{
-          t(
-            "Отметьте нужные изменения. Остальные цели сохранятся. Даты назначаются отдельно.",
-            "Select the changes you want. Other targets stay the same. Schedule dates separately.",
-          )
-        }}</small>
-        <BlockStatus v-if="block && !weeks" :block :today />
-        <small v-if="review.blockResults && !weeks"
-          >{{ t("За блок выполнено полностью", "Completed in this block") }} ·
-          {{ review.blockResults.completed }} · {{ t("частично", "partial") }} ·
-          {{ review.blockResults.partial }}</small
-        >
+        <BlockPicker v-if="canStart" v-model="weeks" :renew="!!block" />
+        <BlockStatus v-else-if="block" :block :today />
+        <details v-if="review.blockWeeks?.length && review.blockResults">
+          <summary>
+            {{ t("По неделям", "By week") }} · {{ t("Полностью", "Completed") }}
+            {{ review.blockResults.completed }} · {{ t("Частично", "Partial") }}
+            {{ review.blockResults.partial }}
+          </summary>
+          <BlockReview :weeks="review.blockWeeks" />
+        </details>
         <BlockReview
-          v-if="review.blockWeeks?.length"
-          :weeks="review.blockWeeks"
+          v-if="review.adjustment"
           :adjustment="review.adjustment"
+          @jump="jumpToChange"
         />
         <section
-          v-if="
-            block &&
-            (review.volume.current !== review.volume.initial ||
-              review.adjustment?.reason === 'addSet')
-          "
+          v-if="block && review.volume.current !== review.volume.initial"
         >
           <strong
             >{{ t("Подходы за цикл", "Sets per cycle") }} ·
@@ -331,7 +332,7 @@ function save(input?: ProgramInput) {
             }}
           </p>
         </section>
-        <BlockPicker v-if="canStart" v-model="weeks" :renew="!!block" />
+
         <VariationOffer
           v-if="variation"
           :change="variation"
@@ -394,17 +395,66 @@ function save(input?: ProgramInput) {
             · {{ review.deload.length }}
           </button>
         </section>
-        <section v-for="(day, i) in review.days" :key="day.dayId">
-          <div class="row">
-            <b>{{ t("День", "Day") }} {{ i + 1 }}</b
-            ><small
-              >≈ {{ selection.days[i]!.after
-              }}<template v-if="review.minuteLimit">
-                / {{ review.minuteLimit }}</template
-              >
-              {{ t("мин", "min") }}</small
+        <details v-if="plateaus.length" class="plateau">
+          <summary>
+            {{ t("Возможное плато", "Possible plateau") }} ·
+            {{ plateaus.length }}
+          </summary>
+          <p>
+            {{
+              t(
+                "Четыре цикла подряд совпали вес, повторы и запас в каждом подходе. Проверьте технику и отдых перед изменением цели.",
+                "Load, reps and reserve matched set for set over four cycles. Review technique and rest before changing targets.",
+              )
+            }}
+          </p>
+          <div v-for="item in plateaus" :key="item.slot.slotId">
+            <strong
+              >{{ t("День", "Day") }} {{ item.day }} ·
+              {{ title(item.slot.exerciseId) }}</strong
             >
+            <small>{{
+              item.dates.map((d) => formatPlanDate(d)).join(" · ")
+            }}</small>
           </div>
+        </details>
+        <small>{{
+          t(
+            "Отметьте нужные изменения. Остальные цели сохранятся.",
+            "Select changes to apply. Other targets stay the same.",
+          )
+        }}</small>
+        <details
+          class="day"
+          v-for="(day, i) in review.days"
+          :key="day.dayId"
+          :open="
+            !!(
+              review.minuteLimit &&
+              selection.days[i]!.after > review.minuteLimit
+            ) ||
+            day.rows.some(
+              (r) =>
+                r.reviewRest ||
+                !['keep', 'first', 'skipped', 'missing', 'partial'].includes(
+                  r.reason,
+                ),
+            ) ||
+            !!(variation && variation.day === i)
+          "
+        >
+          <summary>
+            <span class="row">
+              <b>{{ t("День", "Day") }} {{ i + 1 }}</b
+              ><small
+                >≈ {{ selection.days[i]!.after
+                }}<template v-if="review.minuteLimit">
+                  / {{ review.minuteLimit }}</template
+                >
+                {{ t("мин", "min") }}</small
+              >
+            </span>
+          </summary>
           <p
             v-if="
               review.minuteLimit &&
@@ -456,22 +506,9 @@ function save(input?: ProgramInput) {
               :rows="r.evidence"
               :target="r.slot.targetRir!"
             />
-            <div v-if="r.plateau" class="plateau">
-              <strong>{{ t("Возможное плато", "Possible plateau") }}</strong>
-              <small>{{
-                r.plateau.map((d) => formatPlanDate(d)).join(" · ")
-              }}</small>
-              <p>
-                {{
-                  t(
-                    "Четыре цикла подряд совпали вес, повторы и запас в каждом подходе. Проверьте технику и отдых перед изменением цели.",
-                    "Load, reps and reserve matched set for set over four cycles. Review technique and rest before changing targets.",
-                  )
-                }}
-              </p>
-            </div>
             <p
-              v-else-if="
+              v-if="
+                !r.plateau &&
                 temporary &&
                 ['raise', 'check', 'rest', 'addSet'].includes(r.reason)
               "
@@ -520,7 +557,7 @@ function save(input?: ProgramInput) {
                 )
               }}
             </p>
-            <p v-else>{{ reasons[r.reason] }}</p>
+            <p v-else-if="!r.plateau">{{ reasons[r.reason] }}</p>
             <label
               v-if="
                 (!temporary &&
@@ -531,9 +568,18 @@ function save(input?: ProgramInput) {
             >
               <input
                 type="checkbox"
+                :data-recommendation="
+                  review.adjustment?.slot.slotId === r.slot.slotId
+                    ? ''
+                    : undefined
+                "
                 v-model="accepted"
                 :value="r.slot.slotId"
               />
+              <span class="context"
+                >{{ t("День", "Day") }} {{ i + 1 }} ·
+                {{ title(r.slot.exerciseId) }} ·
+              </span>
               <span v-if="r.restTrade"
                 >{{ t("Подходы", "Sets") }} {{ r.slot.sets }} →
                 {{ proposedSlot(r).sets }} · {{ t("Отдых", "Rest") }}
@@ -580,22 +626,9 @@ function save(input?: ProgramInput) {
               }}
             </small>
           </article>
-        </section>
-        <section v-if="changed && minutes" aria-live="polite">
-          <strong
-            >{{ t("Время за цикл", "Time per cycle") }} · ≈
-            {{ minutes.before }} → {{ minutes.after }}
-            {{ t("мин", "min") }}</strong
-          >
-          <p v-if="selectedVolume !== review.volume.current">
-            {{
-              t(
-                "Подходы за цикл с учётом изменений",
-                "Sets per cycle with changes",
-              )
-            }}
-            · {{ review.volume.current }} → {{ selectedVolume }}
-          </p>
+        </details>
+        <section v-if="changed" aria-live="polite">
+          <CycleSummary :review :selection :weeks :today />
           <template v-if="selection.blocked">
             <p>
               {{
@@ -653,6 +686,12 @@ function save(input?: ProgramInput) {
             </p>
           </fieldset>
         </section>
+        <small>{{
+          t(
+            "После создания цикла выберите даты тренировок.",
+            "Choose workout dates after creating the cycle.",
+          )
+        }}</small>
         <UiButton
           v-if="changed"
           :disabled="disabled || selection.blocked"
@@ -660,10 +699,14 @@ function save(input?: ProgramInput) {
           @click="save(plan)"
           >{{
             temporary
-              ? t("Создать разгрузочный цикл", "Create deload cycle")
-              : t("Применить и создать цикл", "Apply and create cycle")
+              ? weeks
+                ? t("Блок с разгрузкой", "Block with deload")
+                : t("Создать разгрузочный цикл", "Create deload cycle")
+              : weeks
+                ? t("Создать блок", "Create block")
+                : t("Применить и создать цикл", "Apply and create cycle")
           }}
-          <template v-if="!accepted.length && weeks">
+          <template v-if="weeks">
             · {{ weeks }} {{ t("нед.", "wk") }}</template
           ></UiButton
         >
@@ -676,7 +719,8 @@ function save(input?: ProgramInput) {
         >
         <UiButton
           :disabled
-          :variant="changed ? 'ghost' : 'primary'"
+          v-if="!changed"
+          variant="primary"
           icon="reset"
           @click="save()"
           >{{
@@ -690,6 +734,42 @@ function save(input?: ProgramInput) {
   </div>
 </template>
 <style scoped>
+.context {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.day {
+  padding: 0 14px;
+  background: var(--panel);
+  border-radius: var(--radius);
+}
+.day[open] {
+  padding-bottom: 14px;
+}
+.day > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+}
+.day > summary::after {
+  content: "+";
+  font-size: 20px;
+}
+.day[open] > summary::after {
+  content: "−";
+}
+.day .row {
+  flex: 1;
+  flex-wrap: wrap;
+}
+label:focus-within {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
 fieldset {
   border: 0;
   min-width: 0;

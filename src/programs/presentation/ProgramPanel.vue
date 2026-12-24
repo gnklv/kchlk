@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { TrainingPreferences } from "../../profile/profile";
 import { computed, ref, nextTick, defineAsyncComponent, watch } from "vue";
+import { blockStatus } from "../domain/trainingBlock";
 import EarlyStart from "./EarlyStart.vue";
 import { useToday } from "./useToday";
 import { useProgramNavigation } from "./useProgramNavigation";
@@ -65,7 +66,7 @@ const {
   justSaved,
   initial,
   screen,
-  heading,
+  heading: screenHeading,
   editing,
   stale,
   calendar,
@@ -95,6 +96,19 @@ const {
 watch(screen, () => {
   if (screen.value !== "calendar") savedSchedule.value = false;
 });
+const expired = computed(
+  () =>
+    active.value?.block &&
+    blockStatus(active.value.block, today.value).finished,
+);
+const nextLabel = computed(() =>
+  expired.value
+    ? t("Следующий блок", "Next block")
+    : t("Следующий цикл", "Next cycle"),
+);
+const heading = computed(() =>
+  screen.value === "next" ? nextLabel.value : screenHeading.value,
+);
 watch([today, () => props.state, () => props.draft.length], () => {
   if (pendingStart.value) dismissStart();
 });
@@ -413,8 +427,7 @@ const planned = computed(
           }}<UiIcon name="right" />
         </button>
         <button class="plain results" type="button" @click="navigate('report')">
-          <UiIcon name="history" />{{
-            t("План и факт за неделю", "Weekly results")
+          <UiIcon name="history" />{{ t("План и факт за цикл", "Cycle results")
           }}<UiIcon name="right" />
         </button>
         <UiButton
@@ -422,7 +435,7 @@ const planned = computed(
           :disabled
           icon="list"
           @click="navigate('next')"
-          >{{ t("Следующий цикл", "Next cycle") }}</UiButton
+          >{{ nextLabel }}</UiButton
         >
         <WeekOverview
           v-if="planned.length"
@@ -484,7 +497,7 @@ const planned = computed(
           }}</small>
         </section>
         <UiButton
-          v-if="!schedule.length && !running"
+          v-if="!schedule.length && !running && !expired"
           :disabled
           icon="reset"
           @click="

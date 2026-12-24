@@ -5,7 +5,7 @@ import type { nextCycle } from "../nextCycle";
 import { formatPlanDate } from "./formatPlanDate";
 type Review = NonNullable<ReturnType<typeof nextCycle>>;
 defineProps<{
-  weeks: NonNullable<Review["blockWeeks"]>;
+  weeks?: NonNullable<Review["blockWeeks"]>;
   adjustment?: Review["adjustment"];
 }>();
 function mean(values: number[]) {
@@ -16,39 +16,43 @@ function mean(values: number[]) {
       )
     : "—";
 }
+defineEmits<{ jump: [] }>();
 </script>
 <template>
   <section class="block-review">
-    <strong>{{ t("Нагрузка по неделям", "Weekly workload") }}</strong>
-    <table>
-      <thead>
-        <tr>
-          <th>{{ t("Неделя", "Week") }}</th>
-          <th>{{ t("Трен.", "Sessions") }}</th>
-          <th>{{ t("Подх.", "Sets") }}</th>
-          <th>{{ t("До · /5", "Before · /5") }}</th>
-          <th>{{ t("После · /10", "After · /10") }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="w in weeks" :key="w.week">
-          <th scope="row">{{ w.week }}</th>
-          <td>{{ w.completed + w.partial }}</td>
-          <td>{{ w.workSets }}</td>
-          <td>{{ mean(w.readiness) }}</td>
-          <td>{{ mean(w.exertion) }}</td>
-        </tr>
-      </tbody>
-    </table>
-    <small>{{
-      t(
-        "Рабочие подходы с учётом частичных тренировок и каждой стороны отдельно. До — среднее самочувствие, после — средняя тяжесть тренировки. Только заполненные оценки.",
-        "Work sets include partial sessions and count each side separately. Before and after show average readiness and effort using recorded ratings only.",
-      )
-    }}</small>
+    <template v-if="weeks">
+      <strong>{{ t("Нагрузка по неделям", "Weekly workload") }}</strong>
+      <table>
+        <thead>
+          <tr>
+            <th>{{ t("Неделя", "Week") }}</th>
+            <th>{{ t("Трен.", "Sessions") }}</th>
+            <th>{{ t("Подх.", "Sets") }}</th>
+            <th>{{ t("До · /5", "Before · /5") }}</th>
+            <th>{{ t("После · /10", "After · /10") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="w in weeks" :key="w.week">
+            <th scope="row">{{ w.week }}</th>
+            <td>{{ w.completed + w.partial }}</td>
+            <td>{{ w.workSets }}</td>
+            <td>{{ mean(w.readiness) }}</td>
+            <td>{{ mean(w.exertion) }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <small>{{
+        t(
+          "Рабочие подходы с учётом частичных тренировок и каждой стороны отдельно. До — среднее самочувствие, после — средняя тяжесть тренировки. Только заполненные оценки.",
+          "Work sets include partial sessions and count each side separately. Before and after show average readiness and effort using recorded ratings only.",
+        )
+      }}</small>
+    </template>
     <template v-if="adjustment">
       <strong class="change"
-        >{{ title(adjustment.slot.exerciseId) }} · {{ t("Подходы", "Sets") }}
+        >{{ t("День", "Day") }} {{ adjustment.day }} ·
+        {{ title(adjustment.slot.exerciseId) }} · {{ t("Подходы", "Sets") }}
         {{ adjustment.slot.sets }} →
         {{ adjustment.slot.sets + (adjustment.reason === "addSet" ? 1 : -1) }}
       </strong>
@@ -76,13 +80,10 @@ function mean(values: number[]) {
           {{ o.readiness }}/5 · {{ o.exertion }}/10</small
         >
       </details>
+      <button type="button" class="pill" @click="$emit('jump')">
+        {{ t("К изменению", "Go to change") }} ↓
+      </button>
     </template>
-    <small v-else>{{
-      t(
-        "По блоку пока нет предложения. Сравниваем три недели с одинаковой целью и весом. Учитываем повторы, запас, самочувствие и нагрузку.",
-        "No block adjustment yet. We compare reps, reserve, readiness and effort across three weeks with the same target and load.",
-      )
-    }}</small>
   </section>
 </template>
 <style scoped>
@@ -121,6 +122,10 @@ small {
 }
 p {
   margin: 0;
+}
+.pill {
+  justify-self: start;
+  min-height: 44px;
 }
 summary {
   cursor: pointer;

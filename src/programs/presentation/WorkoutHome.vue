@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { blockLog, blockStatus } from "../domain/trainingBlock";
+import BlockReview from "./BlockReview.vue";
 import BlockStatus from "./BlockStatus.vue";
 import RecoveryNotice from "./RecoveryNotice.vue";
 import { computed } from "vue";
@@ -29,7 +31,22 @@ const emit = defineEmits<{
 }>();
 const today = useToday();
 const active = computed(() => props.state.versions.at(-1));
+const report = computed(() => {
+  const block = active.value?.block;
+  if (!block || !blockStatus(block, today.value).finished) return;
+  return blockLog(props.state, props.sessions, today.value);
+});
 const days = computed(() => cycleSchedule(props.state, props.sessions));
+// A repeat without renewal keeps the previous block on the revision.
+const laterCycle = computed(() => {
+  const block = active.value?.block;
+  if (!block || !report.value) return false;
+  const { end } = blockStatus(block, today.value);
+  return (
+    days.value.length > 0 &&
+    days.value.every((day) => (day.actual ?? day.planned ?? "") > end)
+  );
+});
 const next = computed(() => nextWorkout(days.value, today.value));
 const week = computed(() =>
   calendarWeek(today.value).map((date) => ({
@@ -53,7 +70,66 @@ const when = computed(() => {
 </script>
 <template>
   <div class="home stack">
-    <BlockStatus v-if="active?.block" :block="active.block" :today />
+    <section
+      v-if="report && !next && active?.block && !laterCycle"
+      class="upcoming stack"
+    >
+      <BlockStatus :block="active.block" :today />
+      <h2>{{ t("Итоги блока", "Block results") }}</h2>
+      <div class="totals">
+        <div>
+          <b>{{ report.totals.completed }}</b>{{ t("Полностью", "Completed") }}
+        </div>
+        <div>
+          <b>{{ report.totals.partial }}</b>{{ t("Частично", "Partial") }}
+        </div>
+        <div>
+          <b>{{ report.skipped }}</b>{{ t("Пропущено", "Skipped") }}
+        </div>
+      </div>
+      <small v-if="report.hasUndatedSkips">{{
+        t(
+          "Пропуски без даты не вошли в итоги блока.",
+          "Skips without dates are excluded from the block totals.",
+        )
+      }}</small>
+      <details>
+        <summary>
+          {{ t("Рабочие подходы", "Work sets") }} · {{ report.workSets }} ·
+          {{ t("По неделям", "By week") }}
+        </summary>
+        <BlockReview :weeks="report.periods" />
+        <small>{{
+          t(
+            "Пропуски учтены только по назначенным датам внутри блока.",
+            "Skipped workouts count only when scheduled within the block.",
+          )
+        }}</small>
+      </details>
+      <UiButton :disabled icon="list" @click="emit('nextCycle')">{{
+        t("Следующий блок", "Next block")
+      }}</UiButton>
+      <UiButton
+        variant="secondary"
+        :disabled
+        icon="history"
+        @click="emit('report')"
+        >{{ t("План и факт за цикл", "Cycle results") }}</UiButton
+      >
+    </section>
+    <BlockStatus
+      v-else-if="active?.block && !report"
+      :block="active.block"
+      :today
+    />
+    <details v-else-if="report && active?.block">
+      <summary>
+        {{ t("Прошлый блок", "Previous block") }} · {{ report.workSets }}
+        {{ t("раб. подх.", "work sets") }}
+      </summary>
+      <BlockStatus :block="active.block" :today />
+      <BlockReview :weeks="report.periods" />
+    </details>
     <strong v-if="active?.deload">{{
       t("Разгрузочный цикл", "Deload cycle")
     }}</strong>
@@ -155,22 +231,44 @@ const when = computed(() => {
         }}</UiButton
       >
     </section>
-    <section v-else class="upcoming stack">
+    <section v-else-if="!report || laterCycle" class="upcoming stack">
       <h2>{{ t("Цикл завершён", "Cycle complete") }}</h2>
       <UiButton :disabled icon="list" @click="emit('nextCycle')">{{
-        t("Следующий цикл", "Next cycle")
+        report
+          ? t("Следующий блок", "Next block")
+          : t("Следующий цикл", "Next cycle")
       }}</UiButton>
       <UiButton
         variant="secondary"
         :disabled
         icon="history"
         @click="emit('report')"
-        >{{ t("Итоги цикла", "Cycle results") }}</UiButton
+        >{{ t("План и факт за цикл", "Cycle results") }}</UiButton
       >
     </section>
   </div>
 </template>
 <style scoped>
+.totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  font: var(--type-label);
+  color: var(--muted);
+  font-size: clamp(11px, 3.2vw, 14px);
+}
+.totals b {
+  display: block;
+  font: var(--type-action);
+  color: var(--text);
+  font-size: 30px;
+}
+summary {
+  cursor: pointer;
+  padding: 14px 0;
+  font: var(--type-label);
+  border-top: 1px solid var(--border);
+}
 .home {
   margin-bottom: 14px;
 }

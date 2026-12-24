@@ -213,3 +213,27 @@ it("preserves the selected length and offers dates only after the save is commit
   expect(nav.schedule.value.every((o) => !o.plannedDate)).toBe(true);
   expect(dispatch).toHaveBeenCalledOnce();
 });
+
+it.each(["report", "next"] as const)(
+  "returns from %s directly to its home origin",
+  (screen) => {
+    const { nav, view } = setup();
+    nav.showFromHome(screen);
+    nav.close();
+    expect(view.close).toHaveBeenCalledOnce();
+  },
+);
+it("offers dates after repeating the same revision from the next-cycle review", async () => {
+  const { nav, props } = setup();
+  const state = props.state;
+  props.state = { ...state, occurrences: [] };
+  await nextTick();
+  nav.showFromHome("next");
+  props.state = state;
+  await nextTick();
+  expect(nav.screen.value).toBe("plan");
+  expect(nav.justSaved.value).toBe(true);
+  expect(nav.canSchedule.value).toBe(true);
+  nav.navigate("auto");
+  expect(nav.justSaved.value).toBe(false);
+});

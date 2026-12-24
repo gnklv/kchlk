@@ -56,7 +56,7 @@ export function useProgramNavigation(
         next: t("Следующий цикл", "Next cycle"),
         auto: t("Автоплан", "Auto schedule"),
         calendar: t("Календарь цикла", "Cycle calendar"),
-        report: t("План и факт за неделю", "Weekly results"),
+        report: t("План и факт за цикл", "Cycle results"),
         plan: t("Моя программа", "My program"),
         new: t("Новая программа", "New program"),
         edit: t("Изменить программу", "Edit program"),
@@ -72,7 +72,9 @@ export function useProgramNavigation(
   );
   const saving = ref(false);
   let autoOrigin: "plan" | "calendar" = "calendar";
+  let fromHome = false;
   function navigate(to: typeof screen.value) {
+    fromHome = false;
     if (to === "auto")
       autoOrigin = screen.value === "plan" ? "plan" : "calendar";
     savedRevision.value = undefined;
@@ -86,6 +88,7 @@ export function useProgramNavigation(
   ) {
     initial.value = id;
     navigate(to);
+    fromHome = to === "report" || to === "next";
     view.open();
   }
   function show() {
@@ -101,6 +104,7 @@ export function useProgramNavigation(
       )
     )
       return;
+    if (fromHome) return view.close();
     if (screen.value === "auto") return navigate(autoOrigin);
     if (active.value && screen.value !== "plan") navigate("plan");
     else view.close();
@@ -143,7 +147,10 @@ export function useProgramNavigation(
   watch(
     () => schedule.value.length,
     (count) => {
-      if (screen.value === "next" && count) navigate("plan");
+      if (screen.value === "next" && count) {
+        navigate("plan");
+        savedRevision.value = active.value?.revisionId;
+      }
     },
   );
   function restore(version: ProgramRevision) {

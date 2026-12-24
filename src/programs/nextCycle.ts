@@ -309,6 +309,7 @@ export function nextCycle(
     adjustment: adjustment?.signal && {
       ...adjustment.signal,
       slot: adjustment.slot,
+      day: days.findIndex((day) => day.rows.includes(adjustment)) + 1,
     },
   };
 }

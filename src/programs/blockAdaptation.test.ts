@@ -17,7 +17,7 @@ import {
   matchesDeload,
   nextCycle,
 } from "./nextCycle";
-import type { BlockLength } from "./domain/trainingBlock";
+import { blockLog, type BlockLength } from "./domain/trainingBlock";
 
 beforeEach(() => vi.useFakeTimers({ toFake: ["Date"] }));
 afterEach(() => vi.useRealTimers());
@@ -365,4 +365,39 @@ it("pauses the rest trade after an improved result or a skipped cycle", () => {
     Object.assign(entry.sets.at(-1)!, { reps: 7, rir: 0 });
   j.programs!.occurrences[0]!.status = "skipped";
   expect(review().days[0]!.rows.some((r) => r.restTrade)).toBe(false);
+});
+
+it("attributes a change to the correct day when both days use the same exercise", () => {
+  const { review } = simulate(
+    4,
+    [[{ ...bench, sets: 3 }], [bench]],
+    [0, 7, 14, 21],
+  );
+  vi.setSystemTime(date(28));
+  const r = review();
+  expect(r.adjustment?.day).toBe(2);
+  const next = cycleSelection(r, [r.adjustment!.slot.slotId]);
+  expect(next.preview.days.map((d) => d.slots[0]?.sets)).toEqual([3, 3]);
+  expect(r.days.map((d) => d.rows[0]?.slot.sets)).toEqual([3, 2]);
+});
+it("counts only dated skips inside the block and never fills empty weeks", () => {
+  const { j, base, allocate } = simulate(4, [[bench]], [0]);
+  vi.setSystemTime(date(30));
+  const state = j.programs!;
+  const first = state.occurrences[0]!;
+  for (const day of ["2025-03-30", "2025-03-31", undefined]) {
+    state.occurrences.push({
+      id: allocate(),
+      revisionId: base.revisionId,
+      dayId: first.dayId,
+      cycle: state.occurrences.length + 1,
+      status: "skipped",
+      plannedDate: day ? { date: day, zone: "UTC" } : undefined,
+    });
+  }
+  const log = blockLog(state, j.sessions, "2025-04-02")!;
+  expect(log.skipped).toBe(1);
+  expect(log.hasUndatedSkips).toBe(true);
+  expect(log.workSets).toBe(2);
+  expect(log.periods.map((p) => p.workSets)).toEqual([2, 0, 0, 0]);
 });

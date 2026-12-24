@@ -184,5 +184,27 @@ export function blockLog(
     if (s.readiness !== undefined) period.readiness.push(s.readiness);
     if (s.exertion !== undefined) period.exertion.push(s.exertion);
   }
-  return { totals: { completed, partial }, periods, eligible };
+  // Skipped occurrences have no completion timestamp. Only their planned
+  // date can place them in a block, including when a cycle was repeated later.
+  let skipped = 0;
+  let hasUndatedSkips = false;
+  for (const { status, plannedDate } of days.values()) {
+    if (status !== "skipped") continue;
+    if (!plannedDate) hasUndatedSkips = true;
+    else if (
+      plannedDate.date >= start &&
+      plannedDate.date <= end &&
+      plannedDate.date <= today
+    )
+      skipped++;
+  }
+  const workSets = periods.reduce((sum, w) => sum + w.workSets, 0);
+  return {
+    totals: { completed, partial },
+    skipped,
+    hasUndatedSkips,
+    workSets,
+    periods,
+    eligible,
+  };
 }

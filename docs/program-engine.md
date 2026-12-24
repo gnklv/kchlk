@@ -49,6 +49,8 @@ Next cycle review requires a keep decision and either four unchanged results for
 
 A [block](../src/programs/domain/trainingBlock.ts) spans 4, 6 or 8 consecutive seven-day periods beginning on the local save date. The last day counts. A cycle ends when all its scheduled days close. Block length never forces a deload, creates future occurrences or makes a recommendation more permissive. The home strip shows calendar time elapsed. The review counts completed and partial sessions separately, matching occurrence, revision, program and block, using the local completion day. Future sessions, free workouts and other programs do not count.
 
+The block summary includes skipped workouts only when their scheduled date falls within the period. Undated skips cannot be assigned to a week. The cycle report is separate and can span calendar weeks. When a block expires with workouts still scheduled, the home screen keeps the next workout available. Renewal is optional after the cycle closes. Its preview lists the selected dates, changes by day and exercise, total work sets and estimated time per cycle. The next cycle starts without assigned dates. Use automatic or manual scheduling after saving.
+
 Starting a block creates a revision. Edits and advances preserve the original start and duration. Once a block ends, the user can choose another in the next review. Older revisions without a block remain valid. Repeating unchanged keeps the current version and ignores preview selections.
 
 ### Adaptive volume review
