@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { provide, computed, ref, nextTick, watch } from "vue";
+import {
+  defineAsyncComponent,
+  provide,
+  computed,
+  ref,
+  nextTick,
+  watch,
+} from "vue";
 import { provideReplacements } from "./programs/presentation/replacementContext";
 import { trainingFor } from "./profile/gyms";
 import BrandLogo from "./BrandLogo.vue";
@@ -13,7 +20,6 @@ import Favorite from "./catalog/Favorite.vue";
 import RestBar from "./training/RestBar.vue";
 import RepeatWorkout from "./training/RepeatWorkout.vue";
 import type { ProgramInput } from "./programs/domain/program";
-import WorkoutSummary from "./training/WorkoutSummary.vue";
 import type { Session } from "./training/log";
 import Workout from "./training/Workout.vue";
 import RecoveryMap from "./programs/presentation/RecoveryMap.vue";
@@ -114,6 +120,9 @@ function download(legacy: boolean) {
     alert(t("Данные недоступны", "Data unavailable"));
   }
 }
+const WorkoutSummary = defineAsyncComponent(
+  () => import("./training/WorkoutSummary.vue"),
+);
 const summaryId = ref<string>();
 const summary = computed(() =>
   summaryId.value

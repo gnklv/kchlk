@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { unassignedCurl } from "../exercises/library/legacyCurl";
+import SetProgress from "./SetProgress.vue";
+import { finishReview } from "./finishReview";
 import WorkoutNote from "./WorkoutNote.vue";
 import { availableAt, type Gym } from "../profile/gyms";
 import type { TrainingPreferences } from "../profile/profile";
@@ -125,9 +127,9 @@ const repeatLabel = computed(() =>
     "Repeat exercise as a separate entry",
   ),
 );
-const ready = computed(() =>
-  journal.draft.some((e) => e.sets.some((s) => s.done)),
-);
+const review = computed(() => finishReview(journal));
+const ready = computed(() => !!(review.value.work || review.value.warmups));
+const confirmation = ref<HTMLDialogElement>();
 const feedback = computed(() => feedbackFor(journal.draft));
 const expanded = ref<string>();
 const list = ref<HTMLElement>();
@@ -207,22 +209,11 @@ const emptyWorkout = computed(
     !temporary && !journal.draft.length && !journal.programs?.versions.length,
 );
 function complete() {
-  if (
-    journal.draft.some((e) =>
-      e.sets.some(
-        (s) =>
-          !s.done &&
-          (linkedSets.value.has(s.setId) || s.seconds || s.weight || s.reps),
-      ),
-    ) &&
-    !confirm(
-      t(
-        "Сохранить только отмеченные подходы? Остальные будут удалены.",
-        "Save only checked sets and discard the others?",
-      ),
-    )
-  )
-    return;
+  if (review.value.requiresConfirmation) confirmation.value?.showModal();
+  else emit("finish");
+}
+function confirmFinish() {
+  confirmation.value?.close();
   emit("finish");
 }
 </script>
@@ -652,12 +643,14 @@ function complete() {
       >
       <template v-if="journal.draft.length">
         <section class="feedback" v-if="feedback.work">
-          <div class="row">
-            <b>{{ t("Оценка нагрузки", "Set feedback") }}</b><strong
-              >{{ feedback.work - feedback.incomplete.length }} /
-              {{ feedback.work }}</strong
-            >
-          </div>
+          <b>{{
+            feedback.incomplete.length
+              ? t("Ответы о нагрузке и боли", "Effort and pain feedback")
+              : t(
+                  "Все ответы о нагрузке и боли собраны",
+                  "Set feedback complete",
+                )
+          }}</b>
           <small v-if="feedback.pain" class="warning"
             >{{ t("Отмечена боль", "Pain reported") }} ·
             {{ feedback.pain }}</small
@@ -694,21 +687,73 @@ function complete() {
           :disabled
           @note="emit('note', $event)"
         />
-        <small>{{
-          t(
-            "В историю попадут только подходы с галочкой.",
-            "Only checked sets will appear in history.",
-          )
-        }}</small>
-        <UiButton
+        <SetProgress
+          :plan="review.plan"
+          :day="review.plan?.day"
+          :work="review.work"
+          :warmups="review.warmups"
+        /><UiButton
           :variant="current && (pending || next) ? 'secondary' : 'primary'"
-          :disabled="!ready"
+          :disabled="!ready || !!storageError"
           @click="complete"
           >{{ t("Завершить тренировку", "Finish workout") }}</UiButton
         >
       </template>
     </div>
   </div>
+  <dialog
+    ref="confirmation"
+    class="drawer finish"
+    aria-labelledby="finish-title"
+    aria-describedby="finish-effects"
+  >
+    <h2 id="finish-title">
+      {{
+        review.plan?.partial
+          ? t("Завершить раньше?", "Finish early?")
+          : t("Завершить тренировку?", "Finish workout?")
+      }}
+    </h2>
+    <div id="finish-effects">
+      <SetProgress
+        :plan="review.plan"
+        :day="review.plan?.day"
+        :work="review.work"
+        :warmups="review.warmups"
+      />
+      <p v-if="review.plan?.partial">
+        {{ t("День", "Day") }} {{ review.plan.day }}
+        {{
+          t(
+            "закроется как частично выполненный. Вернуться к этой тренировке позже не получится.",
+            "will be marked partially complete. You won’t be able to resume this workout.",
+          )
+        }}
+      </p>
+      <p v-if="review.unchecked">
+        {{
+          t(
+            "Неотмеченные подходы с данными будут удалены",
+            "Unchecked sets with data will be discarded",
+          )
+        }}
+        · <b>{{ review.unchecked }}</b>
+      </p>
+    </div>
+    <UiButton autofocus @click="confirmation?.close()">{{
+      t("Продолжить тренировку", "Continue workout")
+    }}</UiButton>
+    <UiButton
+      variant="secondary"
+      :disabled="!ready || !!storageError"
+      @click="confirmFinish"
+      >{{
+        review.plan?.partial
+          ? t("Сохранить частично", "Save partial workout")
+          : t("Сохранить отмеченные", "Save checked sets")
+      }}</UiButton
+    >
+  </dialog>
 </template>
 <style scoped>
 [data-workout-start] {
@@ -862,12 +907,20 @@ small {
   border-top: 1px solid var(--border);
   padding-top: 12px;
 }
-.feedback .row {
-  justify-content: space-between;
+.finish {
+  padding: 22px var(--gutter) calc(20px + env(safe-area-inset-bottom));
+  max-height: 92dvh;
 }
-.feedback strong {
-  font: var(--type-action);
-  font-size: 20px;
+.finish h2 {
+  margin: 0 0 16px;
+  font-size: clamp(26px, 8vw, 36px);
+}
+.finish p {
+  margin: 14px 0;
+}
+.finish button {
+  width: 100%;
+  margin-top: 10px;
 }
 .feedback .warning {
   color: var(--error);

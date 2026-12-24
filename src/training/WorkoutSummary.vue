@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SetProgress from "./SetProgress.vue";
 import WorkoutNote from "./WorkoutNote.vue";
 import SessionRating from "./SessionRating.vue";
 import PersonalRecords from "./PersonalRecords.vue";
@@ -62,20 +63,39 @@ onMounted(() => sheet.value?.showModal());
       </button>
     </div>
     <h2 id="recap-title">{{ t("Итоги тренировки", "Workout summary") }}</h2>
-    <p v-if="session.program">
-      {{ session.program.name }} · {{ t("День", "Day") }}
-      {{ session.program.dayNumber }} ·
-      {{
-        session.program.partial
-          ? t("Частично", "Partial")
-          : t("Выполнено", "Complete")
-      }}
-    </p>
-    <div class="duration" v-if="session.durationSeconds !== undefined">
-      <span>{{ t("Время без пауз", "Time excluding pauses") }}</span><b>{{
-        clock(session.durationSeconds)
-      }}</b>
-    </div>
+    <template v-if="session.program">
+      <p class="state">
+        {{ t("День", "Day") }} {{ session.program.dayNumber }} ·
+        {{
+          session.program.partial
+            ? t("Выполнено частично", "Partially complete")
+            : t("Выполнено", "Complete")
+        }}
+      </p>
+      <small class="program">{{ session.program.name }}</small>
+    </template>
+    <SetProgress :work="stats.sets" :warmups="stats.warmups" :plan="report" />
+    <dl class="key-stats">
+      <div v-if="session.durationSeconds !== undefined">
+        <dt>{{ t("Время без пауз", "Time excluding pauses") }}</dt>
+        <dd>{{ clock(session.durationSeconds) }}</dd>
+      </div>
+      <div>
+        <dt>{{ t("Упражнения", "Exercises") }}</dt>
+        <dd>{{ stats.exercises }}</dd>
+      </div>
+      <div v-if="stats.reps">
+        <dt>{{ t("Повторы", "Reps") }}</dt>
+        <dd>{{ stats.reps }}</dd>
+      </div>
+      <div v-if="stats.seconds">
+        <dt>{{ t("Удержания", "Holds") }}</dt>
+        <dd>{{ clock(stats.seconds) }}</dd>
+      </div>
+    </dl>
+    <small v-if="feedback.pain" class="warning"
+      >{{ t("Отметки о боли", "Pain reports") }} · {{ feedback.pain }}</small
+    >
     <SessionRating
       v-if="session.id"
       kind="exertion"
@@ -94,15 +114,7 @@ onMounted(() => sheet.value?.showModal());
       >{{ t("Самочувствие до тренировки", "Before training") }} ·
       {{ session.readiness }} / 5</small
     >
-    <dl>
-      <div>
-        <dt>{{ t("Упражнения", "Exercises") }}</dt>
-        <dd>{{ stats.exercises }}</dd>
-      </div>
-      <div>
-        <dt>{{ t("Рабочие подходы", "Work sets") }}</dt>
-        <dd>{{ stats.sets }}</dd>
-      </div>
+    <dl v-if="stats.rounds || stats.drops || feedback.total">
       <div v-if="stats.rounds">
         <dt>{{ t("Раунды суперсетов", "Superset rounds") }}</dt>
         <dd>{{ stats.rounds }}</dd>
@@ -111,32 +123,9 @@ onMounted(() => sheet.value?.showModal());
         <dt>{{ t("Снижения веса", "Drop stages") }}</dt>
         <dd>{{ stats.drops }}</dd>
       </div>
-      <div v-if="stats.reps">
-        <dt>{{ t("Повторы", "Reps") }}</dt>
-        <dd>{{ stats.reps }}</dd>
-      </div>
-      <div v-if="stats.seconds">
-        <dt>{{ t("Удержания", "Holds") }}</dt>
-        <dd>{{ clock(stats.seconds) }}</dd>
-      </div>
-      <div v-if="stats.warmups">
-        <dt>{{ t("Разминка, подходы", "Warm-up sets") }}</dt>
-        <dd>{{ stats.warmups }}</dd>
-      </div>
       <div v-if="feedback.total">
         <dt>{{ t("Подходы с RIR", "Sets with RIR") }}</dt>
         <dd>{{ feedback.rated }} / {{ feedback.total }}</dd>
-      </div>
-      <div v-if="feedback.pain" class="warning">
-        <dt>{{ t("Отметки о боли", "Pain reports") }}</dt>
-        <dd>{{ feedback.pain }}</dd>
-      </div>
-      <div v-if="report">
-        <dt>{{ t("Подходы по плану", "Planned sets done") }}</dt>
-        <dd>
-          {{ report.completed }} /
-          {{ report.planned }}
-        </dd>
       </div>
     </dl>
     <PersonalRecords
@@ -166,7 +155,6 @@ dialog {
   overflow-wrap: anywhere;
 }
 .row,
-.duration,
 .result,
 .result span {
   display: flex;
@@ -178,23 +166,34 @@ h2 {
   margin: 8px 0;
   font-size: clamp(26px, 8vw, 36px);
 }
-p,
-.duration,
+.state,
 .result {
   font: var(--type-label);
 }
-.duration {
-  margin-top: 18px;
-  background: var(--accent);
-  color: var(--on-accent);
-  padding: 10px 16px;
-  box-shadow: var(--outline);
-  border-radius: var(--radius);
+.state {
+  margin: 0 0 2px;
 }
-.duration b {
-  font: var(--type-title);
-  font-size: 36px;
+.program {
+  display: block;
+  margin-bottom: 12px;
+}
+.key-stats {
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 12px;
+}
+.key-stats div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.key-stats dd {
+  font-size: clamp(24px, 6vw, 30px);
   white-space: nowrap;
+}
+.warning {
+  display: block;
+  color: var(--error);
+  font: var(--type-label);
 }
 dl {
   display: grid;
@@ -207,9 +206,7 @@ dt {
   color: var(--muted);
   font-size: 13px;
 }
-.warning dd {
-  color: var(--error);
-}
+
 dd {
   font: var(--type-heading);
   margin: 4px 0 0;

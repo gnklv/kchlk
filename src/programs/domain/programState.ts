@@ -300,7 +300,7 @@ export function runningDay(state?: ProgramState) {
     : undefined;
 }
 
-export function closeOccurrence(journal: Journal, session: Session) {
+export function previewOccurrence(journal: Journal) {
   const state = journal.programs;
   const run = runningDay(state);
   if (!run || !state) return;
@@ -323,6 +323,21 @@ export function closeOccurrence(journal: Journal, session: Session) {
     return { ...attempt, outcome };
   });
   const partial = attempts.some((a) => a.outcome !== "completed");
+  return {
+    occurrence,
+    version,
+    day,
+    attempts,
+    partial,
+    dayNumber: version.days.indexOf(day) + 1,
+  };
+}
+
+export function closeOccurrence(journal: Journal, session: Session) {
+  const state = journal.programs;
+  const preview = previewOccurrence(journal);
+  if (!preview || !state) return;
+  const { occurrence, version, day, attempts, partial, dayNumber } = preview;
   session.id = occurrence.sessionId;
   session.program = {
     occurrenceId: occurrence.id,
@@ -330,7 +345,7 @@ export function closeOccurrence(journal: Journal, session: Session) {
     dayId: day.dayId,
     name: version.name,
     version: version.version,
-    dayNumber: version.days.indexOf(day) + 1,
+    dayNumber,
     partial,
   };
   journal.programs = {
