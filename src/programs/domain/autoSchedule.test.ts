@@ -1,6 +1,7 @@
 import { it, expect } from "vitest";
 import { applyProgram } from "./program";
 import {
+  earlyStartImpact,
   recoveryNotice,
   suggestDates,
   type ScheduleOptions,
@@ -328,4 +329,59 @@ it("ignores completed and in-progress workouts and combines separate training da
   expect(notice()).toBeUndefined();
   state.occurrences[0]!.status = "completed";
   expect(notice()).toBeUndefined();
+});
+
+it("checks the actual start against recent hard sets even when the booking allows enough rest", () => {
+  const { state, journal, notice } = afterPress(press, squat);
+  const day = state.occurrences[0]!;
+  day.plannedDate = { date: "2026-12-11", zone: "UTC" };
+  const before = structuredClone(journal);
+  expect(notice()).toBeUndefined();
+  expect(
+    earlyStartImpact(state, journal.sessions, monday, day.id),
+  ).toMatchObject({
+    earliest: "2026-12-10",
+    muscles: ["pectoralisMajor", "tricepsBrachii"],
+    upcoming: [],
+  });
+  expect(journal).toEqual(before);
+  const started = applyProgram(
+    journal,
+    { kind: "start", occurrenceId: day.id },
+    id,
+    now,
+  )!;
+  expect(started.programs!.occurrences[0]!.plannedDate).toEqual(
+    day.plannedDate,
+  );
+  expect(
+    earlyStartImpact(state, journal.sessions, "2026-12-11", day.id),
+  ).toBeUndefined();
+});
+it("distinguishes upcoming bookings from recent work and includes combined daily volume", () => {
+  const { state, journal } = afterPress(press, squat, press);
+  const [first, legs, last] = state.occurrences;
+  first!.plannedDate = { date: "2026-12-11", zone: "UTC" };
+  legs!.plannedDate = { date: "2026-12-08", zone: "UTC" };
+  last!.plannedDate = { date: "2026-12-09", zone: "UTC" };
+  const inspect = () =>
+    earlyStartImpact(state, journal.sessions, monday, first!.id)!;
+  for (const set of journal.sessions[0]!.entries[0]!.sets) set.rir = 3;
+  expect(inspect().upcoming).toEqual([]);
+  state.versions[0]!.days[0]!.slots[0]!.sets = 5;
+  expect(inspect().upcoming).toMatchObject([
+    {
+      day: 3,
+      date: "2026-12-09",
+      muscles: ["pectoralisMajor", "tricepsBrachii"],
+    },
+  ]);
+  expect(earlyStartImpact(state, [], monday, first!.id)).toMatchObject({
+    muscles: [],
+    upcoming: [],
+  });
+  last!.plannedDate.date = "2026-12-08";
+  expect(earlyStartImpact(state, [], monday, first!.id)?.upcoming).toHaveLength(
+    1,
+  );
 });

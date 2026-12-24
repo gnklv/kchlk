@@ -1,4 +1,5 @@
 import { computed, ref, watch } from "vue";
+import { localDate } from "../domain/calendar";
 import { t } from "../../preferences";
 import type {
   ProgramState,
@@ -152,7 +153,46 @@ export function useProgramNavigation(
       same ? active.value?.revisionId : undefined,
     );
   }
+  const pendingStart = ref<{ id: string; date: string; today: string }>();
+  function dismissStart() {
+    pendingStart.value = undefined;
+  }
+  function canStart(id: string) {
+    if (
+      props.disabled ||
+      props.state?.occurrences.some((o) => o.status === "running")
+    )
+      return;
+    return schedule.value.find(
+      (o) => o.id === id && o.revisionId === active.value?.revisionId,
+    );
+  }
+  function start(occurrenceId: string) {
+    dispatch({ kind: "start", occurrenceId });
+    view.close();
+  }
+  function confirmStart() {
+    const pending = pendingStart.value;
+    dismissStart();
+    if (
+      !pending ||
+      pending.today !== localDate(new Date()) ||
+      canStart(pending.id)?.plannedDate?.date !== pending.date
+    )
+      return;
+    start(pending.id);
+  }
   function changeDay(kind: "skip" | "start" | "cancel", occurrenceId: string) {
+    if (kind === "start") {
+      const item = canStart(occurrenceId);
+      if (!item || pendingStart.value) return;
+      const date = item.plannedDate?.date;
+      const today = localDate(new Date());
+      if (date && date > today)
+        pendingStart.value = { id: occurrenceId, date, today };
+      else start(occurrenceId);
+      return;
+    }
     if (
       kind === "skip" &&
       !view.confirm(t("Пропустить эту тренировку?", "Skip this workout?"))
@@ -169,7 +209,6 @@ export function useProgramNavigation(
     )
       return;
     dispatch({ kind, occurrenceId });
-    if (kind === "start") view.close();
   }
 
   return {
@@ -188,5 +227,8 @@ export function useProgramNavigation(
     save,
     restore,
     changeDay,
+    pendingStart,
+    dismissStart,
+    confirmStart,
   };
 }

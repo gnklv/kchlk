@@ -1,5 +1,6 @@
 import { effectScope, nextTick, shallowReactive } from "vue";
 import { it, expect, vi, onTestFinished } from "vitest";
+import { localDate, shiftDate } from "../domain/calendar";
 import { emptyJournal } from "../../training/log";
 import { applyProgram, type ProgramInput } from "../domain/program";
 import { useProgramNavigation } from "./useProgramNavigation";
@@ -126,4 +127,44 @@ it("retains total curl counts when restoring a pre-arm version as another plan",
   expect(
     saved.programs!.versions[0]!.days[0]!.slots[0]!.sideBasis,
   ).toBeUndefined();
+});
+
+it.each([undefined, -1, 0])(
+  "starts undated, overdue and current sessions in one action (%s)",
+  (offset) => {
+    const { nav, props, dispatch } = setup();
+    const day = props.state.occurrences[0]!;
+    if (offset !== undefined)
+      day.plannedDate = {
+        date: shiftDate(localDate(new Date()), offset),
+        zone: "UTC",
+      };
+    nav.changeDay("start", day.id);
+    expect(nav.pendingStart.value).toBeUndefined();
+    expect(dispatch).toHaveBeenCalledWith({
+      kind: "start",
+      occurrenceId: day.id,
+    });
+  },
+);
+it("requires explicit consent for a future date and rejects a changed booking", () => {
+  const { nav, props, dispatch, view } = setup();
+  const day = props.state.occurrences[0]!;
+  day.plannedDate = { date: shiftDate(localDate(new Date()), 3), zone: "UTC" };
+  const request = () => nav.changeDay("start", day.id);
+  request();
+  expect(nav.pendingStart.value?.date).toBe(day.plannedDate.date);
+  nav.dismissStart();
+  expect(view.close).not.toHaveBeenCalled();
+  request();
+  day.plannedDate.date = shiftDate(day.plannedDate.date, 1);
+  nav.confirmStart();
+  expect(dispatch).not.toHaveBeenCalled();
+  request();
+  nav.confirmStart();
+  nav.confirmStart();
+  expect(dispatch).toHaveBeenCalledExactlyOnceWith({
+    kind: "start",
+    occurrenceId: day.id,
+  });
 });

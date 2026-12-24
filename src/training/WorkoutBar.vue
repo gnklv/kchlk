@@ -2,11 +2,16 @@
 import { computed, ref } from "vue";
 import { clock, elapsed, type LiveCommand, type LiveWorkout } from "./live";
 import type { Entry } from "./log";
+import { formatPlanDate } from "../programs/presentation/formatPlanDate";
 import { t } from "../preferences";
 import { title } from "../catalog/catalog";
 import UiIcon from "../ui/UiIcon.vue";
 import { useNow } from "./useNow";
-const props = defineProps<{ live: LiveWorkout; draft: Entry[] }>();
+const props = defineProps<{
+  live: LiveWorkout;
+  draft: Entry[];
+  planned?: string;
+}>();
 const emit = defineEmits<{ control: [command: LiveCommand]; catalog: [] }>();
 const now = useNow();
 const queue = ref<HTMLDialogElement>();
@@ -43,6 +48,16 @@ function select(entryId: string) {
         />
       </button>
     </div>
+    <small v-if="planned" class="planned"
+      >{{ t("По плану", "Scheduled") }} ·
+      {{
+        formatPlanDate(planned, {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+        })
+      }}</small
+    >
     <div class="segments" aria-hidden="true">
       <span
         v-for="(e, i) in draft"
@@ -108,6 +123,10 @@ function select(entryId: string) {
   font: var(--type-action);
   font-size: 22px;
   font-variant-numeric: tabular-nums;
+}
+.planned {
+  display: block;
+  margin: 0 0 6px;
 }
 .segments {
   display: flex;

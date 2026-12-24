@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { TrainingPreferences } from "../../profile/profile";
 import { computed, ref, nextTick, defineAsyncComponent, watch } from "vue";
+import EarlyStart from "./EarlyStart.vue";
+import { useToday } from "./useToday";
 import { useProgramNavigation } from "./useProgramNavigation";
 import { title } from "../../catalog/catalog";
 import { isExerciseId } from "../../exercises/library";
@@ -41,6 +43,7 @@ const props = defineProps<{
   storageError?: string;
 }>();
 const emit = defineEmits<{ command: [command: ProgramCommand] }>();
+const today = useToday();
 const drawer = ref<HTMLDialogElement>();
 const nextView = ref<InstanceType<typeof NextCycle>>();
 function jump(index: number) {
@@ -65,6 +68,9 @@ const {
   save,
   restore,
   changeDay,
+  pendingStart,
+  dismissStart,
+  confirmStart,
 } = useProgramNavigation(props, (command) => emit("command", command), {
   open: () => drawer.value?.showModal(),
   close: () => drawer.value?.close(),
@@ -73,6 +79,9 @@ const {
   },
   backInCycle: () => nextView.value?.back() ?? false,
   confirm: (message) => confirm(message),
+});
+watch([today, () => props.state, () => props.draft.length], () => {
+  if (pendingStart.value) dismissStart();
 });
 function useStarter(input: ProgramInput) {
   if (props.disabled || active.value || props.draft.length) return;
@@ -394,7 +403,18 @@ const planned = computed(
               :disabled="disabled || !!draft.length || !!running"
               icon="play"
               @click="changeDay('start', d.occurrence.id)"
-              >{{ t("Начать", "Start") }}</UiButton
+              :aria-haspopup="
+                d.occurrence.plannedDate &&
+                d.occurrence.plannedDate.date > today
+                  ? 'dialog'
+                  : undefined
+              "
+              >{{
+                d.occurrence.plannedDate &&
+                d.occurrence.plannedDate.date > today
+                  ? t("Начать досрочно", "Start early")
+                  : t("Начать", "Start")
+              }}</UiButton
             >
             <UiButton
               variant="ghost"
@@ -436,6 +456,16 @@ const planned = computed(
         </div>
       </div>
     </dialog>
+    <EarlyStart
+      v-if="pendingStart && state"
+      :state
+      :sessions
+      :id="pendingStart.id"
+      :today="pendingStart.today"
+      :disabled="disabled || !!draft.length"
+      @cancel="dismissStart"
+      @start="confirmStart"
+    />
   </div>
 </template>
 <style scoped>

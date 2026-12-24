@@ -36,6 +36,9 @@ const week = computed(() =>
     actual: days.value.filter((d) => d.actual === date),
   })),
 );
+const early = computed(
+  () => !!next.value?.planned && next.value.planned > today.value,
+);
 const when = computed(() => {
   const date = next.value?.planned;
   if (!date) return t("Без даты", "No date");
@@ -129,9 +132,17 @@ const when = computed(() => {
         :dated="!!next.planned"
         @open="emit('calendar', next.id)"
       />
-      <UiButton :disabled icon="play" @click="emit('start', next.id)">{{
-        t("Начать тренировку", "Start workout")
-      }}</UiButton>
+      <UiButton
+        :disabled
+        icon="play"
+        :aria-haspopup="early ? 'dialog' : undefined"
+        @click="emit('start', next.id)"
+        >{{
+          early
+            ? t("Начать досрочно", "Start early")
+            : t("Начать тренировку", "Start workout")
+        }}</UiButton
+      >
     </section>
     <section v-else class="upcoming stack">
       <h2>{{ t("Цикл завершён", "Cycle complete") }}</h2>

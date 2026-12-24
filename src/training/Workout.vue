@@ -220,6 +220,7 @@ function confirmFinish() {
 <template>
   <WorkoutBar
     v-if="journal.live"
+    :planned="run?.occurrence.plannedDate?.date"
     :live="journal.live"
     :draft="journal.draft"
     @control="emit('control', $event)"

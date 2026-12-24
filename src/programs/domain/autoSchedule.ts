@@ -61,6 +61,76 @@ export function changesSchedule(
   );
 }
 
+// Preview starting now without moving the booking or treating future sessions as logged work.
+export function earlyStartImpact(
+  state: ProgramState,
+  sessions: readonly Session[],
+  today: string,
+  id: string,
+) {
+  const item = state.occurrences.find(
+    (o) => o.id === id && o.status === "scheduled",
+  );
+  const version = state.versions.at(-1);
+  const day = version?.days.find((d) => d.dayId === item?.dayId);
+  if (
+    !item?.plannedDate ||
+    item.plannedDate.date <= today ||
+    !version ||
+    item.revisionId !== version.revisionId ||
+    !day
+  )
+    return;
+  const history = dailyWork(sessions, state, shiftDate(today, -2), today);
+  const affected = pendingRecovery(history, day.slots, today);
+  const earliest = affected
+    .map((row) => row.next)
+    .sort()
+    .at(-1);
+  const muscles = [...new Set(affected.map((row) => row.muscle))];
+  // Include work already logged today when estimating the combined daily load.
+  const load = plannedLoad(day.slots, history.get(today));
+  const targets = plannedLoad(day.slots);
+  const projected = new Map([[today, load]]);
+  const through = shiftDate(today, 2);
+  const upcoming = state.occurrences
+    .flatMap((o) => {
+      const date = o.plannedDate?.date;
+      if (
+        o.id === id ||
+        o.status !== "scheduled" ||
+        o.revisionId !== version.revisionId ||
+        !date ||
+        date < today ||
+        date > through
+      )
+        return [];
+      const next = version.days.find((d) => d.dayId === o.dayId);
+      if (!next) return [];
+      const overlap = pendingRecovery(projected, next.slots, date).filter(
+        (row) => targets.has(row.muscle),
+      );
+      return overlap.length
+        ? [
+            {
+              id: o.id,
+              day: version.days.indexOf(next) + 1,
+              date,
+              muscles: overlap.map((row) => row.muscle),
+            },
+          ]
+        : [];
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+  return {
+    day: version.days.indexOf(day) + 1,
+    date: item.plannedDate.date,
+    earliest,
+    muscles,
+    upcoming,
+  };
+}
+
 export function recoveryNotice(
   state: ProgramState,
   sessions: readonly Session[],
