@@ -8,46 +8,91 @@ defineProps<{ renew?: boolean }>();
 const weeks = defineModel<BlockLength>();
 </script>
 <template>
-  <details class="period">
-    <summary>
+  <fieldset>
+    <legend>
       {{
         renew
-          ? t("Начать новый блок", "Start another block")
-          : t("Запланировать блок", "Plan a training block")
+          ? t("Новый блок", "Next block")
+          : t("Длительность блока", "Block length")
       }}
-    </summary>
-    <small>{{
-      t(
-        "Срок отсчитывается с сегодняшнего дня. После каждого цикла пересмотрите нагрузку. Даты тренировок выбираются отдельно.",
-        "Starts today. Review targets after each cycle. Schedule workouts separately.",
-      )
-    }}</small>
-    <div class="wrap">
+    </legend>
+    <div class="choices">
+      <button
+        type="button"
+        class="pill"
+        :aria-pressed="weeks === undefined"
+        @click="weeks = undefined"
+      >
+        {{
+          renew ? t("Не продлевать", "No renewal") : t("Без блока", "No block")
+        }}
+      </button>
       <button
         v-for="n in blockLengths"
         type="button"
         :key="n"
         class="pill"
         :aria-pressed="weeks === n"
-        @click="weeks = weeks === n ? undefined : n"
+        @click="weeks = n"
       >
-        {{ n }}
-        {{ n === 4 ? t("недели", "weeks") : t("недель", "weeks") }}
+        {{ n }} {{ t("нед.", "wk") }}
       </button>
     </div>
-  </details>
-  <BlockStatus v-if="weeks" :block="{ weeks, start: today }" :today />
+    <div aria-live="polite">
+      <template v-if="weeks">
+        <BlockStatus :block="{ weeks, start: today }" :today />
+        <small>{{
+          t(
+            "Блок начнётся сегодня. Даты тренировок выбираются отдельно.",
+            "The block starts today. Choose workout dates separately.",
+          )
+        }}</small>
+      </template>
+      <small v-else-if="renew">{{
+        t(
+          "Следующий цикл не начнёт новый блок.",
+          "The next cycle won’t start a new block.",
+        )
+      }}</small>
+      <small v-else>{{
+        t(
+          "Без срока окончания. После каждого цикла можно пересмотреть нагрузку.",
+          "No end date. Review your targets after each cycle.",
+        )
+      }}</small>
+    </div>
+  </fieldset>
 </template>
 <style scoped>
-summary {
-  cursor: pointer;
+fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+legend {
   font: var(--type-label);
-  padding: 10px 0;
+  padding: 0;
 }
-.wrap {
-  margin: 10px 0;
+.choices {
+  display: grid;
+  grid-template-columns: auto repeat(3, 1fr);
+  gap: 6px;
+  margin: 8px 0;
 }
-.period {
-  border-top: 1px solid var(--border);
+.choices button {
+  min-height: 44px;
+  padding: 6px 9px;
+  font-size: 14px;
+  white-space: normal;
+}
+small {
+  display: block;
+  margin-top: 8px;
+}
+@media (max-width: 374px) {
+  .choices {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 </style>

@@ -76,10 +76,21 @@ function reasons(day: SuggestedDate) {
     muscles: names.join(", "),
   }));
 }
-const submitted = ref<string>();
+const submitted = ref<{
+  id: string;
+  dates: SuggestedDate[];
+  weekdays: number[];
+}>();
+const failed = ref(false);
+
 function apply() {
   if (props.disabled || !changed.value) return;
-  submitted.value = changed.value.id;
+  failed.value = false;
+  submitted.value = {
+    id: changed.value.id,
+    dates: preview.value,
+    weekdays: [...weekdays.value],
+  };
   emit("command", {
     kind: "autoSchedule",
     options: options.value,
@@ -87,12 +98,27 @@ function apply() {
     zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
   });
 }
-watch(
-  () => props.state,
-  () => {
-    if (submitted.value) emit("saved", submitted.value);
-  },
-);
+watch([() => props.state, () => props.disabled], ([state, disabled]) => {
+  const pending = submitted.value;
+  if (!pending) return;
+  const saved = pending.dates.every(({ id, date }) => {
+    const scheduled = state.occurrences.find(
+      (o) => o.id === id && o.status === "scheduled",
+    )?.plannedDate;
+    return (
+      scheduled?.date === date &&
+      scheduled.weekdays?.length === pending.weekdays.length &&
+      pending.weekdays.every((n) => scheduled.weekdays?.includes(n))
+    );
+  });
+  if (saved) {
+    submitted.value = undefined;
+    emit("saved", pending.id);
+  } else if (!disabled) {
+    submitted.value = undefined;
+    failed.value = true;
+  }
+});
 </script>
 <template>
   <div class="stack auto">
@@ -192,9 +218,24 @@ watch(
         </p>
       </template>
     </div>
-    <UiButton v-if="changed" :disabled icon="check" @click="apply">{{
-      t("Применить", "Apply schedule")
-    }}</UiButton>
+    <small v-if="failed" role="alert">{{
+      t(
+        "Расписание не сохранено. Проверь даты и попробуй ещё раз.",
+        "Schedule not saved. Check the dates and try again.",
+      )
+    }}</small>
+    <UiButton
+      v-if="changed"
+      :disabled
+      :busy="!!submitted && disabled"
+      icon="check"
+      @click="apply"
+      >{{
+        submitted && disabled
+          ? t("Сохраняем…", "Saving…")
+          : t("Применить", "Apply schedule")
+      }}</UiButton
+    >
   </div>
 </template>
 <style scoped>

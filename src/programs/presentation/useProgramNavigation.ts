@@ -24,6 +24,17 @@ export function useProgramNavigation(
     () =>
       props.state?.occurrences.filter((o) => o.status === "scheduled") ?? [],
   );
+  const undated = computed(() => schedule.value.filter((o) => !o.plannedDate));
+  const canSchedule = computed(
+    () =>
+      undated.value.length > 0 &&
+      !props.state?.occurrences.some((o) => o.status === "running"),
+  );
+  const savedRevision = ref<string>();
+  const justSaved = computed(
+    () =>
+      !!savedRevision.value && savedRevision.value === active.value?.revisionId,
+  );
   const initial = ref<string>();
   function calendar(id?: string) {
     initial.value = id;
@@ -60,12 +71,19 @@ export function useProgramNavigation(
     () => editing.value && active.value?.revisionId !== openedRevision.value,
   );
   const saving = ref(false);
+  let autoOrigin: "plan" | "calendar" = "calendar";
   function navigate(to: typeof screen.value) {
+    if (to === "auto")
+      autoOrigin = screen.value === "plan" ? "plan" : "calendar";
+    savedRevision.value = undefined;
     openedRevision.value = active.value?.revisionId;
     screen.value = to;
     view.scrollToTop();
   }
-  function showFromHome(to: "calendar" | "report" | "next", id?: string) {
+  function showFromHome(
+    to: "calendar" | "report" | "next" | "auto",
+    id?: string,
+  ) {
     initial.value = id;
     navigate(to);
     view.open();
@@ -83,7 +101,7 @@ export function useProgramNavigation(
       )
     )
       return;
-    if (screen.value === "auto") return navigate("calendar");
+    if (screen.value === "auto") return navigate(autoOrigin);
     if (active.value && screen.value !== "plan") navigate("plan");
     else view.close();
   }
@@ -112,6 +130,7 @@ export function useProgramNavigation(
       if (saving.value) {
         saving.value = false;
         navigate("plan");
+        savedRevision.value = active.value?.revisionId;
       }
     },
   );
@@ -214,6 +233,9 @@ export function useProgramNavigation(
   return {
     active,
     schedule,
+    canSchedule,
+    undated,
+    justSaved,
     initial,
     screen,
     heading,

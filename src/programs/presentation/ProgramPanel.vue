@@ -44,6 +44,11 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ command: [command: ProgramCommand] }>();
 const today = useToday();
+const savedSchedule = ref(false);
+function scheduleSaved(id: string) {
+  calendar(id);
+  savedSchedule.value = true;
+}
 const drawer = ref<HTMLDialogElement>();
 const nextView = ref<InstanceType<typeof NextCycle>>();
 function jump(index: number) {
@@ -55,6 +60,9 @@ function jump(index: number) {
 const {
   active,
   schedule,
+  canSchedule,
+  undated,
+  justSaved,
   initial,
   screen,
   heading,
@@ -75,10 +83,17 @@ const {
   open: () => drawer.value?.showModal(),
   close: () => drawer.value?.close(),
   scrollToTop: () => {
-    nextTick(() => drawer.value?.scrollTo(0, 0));
+    nextTick(() => {
+      drawer.value?.scrollTo(0, 0);
+      if (drawer.value?.open)
+        drawer.value.querySelector("h2")?.focus({ preventScroll: true });
+    });
   },
   backInCycle: () => nextView.value?.back() ?? false,
   confirm: (message) => confirm(message),
+});
+watch(screen, () => {
+  if (screen.value !== "calendar") savedSchedule.value = false;
 });
 watch([today, () => props.state, () => props.draft.length], () => {
   if (pendingStart.value) dismissStart();
@@ -87,9 +102,6 @@ function useStarter(input: ProgramInput) {
   if (props.disabled || active.value || props.draft.length) return;
   starter.value = input;
   show();
-  nextTick(() =>
-    drawer.value?.querySelector("h2")?.focus({ preventScroll: true }),
-  );
 }
 watch(screen, (value) => {
   if (value !== "new") starter.value = undefined;
@@ -139,6 +151,8 @@ const planned = computed(
       :sessions
       :woman
       :disabled
+      :can-schedule="canSchedule"
+      @auto="showFromHome('auto')"
       @calendar="showFromHome('calendar', $event)"
       @next-cycle="showFromHome('next')"
       @report="showFromHome('report')"
@@ -244,6 +258,14 @@ const planned = computed(
         </button>
       </header>
       <p role="alert" v-if="storageError">{{ storageError }}</p>
+      <b
+        v-if="savedSchedule && screen === 'calendar'"
+        role="status"
+        class="saved"
+        ><UiIcon name="check" />{{
+          t("Расписание сохранено", "Schedule saved")
+        }}</b
+      >
       <ProgramEditor
         :state
         :preferences
@@ -278,7 +300,7 @@ const planned = computed(
         :sessions
         :disabled
         @command="emit('command', $event)"
-        @saved="calendar"
+        @saved="scheduleSaved"
       />
       <ProgramCalendar
         @auto="navigate('auto')"
@@ -287,7 +309,10 @@ const planned = computed(
         :state
         :sessions
         :disabled
-        @command="emit('command', $event)"
+        @command="
+          savedSchedule = false;
+          emit('command', $event);
+        "
       />
       <WeekReport v-else-if="screen === 'report' && state" :state :sessions />
       <div v-else-if="active && screen === 'versions'" class="stack">
@@ -323,6 +348,11 @@ const planned = computed(
         </details>
       </div>
       <div v-else-if="active && screen === 'plan'" class="stack">
+        <b v-if="justSaved" role="status" class="saved"
+          ><UiIcon name="check" />{{
+            t("Программа сохранена", "Program saved")
+          }}</b
+        >
         <section v-if="running" class="running">
           <b>{{ runningLabel }}</b>
           <div class="wrap">
@@ -352,7 +382,33 @@ const planned = computed(
             )
           }}
         </p>
-        <button type="button" class="plain results" @click="calendar()">
+        <div v-if="canSchedule" class="setup stack">
+          <div>
+            <b v-if="undated.length === schedule.length">{{
+              t("Выбери дни тренировок", "Choose training days")
+            }}</b>
+            <b v-else
+              >{{ t("Без даты", "Unscheduled") }} · {{ undated.length }} /
+              {{ schedule.length }}</b
+            >
+            <small>{{
+              t(
+                "Автоплан предложит даты с учётом отдыха. Проверь их перед применением.",
+                "Preview dates with rest between workouts before applying them.",
+              )
+            }}</small>
+          </div>
+          <UiButton icon="calendar" :disabled @click="navigate('auto')">{{
+            t("Распределить по дням", "Schedule workouts")
+          }}</UiButton>
+          <UiButton
+            variant="ghost"
+            :disabled
+            @click="calendar(undated[0]?.id)"
+            >{{ t("Выбрать даты вручную", "Choose dates manually") }}</UiButton
+          >
+        </div>
+        <button v-else type="button" class="plain results" @click="calendar()">
           <UiIcon name="calendar" />{{ t("Календарь цикла", "Cycle calendar")
           }}<UiIcon name="right" />
         </button>
@@ -524,6 +580,28 @@ const planned = computed(
 .create small {
   margin: 0 0 8px;
   display: block;
+}
+.saved {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--success);
+}
+.setup {
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: 14px 12px 6px;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.setup small {
+  margin: 6px 0;
+}
+.setup button {
+  padding-inline: 10px;
+}
+h2:focus {
+  outline: none;
 }
 .drawer {
   padding: 0 18px calc(22px + env(safe-area-inset-bottom));

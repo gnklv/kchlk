@@ -6,6 +6,7 @@ import {
 import { painFlags } from "../../training/painFlags";
 import { availableAt } from "../../profile/gyms";
 import { isWorkSet } from "../../training/results";
+import BlockStatus from "./BlockStatus.vue";
 import BlockPicker from "./BlockPicker.vue";
 import { timingText } from "./timingText";
 import type { TrainingPreferences } from "../../profile/profile";
@@ -19,7 +20,14 @@ import WeekDraft from "./WeekDraft.vue";
 import { prioritize } from "../../catalog/personalization";
 import { label } from "../../profile/labels";
 import type { DraftDay } from "../weekDraft";
-import { computed, defineAsyncComponent, ref, nextTick } from "vue";
+import {
+  computed,
+  defineAsyncComponent,
+  ref,
+  nextTick,
+  useId,
+  watch,
+} from "vue";
 import ReplacementPicker from "./ReplacementPicker.vue";
 import ExercisePicker from "../../catalog/ExercisePicker.vue";
 import { catalogIds } from "../../catalog/catalog";
@@ -78,7 +86,7 @@ function day(source?: ProgramInput["days"][number]) {
     slots: source ? source.slots.map(slot) : [slot()],
   };
 }
-const blockWeeks = ref<ProgramInput["blockWeeks"]>();
+const blockWeeks = ref<ProgramInput["blockWeeks"]>(props.initial?.blockWeeks);
 const name = ref(props.base?.name ?? props.initial?.name ?? "");
 const days = ref(
   props.base?.days.map(day) ?? props.initial?.days.map(day) ?? [day()],
@@ -99,6 +107,20 @@ function jump(index: number) {
     form.value?.querySelectorAll<HTMLElement>("[data-day]")[index];
   heading?.focus({ preventScroll: true });
   heading?.scrollIntoView({ block: "start" });
+}
+async function addExercise(index: number) {
+  const row = days.value[index]!;
+  row.slots.push(slot());
+  await nextTick();
+  const picker = form.value?.querySelector<HTMLButtonElement>(
+    `[data-day-number="${index + 1}"] [data-slot="${row.slots.length}"] button.picker`,
+  );
+  picker?.focus({ preventScroll: true });
+  picker?.scrollIntoView({ block: "center" });
+}
+function addDay() {
+  days.value.push(day());
+  nextTick(() => jump(days.value.length - 1));
 }
 function untouched(s: ReturnType<typeof slot>) {
   return (
@@ -206,14 +228,67 @@ const programDays = computed(() =>
         sets: Number(sets),
         ...(targetRir !== "" ? { targetRir: Number(targetRir) } : {}),
         restSeconds: Number(restSeconds),
-        ...(min !== "" ? { min: Number(min), max: Number(max || min) } : {}),
+        ...(min !== ""
+          ? { min: Number(min), max: Number(max === "" ? min : max) }
+          : {}),
       }),
     ),
   })),
 );
+const errorId = useId();
+const issue = ref<string>();
+let target: HTMLElement | undefined;
+function clearIssue() {
+  target?.removeAttribute("aria-invalid");
+  target?.removeAttribute("aria-describedby");
+  target = undefined;
+  issue.value = undefined;
+}
+watch([days, name], clearIssue, { deep: true });
+function revealIssue() {
+  if (!target) return;
+  const details = target.closest("details");
+  if (details) details.open = true;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "center" });
+}
+function validate() {
+  clearIssue();
+  const invalid = form.value?.querySelector<HTMLElement>(
+    "[data-field]:invalid, [data-missing] button.picker",
+  );
+  if (!invalid) return true;
+  const row = invalid.closest<HTMLElement>("[data-slot]");
+  const day = row?.closest<HTMLElement>("[data-day-number]");
+  const prefix =
+    day && row
+      ? t("День ", "Day ") +
+        day.dataset.dayNumber +
+        t(" · Упр. ", " · Ex. ") +
+        row.dataset.slot +
+        " · "
+      : "";
+  let message = t("Выбери упражнение", "Choose an exercise");
+  if (invalid instanceof HTMLInputElement) {
+    if (invalid.dataset.field === "name")
+      message = t("Укажи название программы", "Enter a program name");
+    else {
+      const range = invalid.min + "–" + invalid.max;
+      message =
+        invalid.dataset.field +
+        t(" · целое число ", " · whole number ") +
+        range;
+    }
+  }
+  issue.value = prefix + message;
+  target = invalid;
+  target.setAttribute("aria-invalid", "true");
+  target.setAttribute("aria-describedby", errorId);
+  nextTick(revealIssue);
+  return false;
+}
 function submit() {
-  if (days.value.some((d) => d.slots.some((s) => !s.exerciseId))) return;
-  if (!name.value.trim()) return;
+  if (props.disabled || !validate()) return;
   if (
     days.value.some((d) =>
       d.slots.some((s) => s.exerciseId === singleArmCurl && s.legacyTotal),
@@ -234,7 +309,12 @@ function submit() {
 }
 </script>
 <template>
-  <form ref="form" class="stack" @submit.prevent="submit">
+  <form
+    ref="form"
+    class="stack program-editor"
+    novalidate
+    @submit.prevent="submit"
+  >
     <StarterPrograms
       :draft
       :state
@@ -256,6 +336,7 @@ function submit() {
       >{{ t("Название программы", "Program name")
       }}<input
         v-model="name"
+        data-field="name"
         required
         maxlength="60"
         pattern=".*\S.*"
@@ -284,6 +365,8 @@ function submit() {
         )
       }}
     </small>
+    <BlockPicker v-if="!base && !nextCycle" v-model="blockWeeks" />
+    <BlockStatus v-else-if="base?.block" :block="base.block" :today />
     <WeekOverview
       v-if="days.length > 1 || week.attempts"
       :editable="!disabled"
@@ -295,7 +378,12 @@ function submit() {
       @jump="jump"
     />
     <WeeklyLoad v-if="!week.incomplete" :days="programDays" :history />
-    <section v-for="(d, i) in days" :key="d.key" class="stack">
+    <section
+      :data-day-number="i + 1"
+      v-for="(d, i) in days"
+      :key="d.key"
+      class="stack"
+    >
       <div class="row">
         <h3 data-day tabindex="-1">{{ t("День", "Day") }} {{ i + 1 }}</h3>
         <button
@@ -325,7 +413,13 @@ function submit() {
         </summary>
         <small>{{ timingText() }}</small>
       </details>
-      <div class="exercise" v-for="(s, j) in d.slots" :key="s.key">
+      <div
+        class="exercise"
+        :data-slot="j + 1"
+        :data-missing="s.exerciseId ? undefined : true"
+        v-for="(s, j) in d.slots"
+        :key="s.key"
+      >
         <div class="row">
           <ExercisePicker
             :options
@@ -417,6 +511,7 @@ function submit() {
               min="1"
               max="20"
               required
+              :data-field="t('Подходы', 'Sets')"
               v-model="s.sets"
           /></label>
           <label
@@ -431,6 +526,11 @@ function submit() {
               max="3600"
               placeholder="—"
               :required="s.max !== ''"
+              :data-field="
+                timed(s.exerciseId)
+                  ? t('Секунды', 'Seconds')
+                  : t('Повторы', 'Reps')
+              "
               v-model="s.min"
           /></label>
           <label
@@ -441,6 +541,7 @@ function submit() {
               :min="s.min || 1"
               max="3600"
               placeholder="—"
+              :data-field="t('До', 'Up to')"
               v-model="s.max"
           /></label>
           <label
@@ -451,6 +552,7 @@ function submit() {
               min="0"
               max="1800"
               placeholder="—"
+              :data-field="t('Пауза, с', 'Rest, s')"
               v-model="s.restSeconds"
           /></label>
         </div>
@@ -472,6 +574,7 @@ function submit() {
               max="10"
               inputmode="numeric"
               placeholder="—"
+              data-field="RIR"
               v-model="s.targetRir"
           /></label>
         </details>
@@ -513,22 +616,15 @@ function submit() {
         v-if="d.slots.length < 20"
         variant="ghost"
         icon="plus"
-        @click="d.slots.push(slot())"
+        @click="addExercise(i)"
         >{{ t("Добавить упражнение", "Add exercise") }}</UiButton
       >
     </section>
     <UiButton
-      v-if="days.length > 1 || week.attempts"
-      variant="ghost"
-      icon="list"
-      @click="summary?.reveal()"
-      >{{ t("К обзору недели", "Back to week overview") }}</UiButton
-    >
-    <UiButton
       v-if="days.length < 7"
       variant="secondary"
       icon="plus"
-      @click="days.push(day())"
+      @click="addDay"
       >{{ t("Добавить день", "Add day") }}</UiButton
     >
     <small>{{
@@ -537,24 +633,81 @@ function submit() {
         "Reps, hold time and rest are optional. Leave “Up to” blank for an exact target.",
       )
     }}</small>
-    <BlockPicker v-if="!base && !nextCycle" v-model="blockWeeks" />
-    <UiButton
-      type="submit"
-      :disabled="
-        disabled || days.some((d) => d.slots.some((s) => !s.exerciseId))
-      "
-      icon="check"
-      >{{
-        nextCycle
-          ? t("Создать следующий цикл", "Create next cycle")
-          : base
-            ? t("Сохранить версию", "Save version")
-            : t("Сохранить программу", "Save program")
-      }}</UiButton
-    >
+    <footer>
+      <button
+        v-if="issue"
+        type="button"
+        class="plain issue"
+        :id="errorId"
+        @click="revealIssue"
+      >
+        <span role="alert">{{ issue }}</span><UiIcon name="right" />
+      </button>
+      <div class="row actions">
+        <button
+          v-if="days.length > 1 || week.attempts"
+          class="round"
+          type="button"
+          :aria-label="t('К обзору недели', 'Back to week overview')"
+          :title="t('К обзору недели', 'Back to week overview')"
+          @click="summary?.reveal()"
+        >
+          <UiIcon name="list" />
+        </button>
+        <UiButton type="submit" :disabled>{{
+          nextCycle
+            ? t("Создать следующий цикл", "Create next cycle")
+            : base
+              ? t("Сохранить версию", "Save version")
+              : t("Сохранить программу", "Save program")
+        }}</UiButton>
+      </div>
+    </footer>
   </form>
 </template>
 <style scoped>
+:global(dialog.drawer:has(form.program-editor)) {
+  padding-bottom: 0;
+}
+.actions .primary {
+  flex: 1;
+  padding-inline: 12px;
+}
+.actions .round {
+  background: var(--panel);
+}
+footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  gap: 4px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  padding: 10px 0 max(10px, env(safe-area-inset-bottom));
+  grid-template-columns: minmax(0, 1fr);
+}
+.issue {
+  font: var(--type-label);
+  text-align: left;
+  justify-content: space-between;
+  color: var(--error);
+}
+.issue svg {
+  flex: none;
+}
+form :deep([aria-invalid="true"]) {
+  outline: 2px solid var(--error);
+  outline-offset: 2px;
+}
+form :deep(:is(input, button, summary)) {
+  scroll-margin-block: 88px 108px;
+}
+@media (max-height: 450px) {
+  footer {
+    position: static;
+  }
+}
 [data-day] {
   scroll-margin-top: 88px;
 }

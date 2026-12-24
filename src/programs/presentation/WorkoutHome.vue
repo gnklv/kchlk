@@ -17,10 +17,12 @@ const props = defineProps<{
   state: ProgramState;
   sessions: Session[];
   woman: boolean;
+  canSchedule: boolean;
   disabled: boolean;
 }>();
 const emit = defineEmits<{
   calendar: [id?: string];
+  auto: [];
   start: [id: string];
   report: [];
   nextCycle: [];
@@ -91,6 +93,15 @@ const when = computed(() => {
         </span>
       </span>
     </button>
+    <UiButton
+      v-if="canSchedule"
+      variant="ghost"
+      icon="calendar"
+      :disabled
+      aria-haspopup="dialog"
+      @click="emit('auto')"
+      >{{ t("Распределить по дням", "Schedule workouts") }}</UiButton
+    >
     <section v-if="next" class="upcoming">
       <div class="row">
         <b>{{ t("Ближайшая", "Up next") }}</b><button

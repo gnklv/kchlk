@@ -168,3 +168,48 @@ it("requires explicit consent for a future date and rejects a changed booking", 
     occurrenceId: day.id,
   });
 });
+
+it("offers scheduling only for undated workouts without an active session", () => {
+  const { nav, props } = setup();
+  expect(nav.canSchedule.value).toBe(true);
+  const state = props.state;
+  const [day] = state.occurrences;
+  props.state = {
+    ...state,
+    occurrences: [
+      { ...day!, plannedDate: { date: "2027-01-15", zone: "UTC" } },
+    ],
+  };
+  expect(nav.canSchedule.value).toBe(false);
+  props.state = {
+    ...state,
+    occurrences: [day!, { ...day!, id: "other", status: "running" }],
+  };
+  expect(nav.canSchedule.value).toBe(false);
+});
+it("preserves the selected length and offers dates only after the save is committed", async () => {
+  const { nav, props, dispatch } = setup();
+  nav.navigate("new");
+  nav.save({ ...input, blockWeeks: 6 });
+  expect(nav.justSaved.value).toBe(false);
+  expect(dispatch.mock.calls[0]![0].input.blockWeeks).toBe(6);
+  const original = props.state;
+  let n = 0;
+  const next = applyProgram(
+    { ...emptyJournal(), programs: original },
+    dispatch.mock.calls[0]![0],
+    () => "fresh" + ++n,
+    Date.now(),
+  )!;
+  props.state = next.programs!;
+  await nextTick();
+  expect(nav.active.value?.block?.weeks).toBe(6);
+  expect(nav.justSaved.value).toBe(true);
+  expect(nav.canSchedule.value).toBe(true);
+  nav.navigate("auto");
+  nav.close();
+  expect(nav.screen.value).toBe("plan");
+  expect(nav.justSaved.value).toBe(false);
+  expect(nav.schedule.value.every((o) => !o.plannedDate)).toBe(true);
+  expect(dispatch).toHaveBeenCalledOnce();
+});
