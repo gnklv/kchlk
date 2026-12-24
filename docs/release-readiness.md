@@ -12,6 +12,8 @@ Reproduced in two Chrome tabs with BroadcastChannel disabled to simulate missed 
 
 **Acceptance.** Freeze conflicting mutations at both UI and command boundaries. Preserve already typed values for recovery. Distinguish conflicts from transient write failures and normal pending writes. Repeat the two-tab test with delayed notifications and verify the winning draft, recovery export and focus after reload.
 
+**R1 follow-up.** In an isolated two-tab Chrome retest with missed notifications, the conflict dialog blocked further input. Cancelling the reload kept the dialog open. The emergency export retained 40 kg before and after a simulated read failure. Retrying loaded 35 kg, restored focus to the active navigation button and allowed a fresh 37 kg edit to persist across a reload. Emergency import remains separate under R2.
+
 ### R2 · High · Recovery fails when local state is unavailable
 
 - With IndexedDB opening forced to fail in an isolated tab, “Continue without saving” → “Download copy” produced a journal-only JSON file. Import into a healthy workspace rejected it. This is intentional in the [storage contract](journal-storage.md#import-and-recovery), but the download action does not explain the limitation. [Emergency download](../src/App.vue#L108), [full backup validation](../src/platform/storage/backup.ts#L84).

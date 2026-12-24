@@ -10,6 +10,7 @@ import {
 import { provideReplacements } from "./programs/presentation/replacementContext";
 import { trainingFor } from "./profile/gyms";
 import BrandLogo from "./BrandLogo.vue";
+import JournalConflict from "./training/JournalConflict.vue";
 import PreferencesMenu from "./PreferencesMenu.vue";
 import { locale, t } from "./preferences";
 import UiNavigation from "./ui/UiNavigation.vue";
@@ -94,16 +95,17 @@ const errorText = computed(() => ({
         "Storage error. Changes may be unsaved.",
       ),
 }));
-function discard() {
-  if (
-    confirm(
-      t(
-        "Отменить несохранённые изменения этой вкладки и загрузить сохранённую версию?",
-        "Discard unsaved edits in this tab and load the saved version?",
-      ),
-    )
-  )
-    reload();
+async function discard() {
+  const restored = await reload();
+  if (restored) {
+    replay.value = undefined;
+    summaryId.value = undefined;
+    await nextTick();
+    document
+      .querySelector<HTMLButtonElement>(".shell nav button[aria-current]")
+      ?.focus();
+  }
+  return restored;
 }
 function download(legacy: boolean) {
   try {
@@ -316,12 +318,14 @@ function train(id: ExerciseId) {
         <UiIcon name="person" />
       </button>
     </header>
-    <small v-if="problem" role="alert">
+    <JournalConflict
+      v-if="problem === 'conflict'"
+      :reload="discard"
+      @download="download(false)"
+    />
+    <small v-else-if="problem" role="alert">
       {{ errorText[problem] }}
-      <button v-if="problem === 'conflict'" class="plain" @click="discard">
-        {{ t("Загрузить сохранённую версию", "Load saved version") }}
-      </button>
-      <button v-else class="plain" @click="retry">
+      <button class="plain" @click="retry">
         {{ t("Повторить", "Retry") }}
       </button>
       <button

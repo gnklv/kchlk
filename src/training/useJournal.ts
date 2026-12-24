@@ -19,6 +19,7 @@ import {
   InvalidLegacy,
   UpgradeBlocked,
   type JournalRepository,
+  type Snapshot,
   type JournalWrite,
 } from "./journalRepository";
 
@@ -46,6 +47,11 @@ export function useJournal(
   let checkpointWrite: JournalWrite | undefined;
   let firstRead = true;
   function fail(error: unknown) {
+    if (error instanceof DraftConflict && checkpointWrite) {
+      // A stale pause must not be replayed over the other tab on a cold start.
+      pause?.clear();
+      checkpointWrite = undefined;
+    }
     problem.value =
       error instanceof DraftConflict
         ? "conflict"
@@ -54,6 +60,18 @@ export function useJournal(
           : error instanceof UpgradeBlocked
             ? "blocked"
             : "storage";
+  }
+  function applySnapshot(snapshot: Snapshot) {
+    journal.value = snapshot.journal;
+    revision = snapshot.revision;
+    legacyChanged.value = snapshot.legacyChanged;
+    committedLive = snapshot.journal.live;
+    if (firstRead && pause) {
+      firstRead = false;
+      const live = recoverPause(pause.load(), snapshot);
+      if (live) publishSnapshot(snapshot.journal.draft, live);
+      else pause.clear();
+    }
   }
   async function refresh() {
     if (disposed || temporary.value || problem.value) return;
@@ -65,16 +83,7 @@ export function useJournal(
     try {
       const snapshot = await repository.read();
       if (token !== generation || disposed) return;
-      journal.value = snapshot.journal;
-      revision = snapshot.revision;
-      legacyChanged.value = snapshot.legacyChanged;
-      committedLive = snapshot.journal.live;
-      if (firstRead && pause) {
-        firstRead = false;
-        const live = recoverPause(pause.load(), snapshot);
-        if (live) publishSnapshot(snapshot.journal.draft, live);
-        else pause.clear();
-      }
+      applySnapshot(snapshot);
       loading.value = false;
     } catch (error) {
       if (token === generation) fail(error);
@@ -127,7 +136,16 @@ export function useJournal(
     pending.push(write);
     if (!saving.value && !problem.value) flush = drain();
   }
+  function canChangeJournal() {
+    return (
+      !disposed &&
+      !loading.value &&
+      !finishing.value &&
+      problem.value !== "conflict"
+    );
+  }
   function favorite(id: ExerciseId) {
+    if (!canChangeJournal()) return;
     const favorites = new Set(journal.value.favorites);
     const selected = !favorites.has(id);
     if (selected) favorites.add(id);
@@ -136,6 +154,7 @@ export function useJournal(
     submit({ kind: "favorite", id, selected });
   }
   function layout(layout: Journal["layout"]) {
+    if (!canChangeJournal()) return;
     journal.value = { ...journal.value, layout };
     submit({ kind: "layout", layout });
   }
@@ -183,10 +202,7 @@ export function useJournal(
     read: () => journal.value,
     createId,
     canEdit: () =>
-      !loading.value &&
-      !finishing.value &&
-      !disposed &&
-      (!!journal.value.draft.length || !gymPending()),
+      canChangeJournal() && (!!journal.value.draft.length || !gymPending()),
     publish: publishSnapshot,
   });
   async function transition(
@@ -232,6 +248,7 @@ export function useJournal(
     }
   }
   async function retry() {
+    if (disposed || problem.value === "conflict") return;
     problem.value = undefined;
     if (pending.length) {
       flush = drain();
@@ -239,19 +256,29 @@ export function useJournal(
     } else await refresh();
   }
   function continueInMemory() {
-    if (!loading.value || !problem.value) return;
+    if (!loading.value || !problem.value || problem.value === "conflict")
+      return;
     generation++;
     temporary.value = true;
     loading.value = false;
     problem.value = undefined;
   }
-  function reload() {
-    if (checkpointWrite) pause?.clear();
-    checkpointWrite = undefined;
-    pending.length = 0;
+  async function reload() {
+    if (disposed || problem.value !== "conflict" || loading.value) return false;
     loading.value = true;
-    problem.value = undefined;
-    void refresh();
+    try {
+      // Keep the frozen copy and its queue available until the read succeeds.
+      const snapshot = await repository.read();
+      if (disposed) return false;
+      pending.length = 0;
+      applySnapshot(snapshot);
+      problem.value = undefined;
+      return true;
+    } catch {
+      return false;
+    } finally {
+      loading.value = false;
+    }
   }
   return {
     reload,

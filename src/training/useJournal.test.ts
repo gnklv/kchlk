@@ -128,6 +128,70 @@ it("never overwrites a newer draft after a conflict", async () => {
   expect(state.journal.value.draft).toEqual([]);
   expect(commit).toHaveBeenCalledTimes(1);
 });
+it("freezes the local copy and rejects stale commands until the winning draft is read", async () => {
+  const { state, commit, read, refresh } = await setup();
+  const entry = state.add(bench)!;
+  await vi.waitFor(() => expect(state.saving.value).toBe(false));
+  const winner = structuredClone(state.journal.value);
+  const set = winner.draft[0]!.sets[0]!;
+  set.weight = "35";
+  commit.mockRejectedValueOnce(new DraftConflict());
+  state.update(entry, set.setId, { weight: "40" });
+  state.update(entry, set.setId, { reps: "8" });
+  await vi.waitFor(() => expect(state.problem.value).toBe("conflict"));
+  const local = structuredClone(state.journal.value);
+  expect(local.draft[0]!.sets[0]).toMatchObject({ weight: "40", reps: "8" });
+  state.update(entry, set.setId, { weight: "42", done: true });
+  state.append(entry);
+  state.remove(entry, set.setId);
+  state.repeat(bench);
+  state.control({ kind: "pause" });
+  state.setNote("stale");
+  state.setReadiness(4);
+  state.favorite(bench);
+  state.layout("list");
+  expect(await state.complete()).toBe(false);
+  await state.retry();
+  refresh();
+  expect(state.journal.value).toEqual(local);
+  expect(commit).toHaveBeenCalledTimes(2);
+  expect(read).toHaveBeenCalledTimes(1);
+
+  read.mockRejectedValueOnce(new Error("read failed"));
+  await state.reload();
+  expect(state.problem.value).toBe("conflict");
+  expect(state.journal.value).toEqual(local);
+  expect(state.loading.value).toBe(false);
+  read.mockResolvedValueOnce({
+    journal: winner,
+    revision: 18,
+    legacyChanged: false,
+  });
+  const reload = state.reload();
+  state.continueInMemory();
+  state.append(entry);
+  await reload;
+  expect(state.temporary.value).toBe(false);
+  expect(state.problem.value).toBeUndefined();
+  expect(state.journal.value).toEqual(winner);
+  state.update(entry, set.setId, { reps: "9" });
+  await vi.waitFor(() => expect(state.saving.value).toBe(false));
+  expect(commit.mock.calls.map(([, rev]) => rev)).toEqual([12, 13, 18]);
+});
+
+it("keeps a transient storage error retryable while new input is queued", async () => {
+  const { state, commit } = await setup();
+  commit.mockRejectedValueOnce(new Error("quota"));
+  const entry = state.add(bench)!;
+  await vi.waitFor(() => expect(state.problem.value).toBe("storage"));
+  state.update(entry, state.journal.value.draft[0]!.sets[0]!.setId, {
+    weight: "45",
+  });
+  await state.retry();
+  expect(commit.mock.calls.map(([, rev]) => rev)).toEqual([12, 12, 13]);
+  expect(state.journal.value.draft[0]!.sets[0]!.weight).toBe("45");
+});
+
 it("ignores a slow read started before a local edit", async () => {
   const { state, read, refresh, commit } = await setup();
   refresh();
@@ -666,4 +730,23 @@ it("recovers only pending clock changes across reloads and clears them after com
   } finally {
     now.mockRestore();
   }
+});
+
+it("clears a conflicting pause checkpoint without dropping the local paused draft", async () => {
+  const pause = { save: vi.fn(), clear: vi.fn(), load: () => null };
+  const { state, commit } = await setup(undefined, undefined, pause);
+  const entry = state.add(bench)!;
+  state.append(entry);
+  const set = state.journal.value.draft[0]!.sets[0]!;
+  state.update(entry, set.setId, { weight: "50", reps: "8", done: true });
+  await vi.waitFor(() => expect(state.saving.value).toBe(false));
+  pause.clear.mockClear();
+  commit.mockRejectedValueOnce(new DraftConflict());
+  expect(state.control({ kind: "pause" })).toBe(true);
+  expect(pause.save).toHaveBeenCalledOnce();
+  await vi.waitFor(() => expect(state.problem.value).toBe("conflict"));
+  expect(pause.clear).toHaveBeenCalledOnce();
+  expect(state.control({ kind: "resume" })).toBe(false);
+  expect(state.journal.value.live?.pausedAt).toBeDefined();
+  expect(pause.save).toHaveBeenCalledOnce();
 });

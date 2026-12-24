@@ -54,7 +54,7 @@ At first open, read and validate `kchlk.journal.v1`. Assign missing session, ent
 
 An unreadable source prevents automatic migration. Download the original when possible, correct the source and retry. A temporary session is an explicit opt-in and never writes to either journal. The emergency journal-only and legacy downloads are for recovery or inspection. They lack the full backup envelope and cannot replace a workspace.
 
-Each draft write checks its expected revision inside the transaction. A conflict keeps unsaved input visible. Download a copy before choosing to discard edits and reload the saved version. Other write failures retain pending edits for retry. After a failed finish, retry storage and confirm the finish again. Independent favorite changes use a transactional read-modify-write. BroadcastChannel and focus events trigger refreshes. Notifications are not needed for revision checks.
+Each draft write checks its expected revision inside the transaction. A conflict freezes the current in-memory journal, blocks further edits and invalidates any pending pause checkpoint in that tab. Download a journal-only copy for reference before confirming a reload. The conflicting queue is discarded only after the saved snapshot has been read successfully. A failed read keeps the local copy available. Closing the tab can still lose unsaved input. Other write failures retain pending edits for retry. After a failed finish, retry storage and confirm the finish again. Independent favorite changes use a transactional read-modify-write. BroadcastChannel and focus events trigger refreshes. Notifications are not needed for revision checks.
 
 ## Gym profiles
 
