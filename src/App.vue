@@ -25,6 +25,7 @@ import Workout from "./training/Workout.vue";
 import RecoveryMap from "./programs/presentation/RecoveryMap.vue";
 import HistoryLog from "./training/HistoryLog.vue";
 import { useJournal } from "./training/useJournal";
+import { tabPause } from "./platform/storage/pauseCheckpoint";
 import { indexedJournal } from "./platform/storage/indexedJournal";
 import { createId } from "./platform/storage/database";
 import { legacyKey } from "./platform/storage/migrateJournal";
@@ -71,6 +72,7 @@ const {
   createId,
   () => trainingFor(snapshot.value.profile).gym,
   () => busy.value,
+  tabPause,
 );
 const errorText = computed(() => ({
   conflict: t(

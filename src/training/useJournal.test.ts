@@ -8,6 +8,7 @@ import {
   type JournalWrite,
 } from "./journalRepository";
 import { emptyJournal, validJournal } from "./log";
+import { type PauseCheckpoint, recoverPause } from "./pauseCheckpoint";
 import { nextEntry } from "./live";
 import { calculateWarmup } from "./warmup";
 import { useJournal } from "./useJournal";
@@ -21,6 +22,8 @@ afterEach(() => {
 async function setup(
   gym?: () => { id: string; name: string },
   pending?: () => boolean,
+  pause?: PauseCheckpoint,
+  initial = emptyJournal(),
 ) {
   let sequence = 0;
   const scope = effectScope();
@@ -29,7 +32,7 @@ async function setup(
     .fn<JournalRepository["commit"]>()
     .mockResolvedValue(undefined);
   const read = vi.fn<JournalRepository["read"]>().mockResolvedValue({
-    journal: emptyJournal(),
+    journal: initial,
     revision: 12,
     legacyChanged: false,
   });
@@ -48,6 +51,7 @@ async function setup(
       () => "id-" + ++sequence,
       gym,
       pending,
+      pause,
     ),
   )!;
   await vi.waitFor(() => expect(state.loading.value).toBe(false));
@@ -605,4 +609,61 @@ it("moves a note to history, supports edits and does not repeat it", async () =>
   expect(commit.mock.calls.map((c) => c[1])).toEqual(
     commit.mock.calls.map((_, i) => i + 12),
   );
+});
+
+it("recovers only pending clock changes across reloads and clears them after commit", async () => {
+  let raw: string | null = null;
+  const pause: PauseCheckpoint = {
+    save: (value) => {
+      raw = value;
+    },
+    load: () => raw,
+    clear: () => {
+      raw = null;
+    },
+  };
+  const { state: original } = await setup();
+  const entryId = original.add(bench)!;
+  original.append(entryId);
+  const setId = original.journal.value.draft[0]!.sets[0]!.setId;
+  original.update(entryId, setId, { weight: "60", reps: "8", done: true });
+  const initial = original.journal.value;
+  const { state, commit } = await setup(undefined, undefined, pause, initial);
+  // Simulate navigation before the first IndexedDB transaction finishes.
+  commit.mockImplementation(() => new Promise(() => {}));
+  const now = vi
+    .spyOn(Date, "now")
+    .mockReturnValue(initial.live!.startedAt + 10000);
+  try {
+    state.control({ kind: "pause" });
+    const paused = state.journal.value;
+    const snapshot = { journal: initial, revision: 12, legacyChanged: false };
+    expect(recoverPause(raw, snapshot)).toEqual(paused.live);
+    expect(recoverPause(raw, { ...snapshot, revision: 13 })).toBeUndefined();
+    expect(
+      recoverPause(raw, {
+        ...snapshot,
+        journal: { ...initial, live: { ...initial.live!, startedAt: 1 } },
+      }),
+    ).toBeUndefined();
+    expect(recoverPause("{", snapshot)).toBeUndefined();
+
+    now.mockReturnValue(initial.live!.startedAt + 30000);
+    state.control({ kind: "resume" });
+    const resumed = state.journal.value.live!;
+    expect(resumed.rest!.endsAt).toBe(initial.live!.rest!.endsAt + 20000);
+    // The pause may already have reached disk, even if its callback never ran.
+    expect(
+      recoverPause(raw, { ...snapshot, journal: paused, revision: 13 }),
+    ).toEqual(resumed);
+    const restored = await setup(undefined, undefined, pause, initial);
+    expect(restored.state.journal.value.live).toEqual(resumed);
+    expect(restored.commit).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "draft", live: resumed }),
+      12,
+    );
+    expect(pause.load()).toBeNull();
+  } finally {
+    now.mockRestore();
+  }
 });

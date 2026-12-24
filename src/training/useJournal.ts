@@ -1,3 +1,8 @@
+import {
+  checkpoint,
+  recoverPause,
+  type PauseCheckpoint,
+} from "./pauseCheckpoint";
 import { needsStation } from "./results";
 import type { GymRef } from "../profile/gyms";
 import { prepareFeedback, type FeedbackCommand } from "./sessionRatings";
@@ -23,6 +28,7 @@ export function useJournal(
   createId: () => string,
   selectedGym: () => GymRef | undefined = () => undefined,
   gymPending: () => boolean = () => false,
+  pause?: PauseCheckpoint,
 ) {
   const journal = shallowRef(emptyJournal());
   const loading = ref(true),
@@ -36,6 +42,9 @@ export function useJournal(
     refreshLater = false,
     disposed = false;
   const pending: JournalWrite[] = [];
+  let committedLive: Journal["live"];
+  let checkpointWrite: JournalWrite | undefined;
+  let firstRead = true;
   function fail(error: unknown) {
     problem.value =
       error instanceof DraftConflict
@@ -59,6 +68,13 @@ export function useJournal(
       journal.value = snapshot.journal;
       revision = snapshot.revision;
       legacyChanged.value = snapshot.legacyChanged;
+      committedLive = snapshot.journal.live;
+      if (firstRead && pause) {
+        firstRead = false;
+        const live = recoverPause(pause.load(), snapshot);
+        if (live) publishSnapshot(snapshot.journal.draft, live);
+        else pause.clear();
+      }
       loading.value = false;
     } catch (error) {
       if (token === generation) fail(error);
@@ -88,6 +104,11 @@ export function useJournal(
           write.kind === "note"
         )
           revision++;
+        if (write.kind === "draft") committedLive = write.live;
+        if (write === checkpointWrite) {
+          pause?.clear();
+          checkpointWrite = undefined;
+        }
         pending.shift();
       }
     } catch (error) {
@@ -138,6 +159,26 @@ export function useJournal(
       else delete entry.gym;
     }
   }
+  function publishSnapshot(draft: Journal["draft"], live: Journal["live"]) {
+    const previous = journal.value.live;
+    bindGym(draft);
+    const note = draft.length ? journal.value.note : undefined;
+    const readiness = draft.length ? journal.value.readiness : undefined;
+    journal.value = { ...journal.value, draft, live, readiness, note };
+    const write: JournalWrite = { kind: "draft", draft, live, readiness, note };
+    if (
+      pause &&
+      !temporary.value &&
+      live &&
+      previous &&
+      (previous.pausedAt !== live.pausedAt ||
+        previous.pausedMs !== live.pausedMs)
+    ) {
+      pause.save(checkpoint(revision, committedLive, pending, live));
+      checkpointWrite = write;
+    }
+    submit(write);
+  }
   const draftActions = createDraftActions({
     read: () => journal.value,
     createId,
@@ -146,13 +187,7 @@ export function useJournal(
       !finishing.value &&
       !disposed &&
       (!!journal.value.draft.length || !gymPending()),
-    publish(draft, live) {
-      bindGym(draft);
-      const note = draft.length ? journal.value.note : undefined;
-      const readiness = draft.length ? journal.value.readiness : undefined;
-      journal.value = { ...journal.value, draft, live, readiness, note };
-      submit({ kind: "draft", draft, live, readiness, note });
-    },
+    publish: publishSnapshot,
   });
   async function transition(
     command: JournalCommand,
@@ -182,6 +217,7 @@ export function useJournal(
       bindGym(prepared.next.draft, command.kind === "repeatSession");
       if (!temporary.value) await repository.commit(prepared.write, revision);
       revision++;
+      committedLive = prepared.next.live;
       journal.value = prepared.next;
       return true;
     } catch (error) {
@@ -210,6 +246,8 @@ export function useJournal(
     problem.value = undefined;
   }
   function reload() {
+    if (checkpointWrite) pause?.clear();
+    checkpointWrite = undefined;
     pending.length = 0;
     loading.value = true;
     problem.value = undefined;
