@@ -8,13 +8,23 @@ import type {
   ProgramInput,
 } from "../domain/program";
 
+type ProgramScreen =
+  | "plan"
+  | "new"
+  | "edit"
+  | "versions"
+  | "report"
+  | "calendar"
+  | "auto"
+  | "next";
+
 export function useProgramNavigation(
   props: { readonly state?: ProgramState; readonly disabled: boolean },
   dispatch: (command: ProgramCommand) => void,
   view: {
     open: () => void;
     close: () => void;
-    scrollToTop: () => void;
+    focusScreen: (returnTo?: ProgramScreen) => void;
     backInCycle: () => boolean;
     confirm: (message: string) => boolean;
   },
@@ -40,16 +50,7 @@ export function useProgramNavigation(
     initial.value = id;
     navigate("calendar");
   }
-  const screen = ref<
-    | "plan"
-    | "new"
-    | "edit"
-    | "versions"
-    | "report"
-    | "calendar"
-    | "auto"
-    | "next"
-  >("plan");
+  const screen = ref<ProgramScreen>("plan");
   const heading = computed(
     () =>
       ({
@@ -73,14 +74,15 @@ export function useProgramNavigation(
   const saving = ref(false);
   let autoOrigin: "plan" | "calendar" = "calendar";
   let fromHome = false;
-  function navigate(to: typeof screen.value) {
+  function navigate(to: ProgramScreen, returning = false) {
+    const previous = screen.value;
     fromHome = false;
     if (to === "auto")
       autoOrigin = screen.value === "plan" ? "plan" : "calendar";
     savedRevision.value = undefined;
     openedRevision.value = active.value?.revisionId;
     screen.value = to;
-    view.scrollToTop();
+    view.focusScreen(returning ? previous : undefined);
   }
   function showFromHome(
     to: "calendar" | "report" | "next" | "auto",
@@ -105,8 +107,8 @@ export function useProgramNavigation(
     )
       return;
     if (fromHome) return view.close();
-    if (screen.value === "auto") return navigate(autoOrigin);
-    if (active.value && screen.value !== "plan") navigate("plan");
+    if (screen.value === "auto") return navigate(autoOrigin, true);
+    if (active.value && screen.value !== "plan") navigate("plan", true);
     else view.close();
   }
   function save(input: ProgramInput) {

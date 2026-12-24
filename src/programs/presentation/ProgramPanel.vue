@@ -47,9 +47,12 @@ const emit = defineEmits<{ command: [command: ProgramCommand] }>();
 const today = useToday();
 const savedSchedule = ref(false);
 function scheduleSaved(id: string) {
-  calendar(id);
+  openCalendar(id);
   savedSchedule.value = true;
 }
+const launcher = ref<HTMLButtonElement>();
+const panelHeading = ref<HTMLHeadingElement>();
+let calendarDay: string | undefined;
 const drawer = ref<HTMLDialogElement>();
 const nextView = ref<InstanceType<typeof NextCycle>>();
 function jump(index: number) {
@@ -83,16 +86,60 @@ const {
 } = useProgramNavigation(props, (command) => emit("command", command), {
   open: () => drawer.value?.showModal(),
   close: () => drawer.value?.close(),
-  scrollToTop: () => {
+  focusScreen: (returnTo) => {
     nextTick(() => {
-      drawer.value?.scrollTo(0, 0);
-      if (drawer.value?.open)
-        drawer.value.querySelector("h2")?.focus({ preventScroll: true });
+      const panel = drawer.value;
+      if (!panel?.open) return;
+      // A subview replaces its opener. Resolve the new button only after rendering.
+      const target =
+        returnTo &&
+        Array.from(
+          panel.querySelectorAll<HTMLButtonElement>(
+            "[data-destination]:enabled",
+          ),
+        ).find(
+          (button) =>
+            button.dataset.destination === returnTo &&
+            (returnTo !== "calendar" || button.dataset.day === calendarDay),
+        );
+      if (target) {
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "center" });
+      } else focusHeading();
     });
   },
   backInCycle: () => nextView.value?.back() ?? false,
   confirm: (message) => confirm(message),
 });
+function focusHeading() {
+  drawer.value?.scrollTo(0, 0);
+  panelHeading.value?.focus({ preventScroll: true });
+}
+function closeDrawer() {
+  calendarDay = undefined;
+  navigate("plan");
+  // Native dialog restoration wins when the original opener still exists.
+  const focused = document.activeElement;
+  if (focused === document.body || drawer.value?.contains(focused))
+    launcher.value?.focus();
+}
+function openCalendar(id?: string, dayId?: string) {
+  calendarDay = dayId;
+  calendar(id);
+}
+function escapePanel(event: KeyboardEvent) {
+  // Handle a single navigation step even on consecutive Escape presses.
+  // A nested modal, picker or IME must be able to consume its own Escape.
+  if (
+    event.defaultPrevented ||
+    event.isComposing ||
+    !(event.target instanceof Element) ||
+    event.target.closest("dialog") !== drawer.value
+  )
+    return;
+  event.preventDefault();
+  if (!event.repeat) close();
+}
 watch(screen, () => {
   if (screen.value !== "calendar") savedSchedule.value = false;
 });
@@ -107,7 +154,11 @@ const nextLabel = computed(() =>
     : t("Следующий цикл", "Next cycle"),
 );
 const heading = computed(() =>
-  screen.value === "next" ? nextLabel.value : screenHeading.value,
+  screen.value !== "next"
+    ? screenHeading.value
+    : nextView.value?.editing
+      ? t("Изменить план", "Edit plan")
+      : nextLabel.value,
 );
 watch([today, () => props.state, () => props.draft.length], () => {
   if (pendingStart.value) dismissStart();
@@ -224,6 +275,7 @@ const planned = computed(
     </template>
     <button
       v-else
+      ref="launcher"
       type="button"
       class="plain launcher"
       aria-haspopup="dialog"
@@ -253,11 +305,12 @@ const planned = computed(
       ref="drawer"
       class="drawer"
       :aria-label="heading"
-      @cancel.prevent="close"
-      @close="navigate('plan')"
+      @keydown.esc="escapePanel"
+      @cancel.self.prevent="close"
+      @close="closeDrawer"
     >
       <header class="row">
-        <h2 tabindex="-1">{{ heading }}</h2>
+        <h2 ref="panelHeading" tabindex="-1">{{ heading }}</h2>
         <button
           type="button"
           class="round"
@@ -302,6 +355,7 @@ const planned = computed(
       <NextCycle
         v-else-if="screen === 'next' && state"
         ref="nextView"
+        @focus-heading="focusHeading"
         :state
         :sessions
         :preferences
@@ -412,21 +466,37 @@ const planned = computed(
               )
             }}</small>
           </div>
-          <UiButton icon="calendar" :disabled @click="navigate('auto')">{{
-            t("Распределить по дням", "Schedule workouts")
-          }}</UiButton>
+          <UiButton
+            icon="calendar"
+            :disabled
+            data-destination="auto"
+            @click="navigate('auto')"
+            >{{ t("Распределить по дням", "Schedule workouts") }}</UiButton
+          >
           <UiButton
             variant="ghost"
             :disabled
-            @click="calendar(undated[0]?.id)"
+            data-destination="calendar"
+            @click="openCalendar(undated[0]?.id)"
             >{{ t("Выбрать даты вручную", "Choose dates manually") }}</UiButton
           >
         </div>
-        <button v-else type="button" class="plain results" @click="calendar()">
+        <button
+          v-else
+          type="button"
+          class="plain results"
+          data-destination="calendar"
+          @click="openCalendar()"
+        >
           <UiIcon name="calendar" />{{ t("Календарь цикла", "Cycle calendar")
           }}<UiIcon name="right" />
         </button>
-        <button class="plain results" type="button" @click="navigate('report')">
+        <button
+          class="plain results"
+          type="button"
+          data-destination="report"
+          @click="navigate('report')"
+        >
           <UiIcon name="history" />{{ t("План и факт за цикл", "Cycle results")
           }}<UiIcon name="right" />
         </button>
@@ -434,6 +504,7 @@ const planned = computed(
           v-if="!schedule.length && !running && !draft.length"
           :disabled
           icon="list"
+          data-destination="next"
           @click="navigate('next')"
           >{{ nextLabel }}</UiButton
         >
@@ -451,7 +522,9 @@ const planned = computed(
             v-if="d.occurrence?.status === 'scheduled'"
             type="button"
             class="plain schedule-date"
-            @click="calendar(d.occurrence.id)"
+            data-destination="calendar"
+            :data-day="d.dayId"
+            @click="openCalendar(d.occurrence.id, d.dayId)"
           >
             <UiIcon name="calendar" />{{
               d.occurrence.plannedDate
@@ -505,13 +578,18 @@ const planned = computed(
           "
           >{{ t("Повторить цикл", "Repeat cycle") }}</UiButton
         >
-        <UiButton variant="secondary" :disabled @click="navigate('edit')">{{
-          t("Изменить программу", "Edit program")
-        }}</UiButton>
+        <UiButton
+          variant="secondary"
+          :disabled
+          data-destination="edit"
+          @click="navigate('edit')"
+          >{{ t("Изменить программу", "Edit program") }}</UiButton
+        >
         <div class="wrap">
           <UiButton
             variant="ghost"
             icon="history"
+            data-destination="versions"
             @click="navigate('versions')"
             >{{ t("Версии", "Versions") }}</UiButton
           >
@@ -519,6 +597,7 @@ const planned = computed(
             variant="ghost"
             icon="plus"
             :disabled
+            data-destination="new"
             @click="navigate('new')"
             >{{ t("Новая программа", "New program") }}</UiButton
           >
@@ -613,8 +692,8 @@ const planned = computed(
 .setup button {
   padding-inline: 10px;
 }
-h2:focus {
-  outline: none;
+h2:focus-visible {
+  outline-offset: 2px;
 }
 .drawer {
   padding: 0 18px calc(22px + env(safe-area-inset-bottom));

@@ -131,6 +131,17 @@ const summary = computed(() =>
     ? journal.value.sessions.find((s) => s.id === summaryId.value)
     : undefined,
 );
+const historyHeading = ref<HTMLHeadingElement>();
+async function closeSummary() {
+  summaryId.value = undefined;
+  await nextTick();
+  // A freshly completed workout has no surviving history trigger.
+  if (
+    route.value.page === "history" &&
+    document.activeElement === document.body
+  )
+    historyHeading.value?.focus();
+}
 const historyLog = ref<InstanceType<typeof HistoryLog>>();
 async function revealRecord(id: string) {
   summaryId.value = undefined;
@@ -406,7 +417,9 @@ function train(id: ExerciseId) {
         />
       </main>
       <main v-show="route.page === 'history'">
-        <h1>{{ t("История", "History") }}</h1>
+        <h1 ref="historyHeading" tabindex="-1">
+          {{ t("История", "History") }}
+        </h1>
         <RecoveryMap
           v-if="journal.sessions.length"
           :sessions="journal.sessions"
@@ -442,7 +455,7 @@ function train(id: ExerciseId) {
         :woman
         :sessions="journal.sessions"
         :programs="journal.programs"
-        @close="summaryId = undefined"
+        @close="closeSummary"
         @note="summary.id && setNote($event, summary.id)"
         @exertion="summary.id && setExertion(summary.id, $event)"
         :storage-error="problem ? errorText[problem] : undefined"

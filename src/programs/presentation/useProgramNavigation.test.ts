@@ -23,7 +23,7 @@ function setup() {
   const view = {
     open: vi.fn(),
     close: vi.fn(),
-    scrollToTop: vi.fn(),
+    focusScreen: vi.fn(),
     backInCycle: vi.fn(() => false),
     confirm: vi.fn(() => true),
   };
@@ -236,4 +236,31 @@ it("offers dates after repeating the same revision from the next-cycle review", 
   expect(nav.canSchedule.value).toBe(true);
   nav.navigate("auto");
   expect(nav.justSaved.value).toBe(false);
+});
+
+it.each([
+  "report",
+  "next",
+  "edit",
+  "new",
+  "versions",
+  "calendar",
+  "auto",
+] as const)("restores the %s trigger only on back navigation", (target) => {
+  const { nav, view } = setup();
+  nav.show();
+  nav.navigate(target);
+  expect(view.focusScreen).toHaveBeenLastCalledWith(undefined);
+  nav.close();
+  expect(nav.screen.value).toBe("plan");
+  expect(view.focusScreen).toHaveBeenLastCalledWith(target);
+});
+it("returns through the auto schedule and calendar triggers in order", () => {
+  const { nav, view } = setup();
+  nav.calendar("day");
+  nav.navigate("auto");
+  nav.close();
+  expect(view.focusScreen).toHaveBeenLastCalledWith("auto");
+  nav.close();
+  expect(view.focusScreen).toHaveBeenLastCalledWith("calendar");
 });

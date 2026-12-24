@@ -44,7 +44,10 @@ const props = defineProps<{
   preferences?: TrainingPreferences;
   disabled: boolean;
 }>();
-const emit = defineEmits<{ command: [command: ProgramCommand] }>();
+const emit = defineEmits<{
+  command: [command: ProgramCommand];
+  focusHeading: [];
+}>();
 const today = useToday();
 const review = computed(() =>
   nextCycle(
@@ -113,10 +116,18 @@ function toggleDeload() {
 }
 
 const root = ref<HTMLElement>();
-function edit(value: boolean, restore = false) {
+async function edit(value: boolean, restore = false) {
+  const source = restoring.value ? "baseline" : "plan";
   restoring.value = restore;
   editing.value = value;
-  nextTick(() => root.value?.closest("dialog")?.scrollTo(0, 0));
+  await nextTick();
+  if (value) return emit("focusHeading");
+  const button = root.value?.querySelector<HTMLButtonElement>(
+    `[data-editor="${source}"]:enabled`,
+  );
+  if (!button) return emit("focusHeading");
+  button.focus({ preventScroll: true });
+  button.scrollIntoView({ block: "center" });
 }
 function back() {
   if (!editing.value) return false;
@@ -126,7 +137,7 @@ function back() {
     edit(false);
   return true;
 }
-defineExpose({ back });
+defineExpose({ back, editing });
 const initial = review.value;
 const stale = computed(
   () =>
@@ -377,9 +388,13 @@ function save(input?: ProgramInput) {
               )
             }}
           </p>
-          <UiButton variant="secondary" :disabled @click="edit(true, true)">{{
-            t("Проверить прежний план", "Review previous plan")
-          }}</UiButton>
+          <UiButton
+            variant="secondary"
+            :disabled
+            data-editor="baseline"
+            @click="edit(true, true)"
+            >{{ t("Проверить прежний план", "Review previous plan") }}</UiButton
+          >
           <UiButton
             v-if="!changed && !reviewRequired"
             variant="ghost"
@@ -742,6 +757,7 @@ function save(input?: ProgramInput) {
           v-if="!temporary"
           :disabled
           variant="secondary"
+          data-editor="plan"
           @click="edit(true)"
           >{{ t("Изменить план", "Edit plan") }}</UiButton
         >

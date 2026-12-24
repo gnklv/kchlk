@@ -103,6 +103,7 @@ function assign(date: string | null, weekdays?: number[]) {
     <button
       v-if="current && !days.some((d) => d.status === 'running')"
       class="plain auto"
+      data-destination="auto"
       :disabled
       @click="emit('auto')"
     >

@@ -95,13 +95,15 @@ const next = computed(
 );
 const pending = computed(() => current.value?.sets.find((s) => !s.done));
 const paused = computed(() => journal.live?.pausedAt !== undefined);
+function focusTechnique() {
+  list.value
+    ?.querySelector<HTMLButtonElement>("[data-technique]")
+    ?.focus({ preventScroll: true });
+}
 function focus(entryId: string) {
   emit("control", { kind: "focus", entryId });
   nextTick(() => {
-    if (current.value?.entryId === entryId)
-      list.value
-        ?.querySelector<HTMLButtonElement>("[data-technique]")
-        ?.focus({ preventScroll: true });
+    if (current.value?.entryId === entryId) focusTechnique();
   });
 }
 const run = computed(() => runningDay(journal.programs));
@@ -135,7 +137,12 @@ const list = ref<HTMLElement>();
 // Keep the next inputs visible without opening the mobile keyboard.
 watch(
   () => journal.live?.entryId,
-  () => {
+  (entryId, previous) => {
+    if (entryId && !previous && run.value && list.value) {
+      nextTick(() => {
+        if (document.activeElement === document.body) focusTechnique();
+      });
+    }
     const set = pending.value;
     if (journal.live && set) scrollSet(set.setId, false, true);
   },
