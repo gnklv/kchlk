@@ -81,6 +81,9 @@ export type Occurrence = {
   attempts?: Attempt[];
 };
 export type ProgramState = {
+  // Local creation date of the current cycle, independent of workout dates.
+  // Older journals may not have it.
+  currentCycleCreatedOn?: string;
   versions: ProgramRevision[];
   occurrences: Occurrence[];
 };
@@ -181,6 +184,8 @@ export function validPrograms(value: unknown): value is ProgramState {
   const state = value as ProgramState;
   if (
     !state ||
+    (state.currentCycleCreatedOn !== undefined &&
+      !validPlannedDate({ date: state.currentCycleCreatedOn, zone: "UTC" })) ||
     !Array.isArray(state.versions) ||
     !state.versions.length ||
     !Array.isArray(state.occurrences)

@@ -268,6 +268,9 @@ export function applyProgram(
         }),
       })),
     };
+    // Editing the active revision does not start another cycle.
+    if (!base || command.kind === "advance")
+      state.currentCycleCreatedOn = localDate(new Date(now));
     state.versions.push(version);
     schedule(
       state,
@@ -312,6 +315,7 @@ export function applyProgram(
       )
     )
       return;
+    state.currentCycleCreatedOn = localDate(new Date(now));
     schedule(state, current, cycle + 1, allocate);
   } else {
     const o = state.occurrences.find((o) => o.id === command.occurrenceId);

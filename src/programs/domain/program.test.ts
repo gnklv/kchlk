@@ -247,3 +247,45 @@ it("snapshots manual muscle credits independently across program revisions", () 
   expect(after).not.toBe(credits);
   expect(updated.programs!.versions[1]!.preview).toBeUndefined();
 });
+
+it("records a local cycle boundary for repeat and advance, preserving it across edits", () => {
+  const input = {
+    name: "Upper",
+    days: [{ slots: [bench] }],
+    blockWeeks: 4 as const,
+  };
+  const { saved, version, occurrenceId, run, allocate } = scenario(input);
+  const skipped = run(saved, { kind: "skip", occurrenceId });
+  const at = new Date(2026, 0, 10, 0, 5).getTime();
+  const repeat = applyProgram(
+    skipped,
+    { kind: "repeat", revisionId: version.revisionId },
+    allocate,
+    at,
+  )!;
+  expect(repeat.programs!.currentCycleCreatedOn).toBe("2026-01-10");
+  const edit = applyProgram(
+    repeat,
+    {
+      kind: "save",
+      baseId: version.revisionId,
+      input: { name: "Edited", days: version.days },
+    },
+    allocate,
+    new Date(2026, 0, 12).getTime(),
+  )!;
+  expect(edit.programs!.currentCycleCreatedOn).toBe("2026-01-10");
+  const advance = applyProgram(
+    skipped,
+    {
+      kind: "advance",
+      baseId: version.revisionId,
+      cycle: 1,
+      input: { name: "Next", days: version.days },
+    },
+    allocate,
+    at,
+  )!;
+  expect(advance.programs!.currentCycleCreatedOn).toBe("2026-01-10");
+  expect(advance.programs!.occurrences.at(-1)?.plannedDate).toBeUndefined();
+});

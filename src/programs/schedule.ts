@@ -14,6 +14,7 @@ export function cycleSchedule(
     const d = report.days[index]!;
     return {
       id: d.id,
+      cycle: cycle.number,
       number: d.number,
       status: d.status,
       planned: d.plannedDate?.date,
@@ -28,6 +29,42 @@ export function cycleSchedule(
 }
 
 type ScheduleDay = ReturnType<typeof cycleSchedule>[number];
+// Only decide which result to lead with. Undated skips never acquire a
+// workout date or contribute to a block's dated totals.
+export function closedCycleAfterBlock(
+  days: readonly ScheduleDay[],
+  end: string,
+  createdOn?: string,
+) {
+  const first = days[0];
+  if (
+    !first ||
+    days.some((d) => d.status === "scheduled" || d.status === "running")
+  )
+    return;
+  const dates = days.flatMap((day) => {
+    const date = day.actual ?? day.planned;
+    return date ? [date] : [];
+  });
+  // Legacy repeats have no creation date. Prefer the known cycle result
+  // over attributing a completely undated repeat to an expired block.
+  const undatedRepeat =
+    !createdOn &&
+    first.cycle > 1 &&
+    !dates.length &&
+    days.every((day) => day.status === "skipped");
+  const datedAfter = dates.length > 0 && dates.every((date) => date > end);
+  if (!(createdOn && createdOn > end) && !datedAfter && !undatedRepeat) return;
+  const count = (status: ScheduleDay["status"]) =>
+    days.filter((day) => day.status === status).length;
+  return {
+    number: first.cycle,
+    completed: count("completed"),
+    partial: count("partial"),
+    skipped: count("skipped"),
+  };
+}
+
 export function nextWorkout(days: readonly ScheduleDay[], today: string) {
   const pending = days.filter((d) => d.status === "scheduled");
   const dated = pending

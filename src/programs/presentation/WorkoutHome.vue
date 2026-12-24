@@ -3,10 +3,15 @@ import { blockLog, blockStatus } from "../domain/trainingBlock";
 import BlockReview from "./BlockReview.vue";
 import BlockStatus from "./BlockStatus.vue";
 import RecoveryNotice from "./RecoveryNotice.vue";
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import type { Session } from "../../training/log";
 import type { ProgramState } from "../domain/programState";
-import { calendarWeek, cycleSchedule, nextWorkout } from "../schedule";
+import {
+  calendarWeek,
+  cycleSchedule,
+  closedCycleAfterBlock,
+  nextWorkout,
+} from "../schedule";
 import { useToday } from "./useToday";
 import { formatPlanDate } from "./formatPlanDate";
 import { t } from "../../preferences";
@@ -29,6 +34,14 @@ const emit = defineEmits<{
   report: [];
   nextCycle: [];
 }>();
+const results = ref<HTMLElement>();
+function focusResults() {
+  if (!results.value) return false;
+  results.value.focus({ preventScroll: true });
+  results.value.scrollIntoView({ block: "start" });
+  return true;
+}
+defineExpose({ focusResults });
 const today = useToday();
 const active = computed(() => props.state.versions.at(-1));
 const report = computed(() => {
@@ -37,15 +50,14 @@ const report = computed(() => {
   return blockLog(props.state, props.sessions, today.value);
 });
 const days = computed(() => cycleSchedule(props.state, props.sessions));
-// A repeat without renewal keeps the previous block on the revision.
 const laterCycle = computed(() => {
   const block = active.value?.block;
-  if (!block || !report.value) return false;
-  const { end } = blockStatus(block, today.value);
-  return (
-    days.value.length > 0 &&
-    days.value.every((day) => (day.actual ?? day.planned ?? "") > end)
-  );
+  if (block && report.value)
+    return closedCycleAfterBlock(
+      days.value,
+      blockStatus(block, today.value).end,
+      props.state.currentCycleCreatedOn,
+    );
 });
 const next = computed(() => nextWorkout(days.value, today.value));
 const week = computed(() =>
@@ -70,30 +82,45 @@ const when = computed(() => {
 </script>
 <template>
   <div class="home stack">
-    <section
-      v-if="report && !next && active?.block && !laterCycle"
-      class="upcoming stack"
-    >
-      <BlockStatus :block="active.block" :today />
-      <h2>{{ t("Итоги блока", "Block results") }}</h2>
+    <section v-if="report && !next && active?.block" class="upcoming stack">
+      <h2 ref="results" tabindex="-1" v-if="laterCycle">
+        {{
+          t(
+            "Итоги цикла №" + laterCycle.number,
+            "Cycle " + laterCycle.number + " results",
+          )
+        }}
+      </h2>
+      <template v-else>
+        <BlockStatus :block="active.block" :today />
+        <h2 ref="results" tabindex="-1">
+          {{ t("Итоги блока", "Block results") }}
+        </h2>
+      </template>
       <div class="totals">
         <div>
-          <b>{{ report.totals.completed }}</b>{{ t("Полностью", "Completed") }}
+          <b>{{ laterCycle?.completed ?? report.totals.completed }}</b>{{
+            t("Полностью", "Completed")
+          }}
         </div>
         <div>
-          <b>{{ report.totals.partial }}</b>{{ t("Частично", "Partial") }}
+          <b>{{ laterCycle?.partial ?? report.totals.partial }}</b>{{
+            t("Частично", "Partial")
+          }}
         </div>
         <div>
-          <b>{{ report.skipped }}</b>{{ t("Пропущено", "Skipped") }}
+          <b>{{ laterCycle?.skipped ?? report.skipped }}</b>{{
+            t("Пропущено", "Skipped")
+          }}
         </div>
       </div>
-      <small v-if="report.hasUndatedSkips">{{
+      <small v-if="!laterCycle && report.hasUndatedSkips">{{
         t(
           "Пропуски без даты не вошли в итоги блока.",
           "Skips without dates are excluded from the block totals.",
         )
       }}</small>
-      <details>
+      <details v-if="!laterCycle">
         <summary>
           {{ t("Рабочие подходы", "Work sets") }} · {{ report.workSets }} ·
           {{ t("По неделям", "By week") }}
@@ -122,12 +149,18 @@ const when = computed(() => {
       :block="active.block"
       :today
     />
-    <details v-else-if="report && active?.block">
+    <details v-if="report && active?.block && (next || laterCycle)">
       <summary>
         {{ t("Прошлый блок", "Previous block") }} · {{ report.workSets }}
         {{ t("раб. подх.", "work sets") }}
       </summary>
       <BlockStatus :block="active.block" :today />
+      <small
+        >{{ t("Полностью", "Completed") }} {{ report.totals.completed }} ·
+        {{ t("Частично", "Partial") }} {{ report.totals.partial }} ·
+        {{ t("Пропущено по расписанию", "Scheduled skips") }}
+        {{ report.skipped }}</small
+      >
       <BlockReview :weeks="report.periods" />
     </details>
     <strong v-if="active?.deload">{{
@@ -231,12 +264,12 @@ const when = computed(() => {
         }}</UiButton
       >
     </section>
-    <section v-else-if="!report || laterCycle" class="upcoming stack">
-      <h2>{{ t("Цикл завершён", "Cycle complete") }}</h2>
+    <section v-else-if="!report" class="upcoming stack">
+      <h2 ref="results" tabindex="-1">
+        {{ t("Цикл завершён", "Cycle complete") }}
+      </h2>
       <UiButton :disabled icon="list" @click="emit('nextCycle')">{{
-        report
-          ? t("Следующий блок", "Next block")
-          : t("Следующий цикл", "Next cycle")
+        t("Следующий цикл", "Next cycle")
       }}</UiButton>
       <UiButton
         variant="secondary"
@@ -249,6 +282,9 @@ const when = computed(() => {
   </div>
 </template>
 <style scoped>
+h2[tabindex] {
+  scroll-margin-block-start: 100px;
+}
 .totals {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

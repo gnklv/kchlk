@@ -223,3 +223,18 @@ it("preserves draft, session and exercise notes and rejects corrupt settings", (
   copy.profile.machineSetups[0]!.station = "";
   expect(() => parseBackup(JSON.stringify(copy))).toThrow(InvalidBackup);
 });
+
+it("round-trips cycle creation dates and accepts legacy backups without them", () => {
+  const copy = fixture();
+  const state = copy.journal.programs!;
+  state.currentCycleCreatedOn = "2026-01-02";
+  expect(
+    parseBackup(JSON.stringify(copy)).journal.programs?.currentCycleCreatedOn,
+  ).toBe("2026-01-02");
+  state.currentCycleCreatedOn = "2026-02-30";
+  expect(() => parseBackup(JSON.stringify(copy))).toThrow(InvalidBackup);
+  delete state.currentCycleCreatedOn;
+  expect(
+    parseBackup(JSON.stringify(copy)).journal.programs?.currentCycleCreatedOn,
+  ).toBeUndefined();
+});

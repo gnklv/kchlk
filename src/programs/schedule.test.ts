@@ -1,5 +1,10 @@
 import { expect, it } from "vitest";
-import { calendarWeek, cycleSchedule, nextWorkout } from "./schedule";
+import {
+  closedCycleAfterBlock,
+  calendarWeek,
+  cycleSchedule,
+  nextWorkout,
+} from "./schedule";
 import { applyProgram } from "./domain/program";
 import { emptyJournal } from "../training/log";
 
@@ -66,4 +71,40 @@ it("offers the most recent overdue workout without skipping it, then undated day
   days[0]!.status = "partial";
   days[3]!.status = "running";
   expect(nextWorkout(days, today)).toBeUndefined();
+});
+
+it("keeps the last in-block cycle separate from undated repeats after the block", () => {
+  const days = schedule(undefined, undefined).map((day) => ({
+    ...day,
+    cycle: 5,
+    status: "skipped" as const,
+  }));
+  const result = { number: 5, completed: 0, partial: 0, skipped: 2 };
+  expect(closedCycleAfterBlock(days, today, today)).toBeUndefined();
+  expect(closedCycleAfterBlock(days, today, "2026-01-02")).toEqual(result);
+  expect(closedCycleAfterBlock(days, today)).toEqual(result);
+  expect(
+    closedCycleAfterBlock(
+      days.map((d) => ({ ...d, cycle: 1 })),
+      today,
+    ),
+  ).toBeUndefined();
+  expect(
+    closedCycleAfterBlock(schedule(undefined), today, "2026-01-02"),
+  ).toBeUndefined();
+});
+it("uses available workout dates without inventing dates for other skips", () => {
+  const days = schedule(undefined, undefined);
+  days[0]!.status = "partial";
+  days[1]!.status = "skipped";
+  days[0]!.actual = "2026-01-02";
+  expect(closedCycleAfterBlock(days, today)).toEqual({
+    number: 1,
+    completed: 0,
+    partial: 1,
+    skipped: 1,
+  });
+  days[0]!.actual = today;
+  expect(closedCycleAfterBlock(days, today)).toBeUndefined();
+  expect(days[1]!.planned).toBeUndefined();
 });

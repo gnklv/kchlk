@@ -44,6 +44,8 @@ Open Edit plan from Next block. Focus moved to BODY on entry and again on confir
 
 Repeat unchanged after a completed block, skip both days without assigning dates, then close My program. Home shows the old block with eight completed and zero skipped. Cycle results opens cycle 5 with two skipped and 0/11 sets. The undated-skip note explains the count but the main action sits inside the old results card. [Home](../src/programs/presentation/WorkoutHome.vue) infers a later cycle from dates. Track cycle boundaries independently when dates are missing. Keep the prior block accessible and identify the latest cycle explicitly. Never assign undated skips to an invented week.
 
+**R3 follow-up — passed in isolated Chrome.** Repeated the two-day routine after four completed cycles and left both dates unset. After one skip the remaining workout stayed available. After both skips the home heading received focus and showed cycle 5 with zero complete, zero partial and two skipped. Cycle results agreed at 0/11 sets. The previous block retained eight completed sessions and 44 work sets. Verified an offline reload at 360 × 650 and legacy backup import without the creation date at 320 × 568.
+
 ### R4 · Medium · Small disclosure targets and text scaling
 
 Some weekly load, time and additional exercise summaries in the starter preview measured 18 CSS px high. Editor disclosures measured 18–30 px. Increase the clickable row toward 44 px while keeping the label aligned. This is a touch usability target. At 390 px wide, doubling computed font sizes on the live screen produced 397 px body width and clipped the last navigation label. This synthetic stress test needs confirmation with system text sizing. Verify all three destinations remain readable and operable.

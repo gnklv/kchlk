@@ -115,9 +115,25 @@ function focusHeading() {
   drawer.value?.scrollTo(0, 0);
   panelHeading.value?.focus({ preventScroll: true });
 }
+const home = ref<InstanceType<typeof WorkoutHome>>();
+let revealResults = false;
+watch(
+  () => schedule.value.length,
+  (count, previous) => {
+    if (drawer.value?.open)
+      revealResults =
+        previous > 0 &&
+        count === 0 &&
+        !props.state?.occurrences.some((o) => o.status === "running");
+  },
+);
 function closeDrawer() {
   calendarDay = undefined;
   navigate("plan");
+  if (revealResults) {
+    revealResults = false;
+    if (home.value?.focusResults()) return;
+  }
   // Native dialog restoration wins when the original opener still exists.
   const focused = document.activeElement;
   if (focused === document.body || drawer.value?.contains(focused))
@@ -211,6 +227,7 @@ const planned = computed(
 <template>
   <div v-if="!temporary" class="program">
     <WorkoutHome
+      ref="home"
       v-if="state && active && !draft.length && !running"
       :state
       :sessions
