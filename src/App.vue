@@ -447,7 +447,10 @@ function train(id: ExerciseId) {
         @reveal="revealRecord"
       />
       <RestBar
-        v-if="journal.live?.rest && journal.live.pausedAt === undefined"
+        v-if="
+          journal.live?.rest &&
+          (journal.live.pausedAt === undefined || route.page === 'workout')
+        "
         :live="journal.live"
         @control="control"
       />

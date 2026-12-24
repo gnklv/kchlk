@@ -5,21 +5,20 @@ import { finishReview } from "./finishReview";
 import WorkoutNote from "./WorkoutNote.vue";
 import { availableAt, type Gym } from "../profile/gyms";
 import type { TrainingPreferences } from "../profile/profile";
-import SetGroups from "./SetGroups.vue";
+import WorkoutSetup from "./WorkoutSetup.vue";
 import { peer, lowerLoad, type GroupCommand } from "./setGroups";
-import WarmupPicker from "./WarmupPicker.vue";
-import { warmupKind, type WarmupRow } from "./warmup";
+import { type WarmupRow } from "./warmup";
 import SessionRating from "./SessionRating.vue";
 import { beforeFirstSet } from "./sessionRatings";
 import WorkoutBar from "./WorkoutBar.vue";
-import { clock, nextEntry, plannedRest, type LiveCommand } from "./live";
+import { nextEntry, type LiveCommand } from "./live";
 import SetEffort from "./SetEffort.vue";
 import ProgressCard from "./ProgressCard.vue";
 import type { AdviceCommand } from "./progress";
 import ProgramPanel from "../programs/presentation/ProgramPanel.vue";
 import PlannedTarget from "../programs/presentation/PlannedTarget.vue";
 import { runningDay, type ProgramCommand } from "../programs/domain/program";
-import { computed, ref, nextTick } from "vue";
+import { computed, ref, nextTick, watch } from "vue";
 import { feedbackFor, previousMeasurement } from "./setFeedback";
 import { t, locale } from "../preferences";
 import { previousResults } from "./repeatSession";
@@ -133,11 +132,29 @@ const confirmation = ref<HTMLDialogElement>();
 const feedback = computed(() => feedbackFor(journal.draft));
 const expanded = ref<string>();
 const list = ref<HTMLElement>();
+// Keep the next inputs visible without opening the mobile keyboard.
+watch(
+  () => journal.live?.entryId,
+  () => {
+    const set = pending.value;
+    if (journal.live && set) scrollSet(set.setId, false, true);
+  },
+  { immediate: true },
+);
+const incomplete = ref<string>();
+function leaveFields(event: FocusEvent, setId: string) {
+  if (
+    event.relatedTarget instanceof Node &&
+    (event.currentTarget as HTMLElement).contains(event.relatedTarget)
+  )
+    return;
+  incomplete.value = setId;
+}
 function reveal(setId: string, moveFocus = false) {
   expanded.value = setId;
   scrollSet(setId, moveFocus);
 }
-function scrollSet(setId: string, moveFocus = false) {
+function scrollSet(setId: string, moveFocus = false, inputsOnly = false) {
   // Let the workout screen reset its scroll position after switching exercises.
   nextTick(() =>
     requestAnimationFrame(() => {
@@ -148,9 +165,20 @@ function scrollSet(setId: string, moveFocus = false) {
         row
           ?.querySelector<HTMLButtonElement>("button[aria-expanded]")
           ?.focus({ preventScroll: true });
-      row?.scrollIntoView({ block: "nearest" });
+      const target = inputsOnly ? row?.querySelector(".set") : row;
+      target?.scrollIntoView({ block: "nearest" });
     }),
   );
+}
+function advanceField(event: KeyboardEvent) {
+  if (event.isComposing || !(event.target instanceof HTMLInputElement)) return;
+  event.preventDefault();
+  const row = event.currentTarget as HTMLElement;
+  const fields = Array.from(row.querySelectorAll<HTMLInputElement>("input"));
+  const next = fields[fields.indexOf(event.target) + 1];
+  const check = row.querySelector<HTMLButtonElement>("button:enabled");
+  const destination = next ?? check ?? fields.find((field) => !field.value);
+  destination?.focus();
 }
 function toggleDone(entryId: string, set: DraftSet) {
   const entry = journal.draft.find((e) => e.entryId === entryId);
@@ -227,7 +255,7 @@ function confirmFinish() {
     @catalog="emit('catalog')"
   />
   <h1 v-else>{{ t("Тренировка", "Workout") }}</h1>
-  <div class="flow" :class="{ active: journal.live }">
+  <div :inert="paused" class="flow" :class="{ active: journal.live }">
     <details v-if="gyms?.length && !journal.draft.length" class="gym">
       <summary>
         {{ t("Зал", "Gym") }} ·
@@ -272,7 +300,19 @@ function confirmFinish() {
       @command="emit('program', $event)"
     />
     <div class="stack workout" ref="list">
-      <section class="checkin" v-if="beforeFirstSet(journal.draft) && !paused">
+      <component
+        :is="current ? 'details' : 'section'"
+        class="checkin"
+        v-if="beforeFirstSet(journal.draft)"
+      >
+        <summary v-if="current">
+          {{ t("Самочувствие", "Readiness") }} ·
+          {{
+            journal.readiness
+              ? journal.readiness + " / 5"
+              : t("Оценить", "Rate")
+          }}
+        </summary>
         <SessionRating
           kind="readiness"
           :value="journal.readiness"
@@ -283,19 +323,13 @@ function confirmFinish() {
           >{{ t("Прошлая тренировка · нагрузка", "Last workout · effort") }}
           {{ journal.sessions[0].exertion }} / 10</small
         >
-      </section>
+      </component>
       <UiButton
         v-if="!journal.live && journal.draft[0]"
         data-workout-start
         icon="play"
         @click="focus(journal.draft[0].entryId)"
         >{{ t("Начать тренировку", "Start workout") }}</UiButton
-      >
-      <UiButton
-        v-if="paused"
-        icon="play"
-        @click="emit('control', { kind: 'resume' })"
-        >{{ t("Продолжить", "Resume") }}</UiButton
       >
       <p v-if="temporary && !journal.draft.length">
         {{
@@ -308,7 +342,6 @@ function confirmFinish() {
       <article
         class="stack"
         v-for="entry in visible"
-        :inert="paused"
         :key="entry.entryId"
         :data-entry-id="entry.entryId"
         :data-entry="entry.id"
@@ -333,6 +366,26 @@ function confirmFinish() {
             )
           }}</small
         >
+        <WorkoutSetup
+          :entry
+          :journal
+          :disabled
+          :gym="preferences?.gym"
+          :pending="pending?.setId"
+          :replacement="
+            entry.sets.some(
+              (s) =>
+                linkedSets.has(s.setId) &&
+                linkedSets.get(s.setId)?.exerciseId !== entry.id,
+            )
+          "
+          @station="emit('advise', entry.entryId, { station: $event })"
+          @control="emit('control', $event)"
+          @group="emit('group', entry.entryId, $event)"
+          @warmup="
+            (rows, weight) => emit('warmup', entry.entryId, rows, weight)
+          "
+        />
         <ProgressCard
           :compact="!!journal.live"
           :journal
@@ -348,54 +401,6 @@ function confirmFinish() {
           :disabled
           @replace="emit('program', $event)"
         />
-        <details
-          v-if="
-            journal.live &&
-            plannedRest(journal, pending?.setId ?? entry.sets[0]!.setId) ===
-              undefined
-          "
-          class="preset"
-        >
-          <summary>
-            {{ t("Отдых между подходами", "Rest between sets") }} ·
-            {{
-              journal.live.freeRest
-                ? clock(journal.live.freeRest)
-                : t("Выкл.", "Off")
-            }}
-          </summary>
-          <div class="wrap">
-            <button
-              class="pill"
-              v-for="seconds in [0, 30, 60, 90, 120, 180]"
-              :key="seconds"
-              :aria-pressed="journal.live.freeRest === seconds"
-              @click="emit('control', { kind: 'freeRest', seconds })"
-            >
-              {{ seconds ? clock(seconds) : t("Выкл.", "Off") }}
-            </button>
-          </div>
-        </details>
-        <SetGroups
-          :entry
-          :draft="journal.draft"
-          :disabled
-          @change="emit('group', entry.entryId, $event)"
-        />
-        <WarmupPicker
-          :replacement="
-            entry.sets.some(
-              (s) =>
-                linkedSets.has(s.setId) &&
-                linkedSets.get(s.setId)?.exerciseId !== entry.id,
-            )
-          "
-          :gym="preferences?.gym"
-          v-if="warmupKind(entry.id)"
-          :entry
-          :disabled
-          @add="(rows, weight) => emit('warmup', entry.entryId, rows, weight)"
-        />
         <small v-if="addedWeight(entry.id)">{{
           t(
             "Введите только вес отягощения, без веса тела. Для подхода без отягощения выберите вариант с собственным весом.",
@@ -408,22 +413,21 @@ function confirmFinish() {
             "More assistance makes the exercise easier.",
           )
         }}</small>
-        <div v-if="current" class="set-label">
-          {{
-            pending
-              ? t("Выполнено ", "Sets done ") +
-                entry.sets.filter((s) => s.done).length +
-                " / " +
-                entry.sets.length
-              : t("Все подходы выполнены", "All sets complete")
-          }}
+        <div v-if="current && !pending" class="set-label">
+          {{ t("Все подходы выполнены", "All sets complete") }}
         </div>
         <div
           v-for="(s, i) in entry.sets"
           :key="s.setId"
           :data-set-id="s.setId"
+          role="group"
+          :aria-label="title(entry.id) + ' · ' + t('Подход ', 'Set ') + (i + 1)"
           :class="{ upcoming: pending?.setId === s.setId }"
+          :aria-current="pending?.setId === s.setId ? 'step' : undefined"
         >
+          <div v-if="pending?.setId === s.setId" class="set-label">
+            {{ t("Подход", "Set") }} {{ i + 1 }} / {{ entry.sets.length }}
+          </div>
           <small v-if="s.pair" class="warm-label"
             >{{ t("Суперсет", "Superset") }} ·
             {{
@@ -476,6 +480,8 @@ function confirmFinish() {
           </button>
           <div
             class="set"
+            @keydown.enter="advanceField"
+            @focusout="leaveFields($event, s.setId)"
             :class="{
               'reps-only': s.seconds !== undefined || repsOnly(entry.id),
             }"
@@ -484,6 +490,7 @@ function confirmFinish() {
               v-if="s.seconds !== undefined"
               :label="weightLabel(entry.id)"
               mode="numeric"
+              enter-hint="done"
               :model-value="s.seconds"
               @update:model-value="
                 emit('update', entry.entryId, s.setId, { seconds: $event })
@@ -495,6 +502,7 @@ function confirmFinish() {
                 v-if="!repsOnly(entry.id)"
                 :label="weightLabel(entry.id)"
                 mode="decimal"
+                enter-hint="next"
                 :model-value="s.weight"
                 @update:model-value="
                   emit('update', entry.entryId, s.setId, { weight: $event })
@@ -504,6 +512,7 @@ function confirmFinish() {
               <UiField
                 :label="t('Повторы', 'Reps')"
                 mode="numeric"
+                enter-hint="done"
                 :model-value="s.reps"
                 @update:model-value="
                   emit('update', entry.entryId, s.setId, { reps: $event })
@@ -525,6 +534,21 @@ function confirmFinish() {
               <UiIcon name="check" />
             </button>
           </div>
+          <small
+            v-if="
+              incomplete === s.setId &&
+              !s.done &&
+              s.seconds === undefined &&
+              !repsOnly(entry.id) &&
+              !!s.weight !== !!s.reps
+            "
+            role="alert"
+            >{{
+              s.weight
+                ? t("Укажи количество повторов.", "Enter the rep count.")
+                : t("Укажи вес.", "Enter the load.")
+            }}</small
+          >
           <small
             v-if="s.drop && !s.done && !lowerLoad(entry.sets[i - 1], s)"
             class="warm-label"
@@ -677,7 +701,7 @@ function confirmFinish() {
                 "Feedback helps guide load suggestions. You can finish without it.",
               )
             }}</small>
-            <button class="plain" v-if="!paused" @click="reviewFeedback">
+            <button class="plain" @click="reviewFeedback">
               {{ t("Дополнить ответы", "Review missing feedback")
               }}<UiIcon name="right" />
             </button>
@@ -813,19 +837,47 @@ function confirmFinish() {
   font: var(--type-action);
   text-transform: uppercase;
   line-height: 1.08;
-  --thumb-width: 86px;
-  --thumb-height: 86px;
+  --thumb-width: 62px;
+  --thumb-height: 62px;
 }
 .active .technique small {
   font: var(--type-label);
   text-transform: none;
 }
 .active article {
-  padding-top: 4px;
-  gap: 10px;
+  padding-top: 0;
+  gap: 8px;
+}
+.active .workout {
+  gap: 8px;
+}
+@media (max-height: 600px) {
+  .active article,
+  .active .workout {
+    gap: 4px;
+  }
+  .active .technique {
+    font-size: 20px;
+    --thumb-width: 50px;
+    --thumb-height: 50px;
+  }
+}
+.active .checkin {
+  padding: 0;
+}
+.checkin summary {
+  cursor: pointer;
+  font: var(--type-label);
+  padding: 12px 0;
+  min-height: 44px;
+}
+.checkin[open] {
+  padding-bottom: 8px;
 }
 .set-label {
   font: var(--type-label);
+  color: var(--indicator);
+  margin-bottom: 6px;
 }
 .upcoming {
   position: relative;
@@ -838,15 +890,6 @@ function confirmFinish() {
   border-inline-start: 4px solid var(--accent);
   box-shadow: -1px 0 var(--accent-edge);
 }
-.preset summary {
-  font: var(--type-label);
-  cursor: pointer;
-  padding: 10px 0;
-  color: var(--muted);
-}
-.preset button {
-  min-height: 44px;
-}
 .next {
   justify-content: space-between;
   text-align: left;
@@ -855,8 +898,8 @@ function confirmFinish() {
 .next svg {
   flex: none;
 }
-.active article[inert] {
-  opacity: 0.5;
+.active[inert] .workout {
+  opacity: 0.68;
 }
 
 .workout {
@@ -896,7 +939,7 @@ small {
   cursor: default;
 }
 [data-set-id] {
-  scroll-margin-block-start: 78px;
+  scroll-margin-block-start: 104px;
   scroll-margin-block-end: 10px;
 }
 .copy-set {
@@ -927,10 +970,19 @@ small {
   color: var(--error);
 }
 .set {
+  scroll-margin-block: 130px 10px;
   display: grid;
   grid-template-columns: 1.15fr 1fr 52px;
   gap: 7px;
   align-items: end;
+}
+.set :deep(input),
+.set button {
+  scroll-margin-block: 110px 64px;
+}
+.set:focus-within button:enabled:not(.acid) {
+  box-shadow: var(--outline);
+  background: var(--selected);
 }
 .set.reps-only {
   grid-template-columns: 1fr 52px;

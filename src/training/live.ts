@@ -78,6 +78,12 @@ export function navigate(
   command: LiveCommand,
   now: number,
 ) {
+  if (
+    live?.pausedAt !== undefined &&
+    command.kind !== "resume" &&
+    command.kind !== "focus"
+  )
+    return;
   if (command.kind === "focus") {
     if (!draft.some((e) => e.entryId === command.entryId)) return;
     return live
@@ -88,7 +94,6 @@ export function navigate(
   const next = { ...live };
   switch (command.kind) {
     case "pause":
-      if (live.pausedAt !== undefined) return;
       next.pausedAt = now;
       break;
     case "resume": {
@@ -105,9 +110,8 @@ export function navigate(
       break;
     case "adjust": {
       if (!live.rest) return;
-      const at = live.pausedAt ?? now;
-      const endsAt = Math.max(at, live.rest.endsAt) + command.seconds * 1000;
-      next.rest = { ...live.rest, endsAt: Math.max(at, endsAt) };
+      const endsAt = Math.max(now, live.rest.endsAt) + command.seconds * 1000;
+      next.rest = { ...live.rest, endsAt: Math.max(now, endsAt) };
       break;
     }
     case "freeRest":

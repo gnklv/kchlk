@@ -144,3 +144,23 @@ it("keeps actual time separate when skipping rest or moving equipment after the 
     17,
   );
 });
+
+it("keeps a paused rest intact across reload and rejects timer adjustments until resume", () => {
+  const { journal } = fixture();
+  const paused = structuredClone(
+    navigate(journal.live, journal.draft, { kind: "pause" }, 21000)!,
+  );
+  for (const command of [
+    { kind: "skipRest" },
+    { kind: "adjust", seconds: 15 },
+    { kind: "freeRest", seconds: 60 },
+  ] as const) {
+    expect(navigate(paused, journal.draft, command, 41000)).toBeUndefined();
+  }
+  const resumed = navigate(paused, journal.draft, { kind: "resume" }, 85000)!;
+  expect(remaining(resumed, 85000)).toBe(70);
+  expect(elapsed(resumed, 85000)).toBe(20);
+  expect(
+    navigate(resumed, journal.draft, { kind: "resume" }, 86000),
+  ).toBeUndefined();
+});

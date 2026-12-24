@@ -18,6 +18,7 @@ const queue = ref<HTMLDialogElement>();
 const index = computed(() =>
   props.draft.findIndex((e) => e.entryId === props.live.entryId),
 );
+const exercise = computed(() => props.draft[index.value]);
 const counts = computed(() =>
   props.draft.map((e) => e.sets.filter((s) => s.done).length),
 );
@@ -30,12 +31,30 @@ function select(entryId: string) {
 <template>
   <header class="bar">
     <div class="row">
-      <button class="plain" @click="queue?.showModal()" aria-haspopup="dialog">
-        <UiIcon name="list" />{{ t("Упражнение", "Exercise") }}
-        {{ index + 1 }} / {{ draft.length }}
+      <button
+        v-if="!paused"
+        class="plain queue"
+        @click="queue?.showModal()"
+        aria-haspopup="dialog"
+        :aria-label="
+          t('Упражнение', 'Exercise') +
+          ' ' +
+          (index + 1) +
+          ' / ' +
+          draft.length +
+          ' · ' +
+          (exercise ? title(exercise.id) : '')
+        "
+      >
+        <UiIcon name="list" /><span>{{ index + 1 }} / {{ draft.length }}</span
+        ><b v-if="exercise">{{ title(exercise.id) }}</b>
       </button>
+      <span v-else class="pause-label" role="status"
+        >{{ t("Пауза", "Paused") }} · {{ clock(elapsed(live, now)) }}</span
+      >
       <button
         class="plain time"
+        :class="{ acid: paused }"
         :aria-label="
           paused
             ? t('Продолжить тренировку', 'Resume workout')
@@ -43,9 +62,9 @@ function select(entryId: string) {
         "
         @click="emit('control', { kind: paused ? 'resume' : 'pause' })"
       >
-        <span>{{ clock(elapsed(live, now)) }}</span><UiIcon
+        <span v-if="!paused">{{ clock(elapsed(live, now)) }}</span><UiIcon
           :name="paused ? 'play' : 'pause'"
-        />
+        /><b v-if="paused">{{ t("Продолжить", "Resume") }}</b>
       </button>
     </div>
     <small v-if="planned" class="planned"
@@ -117,6 +136,37 @@ function select(entryId: string) {
 }
 .row {
   justify-content: space-between;
+}
+.queue {
+  min-width: 0;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.queue svg,
+.queue span,
+.time {
+  flex: none;
+}
+.queue span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.queue b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pause-label {
+  font: var(--type-label);
+  font-variant-numeric: tabular-nums;
+}
+.time.acid {
+  border-radius: var(--radius);
+  padding: 0 12px;
+}
+.time.acid:hover {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .time span,
 .n {

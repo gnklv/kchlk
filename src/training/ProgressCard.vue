@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import ExerciseNotes from "../profile/ExerciseNotes.vue";
 import type { GymRef } from "../profile/gyms";
 import { useToday } from "../programs/presentation/useToday";
 import { ceilingLabel, progressionLabels } from "./progressionLabels";
@@ -163,24 +162,6 @@ function delta(values: number[]) {
 }
 </script>
 <template>
-  <label class="station" v-if="entry && needsStation(id)"
-    >{{ t("Тренажёр · для сравнения", "Machine · for comparison") }}
-    <input
-      :value="entry.station"
-      maxlength="48"
-      :placeholder="t('Например, блок № 3', 'e.g. cable #3')"
-      :disabled="!!entry.decision || entry.sets.some((s) => s.done)"
-      @input="
-        $emit('advise', { station: ($event.target as HTMLInputElement).value })
-      "
-    />
-  </label>
-  <ExerciseNotes
-    v-if="entry"
-    :id
-    :entry
-    @station="$emit('advise', { station: $event })"
-  />
   <div
     v-if="view.warning && (!info || entry)"
     class="insight warning"
@@ -384,6 +365,15 @@ function delta(values: number[]) {
   cursor: pointer;
   overflow-wrap: anywhere;
 }
+.disclosure:not([open]) > summary {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.disclosure {
+  min-width: 0;
+}
 
 summary {
   cursor: pointer;
@@ -394,8 +384,7 @@ summary {
   grid-template-columns: 1fr auto;
   gap: 6px;
 }
-.insight,
-.station {
+.insight {
   display: grid;
   gap: 7px;
   min-width: 0;
@@ -452,8 +441,7 @@ summary {
   background: var(--accent);
   box-shadow: var(--outline);
 }
-small,
-.station {
+small {
   color: var(--muted);
   font-size: 13px;
 }

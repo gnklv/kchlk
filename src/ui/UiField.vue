@@ -3,6 +3,7 @@ import { useId } from "vue";
 defineProps<{
   label: string;
   error?: string;
+  enterHint?: "next" | "done";
   mode?: "numeric" | "decimal";
   disabled?: boolean;
 }>();
@@ -16,6 +17,7 @@ const id = useId();
       v-model="value"
       type="text"
       :inputmode="mode"
+      :enterkeyhint="enterHint"
       :disabled
       :aria-invalid="!!error"
       :aria-describedby="error ? id : undefined"
