@@ -11,6 +11,155 @@
   </head>
   <body>
     <div id="app"></div>
+    <!-- startup:start -->
+    <section id="startup" aria-live="polite">
+      <style>
+        #startup {
+          position: fixed;
+          inset: 0;
+          z-index: 100;
+          overflow: auto;
+          display: grid;
+          place-items: center;
+          padding: 24px;
+          background: #111413;
+          color: #fbfbfa;
+          font:
+            1rem/1.45 Arial,
+            sans-serif;
+          overflow-wrap: anywhere;
+        }
+        #startup > div {
+          width: min(100%, 23rem);
+        }
+        #startup b {
+          color: #f6f429;
+          font:
+            italic 900 2rem/1 Arial,
+            sans-serif;
+          letter-spacing: -0.05em;
+        }
+        #startup h1 {
+          font:
+            700 1.5rem/1.2 Arial,
+            sans-serif;
+          margin: 20px 0 12px;
+          text-transform: none;
+        }
+        #startup p {
+          margin: 12px 0;
+          color: #d6d9d5;
+        }
+        #startup button {
+          border: 0;
+          background: #f6f429;
+          color: #111413;
+          font:
+            bold 1rem/1.3 Arial,
+            sans-serif;
+          padding: 14px 20px;
+          width: 100%;
+          margin-top: 12px;
+          cursor: pointer;
+          clip-path: polygon(
+            12px 0,
+            100% 0,
+            100% calc(100% - 12px),
+            calc(100% - 12px) 100%,
+            0 100%,
+            0 12px
+          );
+        }
+        #startup button:focus-visible {
+          box-shadow:
+            inset 0 0 0 4px white,
+            inset 0 0 0 7px black;
+        }
+        #startup [lang="en"],
+        html[lang="en"] #startup [lang="ru"] {
+          display: none;
+        }
+        html[lang="en"] #startup [lang="en"] {
+          display: inline;
+        }
+      </style>
+      <div>
+        <b>KCHLK</b>
+        <p id="startup-progress">
+          <span lang="ru">Загрузка…</span><span lang="en">Loading…</span>
+        </p>
+        <div id="startup-error" hidden>
+          <h1>
+            <span lang="ru">Не удалось открыть KCHLK</span
+            ><span lang="en">KCHLK couldn’t start</span>
+          </h1>
+          <p>
+            <span lang="ru"
+              >Проверь подключение к интернету и попробуй ещё раз.</span
+            ><span lang="en">Check your connection and try again.</span>
+          </p>
+          <p>
+            <span lang="ru"
+              >Если ошибка повторится, сохрани изменения в других вкладках
+              KCHLK, закрой все окна приложения и открой его снова. Не очищай
+              данные сайта — там хранится журнал.</span
+            ><span lang="en"
+              >If this keeps happening, save your changes in other KCHLK tabs,
+              close all app windows and reopen the app. Keep site data to
+              preserve your journal.</span
+            >
+          </p>
+          <button type="button">
+            <span lang="ru">Попробовать снова</span
+            ><span lang="en">Try again</span>
+          </button>
+        </div>
+        <noscript
+          >Для запуска KCHLK включи JavaScript. Enable JavaScript to start
+          KCHLK.</noscript
+        >
+      </div>
+    </section>
+    <script>
+      (() => {
+        const panel = document.getElementById("startup");
+        try {
+          const lang =
+            localStorage.getItem("kchlk.locale") ??
+            localStorage.getItem("forma.locale");
+          if (lang === "en") document.documentElement.lang = lang;
+        } catch {}
+        const failure = document.getElementById("startup-error");
+        failure.querySelector("button").onclick = () => location.reload();
+        function fail() {
+          document.getElementById("startup-progress").hidden = true;
+          failure.hidden = false;
+        }
+        // The worker can serve this fragment alone when the shell is missing.
+        if (!document.getElementById("app")) return fail();
+        const timeout = setTimeout(fail, 12000);
+        function resourceError(event) {
+          if (
+            event.target instanceof HTMLScriptElement &&
+            event.target.type === "module"
+          )
+            fail();
+        }
+        window.addEventListener("error", resourceError, true);
+        window.addEventListener("kchlk:failed", fail);
+        window.addEventListener(
+          "kchlk:ready",
+          () => {
+            clearTimeout(timeout);
+            window.removeEventListener("error", resourceError, true);
+            window.removeEventListener("kchlk:failed", fail);
+            panel.remove();
+          },
+          { once: true },
+        );
+      })();
+    </script>
+    <!-- startup:end -->
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

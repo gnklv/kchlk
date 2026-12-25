@@ -24,10 +24,18 @@ export async function writeOfflineWorker(directory, bundle) {
     new URL("./worker.js", import.meta.url),
     "utf8",
   );
+  const html = await readFile(join(directory, "index.html"), "utf8");
+  const fragment = html.match(
+    /<!-- startup:start -->([\s\S]*?)<!-- startup:end -->/,
+  )?.[1];
+  if (!fragment || /\s(?:src|href)=/.test(fragment))
+    throw new Error("Expected self-contained startup UI");
+  const recoveryHtml = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>KCHLK</title></head><body>${fragment}</body></html>`;
   const manifest = JSON.stringify(resources);
   const version = createHash("sha256")
     .update(manifest)
     .update(source)
+    .update(recoveryHtml)
     .digest("hex");
   await writeFile(
     join(directory, "sw.js"),
@@ -35,6 +43,9 @@ export async function writeOfflineWorker(directory, bundle) {
       JSON.stringify(version) +
       ", resources = " +
       manifest +
+      ";\n" +
+      "const recoveryHtml = " +
+      JSON.stringify(recoveryHtml) +
       ";\n" +
       source,
   );

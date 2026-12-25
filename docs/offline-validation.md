@@ -19,6 +19,22 @@ On the same simulator, the original upgrade left two caches again on a fresh ori
 
 The worker retries cleanup after a successful offline check. Only the active worker can remove previous release hashes for its own scope. During installation or while a worker waits, keep both releases. A cleanup failure must not change the readiness result.
 
+## Startup recovery
+
+The initial HTML carries a dependency-free Russian and English startup screen. An entry module load error or a failed mount reveals the retry action. A 12-second timer also reveals it on a slow start. A late successful mount removes the screen. Retry reloads only the current page on request. It does not clear storage or activate a waiting worker.
+
+A controlling worker tries the network on cache misses and cache access errors, retaining the integrity requirement for the active release. If navigation fails or stalls for 12 seconds before the page arrives, the worker serves its embedded recovery HTML with status 503 and no-store. Asset requests never get this HTML as a substitute. A first visit with neither a reachable HTML document nor a controlling worker remains a browser-level network error.
+
+Chrome checks used isolated local Pages builds and synthetic data.
+
+1. Block the entry module and the App chunk separately on first load. Verify the retry action at 320 CSS px in both languages. Unblock the request, retry and confirm the profile screen opens.
+2. Hold the App request for over 12 seconds, then release it. The app mounted without a second navigation.
+3. Delete only the test worker's cached index, disable networking and reload. Retry online, verify the draft weight (37 kg) and reload offline again.
+4. Stage a second release while a paused workout is open. Remove the old cached HTML after the new worker installs. The original worker rejected the newer HTML and served recovery. After closing the old client, a fresh offline tab loaded the new release with the 20 kg × 8 set and pause intact.
+5. Change the staged release HTML after generating its integrity list. Installation failed and the original worker served the paused draft offline.
+
+The worker unit tests simulate cache open, match and write failures, a stalled navigation and missing resources. Repeat the device checks below before relying on these results for installed mobile apps.
+
 ## Physical device checklist
 
 Use a dedicated test profile with synthetic data. Restore replaces local data. Keep the origin and path stable across releases. Record OS, browser, build IDs, installation mode and failures separately for iPhone and Android.

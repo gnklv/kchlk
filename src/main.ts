@@ -4,21 +4,25 @@ import { createApp } from "vue";
 import "./theme.css";
 import { installPreferences } from "./preferences";
 
-const disposePreferences = installPreferences();
-if (import.meta.hot) import.meta.hot.dispose(disposePreferences);
-
 async function mount() {
-  if (import.meta.env.DEV && /^\/design-system\/?$/.test(location.pathname)) {
-    const { default: DesignSystem } =
-      await import("./design-system/DesignSystem.vue");
-    createApp(DesignSystem).mount("#app");
-  } else if (import.meta.env.DEV && /^\/lab\/?$/.test(location.pathname)) {
-    const { default: Lab } = await import("./lab/CameraLab.vue");
-    createApp(Lab).mount("#app");
-  } else {
-    const { default: App } = await import("./App.vue");
-    createApp(App).mount("#app");
-  }
+  const disposePreferences = installPreferences();
+  if (import.meta.hot) import.meta.hot.dispose(disposePreferences);
+  if (import.meta.env.PROD) void startOffline();
+
+  const { default: Root } =
+    import.meta.env.DEV && /^\/design-system\/?$/.test(location.pathname)
+      ? await import("./design-system/DesignSystem.vue")
+      : import.meta.env.DEV && /^\/lab\/?$/.test(location.pathname)
+        ? await import("./lab/CameraLab.vue")
+        : await import("./App.vue");
+  const app = createApp(Root);
+  app.config.throwUnhandledErrorInProduction = true;
+  app.mount("#app");
+  app.config.throwUnhandledErrorInProduction = false;
+  window.dispatchEvent(new Event("kchlk:ready"));
 }
-if (import.meta.env.PROD) void startOffline();
-void mount();
+
+void mount().catch((error) => {
+  console.error("KCHLK startup failed", error);
+  window.dispatchEvent(new Event("kchlk:failed"));
+});

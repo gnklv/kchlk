@@ -29,6 +29,8 @@ Aborting the initial App JavaScript chunk in Chrome left an empty #app and an un
 
 **Acceptance.** Provide a small static failure state and explicit retry independent of Vue. Allow network recovery from cache read failure while retaining asset integrity checks. Handle incompatible releases without mixing chunks, clearing journal data or forcing a reload during a workout. Test a missing chunk, blocked cache, offline miss and interrupted upgrade.
 
+**R3 follow-up.** The shell now includes a self-contained startup screen with a manual retry. The worker can serve the same screen without the shell. An isolated Chrome retest covered blocked entry and App modules, a slow import, an offline shell miss, incompatible release HTML and a failed worker installation. Recovery preserved the paused workout and completed set. See the [startup checks](offline-validation.md#startup-recovery). Physical standalone testing is still pending.
+
 ### R4 · High for large histories · Set entry slows down with journal size
 
 In desktop Chrome, entering weight while History was hidden produced the following results. Synthetic histories contained five entries of four sets per session. Each row used eight alternating input events, 4 and 42, in the upcoming set. Times are medians from dispatch to the next animation frame. This small sample does not measure full input-to-display latency.

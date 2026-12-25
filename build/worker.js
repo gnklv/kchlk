@@ -42,24 +42,57 @@ self.addEventListener("activate", (event) => {
     Promise.all([self.clients.claim(), removeOldReleases().catch(() => {})]),
   );
 });
+async function loadResource(url) {
+  let cache;
+  try {
+    cache = await caches.open(cacheName);
+    const hit = await cache.match(url);
+    if (hit) return hit;
+  } catch {
+    // Storage can be unavailable even with working network access.
+  }
+  const response = await fetch(url, {
+    integrity: files.get(url),
+    cache: "reload",
+  });
+  if (cache && response.ok) {
+    try {
+      await cache.put(url, response.clone());
+    } catch {
+      // A verified response remains usable when storage refuses a write.
+    }
+  }
+  return response;
+}
+
+async function navigate() {
+  // The page's own startup timer cannot run until HTML arrives.
+  let timer;
+  try {
+    const deadline = new Promise((resolve) => {
+      timer = setTimeout(() => resolve(null), 12000);
+    });
+    const response = await Promise.race([loadResource(shell), deadline]);
+    if (response?.ok) return response;
+  } catch {
+    // A newer shell cannot safely run against this worker's asset list.
+  } finally {
+    clearTimeout(timer);
+  }
+  return new Response(recoveryHtml, {
+    status: 503,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET" || !request.url.startsWith(scope)) return;
-  const url = request.mode === "navigate" ? shell : request.url;
-  if (!files.has(url)) return;
-  event.respondWith(
-    (async () => {
-      const cache = await caches.open(cacheName);
-      const hit = await cache.match(url);
-      if (hit) return hit;
-      const response = await fetch(url, {
-        integrity: files.get(url),
-        cache: "reload",
-      });
-      if (response.ok) await cache.put(url, response.clone()).catch(() => {});
-      return response;
-    })(),
-  );
+  if (request.mode === "navigate") event.respondWith(navigate());
+  else if (files.has(request.url)) event.respondWith(loadResource(request.url));
 });
 self.addEventListener("message", (event) => {
   if (event.data !== "offline-status" || !event.ports[0]) return;
