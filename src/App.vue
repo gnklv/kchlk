@@ -193,6 +193,13 @@ const training = computed(() =>
 const workoutGym = computed(
   () => training.value.gym ?? journal.value.draft[0]?.gym,
 );
+// Retain the last page and its scroll position without subscribing to hidden edits.
+function currentHistory() {
+  return { journal: journal.value, gym: workoutGym.value, woman: woman.value };
+}
+const historyView = computed<ReturnType<typeof currentHistory> | undefined>(
+  (previous) => (route.value.page === "history" ? currentHistory() : previous),
+);
 provideReplacements(journal, () =>
   profileError.value ? undefined : training.value,
 );
@@ -434,22 +441,26 @@ function train(id: ExerciseId) {
         <h1 ref="historyHeading" tabindex="-1">
           {{ t("История", "History") }}
         </h1>
-        <RecoveryMap
-          v-if="journal.sessions.length"
-          :sessions="journal.sessions"
-          :programs="journal.programs"
-          :woman
-        />
-        <HistoryLog
-          ref="historyLog"
-          :gym="workoutGym"
-          :journal
-          @repeat="replay = $event"
-          @summary="summaryId = $event.id"
-          @open="open"
-        /><UiButton v-if="!journal.sessions.length" @click="go('exercises')">{{
-          t("К упражнениям", "Browse exercises")
-        }}</UiButton>
+        <template v-if="historyView">
+          <RecoveryMap
+            v-if="historyView.journal.sessions.length"
+            :sessions="historyView.journal.sessions"
+            :programs="historyView.journal.programs"
+            :woman="historyView.woman"
+          />
+          <HistoryLog
+            ref="historyLog"
+            :gym="historyView.gym"
+            :journal="historyView.journal"
+            @repeat="replay = $event"
+            @summary="summaryId = $event.id"
+            @open="open"
+          /><UiButton
+            v-if="!historyView.journal.sessions.length"
+            @click="go('exercises')"
+            >{{ t("К упражнениям", "Browse exercises") }}</UiButton
+          >
+        </template>
       </main>
       <RepeatWorkout
         v-if="replay"

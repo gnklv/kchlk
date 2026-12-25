@@ -29,7 +29,7 @@ export type Track = {
 };
 export type Metric =
   "sets" | "reps" | "weight" | "seconds" | "assistance" | "volume" | "estimate";
-export function tracks(journal: Journal) {
+export function tracks(journal: Pick<Journal, "sessions" | "programs">) {
   const exercises = new Map<string, Track>(),
     muscles = new Map<MuscleId, Sample[]>();
   for (const session of journal.sessions) {

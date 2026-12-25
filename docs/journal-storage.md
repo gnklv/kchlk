@@ -23,7 +23,9 @@ The application writes through JournalRepository. The Vue composable publishes o
 | drafts | Workspace ID | One active draft, optional live workout and monotonic revision |
 | sessions | Auto-incremented sequence | Completed workout with stable random ID, workspace, original finish time and entries |
 
-The sequence preserves insertion order even when timestamps collide. Indexes support lookup by workspace and enforce unique session IDs within a workspace. The first version reads all history on open and refresh. Editing a set writes only the active draft. Theme and language remain in localStorage.
+The sequence preserves insertion order even when timestamps collide. Indexes support lookup by workspace and enforce unique session IDs within a workspace. The repository reads all history on open. A draft-only write records its revision and the revision since which sessions and programs have stayed unchanged. The marker is optional and local to IndexedDB. History edits, completions and program writes clear it. An undo or older writer can leave a marker for a different revision, which the reader ignores.
+
+Refreshes read preferences and the active draft in one transaction. The repository reuses validated sessions and programs only for the same connection, workspace and history revision. Unchanged preferences and revision preserve the snapshot identity. Changed snapshots still undergo full validation, including identity collisions across the draft and completed sets. Overlapping refresh requests share one trailing read. Editing a set writes only the active draft. Theme and language remain in localStorage.
 
 Version 2 adds only the profiles store. Existing session IDs, draft revisions and import markers remain untouched. Profile saves compare the expected profile revision and use a separate transaction and notification channel. Journal recovery downloads do not include profile data.
 

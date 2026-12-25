@@ -33,7 +33,11 @@ const mode = ref<"exercise" | "muscle" | "ratings">("exercise"),
   index = ref(0),
   weeks = ref(4),
   offset = ref(0);
-const catalog = computed(() => tracks(props.journal));
+const sessions = computed(() => props.journal.sessions);
+const programs = computed(() => props.journal.programs);
+const catalog = computed(() =>
+  tracks({ sessions: sessions.value, programs: programs.value }),
+);
 const options = computed(() =>
   mode.value === "ratings" ? [] : catalog.value[mode.value],
 );
@@ -64,7 +68,7 @@ const data = computed(() =>
 );
 const ratings = computed(() =>
   mode.value === "ratings"
-    ? ratingTrend(props.journal.sessions, end.value, weeks.value)
+    ? ratingTrend(sessions.value, end.value, weeks.value)
     : undefined,
 );
 const period = computed(() => ratings.value ?? data.value);

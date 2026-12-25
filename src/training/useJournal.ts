@@ -40,6 +40,7 @@ export function useJournal(
   const problem = ref<Problem>();
   let revision = 0,
     generation = 0,
+    reading = false,
     refreshLater = false,
     disposed = false;
   const pending: JournalWrite[] = [];
@@ -73,12 +74,19 @@ export function useJournal(
       else pause.clear();
     }
   }
+  function flushRefresh() {
+    if (refreshLater && !reading && !pending.length && !finishing.value) {
+      refreshLater = false;
+      void refresh();
+    }
+  }
   async function refresh() {
     if (disposed || temporary.value || problem.value) return;
-    if (pending.length || finishing.value) {
+    if (reading || pending.length || finishing.value) {
       refreshLater = true;
       return;
     }
+    reading = true;
     const token = ++generation;
     try {
       const snapshot = await repository.read();
@@ -86,7 +94,10 @@ export function useJournal(
       applySnapshot(snapshot);
       loading.value = false;
     } catch (error) {
-      if (token === generation) fail(error);
+      if (token === generation && !disposed) fail(error);
+    } finally {
+      reading = false;
+      flushRefresh();
     }
   }
   const stop = repository.subscribe(refresh);
@@ -125,10 +136,7 @@ export function useJournal(
     } finally {
       saving.value = false;
     }
-    if (refreshLater && !finishing.value) {
-      refreshLater = false;
-      void refresh();
-    }
+    flushRefresh();
   }
   function submit(write: JournalWrite) {
     if (temporary.value) return;
@@ -241,10 +249,7 @@ export function useJournal(
       return false;
     } finally {
       finishing.value = false;
-      if (refreshLater) {
-        refreshLater = false;
-        void refresh();
-      }
+      flushRefresh();
     }
   }
   async function retry() {

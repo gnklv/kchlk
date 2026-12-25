@@ -5,7 +5,8 @@ import PersonalRecords from "./PersonalRecords.vue";
 import { personalRecords } from "./personalRecords";
 import ProgressCard from "./ProgressCard.vue";
 import ExercisePicker from "../catalog/ExercisePicker.vue";
-import { ref, computed, watch } from "vue";
+import HistoryPager from "./HistoryPager.vue";
+import { nextTick, ref, computed, watch } from "vue";
 import { locale, t } from "../preferences";
 import { title, weightLabel, sideLabel } from "../catalog/catalog";
 import { requiresSide, repsOnly, type Session, type Journal } from "./log";
@@ -28,16 +29,17 @@ function partnerName(session: Session, id: string) {
   return partner && isExerciseId(partner.id) ? title(partner.id) : partner?.id;
 }
 const trends = ref<InstanceType<typeof TrainingTrends>>();
+const sessions = computed(() => props.journal.sessions);
 const selection = ref<ExerciseId>();
 watch(
-  () => props.journal.sessions[0]?.id,
+  () => sessions.value[0]?.id,
   () => {
     selection.value = undefined;
   },
 );
 const ids = computed(() => [
   ...new Set(
-    props.journal.sessions.flatMap((s) =>
+    sessions.value.flatMap((s) =>
       s.entries.map((e) => e.id).filter(isExerciseId),
     ),
   ),
@@ -50,31 +52,72 @@ const selected = computed(
       : ids.value[0]),
 );
 const bests = computed(() =>
-  selected.value
-    ? personalRecords(props.journal.sessions, selected.value).best
-    : [],
+  selected.value ? personalRecords(sessions.value, selected.value).best : [],
 );
 const setElements = new Map<string, HTMLElement>();
 function bindSet(id: string, el: unknown) {
   if (el instanceof HTMLElement) setElements.set(id, el);
   else setElements.delete(id);
 }
-function reveal(id: string) {
+const dates = computed(
+  () =>
+    new Intl.DateTimeFormat(locale.value, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }),
+);
+const weights = computed(
+  () => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 10 }),
+);
+const records = computed(() =>
+  sessions.value.filter((s) =>
+    props.only ? s.entries.some((e) => e.id === props.only) : s.entries.length,
+  ),
+);
+const size = 10;
+const page = ref(0);
+watch([() => props.only, () => records.value[0]?.id], () => {
+  page.value = 0;
+});
+const offset = computed(
+  () =>
+    Math.min(
+      page.value,
+      Math.max(0, Math.ceil(records.value.length / size) - 1),
+    ) * size,
+);
+const visible = computed(() =>
+  records.value.slice(offset.value, offset.value + size),
+);
+function entries(session: Session) {
+  return props.only
+    ? session.entries.filter((e) => e.id === props.only)
+    : session.entries;
+}
+const first = ref<HTMLElement>();
+function bindDate(index: number, element: unknown) {
+  if (index === 0)
+    first.value = element instanceof HTMLElement ? element : undefined;
+}
+async function turn(delta: number) {
+  page.value = offset.value / size + delta;
+  await nextTick();
+  first.value?.focus({ preventScroll: true });
+  first.value?.scrollIntoView({ block: "start" });
+}
+async function reveal(id: string) {
+  const index = records.value.findIndex((s) =>
+    entries(s).some((e) => e.sets.some((set) => set.setId === id)),
+  );
+  if (index < 0) return;
   trends.value?.close();
+  page.value = Math.floor(index / size);
+  await nextTick();
   const set = setElements.get(id);
   set?.focus({ preventScroll: true });
   set?.scrollIntoView({ block: "center" });
 }
 defineExpose({ reveal });
-const records = computed(() =>
-  props.journal.sessions
-    .map((s) => ({
-      ...s,
-      original: s,
-      entries: s.entries.filter((e) => !props.only || props.only === e.id),
-    }))
-    .filter((s) => s.entries.length),
-);
 </script>
 <template>
   <TrainingTrends
@@ -104,13 +147,11 @@ const records = computed(() =>
       )
     }}
   </p>
-  <section v-for="s in records" :key="s.id ?? s.finishedAt">
+  <HistoryPager :offset :size :total="records.length" @turn="turn" />
+  <section v-for="(s, i) in visible" :key="s.id ?? s.finishedAt">
     <div class="row stamp">
-      <b>{{
-        new Date(s.finishedAt).toLocaleString(locale, {
-          dateStyle: "medium",
-          timeStyle: "short",
-        })
+      <b tabindex="-1" :ref="(el) => bindDate(i, el)">{{
+        dates.format(s.finishedAt)
       }}</b><button v-if="!only" class="pill" @click="$emit('summary', s)">
         {{ t("Итоги", "Summary") }}<UiIcon name="right" />
       </button>
@@ -133,7 +174,7 @@ const records = computed(() =>
       }}{{ s.program.partial ? t(" · Частично", " · Partial") : "" }}</small
     >
     <div
-      v-for="entry in s.entries"
+      v-for="entry in entries(s)"
       :key="entry.entryId"
       :data-entry-id="entry.entryId"
     >
@@ -196,16 +237,11 @@ const records = computed(() =>
             >{{ set.seconds }} {{ t("с", "s") }}</template
           ><template v-else
             ><template v-if="!repsOnly(entry.id)"
-              >{{
-                (set.assistanceKg ?? set.weight).toLocaleString(locale, {
-                  maximumFractionDigits: 10,
-                })
-              }}
-              × </template
+              >{{ weights.format(set.assistanceKg ?? set.weight) }} × </template
             >{{ set.reps }}</template
           ><template v-if="set.pair">
             · {{ t("Суперсет", "Superset") }} ·
-            {{ partnerName(s.original, set.pair) }}</template
+            {{ partnerName(s, set.pair) }}</template
           ><template v-if="set.drop">
             · {{ t("Дроп-сет", "Drop set") }}</template
           ><template v-if="set.warmup">
@@ -229,6 +265,7 @@ const records = computed(() =>
       <UiIcon name="copy" />{{ t("Повторить тренировку", "Repeat workout") }}
     </button>
   </section>
+  <HistoryPager :offset :size :total="records.length" @turn="turn" />
 </template>
 <style scoped>
 .comment {

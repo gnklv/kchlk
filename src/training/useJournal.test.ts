@@ -192,6 +192,31 @@ it("keeps a transient storage error retryable while new input is queued", async 
   expect(state.journal.value.draft[0]!.sets[0]!.weight).toBe("45");
 });
 
+it("coalesces notifications during a read and picks up the final revision", async () => {
+  const { read, refresh, state } = await setup();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  read.mockImplementationOnce(async () => {
+    await gate;
+    return { journal: emptyJournal(), revision: 12, legacyChanged: false };
+  });
+  read.mockResolvedValueOnce({
+    journal: { ...emptyJournal(), layout: "list" },
+    revision: 13,
+    legacyChanged: false,
+  });
+  refresh();
+  refresh();
+  refresh();
+  refresh();
+  expect(read).toHaveBeenCalledTimes(2);
+  release();
+  await vi.waitFor(() => expect(state.journal.value.layout).toBe("list"));
+  expect(read).toHaveBeenCalledTimes(3);
+});
+
 it("ignores a slow read started before a local edit", async () => {
   const { state, read, refresh, commit } = await setup();
   refresh();

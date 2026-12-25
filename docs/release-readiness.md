@@ -45,6 +45,18 @@ In desktop Chrome, entering weight while History was hidden produced the followi
 
 **Acceptance.** Separate draft and history dependencies, defer hidden history rendering, bound the mounted history list and reuse locale formatters. Preserve scroll, deep links to recorded sets and keyboard focus. Avoid redundant full reads on focus and coalesce overlapping requests. Repeat the same benchmark and test two tabs with a large journal.
 
+**R4 follow-up.** The History screen mounts on first visit and keeps its last view while hidden. The main list and exercise history show ten sessions per page. Trends and records still use the entire history. The repository reuses unchanged data as described in [journal storage](journal-storage.md).
+
+Paired local runs used the same synthetic input sequence described above on the previous build and the optimized build. The history tab had not yet been opened.
+
+| Sessions | Median to next frame | JS heap after GC | Chrome DOM node counter |
+| -------: | -------------------: | ---------------: | ----------------------: |
+| 1 | 15 → 16 ms | 7 → 7 MiB | 3,129 → 2,633 |
+| 150 | 36 → 15.5 ms | 19 → 7 MiB | 59,898 → 2,633 |
+| 450 | 97 → 16 ms | 41 → 8 MiB | 174,198 → 2,633 |
+
+In a separate 450-session run, the second tab read the session index once on startup. Eight focus events and a weight change from the first tab triggered no additional full reads. Editing a completed workout note triggered one additional read and the second tab showed the note. Following a personal record focused the exact set on page 45. Switching tabs inside the app preserved the page and scroll offset. These checks cover desktop Chrome with mobile emulation. Cold startup and validation of changed snapshots still scale with history size.
+
 ### R5 · Medium · Production verification covers only two published files
 
 The [workflow](../.github/workflows/pages.yml#L66) compares deployed HTML and worker hashes. The local build checks all 79 assets, but a missing published lazy chunk would still prevent the worker from completing installation. This is a coverage gap. No live deployment failure was observed or tested.

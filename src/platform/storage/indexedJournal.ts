@@ -12,44 +12,88 @@ import { openWorkspace } from "./workspace";
 type Preferences = Pick<Journal, "layout" | "favorites">;
 type Draft = {
   revision: number;
+  history?: { at: number; since: number };
   readiness?: number;
   note?: string;
   draft: Journal["draft"];
   live?: Journal["live"];
 };
 
+// Undo and older writers can carry forward an obsolete marker. Only trust
+// one explicitly written for the current draft revision.
+function historyRevision({ history, revision }: Draft) {
+  return history &&
+    history.at === revision &&
+    Number.isSafeInteger(history.since) &&
+    history.since >= 0 &&
+    history.since < revision
+    ? history.since
+    : revision;
+}
+
 export function indexedJournal(storage = openWorkspace()): JournalRepository {
   let channel: BroadcastChannel | undefined;
   const { open, close } = storage;
+  let cache:
+    | {
+        db: IDBDatabase;
+        workspace: string;
+        since: number;
+        revision: number;
+        journal: Journal;
+      }
+    | undefined;
   async function read() {
     const { db, workspace, legacyChanged } = await open();
-    return transaction(db, stores, "readonly", async (tx) => {
-      const [prefs, active, rows, programs]: [
-        Preferences,
-        Draft,
-        Session[],
-        Journal["programs"],
-      ] = await Promise.all([
+    const snapshot = await transaction(db, stores, "readonly", async (tx) => {
+      const [prefs, active]: [Preferences, Draft] = await Promise.all([
         result(tx.objectStore("meta").get(workspace)),
         result(tx.objectStore("drafts").get(workspace)),
-        result(
-          tx.objectStore("sessions").index("byWorkspace").getAll(workspace),
-        ),
-        result(tx.objectStore("programs").get(workspace)),
       ]);
+      const { revision } = active;
+      const since = historyRevision(active);
+      const previous =
+        cache?.db === db &&
+        cache.workspace === workspace &&
+        cache.since === since
+          ? cache
+          : undefined;
+      if (
+        previous &&
+        previous.revision === revision &&
+        prefs.layout === previous.journal.layout &&
+        Array.isArray(prefs.favorites) &&
+        prefs.favorites.length === previous.journal.favorites.length &&
+        prefs.favorites.every((id, i) => id === previous.journal.favorites[i])
+      )
+        return { journal: previous.journal, revision, since };
+      const [sessions, programs]: [Session[], Journal["programs"]] = previous
+        ? [previous.journal.sessions, previous.journal.programs]
+        : await Promise.all([
+            result(
+              tx.objectStore("sessions").index("byWorkspace").getAll(workspace),
+            ).then((rows) => rows.reverse()),
+            result(tx.objectStore("programs").get(workspace)),
+          ]);
       const journal = {
         ...prefs,
         draft: active.draft,
         live: active.live,
         readiness: active.readiness,
         note: active.note,
-        sessions: rows.reverse(),
+        sessions,
         ...(programs === undefined ? {} : { programs }),
       };
-      if (!validJournal(journal) || !Number.isSafeInteger(active.revision))
+      if (!validJournal(journal) || !Number.isSafeInteger(revision))
         throw new Error("Invalid stored journal");
-      return { journal, revision: active.revision, legacyChanged };
+      return { journal, revision, since };
     });
+    cache = { db, workspace, ...snapshot };
+    return {
+      journal: snapshot.journal,
+      revision: snapshot.revision,
+      legacyChanged,
+    };
   }
   async function commit(write: JournalWrite, expectedRevision: number) {
     const { db, workspace } = await open();
@@ -75,7 +119,10 @@ export function indexedJournal(storage = openWorkspace()): JournalRepository {
         if (write.value === undefined) delete session[write.kind];
         else session[write.kind] = write.value;
         await result(cursor.update(session));
-        drafts.put({ ...active, revision: active.revision + 1 }, workspace);
+        drafts.put(
+          { ...active, history: undefined, revision: active.revision + 1 },
+          workspace,
+        );
       });
     } else if (write.kind === "draft") {
       if (
@@ -133,6 +180,10 @@ export function indexedJournal(storage = openWorkspace()): JournalRepository {
           drafts.put(
             {
               revision: active.revision + 1,
+              history:
+                write.completed || write.programs
+                  ? undefined
+                  : { at: active.revision + 1, since: historyRevision(active) },
               draft: write.draft,
               live: write.live,
               readiness: write.readiness,
