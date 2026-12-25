@@ -1,6 +1,6 @@
 # Exercise demonstration audit
 
-Scope at base revision `a78b99e` plus this review. All 46 demonstrations remain pending independent specialist review. This is a software and visual inspection of the [exercise register](exercise-register.md). The numbers describe the illustration only.
+This review covers the original 46 exercises. See the [variant review](variant-review.md) for the other 54. All 100 await independent specialist review. This is a software and visual inspection of the [exercise register](exercise-register.md). The numbers describe the illustration only.
 
 ## Findings
 

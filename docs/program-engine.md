@@ -114,7 +114,7 @@ See the [evidence review](progression-evidence.md) for limitations of self-repor
 
 ## Manual starter programs
 
-The preview counts days containing at least one movement in each of four groups. Presses and pulls include horizontal and vertical variants. Knee-dominant days include squats, lunges and leg presses. The last group counts hinges, supported hip extensions and leg curls. Counts are descriptive and independent of muscle volume, set counts and individual readiness. The [starter audit](program-audit.md#starter-template-checks) lists the nine profiles. A press-free template offers a separate preview only when a compatible template with a press fits the selected frequency, time budget, equipment and pain restrictions. No saved program changes on navigation.
+The preview counts days containing at least one movement in each of four groups. Presses and pulls include horizontal and vertical variants. Knee-dominant days include squats, lunges and leg presses. The last group counts hinges, supported hip extensions and leg curls. Counts are descriptive and independent of muscle volume, set counts and individual readiness. The [starter audit](program-audit.md#timing-and-movement-coverage) lists the nine routines. A press-free template offers a separate preview only when a compatible template with a press fits the selected frequency, time budget, equipment and pain restrictions. No saved program changes on navigation.
 
 The [nine starter routines](../src/programs/starterCatalog.ts) have two fixed editions each. Auto ranks both and keeps one result per routine. It can replace unavailable or unfamiliar movements with an available exact primary muscle match, requiring a familiar or favorite alternative when the original is available. It preserves the main barbell squat and bench in the strength templates. A pain flag blocks the affected version.
 
@@ -205,30 +205,9 @@ These annotations belong to the saved version and its backup. Moving a slot reta
 
 ## Decision and boundaries
 
-Build a deterministic TypeScript planner on the device. Start with reviewed weekly templates containing ordered training objectives. Fill these objectives from the existing exercise registry. Let people preview, change and explicitly accept the result. A free workout must remain available independently.
+The planner runs on the device. [Weekly preview](../src/programs/previewTrainingProgram.ts), [starter selection](../src/programs/starterPrograms.ts) and [cycle review](../src/programs/nextCycle.ts) coordinate pure rules in [domain](../src/programs/domain) and the [catalog adapter](../src/programs/adapters/catalog.ts). Vue components in [presentation](../src/programs/presentation) issue commands through the journal. The [storage adapter](../src/platform/storage/indexedJournal.ts) owns transactional writes.
 
-A weekly template makes it possible to audit the intended workload before ranking candidates. A fixed exercise list would fail when equipment changes. Unrestricted generation would make it harder to explain why a particular combination was chosen. Extend coverage by adding versioned templates and policies. Introduce a more general solver only if measured failures justify it.
-
-```mermaid
-flowchart LR
-  UI[Vue and localized explanations] --> App[Program use cases]
-  App --> Core[Pure planning and comparison rules]
-  App --> Ports[Snapshot and commit ports]
-  Registry[Exercise manifests] --> Map[Planning catalog adapter]
-  Map --> App
-  Storage[IndexedDB adapter] -. implements .-> Ports
-  Storage --> DB[(Programs, drafts and history)]
-```
-
-| Planned location | Responsibility | Dependency rule |
-| --- | --- | --- |
-| `src/programs/domain` | Weekly objectives, constraints, ranking, budgets, comparison and reasons | Plain values and functions. No Vue, animation modules, storage, clock, random IDs or translated labels. |
-| `src/programs/application` | Preview, accept, start, replace, finish, skip and suggest. Own the use-case ports. | Depend on the domain. Inject snapshot reads, atomic writes, time and ID allocation. |
-| `src/programs/adapters` | Project manifests, profile and completed measurements to domain inputs | Reuse existing vocabularies and stable IDs. No second editable catalog. |
-| `src/platform/storage` | Implement reads, compare-and-write transactions, migrations and notifications | Share the workspace and transaction helper with the journal. |
-| `src/programs/presentation` | Preview, resolve missing facts, compare changes, translate reason codes | Invoke application commands. Keep the current exercise viewer and training journal. |
-
-Use direct imports and functions. Add a port for an actual I/O boundary only. No runtime dependency, network service or generic rules language is required.
+The following identity and preview sections include design targets for future planning and synchronization. The [journal contract](journal-storage.md) describes persisted fields today.
 
 ## Data and identity
 
@@ -256,26 +235,7 @@ Use workspace-scoped stable IDs across devices. Keep numeric local revisions for
 
 ## Preview contract
 
-The following sketch names result shapes, independent of persistence. Each reason includes a machine-readable code, affected slot or day, relevant facts and rule version. The UI owns Russian and English copy.
-
-```ts
-type Blocker =
-  | { code: "confirm-capability"; capability: string; exerciseId: string }
-  | { code: "missing-setup"; missing: readonly string[]; exerciseId: string }
-  | { code: "unreviewed" }
-  | { code: "capacity" | "excluded" | "unplayable" | "unsupported-log"; exerciseId: string }
-  | { code: "time-limit"; requiredSeconds: number; availableSeconds: number }
-  | { code: "unsupported-schedule" | "no-compatible-variant" }
-  | { code: "search-limit"; nodes: number }
-  | { code: "weekly-volume"; muscle: string; directByDay: readonly number[] }
-
-type Issue = { location: string; cause: Blocker; ruleVersion: string }
-type Issues = readonly [Issue, ...Issue[]]
-type Preview<Week> =
-  | { kind: "ready"; week: Week; warnings: readonly Issue[] }
-  | { kind: "needs-input"; issues: Issues }
-  | { kind: "blocked"; issues: Issues }
-```
+The [domain model](../src/programs/domain/model.ts) defines `Preview`, `Issue` and `Blocker`. A ready preview includes a week and warnings. Both `needs-input` and `blocked` carry at least one issue. The [translation table](../src/programs/presentation/reasons.ts) covers blocker codes and planned slot reasons.
 
 Only a ready week can be accepted. Return a question when an answer could make a valid week possible. If a known constraint already prevents success, show that first. Never prompt for equipment to rescue an unapproved exercise. Display reversible options with the affected days. Recompute after every answer.
 
@@ -302,7 +262,7 @@ Each slot has ordered target sets with a role, optional side, optional effort ta
 
 Expand a unilateral prescription into explicit left and right attempts before computing duration. Count each attempt once for time. Attribute sets per side for volume. Track direct and indirect contributions separately, with no automatic credit for stabilizers. Missing contribution data cannot satisfy a hard volume target.
 
-Use the [audit time assumptions](program-audit.md) only as a versioned test policy. The [weekly-v3 timing policy](../src/programs/domain/timing.ts) budgets 480 seconds for preparation and at least 60 seconds per attempt, or the upper hold target if longer. Each side is a separate attempt with the prescribed rest. At each exercise change, reserve the longer of 120 seconds and the outgoing exercise's rest. Start only the prescribed timer, including no timer when rest is disabled. The last attempt of the workout has no rest or transition. Round up once per day. Skipping or adjusting rest affects actual elapsed time without rewriting the plan. Equipment changes that cannot overlap rest and waiting for a station can extend the workout. Legacy weekly-v2 previews stored zero rest at the end of every slot. Report estimates and remaining minutes. Real session timing must be evaluated before adopting defaults.
+Use the [audit time assumptions](program-audit.md) only as a versioned test policy. The [shared timing policy](../src/programs/domain/timing.ts) budgets 480 seconds for preparation and at least 60 seconds per attempt, or the upper hold target if longer. Each side is a separate attempt with the prescribed rest. At each exercise change, reserve the longer of 120 seconds and the outgoing exercise's rest. Start only the prescribed timer, including no timer when rest is disabled. The last attempt of the workout has no rest or transition. Round up once per day. Skipping or adjusting rest affects actual elapsed time without rewriting the plan. Equipment changes that cannot overlap rest and waiting for a station can extend the workout. Legacy weekly-v2 previews stored zero rest at the end of every slot. Report estimates and remaining minutes. Real session timing must be evaluated before adopting defaults.
 
 ## Program navigation
 
@@ -317,7 +277,7 @@ The controller dispatches commands through the [journal transaction boundary](jo
 - **Replace today.** Reuse the same candidate filters and time check. Preserve the original slot and completed sets. Close the old entry and create a linked replacement for the remaining work. Show changed measurement and clear incompatible load suggestions. A busy rack allows dumbbells for a general horizontal press if a bench is free. It cannot fulfill a barbell-specific practice objective.
 - **Change future days.** Replan from the accepted revision with user locks. Show changes and create a child revision on acceptance. An in-progress occurrence finishes against its pinned revision even when another revision is active.
 - **Finish.** Save valid completed sets as observations. Keep skipped, incomplete and unrecorded targets distinct in the occurrence outcome. Record a partial workout if some work was completed. A wholly skipped day produces an outcome without a fake session. Explicit abandonment requires confirmation for recorded work. Never silently redistribute missed sets.
-- **Repeat.** Create another occurrence with fresh attempts. Schedule the next week only after an explicit decision in the first version. No background rewrite when a calendar boundary passes.
+- **Repeat.** Create another occurrence with fresh attempts. Schedule the next week only after an explicit decision. No background rewrite when a calendar boundary passes.
 
 ### Progression as a separate decision
 
@@ -382,7 +342,7 @@ The [current journal contract](journal-storage.md) keeps revisions and occurrenc
 | Program state | Workspace pointer, schedule revision and history change token |
 | Occurrences | Pinned day, state, overrides, outcomes, expected revision and session link |
 | Existing drafts and sessions | Versioned entries, stable set IDs and measurement snapshots. Preserve manual records. |
-| Decisions | Versioned proposals and responses when progression ships |
+| Decisions | Versioned proposals and responses for future synchronization |
 | Future outbox | Stable operation ID, entity and base revision, payload version and pending state |
 
 Read planner inputs in a consistent local snapshot. Perform search and comparison outside IndexedDB transactions. Recheck revisions inside the write transaction. Use application commands such as `acceptProgram`, `startOccurrence` and `finishOccurrence` for operations spanning stores. Chaining independent repository commits could leave partial state.
@@ -392,15 +352,3 @@ Read planner inputs in a consistent local snapshot. Perform search and compariso
 **Concurrency.** Two tabs accepting the same base revision cannot both win. Keep losing edits available for inspection. Use notifications to refresh views, never for correctness. On another device retain both conflicting child revisions for resolution. Deduplicate identical operations by ID. Preserve distinct completed sessions and flag conflicting claims on a single occurrence. Never use wall-clock last-write-wins for recorded sets.
 
 **Compatibility.** Append migrations to [database.ts](../src/platform/storage/database.ts). Preserve existing session IDs, legacy import markers and checked drafts. Decode historical measurements by stored schema and original basis. Missing source information stays unknown. Preserve retired exercise names and IDs even when playback is unavailable. Never infer the working side of the original single-arm curl. Full backups include programs and their journal links. The service worker caches the shell and movement assets independently.
-
-## Delivery order and acceptance tests
-
-| Increment | Observable result | Failure case to test |
-| --- | --- | --- |
-| 1. Read-only preview | Project catalog and confirmed inventory. Fill the seven distinct variants in audit A with synthetic approvals. Same input and reordered catalog produce identical results. | Registry drafts check equipment before acceptance. An absent bench and a 30-minute cap yield actionable conflicts. |
-| 2. Weekly constraints | Add B and C, side expansion, time accounting and bounded backtracking. Expose reason codes in both locales. | A preferred option breaks the time limit but a lower-ranked one fits. Search exhaustion stays distinct from infeasibility. |
-| 3. Manual journal identity | Replace exercise-ID and array-index targeting in [useJournal](../src/training/useJournal.ts) and [Workout](../src/training/Workout.vue). Migrate old drafts and readers. | Edit the second of two identical lifts, remove a preceding set and reload. The first entry and its history stay intact. |
-| 4. Accept and train | Store revisions and occurrences, resume the draft, replace today, finish or skip. | Simulate a write failure, interrupted retry, two tabs and a new program revision mid-workout. Exactly one completed session survives. |
-| 5. Explain progress | Replay comparable histories against the repeat baseline. Record responses before enabling individual rules. | Changed stack, missing RIR, reversed assistance, partial sides and missed days never create false records or automatic increases. |
-
-Implementation starts with a pure preview test. Keep approval fixtures outside production imports. Keep provisional draft selection separate from specialist review under the [library policy](exercise-library.md).

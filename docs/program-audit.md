@@ -36,117 +36,21 @@ Each slash separates training days. The first two time columns use a beginner bu
 
 ### Validation boundaries
 
-The [template tests](../src/programs/starterPrograms.test.ts) exercise both editions across three goals and three experience levels. They compare the estimates against simulated live timers. The [cycle replay](../src/programs/cycleSimulation.test.ts) covers 162 combinations, each with two scripted journals across 24 calendar weeks. Tests check exact equipment, pain exclusions and manual saves. The historical measurements below describe the original edition only.
+The [template tests](../src/programs/starterPrograms.test.ts) exercise both editions across three goals and three experience levels. They compare the estimates against simulated live timers. The [cycle replay](../src/programs/cycleSimulation.test.ts) covers 162 combinations, each with two scripted journals across 24 calendar weeks. Tests check exact equipment, pain exclusions and manual saves.
 
 The [ACSM position stand](https://pubmed.ncbi.nlm.nih.gov/41843416/) informs the separation of strength and muscle goals. The [variation review](https://pubmed.ncbi.nlm.nih.gov/35438660/) supports examining deliberate variation. Neither verifies these routines or makes exercises interchangeable. The four movement counts are a product check. They do not establish balanced muscle volume or recovery.
 
 Before releasing recommendations, obtain specialist feedback on execution and dosage. Time actual sessions, including warm-ups, station queues and adjustments. Record exertion, pain and next-session readiness. Prioritize the short strength sessions and unsupported rows on hinge days.
 
-## Historical baseline
-
-Snapshot of the 46 variants at `ef4c19e`. Scope is healthy adults training in a gym. This is a desk review by Codex and research agents, pending external review. The examples test product requirements. They are neither individual prescriptions nor enabled plans. See the [register](exercise-register.md), [evidence policy](methodology.md) and [scenario tests](../src/exercises/library/programCoverage.test.ts).
-
-The [program engine design](program-engine.md) translates these findings into proposed contracts and acceptance tests.
-
-## Decision
-
-Prototype a planner against a confirmed inventory. Keep automatic assignment off. Every variant currently has `review: "pending"`. Even after review, eligibility needs an explicit decision, a playable demonstration and compatible logging. The profile defaults to all six gear categories and cannot confirm any of the 25 support types. Ask about missing details only when they affect the proposed week. Distinguish unknown, unavailable and temporarily occupied.
-
-## Coverage
-
-Count each variant once under its manifest family. Seven weekly slots form a product stress test. They do not define a universal training requirement or an equivalence class.
-
-| Slot | Variants | Constraint or counterexample |
-| --- | ---: | --- |
-| Knee dominant | 6 | Three squats, two lunges and a sled press. A single-leg slot also needs side tracking. |
-| Hip hinge | 3 | Two Romanian deadlifts and one conventional pull. The latter starts on the floor. A hip thrust cannot replace hinge practice. |
-| Horizontal press | 4 | All require a flat or incline bench. Barbell variants also need a rack. A chest fly misses elbow extension. |
-| Horizontal pull | 4 | Two dumbbell rows need a bench. A cable row needs its station. A bent-over barbell row removes chest support. |
-| Vertical press | 2 | Both require dumbbells. Only one works without a backrest. |
-| Vertical pull | 3 | Stack, bodyweight or assistance. A straight-arm pulldown misses the elbow-flexion component. |
-| Trunk | 3 | Crunches use reps. Planks use seconds. Only the side plank requires a support side. |
-
-The other 21 variants cover elbow flexion (4), elbow extension (3), supported hip extension (2), shoulder abduction (2), knee flexion (2), plantar flexion (2), horizontal adduction (2), knee extension (1), shoulder extension (1), hip abduction (1) and horizontal abduction (1). Eight of 22 families have one variant. A singleton matters when a required task has no acceptable alternative.
-
-All variants have a primary muscle and disjoint role lists. This checks data consistency only. Bench presses list triceps as primary alongside pectorals but rank for chest. Reverse fly ranks for back and shoulders with posterior deltoid primary. Calf raises differ in knee position and primary muscles. A shared priority, illustrated region or family alone cannot determine direct weekly sets.
-
-### Inventory stress tests
-
-32 of 46 entries declare supports, including the pull-up bar repeated as a gear category. Resolve that duplicate from a single answer. A category match alone leaves real setup requirements unresolved.
-
-| Confirmed setup | Structurally available | Missing weekly slots |
-| --- | ---: | --- |
-| All equipment and supports | 46 | None before review |
-| Dumbbells, floor | 10 | Both horizontal slots and vertical pull |
-| Dumbbells, floor, flat bench | 14 | Vertical pull |
-| Above plus cable with pulldown station only | 15 | None |
-| All machine stations and floor, no cables or free weights | 13 | Both horizontal slots, vertical press and hinge |
-| Floor only | 3 | All except trunk |
-
-These counts include manual demonstrations. For example, a pull-up bar can fill the vertical pull slot only for someone able to perform that variation. If ability is unknown, offer confirmation or a scalable alternative. Do not invent assisted equipment.
-
-## Starter template checks
-
-The [template tests](../src/programs/starterPrograms.test.ts) cover nine templates, three goals and three experience levels. Each of the 81 combinations must yield a valid editable program with unique exercises per day and a time estimate matching simulated attempts, rests and transitions. These checks do not measure actual gym time.
-
-| Template | Days | Upper press | Upper pull | Squat, lunge or leg press | Hip extension or leg curl |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Gym foundations | 2 | 2 | 2 | 2 | 2 |
-| Full body | 3 | 3 | 3 | 2 | 2 |
-| Glute focus | 3 | 2 | 2 | 2 | 2 |
-| Upper/lower · bench | 4 | 2 | 2 | 2 | 2 |
-| Dumbbell basics | 2 | 2 | 2 | 2 | 2 |
-| Short sessions | 3 | 3 | 2 | 2 | 2 |
-| Dumbbell upper/lower | 4 | 2 | 2 | 2 | 2 |
-| Barbell basics | 3 | 3 | 2 | 2 | 1 |
-| Machines and cables | 2 | 0 | 2 | 2 | 2 |
-
-A day contributes at most once per column. Barbell basics has one hinge day. Machines and cables includes chest flyes on both days, with no upper-body press or direct elbow extension. Leg curls and hinges share a column for scanning and have different mechanics. These counts do not establish muscle-specific exposure or program quality.
-
-The [ACSM overview](https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/) informs the broad movement review. [Plotkin et al.](https://pubmed.ncbi.nlm.nih.gov/36199287/) studied progression using load or repetitions. Neither validates KCHLK’s calendar-day rule, rep thresholds or individual prescriptions. [Fitbod’s explanation of workout selection](https://help.fitbod.me/hc/en-us/articles/360004429814-How-Fitbod-Creates-Your-Workout) offers a product comparison for using history, equipment and preferences.
-
 ## Paired cycle replay
 
-Run the [simulation](../src/programs/cycleSimulation.test.ts) with:
+The [cycle simulation](../src/programs/cycleSimulation.test.ts) covers nine routines × two editions × three goals × three experience levels. Each of the 162 cases runs a repeat journal and an acceptance journal over 24 weeks. The script checks that reductions last one cycle and that the original version stays intact. It also covers skipped and partial sessions, changes in rest and possible plateaus.
 
 ```sh
-VITE_SIM_REPORT=1 pnpm exec vitest run src/programs/cycleSimulation.test.ts --silent=false --reporter=verbose
+VITE_SIM_REPORT=1 pnpm exec vitest run src/programs/cycleSimulation.test.ts --silent=false
 ```
 
-The matrix crosses nine routines, three goals and three experience levels. Each of 81 cases runs two independent journals. One repeats the original plan. The other accepts eligible suggestions, prioritizes a grouped deload and explicitly selects its parent plan at the next review. The test also checks that changing profile sex alone leaves the initial prescription unchanged. No sex-based response model is assumed. The dumbbell, barbell and station templates use restricted gear. Other templates assume full inventory.
-
-Each replay spans 24 calendar weeks with 20 cycles, one skipped day and one partial session. This yields 9,198 synthetic sessions across 162 journals. The clock advances in local calendar days. Days within a week follow the template order with two days between starts. Week 1 starts on Monday. This fixed schedule isolates cycle review from automatic scheduling. The same scripted responses apply to corresponding sets in both arms. The constant positive load is a comparison fixture.
-
-| Weeks | Script and expected checks |
-| --- | --- |
-| 1–4 | Stable reps at the lower target, stable reserve. Inspect possible plateaus only for comparable exposures. |
-| 5–6 | One extra rep with target reserve. Accept a higher minimum in the intervention arm. |
-| 7–8 | Later sets fall below target. Extra rest can increase planned time. |
-| 9–10 | In-range reps, zero reserve, readiness 1/5 and effort 9/10. Inspect reductions and grouped eligibility. |
-| 11–12 | Compare the lighter week and the next plan. Flag pain on one exercise at the end of week 12. |
-| 13–17 | Four weeks without sessions, then return. Require stale evidence to block progression independently of the pain flag. |
-| 18–20 | Resume, omit pain feedback, then switch machine labels. |
-| 21–24 | Skip one day, stop another early, then complete two weeks at the upper target. Check the review prompt. |
-
-The report prints template, level, goal and the eight numeric columns below. This extract uses beginner / muscle. Counts refer to planned exercise slots. Times are estimated weekly minutes, including setup and transitions.
-
-| Template | Plateau W4 | Rest W8 | Reduce W10 | Grouped slots W10 | Repeat | W10 | W11 | W12 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| foundation | 8 | 8 | 8 | 8 | 78 | 86 | 58 | 86 |
-| full | 10 | 10 | 10 | 10 | 90 | 100 | 66 | 100 |
-| glutes | 10 | 10 | 10 | 10 | 120 | 130 | 95 | 130 |
-| bench | 12 | 12 | 12 | 12 | 114 | 126 | 84 | 126 |
-| pair | 7 | 7 | 7 | 7 | 78 | 85 | 60 | 85 |
-| express | 7 | 7 | 7 | 7 | 84 | 91 | 66 | 91 |
-| split | 7 | 7 | 7 | 7 | 126 | 133 | 109 | 133 |
-| barbell | 9 | 9 | 9 | 9 | 72 | 81 | 48 | 81 |
-| stations | 8 | 8 | 8 | 8 | 60 | 68 | 40 | 68 |
-
-Across 81 paired cases, 54 offered reductions. The 27 returning cases start at one set. All 54 eligible cases now offered a grouped deload across the nine templates, up from 24 cases across four templates in the first replay. All 54 restored the exact prior prescription on explicit selection. Longer rest added up to 16 minutes per week across the matrix.
-
-The first replay exposed two restrictions. Timed holds prevented grouping in four templates. Repeated movements obscured earlier slots in the week. The revised review preserves comparable, pain-free holds and evaluates repeated lifts by their scheduled slot. Each plateau count describes slots, so three bench flags can refer to one exercise on three different days.
-
-**Field decision.** Check whether users understand one cycle versus a lasting edit and whether the time estimate fits their gym. The [ACSM overview](https://pubmed.ncbi.nlm.nih.gov/41843416/) and [deloading consensus](https://pubmed.ncbi.nlm.nih.gov/37730925/) provide context. The script tests software behavior only. It cannot establish training outcomes or validate thresholds.
+These are scripted checks. The [recommendation audit](recommendation-audit.md) separately tests Auto ranking and longitudinal decisions.
 
 ### Field record
 
@@ -212,10 +116,8 @@ Abstract-level synthesis and published guidance. The exact weeks above have not 
 | [Pelland et al.](https://pubmed.ncbi.nlm.nih.gov/41343037/) found diminishing returns and support for separating direct and indirect volume in predominantly male samples. | Keep direct, indirect and stabilization work separate. Test fractional accounting independently before showing any totals. Avoid deriving contribution from muscle colour. |
 | [Progression trial](https://pubmed.ncbi.nlm.nih.gov/38286426/) compared more weight with more reps in early training. | Test adding reps first. After two comparable exposures at the top of the range with manageable effort, offer the smallest confirmed step. This threshold is a design choice. Missing effort or an unknown step means ask or repeat. |
 
-## What blocks a reliable recommendation
+## Remaining checks
 
-1. **Inventory.** Confirm supports and required attachments. Preserve unknown for existing profiles. A missing rack is different from a busy rack. Explain each rejection and allow a one-day substitution.
-2. **History.** The journal has 15 per-dumbbell, 10 total-bar, 13 stack, 3 added-plate, 2 reps-only, 2 timed and 1 assisted variant. Seven require a side. The [single-arm curl](../src/exercises/library/dumbbellBicepsCurl/manifest.ts) now records the working arm. Earlier results with unknown side remain visible and cannot establish per-arm records.
-3. **Comparison.** Match variant, setup, load basis and side. More assistance makes an assisted pull-up easier. Never transfer stack kilograms to counterweight. Advance a hold in seconds. Preserve 30 seconds right and 20 left as separate observations. A skipped set is unknown performance.
-4. **Review.** Begin with the seven distinct variants in A, then expand to B and C. Require explicit eligibility, compatible history and a working demo. Test missing review and absent animation separately. Surface unmet requirements rather than auto-filling with a different movement.
-5. **Expansion.** First consider push-ups and a bilateral unsupported dumbbell row to recover both horizontal slots without a bench. A vertical pull would still need suitable equipment. For machine-only gyms, prioritize chest press, supported row and overhead press, then reassess the missing hinge. Validate demand before commissioning animations.
+- Confirm actual equipment, attachments and station availability. Try a missing station and a temporarily occupied one separately.
+- Check the exact exercise, load basis, station and side before using a prior result. Verify assisted and timed movements separately.
+- Compare the paper weeks with actual gym sessions and record the version tested. Keep specialist review separate from structural catalog coverage.

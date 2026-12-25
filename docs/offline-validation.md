@@ -1,4 +1,6 @@
-# Offline release checks
+# Release and offline checks
+
+The [Pages workflow for `a46bc2e`](https://github.com/gnklv/kchlk/actions/runs/51776897827) passed the build, Chrome test, deployment and published file checks. The verified worker listed 79 offline resources. The resource count can change with each build. See [deployment instructions](../README.md#push-checks-and-deployment).
 
 ## Automated Pages checks
 
@@ -11,7 +13,34 @@ Run `pnpm check` and then `pnpm test:offline` with Google Chrome installed. The 
 
 This tests service worker installation and a fresh offline tab. Installation on a home screen, OS process eviction and mobile storage pressure require device testing.
 
-## Local results
+## iPhone simulator
+
+On an iPhone 17 Pro simulator with iOS 26.5, Safari opened the published first-run screen. The longer scenario used a local Pages build and synthetic data. A same-origin test page drove the app while requests to the application path were blocked.
+
+- Selected a three-day routine, created a four-week block, scheduled three dates and confirmed an early start. Checked playback and camera switching.
+- Recorded ten sets across five exercises. Rest adjustment, pause, reload and resume retained the draft. The summary showed 100 reps. A free repeat preserved the original session and a new record linked to its set.
+- Restored an exported file in memory. The journal and profile matched the export. Undo restored the later history. The native file picker still needs a device check.
+- Loaded a completed four-week fixture, reviewed eight completed sessions, created the next block and recorded one of six planned sets. The report preserved partial completion and the second scheduled day after reload.
+
+## Storage regressions
+
+**Tab conflicts.** In an isolated two-tab Chrome retest with missed notifications, the conflict dialog blocked further input. Cancelling the reload kept the dialog open. The emergency export retained 40 kg before and after a simulated read failure. Retrying loaded 35 kg, restored focus to the active navigation button and allowed a fresh 37 kg edit to persist across a reload.
+
+**Emergency restore.** An isolated Chrome test imported the actual conflict download offline and recovered 40 kg from the losing tab. A subsequent edit persisted and removed the undo action. Journal-only restore preserved the destination profile, locale and theme. Separate tests covered invalid journal and profile revisions, explicit cancellation, full recovery, rollback, a competing favorite change and an interrupted transaction. Repeat installation and Files selection on a physical phone.
+
+## Journal performance
+
+Desktop Chrome, 360 × 650 CSS pixels, five exercises of four sets per session. Eight synthetic input events alternated between 4 and 42 in the next weight field before visiting History. Times measure dispatch to the next animation frame. The two builds were compared before and after separating hidden history from draft edits and paginating sessions.
+
+| Sessions | Median to next frame | JS heap after GC | Chrome DOM node counter |
+| -------: | -------------------: | ---------------: | ----------------------: |
+| 1 | 15 → 16 ms | 7 → 7 MiB | 3,129 → 2,633 |
+| 150 | 36 → 15.5 ms | 19 → 7 MiB | 59,898 → 2,633 |
+| 450 | 97 → 16 ms | 41 → 8 MiB | 174,198 → 2,633 |
+
+In a separate 450-session run, the second tab read the session index once on startup. Eight focus events and a weight change from the first tab triggered no additional full reads. Editing a completed workout note triggered one additional read and the second tab showed the note. Following a personal record focused the exact set on page 45. Switching tabs inside the app preserved the page and scroll offset. These checks cover desktop Chrome with mobile emulation. Cold startup and validation of changed snapshots still scale with history size.
+
+## Upgrade and cache cleanup
 
 Both runs used Pages production builds under the same `/kchlk/` path per browser, upgrading from `c91c9ae` to `8e96d2b`. The fixture was a free workout with one completed dumbbell curl, 10 kg × 8, no pain, recorded before arm tracking existed.
 
@@ -50,7 +79,7 @@ The worker unit tests simulate cache open, match and write failures, a stalled n
 
 Use a dedicated test profile with synthetic data. Restore replaces local data. Keep the origin and path stable across releases. Record OS, browser, build IDs, installation mode and failures separately for iPhone and Android.
 
-1. Install the [production build](../README.md#install-and-test-offline). Launch from the home screen and wait for **Ready offline** inside the installed app.
+1. Install the [production build](../README.md#offline-use-and-backups). Launch from the home screen and wait for **Ready offline** inside the installed app.
 2. Complete a planned workout with at least two exercises. Record its week totals. Download a backup and confirm the file is accessible.
 3. Enable airplane mode and disable Wi-Fi. Open a previously unseen exercise and play the animation. Repeat the older workout. Check the hints, enter a set and start rest. Lock the screen, reopen after the deadline and check elapsed time.
 4. Force-close and reopen offline. Confirm the draft, side, values and hints. Try repeating again. The existing draft must be protected.

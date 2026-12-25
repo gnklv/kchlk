@@ -9,7 +9,7 @@
     "programs:simulate": "node build/recommendation-audit.mjs",
     "programs:audit": "node build/program-audit.mjs",
     "programs:replay": "VITE_CATALOG_REPLAY=1 vitest run --silent=false src/programs/cycleSimulation.test.ts -t 'replays Auto'",
-    "catalog:audit": "node build/catalog-audit.mjs",
+    "catalog:audit": "node build/program-audit.mjs --replacements",
     "build": "pnpm typecheck && vite build",
     "build:pages": "pnpm build --mode pages",
     "preview": "vite preview",

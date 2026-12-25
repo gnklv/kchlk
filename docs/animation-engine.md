@@ -1,6 +1,6 @@
 # KCHLK exercise animation engine
 
-Forty-six exercises share the same 3D kinematics and flat SVG illustrations. The main screen and camera lab use a single movement registry.
+All 100 exercises share the same 3D kinematics and flat SVG illustrations. The main screen and camera lab use a single movement registry.
 
 ## Core design
 
@@ -19,7 +19,7 @@ flowchart LR
   C --> D[3D pose and equipment]
   D --> E[Projection for each selected view]
   E --> F[Layered 2D scene]
-  F --> G[SVG in the first version]
+  F --> G[SVG illustration]
   F -.-> H[Canvas 2D for comparison if needed]
 ```
 
@@ -246,6 +246,32 @@ The main screen and the lab share the modules in `src/exercises/`.
 
 `buildSolids` computes volumes once per pose and equipment configuration. All panels share the resulting array without modifying it. Each camera maintains its own depth buffer. Toggling muscles or the path and changing zoom leave the volumes intact. Switching characters updates both geometry and the path. [scene.ts](../src/exercises/illustration/scene.ts) defines framing and layer projection rules.
 
+## Camera lab
+
+Open [the camera lab](http://127.0.0.1:5173/lab) while running the dev server, or open it from Settings. The lab is excluded from production builds.
+
+The main demo and the lab share the same 2.5D figure. A depth buffer determines which surfaces are visible. The renderer smooths their outlines and draws flat SVG paths. Select **Camera views** for four synchronized views or **Dynamics** for one adjustable view with phase bookmarks and joint moment indicators.
+
+[Inspect the biceps curl](http://127.0.0.1:5173/lab?biceps) at 70°. The two biceps heads merge towards the elbow. The illustrative muscle belly shortens to 76% of its initial length. Thickness scales with the inverse square root of the length ratio to approximate constant volume. Colour tracks the dumbbell’s gravitational moment about the elbow relative to a horizontal forearm. The four bookmarks pause playback at the bottom, both maximum-moment positions and the top.
+
+[Inspect the squat](http://127.0.0.1:5173/lab?squat) at 70°. Knee and hip flexion drive the shape of the thighs and glutes. The illustrative length increases at full depth are 18% for the vasti, 5% for the rectus femoris and 20% for the glutes. Colour follows the barbell’s gravitational moment about each joint, scaled to that joint’s own peak over the repetition. At 0°, switch between **Surface** and **Deep layer** to reveal the vastus intermedius beneath the rectus femoris. At 180° both glutes are visible. Toggle **Thighs and glutes** to inspect the contours alone.
+
+The squat and curl illustrations omit body weight and inertia. The percentages describe external moments only. They cannot measure muscle activation or compare forces between muscles. Add `&woman` to either exercise link to open the female character.
+
+[Inspect the deadlift](http://127.0.0.1:5173/lab?deadlift) at lift-off, knee passage on the ascent, lockout and knee passage on the descent. Both crossings are found from the moving knee and bar. At 90° toggle **Plates** off to see the shaft clear the leg. At 140° or 180° switch to **Deep layer** to see the semimembranosus beneath the semitendinosus. The colour and shape cues use joint angles and torso inclination. The return retraces the same poses with its own timing.
+
+[Inspect the bench press](http://127.0.0.1:5173/lab?bench) with independently adjustable azimuth and elevation. Use **Top** and **Bottom** to inspect the endpoints. The descent lasts 2.2 seconds and the press lasts 1.6 seconds. [Inspect the triceps from below](http://127.0.0.1:5173/lab?bench&triceps) and toggle **Deep layer** to reveal the medial head beneath the long and lateral heads. The chest, triceps and anterior deltoid use separate illustrative colour curves based on upper arm position, elbow bend and bar descent. These curves do not measure activation. The model uses a fixed shoulder girdle and schematic chest contact. Technique review is pending.
+
+[Adjust standing proportions](http://127.0.0.1:5173/lab?proportions) from the front through the side to the back (0–180°). Each slider blends from the original (0%) to the athletic design (100%) and allows exaggeration up to 150%. Joint heights stay fixed. Each character retains independent settings until the page reloads.
+
+For context on landmark heights, see [Table 2 of the elite flag football study](https://doi.org/10.3389/fnut.2025.1534453). Skeletal breadths and girths describe different measurements from the widths of a projected silhouette.
+
+Choose **Inspection** to overlay the skeleton, joint angles and contact points. Use the frame controls to step through the repetition at 30 samples per second or select one of 12 previews from the active camera. Expand **Geometry** to check segment lengths, grip and ankle positions, loop closure and numerical validity. These checks cover model coordinates. Review silhouettes and occlusion visually.
+
+For the squat and biceps curl, the four panels start at 0°, 45°, 70°, and 90°. Drag a figure horizontally to rotate its camera, or select it and adjust the azimuth slider. Elevation affects all four views. Scrub through the repetition to compare the same pose, especially where the dumbbell overlaps the upper arm. Resetting the cameras preserves the current phase and character.
+
+Select **Close-up** to inspect the working area in all four views. Toggle **Biceps** to compare the highlight with the changing silhouette. **Full body** returns to the full figure without resetting playback.
+
 ## Adding an exercise
 
 1. Document the variant and sources in the [methodology](methodology.md). Implement a pure pose function and define the repetition in `domain`.
@@ -254,7 +280,7 @@ The main screen and the lab share the modules in `src/exercises/`.
 4. For a new pose shape, assemble the body and equipment in `illustration/model.ts`. Choose frame bounds and highlight layers in `scene.ts`. If the movement extends beyond the buffer, check the dimensions in `ContourFigure.vue`.
 5. Add tests for exercise-specific constraints. The shared movement and skeleton tests iterate over the registry automatically. Check both characters in the lab and run `pnpm test` and `pnpm build`.
 
-## Acceptance criteria for the first migration
+## Repetition checks for the dumbbell curl
 
 - Tests cover the start, the opposite extreme, the return, phase boundaries, arbitrary seeking and speed changes without jumps.
 - Across 101 evenly spaced frames, all coordinates are finite, segment lengths stay constant in 3D and the dumbbell center coincides with the grip.

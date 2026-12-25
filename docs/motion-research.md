@@ -35,11 +35,3 @@ The table lists exercise variants for animation development. Each variant requir
 | Bulgarian split squat | Pelvic path and leg positions | The front foot stays on the floor and the rear foot can pivot on the bench |
 | Machine leg extension | Lever rotation | The pad follows the lever arc and stays in contact with the shin without passing through it |
 | Crunch | Distribution of flexion along the spine | Back contact with the support changes by phase. The spine flexes segment by segment |
-
-## First lab experiment
-
-1. For the two exercises available at the time of this study, overlay projected joints, grips and support points on the SVG. Toggling the layer must preserve the camera and phase. Evaluate every frame in the test sample for errors and display 12 frames for review.
-2. Check both models at 0°, 20°, 45°, 70° and 90°. Inspect the 20% mark and both extremes of the repetition. Rotating the camera must leave the 3D coordinates unchanged. Compare the outlines with highlights off and on.
-3. Measure each contact's 3D distance to its own target point or surface. Show the maximum error over the cycle, the affected side and a link to the problematic frame. If a grip target is unreachable, report the error and preserve arm length.
-4. If the joints and contacts are stable but the shoulder outline has a kink, inspect the projection, the overlap between arm and shirt, and the SVG armhole shape separately. Preserve the original joint coordinates.
-5. Add the bench press next to test two hands on a moving bar and an overhead camera. Decide whether to build a full editor after evaluating how well the approach transfers to this third exercise.

@@ -1,6 +1,6 @@
 # Exercise variant brief
 
-Copy this file into the new variant folder. Record the real evidence and unresolved questions before writing a pose solver. Keep the published manifest authoritative for values used at runtime. This brief explains decisions and review history. See the [register](exercise-register.md) and [methodology](methodology.md).
+Copy this file to `src/exercises/library/<id>/review.md` and adjust the relative links to point back to `../../../../docs/`. Record the real evidence and unresolved questions before writing a pose solver. Keep the published manifest authoritative for values used at runtime. This brief explains decisions and review history. See the [register](exercise-register.md) and [methodology](methodology.md).
 
 ## Identity and scope
 

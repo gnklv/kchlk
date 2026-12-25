@@ -1,15 +1,15 @@
 # Exercise register
 
-Planning inventory, December 2026. The running app has 100 demonstrations. Only live IDs are durable. The order reflects missing capabilities and reuse opportunities, not a workout prescription. Names here describe variants in English. Each published entry needs its own Russian and English copy.
+The register maps 100 published variants to stable exercise IDs and local development routes. Run `pnpm dev` to open the links. Catalog position is independent of the ID stored in the journal.
 
-[Architecture and migration](exercise-library.md) · [Variant brief](exercise-brief.md) · [Evidence policy](methodology.md)
+[Exercise authoring](exercise-library.md) · [Variant brief](exercise-brief.md) · [Evidence policy](methodology.md)
 
 ## Reading the register
 
 - A row specifies one setup to avoid counting a synonym twice. Related variants can share motion code. Load labels describe current logging.
 - **Bar** means total including the bar. **Each** means per dumbbell. **Stack** means the displayed setting on an identified machine. **Plates** means plates added to an identified machine, excluding its sled. **BW** means reps without an external load field. **Assist** records positive assistance separately. **Time** means elapsed seconds. **Side** records the chosen side per set. For a side plank, select the supporting forearm. Record the working arm for single-arm rows and the planted front leg for reverse lunges.
 - Equipment lists are planning notes. The production manifest must distinguish all required items, optional items and alternative setups. A supported machine configuration is one item with a specific equipment identity.
-- No candidate is approved for automatic programs. Each source is a starting point for the stated question. It does not settle the entire technique, camera, muscle map or suitability for a particular user. Stay in research until the exact setup has been checked.
+- Auto considers all 100 IDs for optional additions, subject to eligibility checks. Specialist review is still pending for every demonstration.
 
 ## Existing demonstrations
 

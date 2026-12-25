@@ -117,11 +117,11 @@ The planner must account for the populations in which each rule has been tested.
 
 ## Plan, training log and next workout
 
-The first experiment proposes a planner that takes goals, experience, available days and time, equipment, preferences and history. It checks schedule feasibility first and identifies any conflicting constraints. A plan specifies exercise variation, rep range, working sets, load, rest and an optional RIR target. Store the actual workout separately from the plan.
+The [program engine](program-engine.md) considers the training goal, experience, schedule, equipment and history. Keep the plan separate from recorded performance. Use the cases below to evaluate suggestions against a repeat of the previous plan.
 
-For each set, record date, variation, equipment, side, set type, load accounting method, unit, actual load, reps, completion status, optional RIR and a note. Distinguish the weight of one dumbbell, total barbell weight, assistance and the stack setting on a specific machine. Use distinct statuses for skipped sets, incomplete sets and entries with no data. Plan edits preserve history.
+For analysis, match the exercise, load convention, equipment and side. Distinguish checked work from warm-ups, skipped sessions and missing data. The [journal contract](journal-storage.md) describes how the workout, exercise and set records fit together.
 
-| History | Expected behaviour of the first rules prototype |
+| History | Expected behavior to validate |
 |---|---|
 | Reps for the same exercise at the same load go from 10, 9, 8 to 10, 10, 9 | Show two additional reps across three working sets. This observation cannot establish hypertrophy. |
 | The user reaches the top of the range under comparable conditions at the agreed RIR | Suggest checking the next available load increment. Leave the decision to the user until the acceptable increment and required number of confirmations have been validated. |
@@ -130,7 +130,7 @@ For each set, record date, variation, equipment, side, set type, load accounting
 | The user misses a week or interrupts a workout | Ask for context before carrying missed sets into later sessions. Never add them automatically. |
 | The user reports pain | Suspend automatic progression. Do not diagnose the cause or select treatment. |
 
-Each suggestion includes the facts, proposed action, rationale, uncertainty, rule version and user response. For initial validation, compare recommendations with simply repeating the previous plan using the same history. Count constraint violations, false records and unclear explanations, and measure the proportion of manual corrections. These metrics assess product behaviour without establishing training effectiveness.
+Compare each suggestion with the evidence available at the time. Track rejected changes, false positives, missed constraints and whether users understand the rationale. The [simulation report](recommendation-audit.md) describes the scripted comparisons and their limits.
 
 ## Next reviews
 

@@ -1,6 +1,6 @@
 # Expansion evidence and review queue
 
-Every entry below has **pending** specialist review. Queue numbers follow [the design proposal](catalog-expansion.md). [The manifest](../src/exercises/library/expansion.ts) specifies the equipment, result basis, movement phases and proposed muscle roles. The links are starting points for the movement or its nearest analogue. Machine geometry, grip, load conventions and stabilizer roles need separate verification. In particular, the Smith squat and half-kneeling press links were assessed from indexed excerpts. No row establishes individual suitability or authorizes automatic assignment.
+Every entry below has **pending** specialist review. Numbers 1–54 correspond to positions 47–100 in the [register](exercise-register.md). [The manifest](../src/exercises/library/expansion.ts) specifies the equipment, result basis, movement phases and proposed muscle roles. The links are starting points for the movement or its nearest analogue. Machine geometry, grip, load conventions and stabilizer roles need separate verification. In particular, the Smith squat and half-kneeling press links were assessed from indexed excerpts. No row establishes individual suitability or authorizes automatic assignment.
 
 The [bench angle study](https://pubmed.ncbi.nlm.nih.gov/33049982/) and [pulldown width study](https://pubmed.ncbi.nlm.nih.gov/24662157/) measured electrical activity in specific conditions. Avoid assigning percentages of muscle contribution, transferring weights between variants or predicting growth from the highlighted regions.
 

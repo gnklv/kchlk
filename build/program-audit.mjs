@@ -9,9 +9,71 @@ const server = await createServer({
 });
 try {
   const load = (path) => server.ssrLoadModule("/src/" + path + ".ts");
+  const { catalogIds, manifests } = await load("exercises/library/index");
+  if (process.argv.includes("--replacements")) {
+    await exportReplacements(load, catalogIds, manifests);
+  } else {
+    await auditPrograms(load, catalogIds, manifests);
+  }
+} finally {
+  await server.close();
+}
+
+async function exportReplacements(load, catalogIds, manifests) {
+  const { replacementDecision, draftRule } = await load(
+    "programs/domain/catalogPolicy",
+  );
+  const write = (...values) =>
+    console.log(
+      values.map((v) => '"' + String(v).replaceAll('"', '""') + '"').join(","),
+    );
+  write(
+    "From",
+    "To",
+    "Decision",
+    "From family",
+    "To family",
+    "Shared primary",
+    "Lost primary",
+    "Added primary",
+    "From side",
+    "To side",
+    "From load",
+    "To load",
+    "Required gear and supports",
+    "Target review",
+    "Draft objective",
+  );
+  for (const from of catalogIds) {
+    const a = manifests[from];
+    for (const to of catalogIds) {
+      const b = manifests[to];
+      const source = a.roles.primary,
+        target = b.roles.primary;
+      write(
+        from,
+        to,
+        replacementDecision(from, to),
+        a.family,
+        b.family,
+        source.filter((m) => target.includes(m)).join(" "),
+        source.filter((m) => !target.includes(m)).join(" "),
+        target.filter((m) => !source.includes(m)).join(" "),
+        a.sideBasis ?? "both",
+        b.sideBasis ?? "both",
+        a.load,
+        b.load,
+        [...new Set([b.gear, ...b.supports])].join(" "),
+        b.review,
+        draftRule(to)?.objective ?? "",
+      );
+    }
+  }
+}
+
+async function auditPrograms(load, catalogIds, manifests) {
   const { goals, levels, priorities, equipment, durations, emptyProfile } =
     await load("profile/profile");
-  const { catalogIds, manifests } = await load("exercises/library/index");
   const { starterOptions, starterPreview } = await load(
     "programs/starterPrograms",
   );
@@ -353,6 +415,4 @@ try {
       2,
     ),
   );
-} finally {
-  await server.close();
 }

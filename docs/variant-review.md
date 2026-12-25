@@ -91,19 +91,6 @@ Run `pnpm --silent catalog:audit > replacement-matrix.csv` from the repository r
 
 Filter by `eligible` to inspect changes in primary muscles, sides, units and target requirements. Assistance, bodyweight and added weight stay separate. All 100 entries participate in optional starter additions, including movements without a compatible swap.
 
-## First planning review queue
-
-The 13 candidates below match existing slot families and logging conventions. These are provisional product decisions. This historical queue no longer restricts eligibility. For example, the bilateral abduction station cannot fill a slot that records separate legs, and the sumo deadlift has no dedicated objective in the current templates.
-
-| Slot | Review candidates |
-| --- | --- |
-| Squat | Front squat, Smith squat |
-| Flat press | Seated machine chest press, flat Smith bench press |
-| Row | Unsupported dumbbell row, seated machine row, supported T-bar row |
-| Vertical pull | Neutral-grip and supinated pulldowns |
-| Overhead press | Standing barbell, seated machine and plate-loaded shoulder presses |
-| Lunge | Dumbbell forward lunge |
-
 The [draft rules](../src/programs/domain/catalogPolicy.ts) match the objectives of the weekly templates. The full starter pool is independent of these narrower objectives. Record formal approvals with a matching revision and explicit workload mapping.
 
 The [exercise variation review](https://pubmed.ncbi.nlm.nih.gov/35438660/) informs the decision to avoid automatic rotation. [Fitbod's workout editor](https://help.fitbod.me/hc/en-us/articles/360006335593-Editing-Workouts-in-Fitbod) is a product reference for user-initiated swaps and filtering. Neither source validates an individual pair.
