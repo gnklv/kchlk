@@ -63,6 +63,8 @@ The [workflow](../.github/workflows/pages.yml#L66) compares deployed HTML and wo
 
 **Acceptance.** Verify published resources against the built manifest and run an isolated browser smoke test through installation, offline navigation and backup restore. Fail the test on a missing lazy chunk. Keep the current release active if installation fails.
 
+**R5 follow-up.** CI now gates upload on an [offline Chrome test](offline-validation.md#automated-pages-checks). After deployment the verifier checks the published worker against its build hash before reading the resource list. It verifies the site root and every listed file. Local tests covered a missing chunk, an HTML response with HTTP 200 in place of JavaScript and an unexpected worker version. The first hosted workflow run and physical device checks remain pending.
+
 ## Evidence and limits
 
 Local Pages production builds under /kchlk/, Node 26.15.0, pnpm 11.25.0, isolated headless desktop Chrome 159.0.8154.113, 360 × 650 CSS pixels, touch emulation, synthetic data. No production data, live deployment or physical device was used.

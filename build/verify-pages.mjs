@@ -1,3 +1,4 @@
+import { resources } from "./verify-release.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
@@ -11,7 +12,7 @@ assert.equal(manifest.scope, "./");
 assert.equal(manifest.display, "standalone");
 
 const worker = (await read("sw.js")).toString();
-const header = worker.split("\n", 1)[0];
+
 const recovery = JSON.parse(
   worker.split("\n", 2)[1].slice("const recoveryHtml = ".length, -1),
 );
@@ -24,7 +25,7 @@ assert.ok(
   !recovery.includes('id="app"'),
   "Recovery must work without the application",
 );
-const records = JSON.parse(header.split(", resources = ")[1].slice(0, -1));
+const records = resources(worker);
 const cache = new Map(records);
 assert.equal(records.length, cache.size, "Duplicate cache resource");
 

@@ -1,5 +1,16 @@
 # Offline release checks
 
+## Automated Pages checks
+
+Run `pnpm check` and then `pnpm test:offline` with Google Chrome installed. The test serves the production artifact from a temporary loopback port under `/kchlk/`. Playwright uses a fresh browser context. No production data or existing browser profile is involved.
+
+1. Verify the worker, root and all resources. Confirm that a missing movement chunk, a mismatched response body and an unexpected worker fail verification.
+2. Wait for offline readiness, then offer a new worker while a movement module returns 404. The candidate must become redundant. The original worker must retain control.
+3. Disable networking, close the tab and stop the server. Open the bench press directly in a new tab and require the worker to serve the navigation.
+4. Start a workout, enter 42 kg, pause and reload. Export a backup, resume and confirm a second export contains 37 kg after editing the weight. Restore the first export through Settings and compare the journal, profile, language and theme.
+
+This tests service worker installation and a fresh offline tab. Installation on a home screen, OS process eviction and mobile storage pressure require device testing.
+
 ## Local results
 
 Both runs used Pages production builds under the same `/kchlk/` path per browser, upgrading from `c91c9ae` to `8e96d2b`. The fixture was a free workout with one completed dumbbell curl, 10 kg × 8, no pain, recorded before arm tracking existed.

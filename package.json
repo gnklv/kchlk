@@ -15,6 +15,7 @@
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
+    "test:offline": "node build/smoke-offline.mjs",
     "check": "vitest run && vue-tsc --noEmit && vite build --mode pages && node --check dist/sw.js && node build/verify-pages.mjs",
     "hooks:install": "git config --local core.hooksPath .githooks",
     "format": "prettier --write src index.html vite.config.ts"
@@ -24,6 +25,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.1.1",
+    "playwright-core": "1.62.1",
     "prettier": "^3.10.3",
     "typescript": "^6.0.3",
     "vite": "^8.4.4",

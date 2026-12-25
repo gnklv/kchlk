@@ -189,7 +189,9 @@ After cloning, run `pnpm install --frozen-lockfile` and `pnpm hooks:install` onc
 
 Run `pnpm check` to check the working tree directly. It runs Vitest, Vue type checking, a Pages build and [offline artifact validation](build/verify-pages.mjs). The build must contain the expected project URLs, a valid service worker script and matching integrity hashes for all cached assets.
 
-The [Pages workflow](.github/workflows/pages.yml) installs from the frozen lockfile on Node 24 and repeats the checks for pushes and pull requests targeting `master`. Only pushes to `master` and manual runs on `master` can publish. Set the Pages source to **GitHub Actions** in the repository settings. The deployment job receives the verified artifact and checks the live HTML and service worker against its hashes. A failed pre-deployment check blocks publication. A failed live check reports the mismatch after publication without rolling back the release.
+The [Pages workflow](.github/workflows/pages.yml) installs from the frozen lockfile on Node 24 and repeats the checks for pushes and pull requests targeting `master`. Only pushes to `master` and manual runs on `master` can publish. Set the Pages source to **GitHub Actions** in the repository settings. Before uploading the artifact, CI runs `pnpm test:offline` in Chrome. To reproduce locally, install Google Chrome and run `pnpm check` followed by `pnpm test:offline`. The [browser test](build/smoke-offline.mjs) uses an isolated local origin and synthetic data. The pre-push hook remains browser-independent.
+
+After deployment a separate read-only job [checks the live worker](build/verify-release.mjs) against the SHA-256 recorded during the build. It uses that verified worker's manifest to check the root URL and every published resource, including lazy exercise modules. Requests run six at a time with retries for propagation delays. A failed pre-deployment check blocks publication. A failed live check reports the mismatch after publication without rolling back the release.
 
 ### Install and test offline
 
